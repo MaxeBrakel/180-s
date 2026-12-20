@@ -1,0 +1,248 @@
+/* 180's – Online-Konto, Spielstation, Abgleich.
+   Liegt als Schicht über der App: alles läuft auch ohne Netz weiter,
+   Ergebnisse warten dann in einer Warteschlange. */
+(function(){
+const URL_='https://asubokxviovyxrfuygil.supabase.co',KEY='sb_publishable_Rb2fb7kOATJi9rNjgiiWCA_uH3wh2-s';
+const BOTLV=[2,5,8,12,16,20];
+const sb=window.supabase?.createClient?window.supabase.createClient(URL_,KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'180.auth'}}):null;
+const CL=window.CL={sb,user:null,me:null,station:store.get('station',null),queue:store.get('cq',[]),res:{},busy:false,poll:null,ready:false};
+const saveQ=()=>store.set('cq',CL.queue);
+const rpc=async(fn,args)=>{if(!sb)throw new Error('Keine Verbindung');const{data,error}=await sb.rpc(fn,args||{});if(error)throw new Error(error.message);return data};
+const msg=e=>{const m=String(e?.message||e);return /Failed to fetch|NetworkError|Load failed/i.test(m)?'Keine Verbindung zum Server':m.replace(/^.*?: /,'')};
+
+/* ---------- Spiegel: Online-Profil als Spieler auf diesem Gerät ---------- */
+const known=id=>!!item(id);
+function mirror(cp,self){
+  if(!cp?.id)return null;
+  let p=P.find(q=>q.cloud===cp.id);
+  if(!p){p=newProfile(cp.username,cp.avatar&&Object.keys(cp.avatar).length?cp.avatar:{skin:1,hair:'kurz',hc:0,beard:'ohne',eyes:'ohne'},'sh_black');p.id='c_'+cp.id.slice(0,8)+uid().slice(0,4);p.cloud=cp.id;P.push(p)}
+  p.name=cp.username;if(cp.avatar&&Object.keys(cp.avatar).length)p.av=cp.avatar;
+  p.xp=cp.xp??p.xp;if(cp.coins!=null)p.coins=cp.coins;
+  if(Array.isArray(cp.inventory))p.own=[...new Set([...cp.inventory.filter(known)])];
+  const lo=cp.loadout||{};for(const t of['shirt','flight','board','title','cel'])if(lo[t]!==undefined)p.eq[t]=lo[t]&&known(lo[t])?lo[t]:t==='title'?null:p.eq[t];
+  if(cp.achievements)for(const k of Object.keys(cp.achievements))p.ach[k]=p.ach[k]||cp.achievements[k];
+  const s=cp.stats;if(s){const st=p.st;Object.assign(st,{darts:s.darts??st.darts,xd:s.xd??st.xd,pts:s.pts??st.pts,f9p:s.f9p??st.f9p,f9d:s.f9d??st.f9d,v100:s.v100??st.v100,v140:s.v140??st.v140,v180:s.v180??st.v180,hiV:s.hiV??st.hiV,coA:s.coA??st.coA,coH:s.coH??st.coH,hiCo:s.hiCo??st.hiCo,legs:s.legs??st.legs,legsW:s.legsW??st.legsW,m:s.m??st.m,w:s.w??st.w,best:s.best||st.best,prN:s.prN??st.prN});
+    if(Array.isArray(s.vb)&&s.vb.length===7)st.vb=s.vb;if(Array.isArray(s.avgs)&&s.avgs.length)st.avgs=s.avgs;if(s.prac)st.prac={...st.prac,...s.prac};if(s.botMax)p.botMax=Math.max(p.botMax||0,s.botMax)}
+  if(cp.streak!=null)p.streak={d:dayKey(),n:cp.streak};
+  if(self)p.self=true;
+  saveP();return p;
+}
+const isOwn=p=>!!(p?.cloud&&CL.user&&p.cloud===CL.user.id);
+
+/* ---------- Sitzung ---------- */
+async function refresh(){
+  if(!sb)return;
+  try{const{data}=await sb.auth.getSession();CL.user=data.session?.user||null}catch{CL.user=null}
+  if(CL.user){try{CL.me=await rpc('get_me');if(CL.me){const p=mirror(CL.me,true);if(p&&!P.some(q=>q.id===active))active=p.id;saveP()}}catch(e){console.warn(e)}}
+  else CL.me=null;
+  if(!CL.prices){try{const{data}=await sb.from('items').select('id,price,min_level');(data||[]).forEach(r=>{const i=item(r.id);if(i){i.p=r.price;if(r.min_level)i.lv=r.min_level}});CL.prices=true}catch{}}
+  CL.ready=true;await flush();await pendingCheckin();
+  if(!['game','camera'].includes(view))go(view);else drawTop();
+}
+sb?.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(refresh,0)});
+
+/* ---------- Ergebnisse übertragen ---------- */
+function payload(G){
+  const multi=!!MODES[G.mode].multi;
+  return{client_id:G.cid,station:CL.station?.id||null,mode:G.mode,multi,started:G.t0,opts:{start:G.o.start||null,out:G.o.out||null,legs:G.o.legs||null,rounds:G.o.rounds||null,v:G.o.v||null},
+    players:G.ps.map((pt,i)=>{
+      const p=pt.kind==='p'?prof(pt.pid):null,s=gameStats(G,i),res=!multi&&MODES[G.mode].res?MODES[G.mode].res(G):null;
+      const vs=G.visits.filter(v=>v.p===i),ds=G.log.filter(d=>d.p===i),visits=[];let k=0;
+      for(const v of vs){const n=v.n||3;visits.push({bust:!!v.bust,co:v.co||0,darts:ds.slice(k,k+n).map(d=>({n:d.n,m:d.m,x:d.x==null?null:+(+d.x).toFixed(1),y:d.y==null?null:+(+d.y).toFixed(1),src:d.src||'tap'}))});k+=n}
+      while(k<ds.length){visits.push({darts:ds.slice(k,k+3).map(d=>({n:d.n,m:d.m,x:d.x??null,y:d.y??null,src:d.src||'tap'}))});k+=3}
+      const vb=[0,0,0,0,0,0,0];if(G.mode==='x01')for(const v of vs){const x=v.sum||0;vb[x>=180?6:x>=140?5:x>=100?4:x>=80?3:x>=60?2:x>=40?1:0]++}
+      return{player:p?.cloud||null,name:pt.name,kind:pt.kind==='bot'?'bot':p?.cloud?'p':'g',bot:pt.kind==='bot'?BOTLV[pt.bot]??pt.bot+1:null,won:multi&&G.over===i,
+        summary:{thrown:s.thrown,xd:G.mode==='x01'?s.darts:0,pts:s.pts,f9p:s.f9p,f9d:s.f9d,v100:s.v100,v140:s.v140,v180:s.v180,hiv:s.hiV,coa:s.coA,coh:s.coH,hico:s.hiCo,
+          legs:G.mode==='x01'?G.legLog.length:0,legsw:s.legsW,best:s.best,dbl:s.dbl,trip:s.trip,bull:s.bull,t20:s.t20,marks:s.marks,rounds:s.rounds,avg:+(s.avg||0).toFixed(2),vb,multi,label:MODES[G.mode].label(G),res},
+        visits};
+    })};
+}
+async function flush(){
+  if(!sb||!CL.user||CL.busy||!CL.queue.length)return;
+  CL.busy=true;
+  try{
+    while(CL.queue.length){
+      const job=CL.queue[0];let r;
+      try{r=await rpc('submit_match',{p:job})}
+      catch(e){const m=msg(e);if(/Verbindung|JWT|fetch/i.test(m))break;
+        CL.res[job.client_id]={err:m};CL.queue.shift();saveQ();toast('Ergebnis nicht übertragen: '+esc(m));continue}
+      CL.queue.shift();saveQ();CL.res[job.client_id]=r;
+      for(const pr of r.players||[]){const p=P.find(q=>q.cloud===pr.player);if(p)p.coins=pr.balance;}
+      saveP();await syncPlayers(r.players.map(x=>x.player));
+      if(view==='summary'&&G?.cid===job.client_id)go('summary');
+    }
+  }finally{CL.busy=false;drawTop();drawSync()}
+}
+async function syncPlayers(ids){
+  try{
+    if(CL.station){const l=await rpc('station_players',{p_station:CL.station.id});(l||[]).forEach(cp=>mirror(cp,CL.user&&cp.id===CL.user.id))}
+    if(CL.user&&(!ids||ids.includes(CL.user.id))){CL.me=await rpc('get_me');mirror(CL.me,true)}
+  }catch(e){console.warn(e)}
+}
+const _record=recordGame;
+recordGame=function(G){
+  G.cid=G.cid||(crypto.randomUUID?crypto.randomUUID():uid()+uid());
+  const out=_record(G);
+  const hasCloud=G.ps.some(pt=>pt.kind==='p'&&prof(pt.pid)?.cloud);
+  if(hasCloud){CL.queue.push(payload(G));saveQ();CL.res[G.cid]={pending:true};setTimeout(flush,50)}
+  return out;
+};
+addEventListener('online',()=>flush());
+
+/* ---------- Abrechnung auf dem Ergebnis-Screen ---------- */
+const _vSummary=vSummary;
+vSummary=function(){
+  const keep=lastRes;if(G?.cid&&Array.isArray(lastRes))lastRes=lastRes.filter(x=>!(x.p&&prof(x.p)?.cloud));
+  let h;try{h=_vSummary()}finally{lastRes=keep}if(!G?.cid)return h;const r=CL.res[G.cid];
+  const queued=CL.queue.some(j=>j.client_id===G.cid);
+  let box='';
+  if(queued||r?.pending)box=`<section class="card row" style="gap:10px"><span class="chip">Online</span><span class="soft grow">${CL.user?'Wird übertragen…':'Gespeichert – wird übertragen, sobald du angemeldet bist.'}</span></section>`;
+  else if(r?.err)box=`<section class="card"><b class="hot">Nicht übertragen</b><p class="soft">${esc(r.err)}</p></section>`;
+  else if(r?.players){
+    box=`<section class="card col" style="gap:12px"><div class="row"><h3 class="grow">Abrechnung</h3>${r.verified?'<span class="chip acc">Kamera-bestätigt</span>':`<span class="chip">Kamera ${Math.round((r.cam_ratio||0)*100)} %</span>`}</div>`+
+    r.players.map(pr=>{const p=P.find(q=>q.cloud===pr.player);const b=pr.breakdown||{};
+      return`<div class="col" style="gap:6px"><div class="row"><b class="grow">${esc(p?.name||'Spieler')}</b><span class="chip gold">+${pr.coins}</span></div>
+      <div class="brk">${Object.entries(b).map(([k,v])=>`<div class="row"><span class="grow soft">${esc(k)}</span><b class="${v<0?'hot':''}">${v>0?'+':''}${v}</b></div>`).join('')||'<small class="soft">Keine Münzen in diesem Spiel.</small>'}
+      ${(pr.quests||[]).map(q=>`<div class="row"><span class="grow soft">Aufgabe: ${esc(q.text)}</span><b>+${q.coins}</b></div>`).join('')}
+      ${(pr.achievements||[]).map(a=>`<div class="row"><span class="grow gold">Erfolg: ${esc(a.name)}</span><b>+${a.coins}</b></div>`).join('')}</div>
+      <small class="soft">Kontostand ${pr.balance} · ${pr.lv1>pr.lv0?'<b class="acc">Level '+pr.lv1+'!</b>':'Level '+pr.lv1}${pr.streak>1?' · Serie '+pr.streak+' Tage':''}</small></div>`}).join('')+`</section>`;
+  }
+  return h.replace('<div class="grid2">',box+'<div class="grid2">');
+};
+
+/* ---------- Konto-Dialog ---------- */
+function drawSync(){const b=document.getElementById('cloudDot');if(!b)return;b.className='cdot '+(!CL.user?'off':CL.queue.length?'wait':'ok');b.title=!CL.user?'Nicht angemeldet':CL.queue.length?CL.queue.length+' Ergebnis(se) warten':'Online'}
+function accountModal(note){
+  if(!sb)return openModal(`<h2>Online-Konto</h2><p class="soft">Die Online-Bibliothek konnte nicht geladen werden.</p>`);
+  if(!CL.user)return openModal(`<h2>Online-Konto</h2><p class="soft" style="margin:6px 0 14px">Mit Konto zählen deine Münzen, Level und Statistiken überall – auch an einer fremden Spielstation.</p>
+    <form class="col" data-form="auth" style="gap:10px"><input id="aMail" type="email" placeholder="E-Mail" autocomplete="email" required aria-label="E-Mail"><input id="aPw" type="password" placeholder="Passwort (mind. 6 Zeichen)" minlength="6" autocomplete="current-password" required aria-label="Passwort">
+    <div class="grid2"><button class="btn-acc" data-mode="in">Anmelden</button><button data-mode="up">Registrieren</button></div></form><p id="aMsg" class="soft" role="status" style="margin-top:10px">${esc(note||'')}</p>`);
+  if(!CL.me){const p=me();return openModal(`<h2>Profil anlegen</h2><p class="soft" style="margin:6px 0 14px">Dein Spielername ist eindeutig. Mit der 4-stelligen PIN checkst du dich an fremden Geräten ein.</p>
+    <form class="col" data-form="cprof" style="gap:10px"><input id="cName" maxlength="16" placeholder="Spielername" value="${esc(p&&!p.cloud?p.name:'')}" required aria-label="Spielername"><input id="cPin" inputmode="numeric" pattern="\\d{4}" maxlength="4" placeholder="PIN (4 Ziffern)" required aria-label="PIN">
+    ${p&&!p.cloud?`<label class="row soft" style="gap:8px"><input type="checkbox" id="cImp" checked style="width:auto"> Fortschritt von „${esc(p.name)}“ übernehmen (bis 3.000 Münzen)</label>`:''}
+    <button class="btn-acc">Profil anlegen</button></form><p id="aMsg" class="hot" role="status" style="margin-top:10px"></p><button class="btn-ghost btn-sm" data-act="cOut" style="margin-top:8px">Abmelden</button>`)}
+  const m=CL.me;
+  openModal(`<h2>Online-Konto</h2><div class="li" style="margin:12px 0"><div class="grow"><b>${esc(m.username)}</b><small>${esc(CL.user.email||'')} · LV ${m.level} · ${m.coins} Münzen</small></div><span class="cdot ${CL.queue.length?'wait':'ok'}"></span></div>
+    ${note?`<p class="acc">${esc(note)}</p>`:''}
+    <div class="list">
+    <button class="li" data-act="cStation"><div class="grow"><b>${CL.station?'Spielstation: '+esc(CL.station.name):'Dieses Gerät als Spielstation'}</b><small>${CL.station?'Freunde mit PIN oder QR-Code einchecken':'Freunde spielen hier mit ihrem eigenen Konto'}</small></div></button>
+    <button class="li" data-act="cLedger"><div class="grow"><b>Münz-Verlauf</b><small>Woher deine Münzen kommen</small></div></button>
+    <button class="li" data-act="cPin"><div class="grow"><b>PIN ${m.has_pin?'ändern':'festlegen'}</b><small>Zum Einchecken an Spielstationen</small></div></button>
+    <button class="li" data-act="cSync"><div class="grow"><b>Jetzt abgleichen</b><small>${CL.queue.length?CL.queue.length+' Ergebnis(se) warten':'Alles übertragen'}</small></div></button>
+    <button class="li" data-act="cOut"><div class="grow"><b class="hot">Abmelden</b></div></button></div>`);
+}
+async function pendingCheckin(){
+  const code=store.get('pendingCheckin',null);if(!code||!CL.user||!CL.me)return;
+  store.set('pendingCheckin',null);
+  try{const r=await rpc('checkin_token_use',{p_token:code});toast(`Eingecheckt bei <b>${esc(r.owner)}</b>. Viel Glück!`,5000)}catch(e){toast('Einchecken fehlgeschlagen: '+esc(msg(e)),5000)}
+}
+
+/* ---------- Spielstation ---------- */
+function stationModal(tab){
+  stopPoll();
+  const here=P.filter(p=>p.cloud&&!p.self&&p.checked&&p.checked>Date.now());
+  openModal(`<h2>Spielstation</h2><p class="soft" style="margin:4px 0 12px">${esc(CL.station.name)} · eingecheckte Spieler spielen 12 Stunden mit ihrem Konto.</p>
+    <div class="seg"><button data-act="cTab" data-v="pin" aria-pressed="${tab!=='qr'}">Mit PIN</button><button data-act="cTab" data-v="qr" aria-pressed="${tab==='qr'}">Mit QR-Code</button></div>
+    <div id="stBody" style="margin-top:12px">${tab==='qr'?'<p class="soft">Code wird erstellt…</p>':`<form class="col" data-form="cpin" style="gap:10px"><input id="sName" placeholder="Spielername" maxlength="16" autocomplete="off" required aria-label="Spielername"><input id="sPin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" required aria-label="PIN"><button class="btn-acc">Einchecken</button></form><p id="sMsg" class="hot" role="status" style="margin-top:8px"></p>`}</div>
+    <h3 style="margin-top:16px">Eingecheckt</h3><div class="list" id="stList">${stList(here)}</div>`);
+  if(tab==='qr')qrToken();
+}
+const stList=l=>l.map(p=>`<div class="li"><span style="width:40px;height:40px;flex:none">${avatarSvg(p.av,p.eq)}</span><div class="grow"><b>${esc(p.name)}</b><small>LV ${lvl(p.xp).l} · ${p.coins} Münzen</small></div><button class="btn-sm btn-ghost" data-act="cOutP" data-id="${p.id}">Auschecken</button></div>`).join('')||'<p class="soft">Noch niemand.</p>';
+function stopPoll(){clearInterval(CL.poll);CL.poll=null}
+async function qrToken(){
+  try{
+    const code=await rpc('checkin_token_create',{p_station:CL.station.id});
+    const link=location.origin+location.pathname+'?checkin='+code;
+    let svg='';try{const q=qrcode(0,'M');q.addData(link);q.make();svg=q.createSvgTag({cellSize:6,margin:2,scalable:true})}catch{}
+    const b=document.getElementById('stBody');if(!b)return;
+    b.innerHTML=`<div class="col" style="align-items:center;gap:10px"><div class="qr">${svg}</div><b class="cond" style="font-size:34px;letter-spacing:.12em">${code}</b><small class="soft" style="text-align:center">Mit dem eigenen Handy scannen und anmelden – oder in der App unter Konto → „Code eingeben“. Gültig 10 Minuten.</small></div>`;
+    const before=new Set(P.filter(p=>p.checked>Date.now()).map(p=>p.cloud));
+    CL.poll=setInterval(async()=>{if($('modal').hidden)return stopPoll();try{const l=await rpc('station_players',{p_station:CL.station.id});
+      for(const cp of l||[]){if(CL.user&&cp.id===CL.user.id)continue;const p=mirror(cp);p.checked=Date.parse(cp.expires)||Date.now()+432e5;if(!before.has(cp.id)){before.add(cp.id);toast(`<b>${esc(cp.username)}</b> ist eingecheckt.`);sfx('hit')}}
+      saveP();const s=document.getElementById('stList');if(s)s.innerHTML=stList(P.filter(p=>p.cloud&&!p.self&&p.checked>Date.now()))}catch{}},3000);
+  }catch(e){const b=document.getElementById('stBody');if(b)b.innerHTML=`<p class="hot">${esc(msg(e))}</p>`}
+}
+
+/* ---------- Formulare ---------- */
+document.addEventListener('submit',async e=>{
+  const f=e.target,k=f.dataset.form;if(!['auth','cprof','cpin','ccode','cpinset'].includes(k))return;
+  e.preventDefault();const out=t=>{const m=document.getElementById('aMsg')||document.getElementById('sMsg');if(m)m.textContent=t};
+  const btn=e.submitter;f.querySelectorAll('button').forEach(b=>b.disabled=true);
+  try{
+    if(k==='auth'){
+      const email=$('aMail').value.trim(),password=$('aPw').value;
+      if(btn?.dataset.mode==='up'){const{data,error}=await sb.auth.signUp({email,password});if(error)throw error;
+        if(!data.session){out('Fast geschafft: Bestätige die E-Mail und melde dich dann an.');return}}
+      else{const{error}=await sb.auth.signInWithPassword({email,password});if(error)throw new Error(/Invalid login/i.test(error.message)?'E-Mail oder Passwort falsch':/not confirmed/i.test(error.message)?'E-Mail noch nicht bestätigt':error.message)}
+      await refresh();accountModal();
+    }
+    if(k==='cprof'){
+      const name=$('cName').value.trim(),pin=$('cPin').value.trim();if(!/^\d{4}$/.test(pin))throw new Error('Die PIN braucht genau 4 Ziffern.');
+      const p=me(),imp=$('cImp')?.checked&&p&&!p.cloud;
+      CL.me=await rpc('create_profile',{p_username:name,p_avatar:p?.av||{},p_pin:pin,p_shirt:p?.eq?.shirt||'sh_black'});
+      if(imp){const st=p.st;try{CL.me=await rpc('import_local',{p:{coins:p.coins,xp:p.xp,own:p.own,summary:{thrown:st.darts,xd:st.xd||0,pts:st.pts,f9p:st.f9p,f9d:st.f9d,v100:st.v100,v140:st.v140,v180:st.v180,hiv:st.hiV,coa:st.coA,coh:st.coH,hico:st.hiCo,legs:st.legs,legsw:st.legsW,best:st.best,vb:st.vb}}})}catch(er){console.warn(er)}
+        p.cloud=CL.user.id;p.self=true;}
+      const mp=mirror(CL.me,true);active=mp.id;saveP();accountModal('Profil angelegt.');go(view==='game'?'game':view);
+    }
+    if(k==='cpinset'){const pin=$('nPin').value.trim();if(!/^\d{4}$/.test(pin))throw new Error('Genau 4 Ziffern.');await rpc('set_pin',{p_pin:pin});CL.me.has_pin=true;accountModal('PIN gespeichert.')}
+    if(k==='cpin'){
+      const r=await rpc('checkin_pin',{p_station:CL.station.id,p_username:$('sName').value.trim(),p_pin:$('sPin').value.trim()});
+      if(r?.error){out(r.error);$('sPin').value='';return}
+      const p=mirror(r);p.checked=Date.now()+432e5;saveP();toast(`<b>${esc(p.name)}</b> ist eingecheckt.`);sfx('hit');
+      if(view==='play'&&SETUP&&!SETUP.parts.some(q=>q.pid===p.id))SETUP.parts.push({kind:'p',pid:p.id,name:p.name});
+      stationModal('pin');go(view==='game'?'game':view);
+    }
+    if(k==='ccode'){const code=$('cCode').value.trim().toUpperCase();store.set('pendingCheckin',code);closeModal();await pendingCheckin()}
+  }catch(er){out(msg(er))}
+  finally{f.querySelectorAll('button').forEach(b=>b.disabled=false)}
+},true);
+
+/* ---------- Aktionen ---------- */
+Object.assign(ACT,{
+  cloud:()=>accountModal(),
+  cOut:async()=>{await sb.auth.signOut();CL.user=null;CL.me=null;closeModal();toast('Abgemeldet.');go(view)},
+  cSync:async()=>{await flush();await syncPlayers();accountModal(CL.queue.length?'Server nicht erreichbar – später nochmal.':'Abgeglichen.')},
+  cPin:()=>openModal(`<h2>PIN</h2><form class="col" data-form="cpinset" style="gap:10px;margin-top:12px"><input id="nPin" type="password" inputmode="numeric" maxlength="4" placeholder="Neue PIN (4 Ziffern)" required aria-label="Neue PIN"><button class="btn-acc">Speichern</button></form><p id="aMsg" class="hot" role="status"></p>`),
+  cCode:()=>openModal(`<h2>An Station einchecken</h2><p class="soft" style="margin:6px 0 12px">Code von der Spielstation eingeben.</p><form class="col" data-form="ccode" style="gap:10px"><input id="cCode" maxlength="8" placeholder="CODE" autocapitalize="characters" required aria-label="Code" style="text-transform:uppercase;letter-spacing:.15em"><button class="btn-acc">Einchecken</button></form>`),
+  cLedger:()=>{const l=CL.me?.ledger||[];openModal(`<h2>Münz-Verlauf</h2><div class="list" style="margin-top:12px">${l.map(x=>`<div class="li"><div class="grow"><b>${esc(x.r)}</b><small>${new Date(x.t).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}</small></div><b class="${x.a<0?'hot':'gold'}">${x.a>0?'+':''}${x.a}</b></div>`).join('')||'<p class="soft">Noch nichts.</p>'}</div>`)},
+  cStation:async el=>{
+    if(!CL.station){try{const name=(CL.me?.username||'Meine')+'s Scheibe';const id=await rpc('register_station',{p_name:name});CL.station={id,name};store.set('station',CL.station)}catch(e){return toast(esc(msg(e)))}}
+    stationModal('pin')},
+  checkin:()=>{if(!CL.user)return accountModal('Die Spielstation braucht ein angemeldetes Konto auf diesem Gerät.');if(!CL.me)return accountModal();ACT.cStation()},
+  cTab:el=>stationModal(el.dataset.v),
+  cOutP:async el=>{const p=prof(el.dataset.id);if(!p)return;try{await rpc('checkout_player',{p_station:CL.station.id,p_player:p.cloud})}catch{}
+    p.checked=0;P=P.filter(q=>q.id!==p.id);if(active===p.id)active=P[0]?.id??null;saveP();stationModal('pin');go(view==='game'?'game':view)},
+  backup:()=>{const o={app:"180's",v:1,t:Date.now(),data:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('180.')&&k!=='180.auth')o.data[k]=localStorage.getItem(k)}
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='180s-backup-'+dayKey()+'.json';a.click();toast('Backup gespeichert.')},
+  restore:()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const o=JSON.parse(await i.files[0].text());if(o.app!=="180's"||!o.data)throw 0;
+    if(!confirm('Backup einspielen? Die Daten auf diesem Gerät werden ersetzt.'))return;for(const[k,v]of Object.entries(o.data))localStorage.setItem(k,v);location.reload()}catch{toast('Das ist keine gültige Backup-Datei.')}};i.click()}
+});
+/* Kaufen: Online-Profile kaufen über den Server – und nur auf dem eigenen Gerät */
+const _buy=ACT.buy;
+ACT.buy=async el=>{const p=me();if(!p?.cloud)return _buy(el);
+  if(!isOwn(p))return toast('Einkaufen geht nur auf dem eigenen Handy mit eigenem Konto.');
+  const i=item(el.dataset.id);try{CL.me=await rpc('buy_item',{p_item:i.id});await rpc('set_loadout',{p:{[i.t]:i.id}}).catch(()=>{});CL.me=await rpc('get_me');mirror(CL.me,true);closeModal();sfx('hit');confetti(60);toast(`<b>${esc(i.n)}</b> gekauft und angelegt.`);go(view)}
+  catch(e){toast(esc(msg(e)))}};
+const _equip=ACT.equip;
+ACT.equip=async el=>{const p=me();_equip(el);if(isOwn(p)){const i=item(el.dataset.id);try{await rpc('set_loadout',{p:{[i.t]:p.eq[i.t]}})}catch(e){console.warn(e)}}};
+const _save=saveEditor;
+saveEditor=function(){const r=_save.apply(this,arguments);const p=me();if(isOwn(p))rpc('create_profile',{p_username:p.name,p_avatar:p.av,p_pin:null,p_shirt:p.eq.shirt}).then(x=>{CL.me=x}).catch(e=>toast(esc(msg(e))));return r};
+
+/* ---------- Einbau in Profil, Spielen, Einstellungen ---------- */
+const _vProfile=vProfile;
+vProfile=function(){const h=_vProfile(),p=me();
+  const bar=`<section class="card row" style="gap:10px"><span id="cloudDot" class="cdot ${!CL.user?'off':CL.queue.length?'wait':'ok'}"></span><div class="grow"><b>${CL.me?esc(CL.me.username)+' · online':'Online-Konto'}</b><small class="soft" style="display:block">${p?.cloud&&!isOwn(p)?'Eingecheckt an dieser Station':CL.me?'Fortschritt wird gesichert':'Anmelden, um überall mit deinem Fortschritt zu spielen'}</small></div>
+    <button class="btn-sm" data-act="cloud">${CL.user?'Konto':'Anmelden'}</button>${CL.me?'<button class="btn-sm" data-act="cCode">Code</button>':''}</section>`;
+  return h.replace('<div class="seg">',bar+'<div class="seg">')};
+const _vPlay=vPlay;
+vPlay=function(){const h=_vPlay();return h.replace('<div class="row"><button class="grow" data-act="addbot">','<button data-act="checkin" class="btn-ghost">+ Mit eigenem Konto einchecken (PIN / QR)</button><div class="row"><button class="grow" data-act="addbot">')};
+const _set=settingsModal;
+settingsModal=function(){_set();const l=document.querySelector('#modal .list');if(l)l.insertAdjacentHTML('beforeend',`<button class="li" data-act="backup"><div class="grow"><b>Backup speichern</b><small>Alle Spieler, Statistiken und Einstellungen als Datei</small></div></button><button class="li" data-act="restore"><div class="grow"><b>Backup einspielen</b><small>Daten aus einer Backup-Datei wiederherstellen</small></div></button>`)};
+/* Abgelaufene Gäste aufräumen */
+P=P.filter(p=>!p.cloud||p.self||!p.checked||p.checked>Date.now());saveP();
+
+/* ---------- Start ---------- */
+const qs=new URLSearchParams(location.search);
+if(qs.get('checkin')){store.set('pendingCheckin',qs.get('checkin').toUpperCase());history.replaceState(null,'',location.pathname);setTimeout(()=>{if(!CL.user)accountModal('Melde dich an, um dich an der Spielstation einzuchecken.');else if(!CL.me)accountModal()},600)}
+refresh();
+})();

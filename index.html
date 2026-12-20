@@ -194,6 +194,7 @@ table.t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}ta
 .m button{grid-column:1/-1;margin-top:6px}.m .w{color:var(--acc);font-weight:700}.m .l{color:var(--dim)}
 #rounds{display:flex;gap:14px;overflow-x:auto;padding-bottom:8px}#rounds>div{flex:1 0 220px;display:flex;flex-direction:column;justify-content:space-around;gap:12px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.cdot{width:12px;height:12px;border-radius:50%;flex:none;background:#59606c;box-shadow:0 0 0 3px rgba(255,255,255,.05)}.cdot.ok{background:var(--acc,#c6ff2e)}.cdot.wait{background:#ffc93c;animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.4}}.qr{background:#fff;padding:10px;border-radius:12px;width:min(260px,70vw);margin:0 auto}.qr svg{display:block;width:100%;height:auto}.brk{display:flex;flex-direction:column;gap:4px;font-size:15px}
 </style>
 </head>
 <body>
@@ -482,7 +483,7 @@ const botPart=l=>({kind:'bot',bot:l,name:BOTS[l].n});
 
 /* ---------- Profile, Level ---------- */
 const RANKS=[[1,'Kneipe'],[5,'Verein'],[10,'Kreisliga'],[15,'Bezirksliga'],[20,'Landesliga'],[25,'Aufsteiger-Tour'],[30,'Profi-Tour'],[40,'Major-Bühne'],[50,'Weltklasse'],[60,'Legende']];
-const need=l=>150+60*(l-1);
+const need=l=>150+20*(l-1);
 function lvl(xp){let l=1,r=xp;while(r>=need(l)){r-=need(l);l++}return{l,cur:r,need:need(l),rank:RANKS.filter(x=>x[0]<=l).pop()[1]}}
 const newStats=()=>({darts:0,pts:0,f9p:0,f9d:0,v100:0,v140:0,v180:0,hiV:0,coA:0,coH:0,hiCo:0,legs:0,legsW:0,m:0,w:0,best:0,heat:[],seg:{},prac:{},prN:0,cr:{marks:0,rounds:0},avgs:[],vb:[0,0,0,0,0,0,0]});
 function newProfile(name,av,shirt){return{id:uid(),name,av,xp:0,coins:200,own:['sh_black','sh_white','sh_red','fl_basic','bd_classic'],eq:{shirt:shirt||'sh_black',flight:'fl_basic',board:'bd_classic',title:null},st:newStats(),hist:[],ach:{},q:null,streak:{d:null,n:0},botMax:0,created:Date.now()}}
@@ -1168,5 +1169,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').hidden)
 if(G&&G.over!==null&&!G.rec)G=null;
 go(P.length?'home':'onboard');
 </script>
+<script src="vendor/supabase.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="js/cheer.js"></script>
+<script src="js/cloud.js"></script>
 </body>
 </html>

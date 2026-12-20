@@ -88,7 +88,13 @@ const ITEMS=[
   {id:'ti_legend',t:'title',n:'Legendenbezwinger',c:'ach',p:null,r:3},
   {id:'ti_cam',t:'title',n:'Kamera-Profi',c:'ach',p:null,r:2},
   {id:'ti_streak',t:'title',n:'Dauerbrenner',c:'ach',p:null,r:2},
-  {id:'ti_vet',t:'title',n:'Veteran',c:'ach',p:null,r:3}];
+  {id:'ti_vet',t:'title',n:'Veteran',c:'ach',p:null,r:3},
+  {id:'cel_fist',t:'cel',n:'Siegerfaust',c:'basis',p:0,r:0},{id:'cel_nod',t:'cel',n:'Cooler Nicker',c:'basis',p:0,r:0},
+  {id:'cel_jump',t:'cel',n:'Luftsprung',c:'basis',p:600,r:0},{id:'cel_spin',t:'cel',n:'Pirouette',c:'basis',p:1500,r:1},
+  {id:'cel_flex',t:'cel',n:'Muskelprotz',c:'basis',p:2000,r:1},{id:'cel_crowd',t:'cel',n:'Publikum anheizen',c:'premier',p:2500,r:1},
+  {id:'cel_slide',t:'cel',n:'Kniefall',c:'matchplay',p:5000,r:2},{id:'cel_fire',t:'cel',n:'Feuerwerk',c:'masters',p:7000,r:2},
+  {id:'cel_ice',t:'cel',n:'Eiskalt',c:'nordic',p:5500,r:2},{id:'cel_snow',t:'cel',n:'Schneegestöber',c:'gala',p:1800,r:1},
+  {id:'cel_crown',t:'cel',n:'Krönung',c:'masters',p:16000,r:3,lv:10}];
 const item=id=>ITEMS.find(i=>i.id===id);
 
 /* Erfolge (metric = Feld aus player_stats, op = ge/le) */
