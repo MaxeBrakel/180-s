@@ -27,7 +27,7 @@ const css=`
 #cheer{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden}
 #cheer .dim{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 60%,rgba(0,0,0,.15),rgba(0,0,0,.78));animation:chDim var(--T) ease both}
 #cheer .spot{position:absolute;left:50%;top:-10%;width:90vmin;height:130vh;transform:translateX(-50%);background:conic-gradient(from 160deg at 50% 0,transparent 0 10deg,rgba(255,255,230,.16) 18deg 42deg,transparent 50deg);filter:blur(6px);animation:chSpot var(--T) ease-in-out both}
-#cheer .cap{position:absolute;left:0;right:0;top:9%;text-align:center;font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;line-height:.85;text-transform:uppercase;color:var(--acc);text-shadow:0 6px 0 rgba(0,0,0,.45),0 0 40px rgba(198,255,46,.45);font-size:clamp(84px,24vw,220px);animation:chCap var(--T) cubic-bezier(.2,1.4,.4,1) both}
+#cheer .cap{position:absolute;left:0;right:0;top:9%;text-align:center;font-family:var(--disp);font-weight:900;line-height:.85;text-transform:uppercase;color:var(--acc);text-shadow:0 6px 0 rgba(0,0,0,.45),0 0 40px rgba(47,224,139,.35);font-size:clamp(84px,24vw,220px);animation:chCap var(--T) cubic-bezier(.2,1.4,.4,1) both}
 #cheer .cap small{display:block;font-size:.26em;letter-spacing:.08em;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.5);margin-top:.25em}
 #cheer .cap.gold{color:var(--gold);text-shadow:0 6px 0 rgba(0,0,0,.45),0 0 40px rgba(255,201,60,.5)}
 #cheer .dancer{position:absolute;left:0;bottom:4vh;width:min(62vw,360px);aspect-ratio:10/11;animation:var(--path) var(--T) cubic-bezier(.45,.05,.4,1) both}
@@ -51,7 +51,7 @@ const css=`
 @keyframes mNod{0%,100%{transform:rotate(0)}30%{transform:rotate(-6deg) translateY(2%)}60%{transform:rotate(4deg)}}
 @keyframes mSquash{0%,100%{transform:scale(1.12,.86)}40%{transform:scale(.92,1.1) translateY(-6%)}70%{transform:scale(1,1)}}
 @keyframes mSpin{0%{transform:rotateY(0) rotate(-6deg)}50%{transform:rotateY(180deg) rotate(6deg) translateY(-8%)}100%{transform:rotateY(360deg) rotate(-6deg)}}
-@keyframes mFlex{0%,100%{transform:scale(1) rotate(0)}25%{transform:scale(1.06) rotate(-3deg)}50%{transform:scale(1.12) rotate(3deg);filter:drop-shadow(0 0 30px rgba(198,255,46,.8))}75%{transform:scale(1.06) rotate(-2deg)}}
+@keyframes mFlex{0%,100%{transform:scale(1) rotate(0)}25%{transform:scale(1.06) rotate(-3deg)}50%{transform:scale(1.12) rotate(3deg);filter:drop-shadow(0 0 30px rgba(47,224,139,.8))}75%{transform:scale(1.06) rotate(-2deg)}}
 @keyframes mSway{0%,100%{transform:rotate(-10deg) translateY(0)}50%{transform:rotate(10deg) translateY(-8%)}}
 @keyframes mKnee{0%,100%{transform:rotate(-6deg) translateY(4%)}50%{transform:rotate(-2deg) translateY(6%) scale(1.02,.98)}}
 @keyframes mWaltz{0%{transform:rotate(-12deg) translateX(-6%)}50%{transform:rotate(12deg) translateX(6%) translateY(-6%)}100%{transform:rotate(-12deg) translateX(-6%)}}
