@@ -283,7 +283,8 @@ function headKit(av,eq,o){const g=new T.Group();
   const ac=itemOf(eq.acc);
   return g}
 function shadowMesh(){const sd=M(new T.PlaneGeometry(2.4,2.4),new T.MeshBasicMaterial({map:blob(),transparent:true,depthWrite:false}),[0,.01,0]);sd.rotation.x=-Math.PI/2;return sd}
-function build(av,eq){av=av||{};eq=eq||{};
+function build(av,eq){av=av||{};eq=eq||{};if(window.avNorm)av=avNorm(av); // altes Zahlenformat (Bots, Gäste) übersetzen
+
   if(window.A3D_H){const sh=itemOf(eq.shirt)||{id:'_d',c1:'#20242c',c2:'#2c323c',c3:'#2fe08b',pat:'side'};
     const ctx={hairOf:(h)=>h in HAIRMAP?HAIRMAP[h]:HAIRMAP.kurz,shirt:sh,shirtTex:shirtTex(sh),pants:itemOf(eq.pants)?.c1||av.pc||'#2f3a4c',shoes:(itemOf(eq.shoes)||{}).c1||'#f2f2f2',
       dart:()=>makeDart(eq),headKit:o=>headKit(av,eq,o),shadow:shadowMesh,acc:itemOf(eq.acc)};
@@ -339,7 +340,7 @@ function mkRenderer(canvas,w,h,keep){const r=new T.WebGLRenderer({canvas,antiali
   if('outputColorSpace'in r)r.outputColorSpace=T.SRGBColorSpace;else r.outputEncoding=T.sRGBEncoding;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=.95;return r}
 
 /* ---------- Momentaufnahmen ---------- */
-let snapR=null,snapS=null,snapC=null;const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';const cache=new Map();
+let snapR=null,snapS=null,snapC=null;const pendImg=new Map();let pendN=0;const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';const cache=new Map();
 function snap(av,eq,mode='bust',pose='idle'){
   const key=JSON.stringify([av,eq,mode,pose]);if(cache.has(key))return cache.get(key);
   try{
@@ -376,5 +377,7 @@ function mount(canvas,o){
   st.play=(a)=>{st.anim=a;st.t0=performance.now()};st.stop=stop;
   live.add(st);requestAnimationFrame(loop);return st;
 }
-window.A3D={ok:true,snap,mount,build,POSE,img:(av,eq,mode='bust',cls='',pose)=>{const u=snap(av,eq,mode,pose);return u?`<img class="av3 ${cls}" src="${u}" alt="" draggable="false">`:null}};
+window.A3D={ok:true,snap,mount,build,POSE,img:(av,eq,mode='bust',cls='',pose)=>{const u=snap(av,eq,mode,pose);if(!u)return null;let pa='';if(u===BLANK){const id=++pendN;pendImg.set(id,[av,eq,mode,pose]);pa=` data-a3p="${id}"`}return`<img class="av3 ${cls}" src="${u}"${pa} alt="" draggable="false">`}};
+// Platzhalter-Bilder tauschen sich selbst aus, sobald Figur und Texturen geladen sind
+window.addEventListener('a3d-ready',()=>{document.querySelectorAll('img[data-a3p]').forEach(im=>{const id=+im.dataset.a3p,a=pendImg.get(id);if(!a){im.removeAttribute('data-a3p');return}const u=snap(...a);if(u&&u!==BLANK){im.src=u;im.removeAttribute('data-a3p');pendImg.delete(id)}});if(pendImg.size>500)pendImg.clear()});
 })();

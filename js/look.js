@@ -64,7 +64,7 @@ const BEARD2=[['ohne','Ohne'],['stoppel','Stoppeln'],['schnauz','Schnauzer'],['k
 const GLS=[['ohne','Ohne'],['brille','Brille'],['sonne','Sonnenbrille']];
 let edTab='face',edLive=null;
 const norm=av=>{av={...av};if(typeof av.skin==='number')av.skin=SKINS[[1,2,4,6,8,10][av.skin]??1];if(typeof av.hc==='number')av.hc=['#1d1a17','#4a2f1d','#8a5a2b','#c99a4b','#e8d6a0','#b33a2a','#9aa0a6','#ececec','#3b6cff','#2fe08b'][av.hc]??'#1d1a17';
-  if(av.eyes&&!av.glasses)av.glasses=av.eyes;delete av.eyes;av.ec=av.ec||'#3a2a1e';av.w=av.w??.5;av.h=av.h??.5;av.eye=av.eye??.5;av.jaw=av.jaw??.5;av.g=av.g||'m';return av};
+  if(av.eyes&&!av.glasses)av.glasses=av.eyes;delete av.eyes;av.ec=av.ec||'#3a2a1e';av.w=av.w??.5;av.h=av.h??.5;av.eye=av.eye??.5;av.jaw=av.jaw??.5;av.g=av.g||'m';return av};window.avNorm=norm;
 const eqOf=()=>{const p=EDIT.id?prof(EDIT.id):null;return p?{...p.eq}:{shirt:EDIT.shirt||'sh_black',pants:EDIT.pants||'pa_dark',shoes:'sx_white'}};
 const sw=(k,cols)=>`<div class="swatches">${cols.map(c=>`<button style="background:${c}" data-act="ed" data-k="${k}" data-v="${c}" aria-pressed="${(EDIT.av[k]||'').toLowerCase()===c}" aria-label="Farbe"></button>`).join('')}<label class="swpick" aria-label="Eigene Farbe"><input type="color" data-ed="${k}" value="${EDIT.av[k]||'#888888'}"></label></div>`;
 const op=(k,l)=>`<div class="opts">${l.map(([v,n])=>`<button data-act="ed" data-k="${k}" data-v="${v}" aria-pressed="${EDIT.av[k]===v}">${n}</button>`).join('')}</div>`;

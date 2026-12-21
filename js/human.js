@@ -12,7 +12,7 @@ const srgb=t=>{if(T.sRGBEncoding!==undefined)t.encoding=T.sRGBEncoding;if(T.SRGB
 /* ---------- Laden ---------- */
 function getBin(name){if(cache[name])return cache[name];if(wait[name])return null;
   wait[name]=fetch(BASE+name).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(b=>{cache[name]=parse(b);readyN++;fire()}).catch(e=>{console.warn('Figur',name,e);wait[name]='err'});return null}
-function getTex(name,o={}){if(tex[name])return tex[name];const t=new T.TextureLoader().load(BASE+'tex/'+name,()=>fire());srgb(t);t.anisotropy=4;if(o.rep){t.wrapS=t.wrapT=T.RepeatWrapping}tex[name]=t;return t}
+function getTex(name,o={}){if(tex[name])return tex[name];const t=new T.TextureLoader().load(BASE+'tex/'+name,()=>{t.userData.ok=1;fire()},undefined,()=>{t.userData.ok=1});srgb(t);t.anisotropy=4;if(o.rep){t.wrapS=t.wrapT=T.RepeatWrapping}tex[name]=t;return t}
 let fireT=0;function fire(){clearTimeout(fireT);fireT=setTimeout(()=>window.dispatchEvent(new Event('a3d-ready')),60)}
 function parse(buf){const dv=new DataView(buf);const n=dv.getUint32(4,true);const h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,n)));const base=8+n;
   const A=([o,len,dt])=>{const C={float32:Float32Array,uint16:Uint16Array,uint32:Uint32Array,uint8:Uint8Array,int16:Int16Array}[dt];return new C(buf,base+o,len)};
@@ -159,7 +159,10 @@ function build(av,eq,ctx){
   const teeth=meshes.find(o=>o.material===M.teeth);if(teeth)teeth.visible=false;
   rig.blink=v=>setM('blink',v);rig.open=v=>{setM('open',v*.8);setM('smile',v>0?.7:0);if(teeth)teeth.visible=v>.05};rig.expr=(k,v)=>setM(k,v);
   rig.eyes=[];rig.brows=[];
-  rig.sync();if(hairWait)rig.pending=true;return rig;
+  rig.sync();
+  // Noch ladende Texturen: als 'pending' markieren, damit kein schwarzes Bild zwischengespeichert wird
+  let texWait=false;root.traverse(o=>{const m=o.material;if(m&&m.map&&m.map.userData&&m.map.userData.ok===undefined&&!m.map.isCanvasTexture)texWait=true});
+  if(hairWait||texWait)rig.pending=true;return rig;
 }
 const hairBin=(id,G)=>getBin('hair_'+id+'_'+G+'.bin');
 window.A3D_H={build,S,preload(av){const G=av&&av.g==='f'?'f':'m';getBin(G+'.bin')},ready:()=>readyN>0,failed:()=>Object.values(wait).includes('err')};
