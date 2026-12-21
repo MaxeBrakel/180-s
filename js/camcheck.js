@@ -1,0 +1,59 @@
+/* 180's – Kamera-Assistent: prüft beim Einrichten live Licht, Schatten, Schärfe, Bildgröße, Winkel und Ruhe
+   und sagt konkret, was zu tun ist. Läuft nur auf der Kamera-Seite. */
+(()=>{
+let prev=null,timer=0,last=null;
+const lum=(d,i)=>d[i]*.299+d[i+1]*.587+d[i+2]*.114;
+function measure(){
+  if(!Cam.stream||!Cam.pts||!work.width)return null;
+  const w=work.width,h=work.height,P=Cam.pts;
+  const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);
+  const d1=Math.hypot(P[0][0]-P[2][0],P[0][1]-P[2][1]),d2=Math.hypot(P[1][0]-P[3][0],P[1][1]-P[3][1]);
+  // Bereich der Scheibe (Double-Ring + etwas Rand), auf Bild begrenzt
+  const cx=xs.reduce((a,b)=>a+b)/4,cy=ys.reduce((a,b)=>a+b)/4,r=Math.max(d1,d2)/2;
+  const x0=Math.max(0,Math.floor(cx-r)),x1=Math.min(w-1,Math.ceil(cx+r)),y0=Math.max(0,Math.floor(cy-r)),y1=Math.min(h-1,Math.ceil(cy+r));
+  if(x1-x0<20||y1-y0<20)return null;
+  const img=wx.getImageData(x0,y0,x1-x0,y1-y0),d=img.data,W=img.width,H=img.height;
+  const step=Math.max(1,Math.round(Math.min(W,H)/160));
+  let sum=0,n=0,grad=0,gn=0,mv=0,mn=0;const q=[0,0,0,0],qn=[0,0,0,0];const cur=[];
+  for(let y=step;y<H-step;y+=step)for(let x=step;x<W-step;x+=step){
+    const dx=x-W/2,dy=y-H/2;if(dx*dx+dy*dy>(W/2)*(H/2))continue;
+    const i=(y*W+x)*4,L=lum(d,i);sum+=L;n++;
+    const k=(dx<0?0:1)+(dy<0?0:2);q[k]+=L;qn[k]++;
+    // Schärfe: Kontrast zum direkten Nachbarn (Kanten der Drähte und Zahlen)
+    grad+=Math.abs(L-lum(d,i+4))+Math.abs(L-lum(d,i+W*4));gn++;
+    cur.push(L);
+  }
+  if(!n)return null;
+  if(prev&&prev.length===cur.length){for(let i=0;i<cur.length;i++){mv+=Math.abs(cur[i]-prev[i]);mn++}}
+  prev=cur;
+  const qm=q.map((s,i)=>s/Math.max(1,qn[i]));
+  return{light:sum/n,even:Math.min(...qm)/Math.max(1,Math.max(...qm)),sharp:grad/gn,size:Math.max(d1,d2)/Math.min(w,h),angle:Math.min(d1,d2)/Math.max(d1,d2),move:mn?mv/mn:null};
+}
+// Ampel: 2 = gut, 1 = geht so, 0 = schlecht
+function rate(m){
+  const r=[];
+  r.push(['Licht',m.light<45?0:m.light<70?1:m.light>215?0:m.light>195?1:2,m.light<70?'Zu dunkel – Licht an oder Lichtring über die Scheibe.':m.light>195?'Zu hell – direktes Licht oder Blitz-Reflexe vermeiden.':'Hell genug.']);
+  r.push(['Schatten',m.even<.45?0:m.even<.62?1:2,m.even<.62?'Eine Seite ist deutlich dunkler – Licht von vorn statt von der Seite.':'Gleichmäßig ausgeleuchtet.']);
+  r.push(['Schärfe',m.sharp<3.5?0:m.sharp<6?1:2,m.sharp<6?'Bild unscharf – Linse putzen, auf die Scheibe tippen zum Fokussieren.':'Drähte gut erkennbar.']);
+  r.push(['Größe',m.size<.35?0:m.size<.55?1:m.size>.98?1:2,m.size<.55?'Scheibe zu klein im Bild – näher ran oder zoomen.':m.size>.98?'Etwas weiter weg, die ganze Scheibe muss ins Bild.':'Scheibe füllt das Bild gut.']);
+  r.push(['Winkel',m.angle<.6?0:m.angle<.75?1:2,m.angle<.75?'Zu schräg – Handy weiter nach vorn, höchstens ca. 45° seitlich.':'Winkel passt.']);
+  if(m.move!=null)r.push(['Ruhe',m.move>9?0:m.move>4?1:2,m.move>4?'Das Bild wackelt – Stativ oder Halterung benutzen.':'Steht ruhig.']);
+  return r;
+}
+function render(){
+  const box=document.getElementById('camCheck');if(!box)return;
+  if(!Cam.stream){box.hidden=true;return}
+  const m=measure();if(!m){box.hidden=true;return}
+  const r=rate(m);last={m,r};
+  const col=['#ff3d5e','#ffb020','#2fe08b'],bad=r.filter(x=>x[1]<2);
+  const score=r.reduce((a,x)=>a+x[1],0)/(r.length*2);
+  box.hidden=false;
+  box.innerHTML=`<div class="row" style="align-items:center;gap:10px;margin-bottom:10px"><h3 class="grow">Kamera-Check</h3><b class="mono" style="color:${col[score>.85?2:score>.6?1:0]}">${Math.round(score*100)}%</b></div>
+   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:${bad.length?10:0}px">${r.map(([t,v])=>`<div style="display:flex;align-items:center;gap:6px;font-size:13px"><span style="width:9px;height:9px;border-radius:50%;background:${col[v]};flex:none"></span>${t}</div>`).join('')}</div>
+   ${bad.length?`<ul class="soft" style="margin:0;padding-left:18px;font-size:13px;line-height:1.45">${bad.slice(0,3).map(x=>`<li>${x[2]}</li>`).join('')}</ul>`:`<p class="soft" style="margin:0;font-size:13px">Alles bereit. Jetzt die vier Punkte auf die Drähte ziehen.</p>`}`;
+}
+const _dc=drawCam;
+drawCam=function(msg){_dc(msg);const cb=document.getElementById('camBox');if(cb&&!document.getElementById('camCheck')){const d=document.createElement('section');d.id='camCheck';d.className='card';d.style.marginTop='12px';d.hidden=true;cb.after(d)}
+  clearInterval(timer);prev=null;if(Cam.stream){render();timer=setInterval(()=>{if(view!=='camera'||!Cam.stream){clearInterval(timer);return}render()},600)}};
+window.CamCheck={measure,rate,last:()=>last};
+})();
