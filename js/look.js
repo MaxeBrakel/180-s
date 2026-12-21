@@ -100,6 +100,6 @@ const _go=go;go=function(v,a){_go(v,a);if(view==='onboard')requestAnimationFrame
 if(view==='onboard')go('onboard');
 else if(!['game','camera'].includes(view))go(view);else drawTop();
 /* Echte Figuren nachgeladen: Bilder neu zeichnen, ohne offene Fenster oder Spiele zu stören */
-let rdT=0;window.addEventListener('a3d-ready',()=>{clearTimeout(rdT);rdT=setTimeout(()=>{try{if(!$('modal').hidden||['game','camera','onboard'].includes(view)){drawTop();return}go(view)}catch(e){}},120)});
+let rdT=0;window.addEventListener('a3d-ready',()=>{clearTimeout(rdT);rdT=setTimeout(()=>{try{if(!$('modal').hidden||['game','camera','onboard'].includes(view)||/INPUT|TEXTAREA/.test(document.activeElement?.tagName)){drawTop();return}go(view)}catch(e){}},120)});
 try{window.A3D_H&&A3D_H.preload(me()?.av)}catch(e){}
 })();
