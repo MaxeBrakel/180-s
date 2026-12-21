@@ -14,12 +14,13 @@ const msg=e=>{const m=String(e?.message||e);return /Failed to fetch|NetworkError
 const known=id=>!!item(id);
 function mirror(cp,self){
   if(!cp?.id)return null;
+  const same=P.filter(q=>q.cloud===cp.id);if(same.length>1){const keep=same.find(q=>!q.id.startsWith('c_'))||same[0];P=P.filter(q=>q===keep||q.cloud!==cp.id);if(!P.some(q=>q.id===active))active=keep.id}
   let p=P.find(q=>q.cloud===cp.id);
   if(!p){p=newProfile(cp.username,cp.avatar&&Object.keys(cp.avatar).length?cp.avatar:{skin:1,hair:'kurz',hc:0,beard:'ohne',eyes:'ohne'},'sh_black');p.id='c_'+cp.id.slice(0,8)+uid().slice(0,4);p.cloud=cp.id;P.push(p)}
   p.name=cp.username;if(cp.avatar&&Object.keys(cp.avatar).length)p.av=cp.avatar;
   p.xp=cp.xp??p.xp;if(cp.coins!=null)p.coins=cp.coins;
   if(Array.isArray(cp.inventory))p.own=[...new Set([...cp.inventory.filter(known)])];
-  const lo=cp.loadout||{};for(const t of['shirt','flight','board','title','cel'])if(lo[t]!==undefined)p.eq[t]=lo[t]&&known(lo[t])?lo[t]:t==='title'?null:p.eq[t];
+  const lo=cp.loadout||{};for(const t of['shirt','flight','board','title','cel','pants','shoes','head','acc'])if(lo[t]!==undefined)p.eq[t]=lo[t]&&known(lo[t])?lo[t]:t==='title'?null:p.eq[t];
   if(cp.achievements)for(const k of Object.keys(cp.achievements))p.ach[k]=p.ach[k]||cp.achievements[k];
   const s=cp.stats;if(s){const st=p.st;Object.assign(st,{darts:s.darts??st.darts,xd:s.xd??st.xd,pts:s.pts??st.pts,f9p:s.f9p??st.f9p,f9d:s.f9d??st.f9d,v100:s.v100??st.v100,v140:s.v140??st.v140,v180:s.v180??st.v180,hiV:s.hiV??st.hiV,coA:s.coA??st.coA,coH:s.coH??st.coH,hiCo:s.hiCo??st.hiCo,legs:s.legs??st.legs,legsW:s.legsW??st.legsW,m:s.m??st.m,w:s.w??st.w,best:s.best||st.best,prN:s.prN??st.prN});
     if(Array.isArray(s.vb)&&s.vb.length===7)st.vb=s.vb;if(Array.isArray(s.avgs)&&s.avgs.length)st.avgs=s.avgs;if(s.prac)st.prac={...st.prac,...s.prac};if(s.botMax)p.botMax=Math.max(p.botMax||0,s.botMax)}
@@ -205,7 +206,7 @@ document.addEventListener('submit',async e=>{
       const p=me(),imp=$('uImp')?.checked&&p&&!p.cloud;
       CL.me=await createAccount(sb,{name:$('uName').value.trim(),pw:$('uPw').value,pin:$('uPin').value.trim(),email:$('uMail').value.trim(),av:p?.av,shirt:p?.eq?.shirt});
       const{data}=await sb.auth.getSession();CL.user=data.session?.user||null;
-      if(imp){const st=p.st;try{CL.me=await rpc('import_local',{p:{coins:p.coins,xp:p.xp,own:p.own,summary:{thrown:st.darts,xd:st.xd||0,pts:st.pts,f9p:st.f9p,f9d:st.f9d,v100:st.v100,v140:st.v140,v180:st.v180,hiv:st.hiV,coa:st.coA,coh:st.coH,hico:st.hiCo,legs:st.legs,legsw:st.legsW,best:st.best,vb:st.vb}}})}catch(er){console.warn(er)}p.cloud=CL.user.id;p.self=true}
+      if(imp){const st=p.st;try{CL.me=await rpc('import_local',{p:{coins:p.coins,xp:p.xp,own:p.own,summary:{thrown:st.darts,xd:st.xd||0,pts:st.pts,f9p:st.f9p,f9d:st.f9d,v100:st.v100,v140:st.v140,v180:st.v180,hiv:st.hiV,coa:st.coA,coh:st.coH,hico:st.hiCo,legs:st.legs,legsw:st.legsW,best:st.best,vb:st.vb}}})}catch(er){console.warn(er)}p.cloud=CL.user.id;p.self=true;const dup=P.filter(q=>q!==p&&q.cloud===p.cloud);if(dup.length){P=P.filter(q=>!dup.includes(q));if(dup.some(q=>q.id===active))active=p.id}}
       try{CL.me=await rpc('get_me')}catch{}
       const mp=mirror(CL.me,true);active=mp.id;saveP();accountModal('Konto erstellt. Viel Spaß!');go(['game','camera'].includes(view)?view:view);
     }

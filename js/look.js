@@ -96,5 +96,6 @@ const _save=saveEditor;
 saveEditor=function(){const pants=EDIT?.pants,isNew=EDIT&&!EDIT.id;_save.apply(this,arguments);if(isNew&&pants){const p=me();if(p){p.eq.pants=pants;saveP()}}};
 /* Startseite beim ersten Mal: Editor live */
 const _go=go;go=function(v,a){_go(v,a);if(view==='onboard')requestAnimationFrame(mountEd)};
-if(view==='onboard')requestAnimationFrame(mountEd);
+if(view==='onboard')go('onboard');
+else if(!['game','camera'].includes(view))go(view);else drawTop();
 })();
