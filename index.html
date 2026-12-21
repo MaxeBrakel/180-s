@@ -114,6 +114,8 @@ const Vision={
   // Maske: 0 gleich, 1 nur Schatten, 2 echtes Objekt
   diff(ref,cur,cal,thr=30){
     const[x0,y0,x1,y1]=cal.roi,W=x1-x0,Hh=y1-y0,m=new Uint8Array(W*Hh),g=this.gain(ref,cur,cal);let n=0;
+    // Rauschen schätzen (Median der Abweichung an Stichproben) und Schwelle anheben, wenn die Kamera rauscht
+    {const sm=[];for(let k=0;k<1500;k++){const x=x0+((k*7919)%W),y=y0+((k*104729)%Hh),i=(y*cal.w+x)*4;sm.push(Math.abs(ref[i+1]-cur[i+1]*g[1]))}sm.sort((a,b)=>a-b);thr=Math.max(thr,Math.min(70,sm[750]*1.48*4.2))}
     for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){
       const i=((y+y0)*cal.w+x+x0)*4,r0=ref[i],g0=ref[i+1],b0=ref[i+2],r1=cur[i]*g[0],g1=cur[i+1]*g[1],b1=cur[i+2]*g[2];
       const d=Math.max(Math.abs(r0-r1),Math.abs(g0-g1),Math.abs(b0-b1));if(d<thr)continue;
@@ -173,13 +175,20 @@ const Vision={
 /* Ablaufsteuerung: bekommt RGBA-Bilder, meldet Pfeile und das Ziehen */
 class Watcher{
   constructor(cal,cb){this.cal=cal;this.cb=cb;this.reset()}
-  reset(){this.empty=this.refI=this.prev=null;this.quiet=0;this.darts=0;this.seen=0;this.pull=false;this.big=0}
-  small(d){const{w,roi:[x0,y0,x1,y1]}=this.cal,o=[];for(let y=y0;y<y1;y+=8)for(let x=x0;x<x1;x+=8){const i=(y*w+x)*4;o.push((d[i]+d[i+1]*2+d[i+2])>>2)}return o}
+  reset(){this.empty=this.refI=this.prev=null;this.nz=null;this.moveN=0;this.quiet=0;this.darts=0;this.seen=0;this.pull=false;this.big=0}
+  // Grobes Bild: 2x2-Mittel je 8er-Raster (dämpft Sensorrauschen echter Handykameras)
+  small(d){const{w,roi:[x0,y0,x1,y1]}=this.cal,o=[],W4=w*4,L=i=>d[i]+d[i+1]*2+d[i+2];for(let y=y0;y<y1-1;y+=8)for(let x=x0;x<x1-1;x+=8){const i=(y*w+x)*4;o.push((L(i)+L(i+4)+L(i+W4)+L(i+W4+4))>>4)}return o}
   feed(d){
     const s=this.small(d);
     if(!this.prev){this.prev=s;return}
-    let mv=0;for(let i=0;i<s.length;i++)if(Math.abs(s[i]-this.prev[i])>22)mv++;this.prev=s;
-    if(mv>Math.max(3,s.length*.0012)){this.quiet=0;this.cb.state('move');return}
+    // Helligkeitsschwankung der ganzen Szene (Lichtflackern, Belichtungsautomatik) herausrechnen
+    const n=s.length,df=new Array(n);for(let i=0;i<n;i++)df[i]=s[i]-this.prev[i];this.prev=s;
+    const st=df.slice(0,Math.min(n,600)).sort((a,b)=>a-b),med=st[st.length>>1],mad=Math.abs(st[st.length>>2]-med)+Math.abs(st[(st.length*3)>>2]-med);
+    // Rauschpegel lernen (nur aus ruhigen Bildern), Schwelle daran anpassen
+    this.nz=this.nz==null?mad:this.nz;const th=Math.max(16,Math.min(40,this.nz*3.2+8));
+    let mv=0;for(let i=0;i<n;i++)if(Math.abs(df[i]-med)>th)mv++;
+    if(mv>Math.max(4,n*.003)){this.quiet=0;this.moveN=(this.moveN||0)+1;this.cb.state('move');return}
+    this.nz=this.nz*.9+mad*.1;this.moveN=0;
     if(++this.quiet!==4){if(this.quiet>40)this.quiet=0;return}
     if(!this.empty){this.empty=this.refI=d.slice();this.cb.state('ready');return}
     const cal=this.cal,e=Vision.diff(this.empty,d,cal),min=cal.area*.0025;
@@ -915,7 +924,7 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
   guess(){const r=Math.min(work.width,work.height)*.36;return Vision.ref.map(([x,y])=>[work.width/2+x/170*r,work.height/2-y/170*r])},
   fine(){try{const d=wx.getImageData(0,0,work.width,work.height).data,w=work.width,h=work.height;let P=this.pts,best=null;for(let k=0;k<4;k++){const r=Vision.refine(P,d,w,h);if(!r||!r.ok)break;best=r;const mv=r.pts.reduce((a,q,i)=>Math.max(a,Math.hypot(q[0]-P[i][0],q[1]-P[i][1])),0);P=r.pts;if(mv<.3)break}if(best){this.pts=P.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]);return best}}catch(e){}return null},
   arm(){const fr=this.fine();this.fineOk=!!fr;this.cal=Vision.calibrate(this.pts,work.width,work.height);store.set('cal',{w:work.width,h:work.height,pts:this.pts});this.on=true;this.st='init';
-    this.w=new Watcher(this.cal,{state:s=>{if(s!==this.st){this.st=s;drawPill()}},
+    this.w=new Watcher(this.cal,{state:s=>{if(s==='move'){this.mvT=this.mvT||Date.now();if(Date.now()-this.mvT>8000&&!this.mvWarn&&view==='game'){this.mvWarn=1;toast('Die Kamera sieht dauernd Bewegung: Handy fest hinstellen und für mehr Licht sorgen.')}}else this.mvT=0;if(s!==this.st){this.st=s;drawPill()}},
       dart:t=>{if(!human()||sel!==null)return;const h=hitAt(t.x,t.y),id=recShot(t,h);throwDart({...h,rec:id,edge:edgeDist(t.x,t.y)},'cam')},
       takeout:()=>{if(human()&&G.turn.length)next()}})},
   rearm(){if(this.w){this.w.reset();this.st='init';drawPill()}},

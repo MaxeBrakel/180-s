@@ -72,7 +72,7 @@ for(const [ang,el,dist] of cams){
   for(let r=0;r<perCam&&total<N;r++){
     const light=0.9+rnd()*0.2;let base=renderBoard(cam,light);
     let got=[];const w=new V.Watcher(cal,{state(){},dart(t){got.push(t)},takeout(){}});
-    const feed=(img,k)=>{for(let i=0;i<k;i++)w.feed(toRGBA(img,3,1+gauss()*0.01))};
+    const NZ=+(process.env.NOISE||3),FL=+(process.env.FLICK||.01);const feed=(img,k)=>{for(let i=0;i<k;i++)w.feed(toRGBA(img,NZ,1+gauss()*FL))};
     feed(base,6);
     const cur=base.slice();
     for(let d=0;d<3&&total<N;d++){
@@ -82,7 +82,7 @@ for(const [ang,el,dist] of cams){
       drawDart(cur,cam,[x,y,0],dir,fc);
       const before=got.length;
       // Hand/Bewegung: ein paar unruhige Frames
-      w.feed(toRGBA(base.map((v,i)=>v*0.7),3,1));
+      w.feed(toRGBA(base.map((v,i)=>v*0.7),NZ,1));
       feed(cur,6);
       total++;
       const truth=V.hitAt(x,y);
