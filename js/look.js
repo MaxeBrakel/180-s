@@ -58,7 +58,7 @@ vProfile=function(){let h=_vProfile();if(profTab!=='ward')return h;const p=me();
 const SKINS=['#fbe3d0','#f6d5bc','#efc19e','#e2a97f','#d39a70','#c08356','#a86b43','#8d5634','#744328','#5c341f','#45271a','#2f1b12'];
 const HCOL=['#0f0d0c','#2a1f18','#4a2f1d','#6b4428','#8a5a2b','#b07a3c','#c99a4b','#e8d6a0','#f4ecd8','#9aa0a6','#d9d9d9','#b33a2a','#e0312f','#ff7ab8','#7a4dff','#2a5bd7','#2fe08b','#ffd23c'];
 const ECOL=['#3a2a1e','#6b4a2a','#2f6b3a','#3a7bd5','#5f8fa8','#7a7f87','#1e1e1e','#9b5de5'];
-const HAIR2=[['kurz','Kurz'],['buzz','Raspel'],['seite','Scheitel'],['locken','Locken'],['afro','Afro'],['iro','Iro'],['spikes','Spikes'],['lang','Lang'],['zopf','Zopf'],['dutt','Dutt'],['bob','Bob'],['cap','Kappe'],['glatze','Glatze']];
+const HAIR2=[['kurz','Kurz'],['buzz','Raspel'],['seite','Scheitel'],['locken','Locken'],['afro','Afro'],['spikes','Spikes'],['lang','Lang'],['maehne','Mähne'],['zopf','Zopf'],['dutt','Dutt'],['bob','Bob'],['cap','Kappe'],['glatze','Glatze']];
 const GEN=[['m','Mann'],['f','Frau']];
 const BEARD2=[['ohne','Ohne'],['stoppel','Stoppeln'],['schnauz','Schnauzer'],['kinn','Kinnbart'],['voll','Vollbart']];
 const GLS=[['ohne','Ohne'],['brille','Brille'],['sonne','Sonnenbrille']];

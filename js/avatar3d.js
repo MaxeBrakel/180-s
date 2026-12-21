@@ -270,7 +270,7 @@ function life(r,t,anim){if(!r.blink)return;if(r.expr)r.expr('sad',anim==='sad'?1
   const c=anim&&anim.startsWith('cel_');r.open(c?.55+.35*Math.abs(Math.sin(t*3)):anim==='sad'?0:.0);for(const b of r.brows)b.position.y=c?.02:anim==='sad'?-.01:0}
 
 
-const HAIRMAP={kurz:'short02',seite:'short03',buzz:'short04',locken:'short01',spikes:'culturalibre_hair_01',afro:'afro01',lang:'long01',zopf:'ponytail01',dutt:'rehmanpolanski_hair_bun_brown',bob:'bob02',iro:'culturalibre_hair_05',cap:'short04',glatze:null};
+const HAIRMAP={kurz:'short02',seite:'short03',buzz:'short04',locken:'short01',spikes:'culturalibre_hair_05',maehne:'culturalibre_hair_01',afro:'afro01',lang:'long01',zopf:'ponytail01',dutt:'rehmanpolanski_hair_bun_brown',bob:'bob02',iro:'culturalibre_hair_05',cap:'short04',glatze:null};
 function headKit(av,eq,o){const g=new T.Group();
   const hd=itemOf(eq.head)||(av.hair==='cap'?{k:'cap',c1:(itemOf(eq.shirt)||{}).c1||'#20242c'}:null);
   if(hd){const h=makeHat(hd);h.scale.multiplyScalar(hd.k==='crown'?1.55:1.95);h.position.set(0,{crown:.42,beanie:.7,cap:.6,santa:.62,band:.5,phones:.5}[hd.k]??.7,.06);g.add(h)}
