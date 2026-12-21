@@ -6,7 +6,7 @@ let key=null,left=0,last=0,beeped=-1,expired=false;
 const beep=(f,len=.12,vol=.18)=>{if(!SET.sfx)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+len)}catch{}};
 // Gilt nur, wenn mindestens zwei Spieler und kein Bot mitspielt
 const active=()=>SET.clock>0&&G&&G.over===null&&MODES[G.mode]?.multi&&G.ps.length>1&&!G.ps.some(p=>p.kind==='bot');
-const turnKey=()=>`${G.leg||0}|${G.set||0}|${G.cur}|${(G.visits&&G.visits.length)??G.log.length}`;
+const turnKey=()=>`${G.t0||0}|${G.leg||0}|${G.set||0}|${G.cur}|${(G.visits&&G.visits.length)??G.log.length}`;
 function el(){let c=$('clock');if(!c&&$('turn')){c=document.createElement('div');c.id='clock';c.innerHTML='<div class="clock-bar"><i></i></div><b></b>';$('turn').before(c)}return c}
 function show(){const c=el();if(!c)return;const on=active();c.hidden=!on;if(!on)return;
   const s=Math.max(0,Math.ceil(left)),done=G.turn.length&&judge().done;
@@ -15,7 +15,9 @@ function show(){const c=el();if(!c)return;const on=active();c.hidden=!on;if(!on)
   c.className=done?'done':left<=0?'out':left<=10?'warn':''}
 function tick(){
   const now=performance.now(),dt=last?Math.min(1,(now-last)/1000):0;last=now;
-  if(!active()||view!=='game'){key=null;show();return}
+  if(!active()){key=null;show();return}
+  // Andere Ansicht (Kamera, Menü): Uhr hält an und läuft beim Zurückkommen weiter, statt neu zu starten
+  if(view!=='game')return;
   const k=turnKey();if(k!==key){key=k;left=SET.clock;beeped=-1;expired=false}
   const paused=document.hidden||!$('modal').hidden||(G.turn.length&&judge().done);
   if(!paused&&left>0){left-=dt;const s=Math.ceil(left);
