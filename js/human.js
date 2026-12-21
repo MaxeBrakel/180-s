@@ -68,7 +68,9 @@ function mats(av,eq,G,sh,shirtTex){
     shirt:new T.MeshStandardMaterial({map:shirtTex,roughness:.78,side:T.DoubleSide}),
     pants:new T.MeshStandardMaterial({map:getTex('jeans.jpg'),color:hex(eq._pants||'#2f3a4c').multiplyScalar(1.35),roughness:.88,side:T.DoubleSide}),
     shoes:new T.MeshStandardMaterial({map:getTex('shoes.jpg'),color:hex(eq._shoes||'#ffffff'),roughness:.55}),
-    hair:new T.MeshStandardMaterial({color:hair.clone().multiplyScalar(1.1),roughness:.55,metalness:0,side:T.DoubleSide,alphaTest:.5})
+    hair:(()=>{const hc=hair.clone().multiplyScalar(1.1),L=hc.r*.3+hc.g*.59+hc.b*.11;if(L<.06)hc.lerp(new T.Color(0x2b2420),.55);
+      // Seidiger Glanz, damit dunkles Haar Strähnen zeigt statt wie ein Helm zu wirken
+      return new T.MeshPhysicalMaterial({color:hc,roughness:.5,metalness:0,side:T.DoubleSide,alphaTest:.5,sheen:1,sheenRoughness:.4,sheenColor:hc.clone().lerp(new T.Color(0xffffff),.35)})})()
   };
 }
 
@@ -146,7 +148,10 @@ function build(av,eq,ctx){
     for(const n of['spine03'])B(n).scale.copy(rig.spine.scale);
     const hq=fromE(rig.head);set('neck01',new T.Quaternion().slerp(hq,.4));set('head',new T.Quaternion().slerp(hq,.6));
     for(const s of['L','R']){const c=corr[s];
-      const Ra=fromE(rig['arm'+s]).multiply(c.Qa);set('upperarm01.'+s,Ra);
+      const P=fromE(rig['arm'+s]);
+      // Schulter hebt mit (je höher der Arm, desto mehr) – so wandert der Ärmel mit dem Arm
+      const el=(new T.Vector3(0,-1,0).applyQuaternion(P).y+1)/2,Ps=new T.Quaternion().slerp(P,.15+.3*el);
+      if(B('shoulder01.'+s)){set('shoulder01.'+s,Ps);set('upperarm01.'+s,Ps.clone().invert().multiply(P).multiply(c.Qa))}else set('upperarm01.'+s,P.clone().multiply(c.Qa));
       const Rpe=fromE(rig['el'+s]);const Re=c.Qai.clone().multiply(Rpe).multiply(c.Qb).multiply(c.Qa);set('lowerarm01.'+s,Re);
       set('upperleg01.'+s,fromE(rig['leg'+s]));set('lowerleg01.'+s,fromE(rig['knee'+s]));
       for(let f=1;f<=5;f++)for(let j=1;j<=3;j++){const b=B(`finger${f}-${j}.${s}`);if(b&&b.userData.curl)b.quaternion.copy(rest.get(b).q).multiply(b.userData.curl)}}
