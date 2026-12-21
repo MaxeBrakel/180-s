@@ -419,9 +419,10 @@ function newProfile(name,av,shirt){return{id:uid(),name,av,xp:0,coins:200,own:['
 /* Daten aus Backup oder vom Server nie blind übernehmen: Farben nur als #rrggbb, Optionen nur als kurze Wörter, Regler 0–1 */
 function cleanAv(av){
   if(!av||typeof av!=='object'||Array.isArray(av))return null;const o={},word=v=>typeof v==='string'&&/^[a-z]{1,12}$/.test(v)&&!(v in Object.prototype);
-  for(const k of['skin','hc','ec','pc']){const v=av[k];if(typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v))o[k]=v;else if(Number.isInteger(v)&&v>=0&&v<20)o[k]=v}
-  for(const k of['hair','beard','eyes','glasses','g'])if(word(av[k]))o[k]=av[k];
-  for(const k of['w','h','eye','jaw']){const v=+av[k];if(av[k]!=null&&isFinite(v))o[k]=Math.max(0,Math.min(1,v))}
+  for(const[k,v]of Object.entries(av)){
+    if(['skin','hc','ec','pc'].includes(k)){if(typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v))o[k]=v;else if(Number.isInteger(v)&&v>=0&&v<20)o[k]=v}
+    else if(['hair','beard','eyes','glasses','g'].includes(k)){if(word(v))o[k]=v}
+    else if(['w','h','eye','jaw'].includes(k)&&v!=null&&isFinite(+v))o[k]=Math.max(0,Math.min(1,+v))}
   return o;
 }
 function cleanProfile(p){
