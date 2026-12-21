@@ -153,12 +153,12 @@ itemPreview=function(it,p){if(it.t!=='cel')return _prev(it,p);const st=STYLE[it.
   if(window.A3D){const im=A3D.img(p?.av,p?.eq,'full','',it.id);if(im)return`<div class="cel-prev">${im}</div>`}
   return`<div class="cel-prev" style="--move:${st.move};--beat:${st.beat}"><div class="body">${avatarSvg(p?.av,p?.eq)}</div></div>`};
 const _vShop=vShop;
-vShop=function(){return _vShop().replace(/(data-v="title"[^>]*>Titel<\/button>)/,`$1<button data-act="shopcat" data-v="cel" aria-pressed="${shopCat==='cel'}">Jubel</button>`)};
+vShop=function(){const h=_vShop();if(h.includes('data-v="cel"'))return h;return h.replace(/(data-v="title"[^>]*>Titel<\/button>)/,`$1<button data-act="shopcat" data-v="cel" aria-pressed="${shopCat==='cel'}">Jubel</button>`)};
 const _modal=itemModal;
 itemModal=function(id){_modal(id);const i=item(id);if(i?.t!=='cel')return;
   const box=document.querySelector('#modal h2');if(box)box.insertAdjacentHTML('afterend',`<p class="soft" style="margin-top:4px">${esc(i.d||'')}</p><button class="btn-ghost" data-act="celTry" data-id="${id}" style="width:100%;margin:6px 0 8px">Vorschau abspielen</button>`)};
 const _vProfile=vProfile;
-vProfile=function(){let h=_vProfile();if(profTab!=='ward')return h;const p=me();const l=ITEMS.filter(i=>i.t==='cel'&&p.own.includes(i.id));
+vProfile=function(){let h=_vProfile();if(profTab!=='ward'||h.includes('<h3>Jubel</h3>'))return h;const p=me();const l=ITEMS.filter(i=>i.t==='cel'&&p.own.includes(i.id));
   return h.replace(/<\/div>\s*$/,`<section class="col" style="gap:8px"><h3>Jubel</h3><div class="shop">${l.map(i=>itemCard(i,p,'')).join('')}</div></section></div>`)};
 const _set=settingsModal;
 settingsModal=function(){_set();const l=document.querySelector('#modal .list');if(l)l.insertAdjacentHTML('afterbegin',`<button class="li ${SET.cheer?'on':''}" data-act="toggle" data-k="cheer"><div class="grow"><b>Jubel</b><small>Figur tanzt bei 100+, 140+, 180 und großen Finishes</small></div><span class="chip ${SET.cheer?'acc':''}">${SET.cheer?'An':'Aus'}</span></button>`)};
