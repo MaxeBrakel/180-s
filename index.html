@@ -273,6 +273,7 @@ const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('180.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('180.'+k,JSON.stringify(v))}catch{}}};
 const dec=(v,n=1)=>Number(v).toFixed(n).replace('.',',');
 const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const yday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dayKey(d)};
 const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
 const srand=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -451,7 +452,7 @@ const QPOOL=[
   {id:'bot3',t:'Schlage einen Bot ab Liga-Lutz (Stufe 9)',g:1,k:'bot3',c:100},{id:'t20',t:'Triff 10× Triple 20',g:10,k:'t20',c:80}];
 function quests(p){const d=dayKey();if(p.q?.day!==d){const r=srand(hash(d+p.id)),pool=[...QPOOL],l=[];while(l.length<3){const q=pool.splice(Math.floor(r()*pool.length),1)[0];l.push({id:q.id,v:0,done:false})}p.q={day:d,l}}return p.q.l.map(x=>({...QPOOL.find(q=>q.id===x.id),...x}))}
 const ACH=[
-  {id:'first',n:'Erstes Match',d:'Spiele dein erstes Match.',c:50,ok:s=>s.m+s.prN>=1},
+  {id:'first',n:'Erstes Match',d:'Spiele dein erstes Match oder Training.',c:50,ok:s=>s.m+s.prN>=1},
   {id:'win1',n:'Erster Sieg',d:'Gewinne ein Match.',c:80,ok:s=>s.w>=1},
   {id:'win25',n:'Siegertyp',d:'Gewinne 25 Matches.',c:300,ok:s=>s.w>=25},
   {id:'t100',n:'Ton!',d:'Wirf 100 oder mehr.',c:40,ok:s=>s.v100>=1},
@@ -698,23 +699,27 @@ function recordGame(G){
     for(const d of G.log)if(d.p===i){if(d.x!=null)st.heat.push([Math.round(d.x),Math.round(d.y)]);const k=lab(d);st.seg[k]=(st.seg[k]||0)+1}
     st.heat=st.heat.slice(-1500);
     let rec=false;if(res&&res.v!=null&&res.v>0){const o=st.prac[res.key];if(o==null||(res.lo?res.v<o:res.v>o)){rec=o!=null;st.prac[res.key]=res.v}}
-    let botWin=0;if(win)G.ps.forEach(q=>{if(q.kind==='bot')botWin=Math.max(botWin,q.bot)});if(botWin)p.botMax=Math.max(p.botMax||0,botWin);
-    // XP und Münzen
-    let xp=s.thrown+s.v100*10+s.v140*15+s.v180*40+Math.round(s.hiCo/2)+s.legsW*15+(win?60:0)+(res?40:0)+(rec?60:0)+(G.mode==='cricket'?s.marks:0)+Math.round(botWin*4.5);
-    let coins=Math.round(xp/5)+(win?25:0)+botWin*3;
+    // Gegen Mitspieler, die keinen einzigen Treffer eingetragen haben (nur „Weiter“ gedrückt), und mit eigener Vorgabe gegen einen Bot gibt es keinen Siegbonus.
+    // Wer selbst nichts getroffen hat, bekommt für das Spiel weder XP noch Münzen noch Aufgaben-Fortschritt.
+    const hits=k=>G.log.some(d=>d.p===k&&d.m>0),played=hits(i);
+    const fair=win&&G.ps.every((q,k)=>k===i||hits(k))&&!G.ps.some(q=>q.kind==='bot'&&(pt.hc||0)>(q.hc||0));
+    let botWin=0;if(fair)G.ps.forEach(q=>{if(q.kind==='bot')botWin=Math.max(botWin,q.bot)});if(botWin)p.botMax=Math.max(p.botMax||0,botWin);
+    // XP und Münzen (Trainings-Bonus nur mit gültigem Ergebnis > 0, z. B. nicht für ein „verhungertes“ Bob's 27)
+    let xp=played?s.thrown+s.v100*10+s.v140*15+s.v180*40+Math.round(s.hiCo/2)+s.legsW*15+(fair?60:0)+(res&&res.v>0?40:0)+(rec?60:0)+(G.mode==='cricket'?s.marks:0)+Math.round(botWin*4.5):0;
+    let coins=Math.round(xp/5)+(fair?25:0)+botWin*3;
     // Serie
-    const today=dayKey(),yest=dayKey(new Date(Date.now()-864e5));let streakBonus=0;
-    if(p.streak.d!==today){p.streak.n=p.streak.d===yest?p.streak.n+1:1;p.streak.d=today;streakBonus=Math.min(70,p.streak.n*10);coins+=streakBonus}
+    const today=dayKey(),yest=yday();let streakBonus=0;
+    if(played&&p.streak.d!==today){p.streak.n=p.streak.d===yest?p.streak.n+1:1;p.streak.d=today;streakBonus=Math.min(70,p.streak.n*10);coins+=streakBonus}
     // Aufgaben
-    const ctx={v100:s.v100,v140:s.v140,co:s.legsW,co60:s.hiCo>60?1:0,dbl:s.dbl,trip:s.trip,darts:s.thrown,prac:multi?0:1,win:win?1:0,bull:s.bull,bot3:botWin>=9?1:0,t20:s.t20};
+    const ctx=played?{v100:s.v100,v140:s.v140,co:s.legsW,co60:s.hiCo>60?1:0,dbl:s.dbl,trip:s.trip,darts:s.thrown,prac:multi?0:1,win:fair?1:0,bull:s.bull,bot3:botWin>=9?1:0,t20:s.t20}:{};
     const ql=quests(p),qDone=[];p.q.l.forEach((q,k)=>{if(q.done)return;q.v=Math.min(ql[k].g,q.v+(ctx[ql[k].k]||0));if(q.v>=ql[k].g){q.done=true;coins+=ql[k].c;qDone.push(ql[k])}});
     // Verlauf
     p.hist.unshift({t:Date.now(),mode:G.mode,label:MODES[G.mode].label(G),res:multi?(win?'Sieg':'Niederlage'):res?.txt,avg:G.mode==='x01'?+s.avg.toFixed(1):null,vs:multi?G.ps.filter((q,k)=>k!==i).map(q=>q.name).join(', '):null});p.hist=p.hist.slice(0,80);
     p.xp+=xp;const lv1=lvl(p.xp).l;if(lv1>lv0)coins+=(lv1-lv0)*50;
     // Erfolge
-    const newA=[];for(const a of ACH)if(!p.ach[a.id]&&a.ok(st,{avg:G.mode==='x01'&&s.darts>=15?s.avg:0},p)){p.ach[a.id]=Date.now();coins+=a.c;if(a.ti&&!p.own.includes(a.ti))p.own.push(a.ti);newA.push(a)}
+    const newA=[];if(played)for(const a of ACH)if(!p.ach[a.id]&&a.ok(st,{avg:G.mode==='x01'&&s.darts>=15?s.avg:0},p)){p.ach[a.id]=Date.now();coins+=a.c;if(a.ti&&!p.own.includes(a.ti))p.own.push(a.ti);newA.push(a)}
     p.coins+=coins;
-    out.push({pt,s,p:p.id,xp,coins,lv0,lv1,newA,qDone,rec,res,streak:streakBonus?p.streak.n:0,win});
+    out.push({pt,s,p:p.id,xp,coins,lv0,lv1,newA,qDone,rec,res,streak:streakBonus?p.streak.n:0,win,fair,played});
   });
   saveP();return out;
 }
@@ -980,6 +985,7 @@ function vSummary(){
   ${res.filter(r=>r.p).map(r=>{const p=prof(r.p);if(!p)return'';const L=lvl(p.xp);return`<section class="card col" style="gap:10px"><div class="row"><span style="width:44px;height:44px">${avatarSvg(p.av,p.eq)}</span><b class="grow" style="font-size:18px">${esc(p.name)}</b><span class="chip acc">+${r.xp} XP</span><span class="chip gold">+${r.coins}</span></div>
     <div class="lvl"><span class="num">LV ${L.l}</span>${r.lv1>r.lv0?'<b class="acc cond" style="font-size:20px">LEVEL UP!</b>':`<span class="soft">${L.rank}</span>`}</div><div class="bar"><i class="xpbar" data-w="${(L.cur/L.need*100).toFixed(1)}" style="width:0"></i></div>
     ${r.streak>1?`<small class="soft">Serie: ${r.streak} Tage am Stück</small>`:''}
+    ${r.played===false?'<small class="soft">Kein Treffer eingetragen – dafür gibt es keine XP und Münzen.</small>':r.win&&r.fair===false?`<small class="soft">Kein Siegbonus: ${G.ps.some(q=>q.kind==='bot'&&(r.pt.hc||0)>(q.hc||0))?'Mit eigener Vorgabe gegen einen Bot zählt der Sieg nicht für Belohnungen.':'Der Gegner hat keinen Treffer eingetragen.'}</small>`:''}
     ${r.newA.map(a=>`<div class="li" style="border-color:rgba(255,201,60,.5)"><div class="grow"><b class="gold">Erfolg: ${a.n}</b><small>${a.d}${a.ti?' · Titel freigeschaltet':''}</small></div><span class="chip gold">+${a.c}</span></div>`).join('')}
     ${r.qDone.map(q=>`<div class="li"><div class="grow"><b>Aufgabe erledigt</b><small>${esc(q.t)}</small></div><span class="chip gold">+${q.c}</span></div>`).join('')}</section>`}).join('')}
   <div class="grid2">${G.tag&&T?`<button class="btn-acc" data-act="tour" style="grid-column:1/-1">Zum Turnier</button>`:`<button class="btn-acc" data-act="again" style="grid-column:1/-1">${multi&&G.ps.length>1?'Revanche':'Nochmal'}</button>`}<button data-act="tab" data-v="home">Startseite</button><button data-act="tab" data-v="profile">Statistik</button></div></div>`}

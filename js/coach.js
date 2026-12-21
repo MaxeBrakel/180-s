@@ -129,7 +129,7 @@ async function claim(k){try{await window.__sb?.rpc('claim_bonus',{p_key:k})}catc
 const _rec=recordGame;
 recordGame=function(G){
   try{G.ps.forEach((pt,i)=>{const p=pt.kind==='p'&&prof(pt.pid);if(!p)return;if(G.co?.[i])merge(p,G.co[i]);
-    if(G.over!==null&&!MODES[G.mode].multi)markDone(p,G.mode,G.o);
+    if(G.over!==null&&!MODES[G.mode].multi&&G.log.some(d=>d.p===i&&d.m>0))markDone(p,G.mode,G.o);
     checkFix(p)})}catch(e){console.warn(e)}
   const r=_rec.apply(this,arguments);
   try{G.ps.forEach(pt=>{const p=pt.kind==='p'&&prof(pt.pid);if(p){checkFix(p);award(p)}})}catch(e){console.warn(e)}
