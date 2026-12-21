@@ -525,9 +525,9 @@ const MODES={
     tg:p=>p.r<20?p.r+1:25,
     run(G,p,ds){const tg=this.tg(p),h=ds.filter(d=>d.n===tg&&d.m===2).length,done=ds.length>=3;return{h,delta:h?h*tg*2:-tg*2,done,used:ds.length,sum:h,sc:p.sc+(h?h*tg*2:done?-tg*2:0)}},
     apply(G,p,j){p.sc+=j.delta;p.r++;p.darts+=3;G.visits.push({p:0,hits:j.h,n:3});if(p.sc<=0||p.r>20){G.over=0;G.score=Math.max(0,p.sc)}},
-    tile(G,p,i,j){const tg=this.tg(p);return{big:'D'+(tg===25?'Bull':tg),sub:[['Punkte',j.sc],['Runde',(p.r+1)+'/21']]}},
+    tile(G,p,i,j){const tg=this.tg(p);return{big:'D'+(tg===25?'Bull':tg),sub:[['Punkte',j.sc],['Runde',Math.min(21,p.r+1)+'/21']]}},
     hint:(G,j)=>({t:j.h?`${j.h} Treffer, +${j.delta}`:'Drei Pfeile auf das Double.'}),
-    res:G=>({key:'bobs',v:G.score??0,txt:(G.score??0)+' Punkte'}),label:()=>"Bob's 27"},
+    res:G=>({key:'bobs',v:G.score??0,txt:(G.score??0)+(G.score===1?' Punkt':' Punkte')}),label:()=>"Bob's 27"},
   co121:{name:'121 Checkout',
     init(G){Object.assign(G.ps[0],{tg:121,rem:121,vis:0,att:0,ok:0,best:0,darts:0})},
     run:(G,p,ds)=>x01run(G,p.rem,ds,2),
@@ -557,11 +557,11 @@ const MODES={
     res:G=>({key:'scoring',v:G.score??0,txt:'Ø '+dec(G.score??0)}),label:()=>'Scoring 30 · 10 Aufnahmen'},
   halve:{name:'Halve-It',
     init(G){Object.assign(G.ps[0],{sc:40,r:0,darts:0})},
-    run(G,p,ds){const t=HALVE[p.r],s=ds.filter(t.f).reduce((a,d)=>a+val(d),0),done=ds.length>=3;return{sum:s,done,used:ds.length,sc:s?p.sc+s:done?Math.ceil(p.sc/2):p.sc}},
+    run(G,p,ds){const t=HALVE[p.r];if(!t)return{sum:0,done:true,used:ds.length,sc:p.sc};const s=ds.filter(t.f).reduce((a,d)=>a+val(d),0),done=ds.length>=3;return{sum:s,done,used:ds.length,sc:s?p.sc+s:done?Math.ceil(p.sc/2):p.sc}},
     apply(G,p,j){p.sc=j.sc;p.r++;p.darts+=3;G.visits.push({p:0,sum:j.sum,n:3});if(p.r>=HALVE.length){G.over=0;G.score=p.sc}},
-    tile(G,p,i,j){return{big:HALVE[Math.min(7,p.r)].t,sub:[['Punkte',j.sc],['Runde',(p.r+1)+'/8']]}},
+    tile(G,p,i,j){return{big:HALVE[Math.min(7,p.r)].t,sub:[['Punkte',j.sc],['Runde',Math.min(8,p.r+1)+'/8']]}},
     hint:(G,j)=>({t:j.sum?`+${j.sum}`:'Triff das Ziel, sonst wird halbiert.'}),
-    res:G=>({key:'halve',v:G.score??0,txt:(G.score??0)+' Punkte'}),label:()=>'Halve-It · 8 Runden'},
+    res:G=>({key:'halve',v:G.score??0,txt:(G.score??0)+(G.score===1?' Punkt':' Punkte')}),label:()=>'Halve-It · 8 Runden'},
   bull:{name:'Bull-Training',
     init(G){Object.assign(G.ps[0],{vis:0,pts:0,darts:0,h:0})},
     run:(G,p,ds)=>{const b=ds.filter(d=>d.n===25);return{sum:b.reduce((a,d)=>a+val(d),0),h:b.length,done:ds.length>=3,used:ds.length}},
@@ -916,8 +916,8 @@ function updPlay(){
     $('extra').innerHTML=`<div class="card" style="padding:10px"><div class="cric" style="grid-template-columns:${G.ps.map(()=>'1fr').join(' ')} auto">${CR.map(n=>G.ps.map((p,i)=>`<span class="${live[i][n]>=3?'acc':''}">${MK[Math.min(3,live[i][n])]||'·'}</span>`).join('')+`<span class="n">${n===25?'B':n}</span>`).join('')}</div></div>`}
   else $('extra').innerHTML='';
   [...$('turn').querySelectorAll('button')].forEach((b,i)=>{const d=G.turn[i];b.textContent=d?lab(d):'·';b.className=(sel===i?'sel ':'')+(d?.src==='cam'?'cam':'');b.disabled=!d||over||bot;b.setAttribute('aria-label',d?`Pfeil ${i+1}: ${lab(d)}, antippen zum Korrigieren`:`Pfeil ${i+1}`)});
-  $('sum').textContent=over?'':(j.sum??'');$('sumL').textContent=G.mode==='cricket'?'Marks':G.mode==='atc'||G.mode==='bobs'?'Treffer':'Summe';
-  const h=over?{t:`${G.ps[G.over].name} gewinnt!`}:sel!==null?{t:'Tippe das richtige Feld auf der Scheibe.'}:bot?{t:`${cur().name} wirft …`}:m.hint(G,j);
+  $('sum').textContent=over?'':(j.sum??'');$('sumL').textContent=G.mode==='cricket'?'Marks':G.mode==='atc'||G.mode==='bobs'||G.mode==='dfocus'?'Treffer':G.mode==='seg'?'Punkte':'Summe';
+  const h=over?{t:m.multi?`${G.ps[G.over].name} gewinnt!`:'Training beendet.'}:sel!==null?{t:'Tippe das richtige Feld auf der Scheibe.'}:bot?{t:`${cur().name} wirft …`}:m.hint(G,j);
   let ht=h.fin?`<span class="label">Finish</span><b>${h.fin}</b>`:esc(h.t||'');
   if(!over&&!bot&&j.done&&sel===null)ht+=Cam.on?' <span class="soft">Pfeile ziehen, dann geht es weiter.</span>':' <span class="soft">Weiter drücken.</span>';
   if(!over&&!bot&&!G.turn.length&&!h.fin&&Cam.on)ht+=' <span class="soft">Kamera zählt mit.</span>';
