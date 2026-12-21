@@ -150,8 +150,11 @@ ACT.qans=el=>{const q=Q.q,pick=q.opts[+el.dataset.i],right=valOf(pick)===q.rem;
   document.querySelectorAll('.qopt').forEach((b,i)=>{b.disabled=true;const v=q.opts[i];if(valOf(v)===q.rem)b.classList.add('ok');else if(i===+el.dataset.i)b.classList.add('bad')});
   if(right){Q.ok++;sfx('hit')}else sfx('miss');
   setTimeout(()=>{Q.k++;if(Q.k<10){Q.q=qNew();qShow();return}
-    const p=me(),best=p.st.prac.quiz,rec=best==null||Q.ok>best;if(rec)p.st.prac.quiz=Q.ok;p.coins+=Math.round(Q.ok*4);p.xp+=Q.ok*5;markDone(p,'quiz',{});saveP();award(p);
-    openModal(`<h2>${Q.ok}/10 richtig</h2><p class="soft" style="margin:6px 0 14px">${Q.ok===10?'Perfekt – du kennst die Wege.':Q.ok>=7?'Stark! Noch ein paar Wege üben.':'Übung macht den Meister. Der Finish-Assistent im Spiel zeigt dir die Wege.'}${rec&&best!=null?' Neuer Bestwert!':''}</p><p class="gold" style="margin-bottom:14px">+${Math.round(Q.ok*4)} Münzen</p><div class="grid2"><button data-act="quiz">Nochmal</button><button class="btn-acc" data-act="coach">Zum Coach</button></div>`);drawTop()},right?650:1300)};
+    const p=me(),best=p.st.prac.quiz,rec=best==null||Q.ok>best;if(rec)p.st.prac.quiz=Q.ok;
+    // Belohnt werden die ersten drei Quiz-Runden pro Tag – sonst ließen sich Münzen mit ein paar Fingertipps beliebig abholen
+    const qd=p.st.quizDay=p.st.quizDay?.d===dayKey()?p.st.quizDay:{d:dayKey(),n:0},paid=qd.n<3;qd.n++;
+    const gain=paid?Math.round(Q.ok*4):0,lv0=lvl(p.xp).l;if(paid){p.xp+=Q.ok*5;p.coins+=gain+(lvl(p.xp).l-lv0)*50}markDone(p,'quiz',{});saveP();award(p);
+    openModal(`<h2>${Q.ok}/10 richtig</h2><p class="soft" style="margin:6px 0 14px">${Q.ok===10?'Perfekt – du kennst die Wege.':Q.ok>=7?'Stark! Noch ein paar Wege üben.':'Übung macht den Meister. Der Finish-Assistent im Spiel zeigt dir die Wege.'}${rec&&best!=null?' Neuer Bestwert!':''}</p><p class="gold" style="margin-bottom:14px">${paid?`+${gain} Münzen`:'Für heute gibt es keine Quiz-Münzen mehr – morgen wieder. Üben lohnt sich trotzdem.'}</p><div class="grid2"><button data-act="quiz">Nochmal</button><button class="btn-acc" data-act="coach">Zum Coach</button></div>`);drawTop()},right?650:1300)};
 function valOf(s){return s.split(' · ').reduce((a,t)=>a+(t==='Bull'?50:t==='25'?25:t[0]==='T'?3*t.slice(1):t[0]==='D'?2*t.slice(1):+t),0)}
 
 /* ---------- Ansichten ---------- */
