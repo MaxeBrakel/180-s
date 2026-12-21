@@ -558,10 +558,10 @@ const MODES={
     res:G=>({key:'scoring',v:G.score??0,txt:'Ø '+dec(G.score??0)}),label:()=>'Scoring 30 · 10 Aufnahmen'},
   halve:{name:'Halve-It',
     init(G){Object.assign(G.ps[0],{sc:40,r:0,darts:0})},
-    run(G,p,ds){const t=HALVE[p.r];if(!t)return{sum:0,done:true,used:ds.length,sc:p.sc};const s=ds.filter(t.f).reduce((a,d)=>a+val(d),0),done=ds.length>=3;return{sum:s,done,used:ds.length,sc:s?p.sc+s:done?Math.ceil(p.sc/2):p.sc}},
+    run(G,p,ds){const t=HALVE[p.r];if(!t)return{sum:0,done:true,used:ds.length,sc:p.sc};const s=ds.filter(t.f).reduce((a,d)=>a+val(d),0),done=ds.length>=3;return{sum:s,done,used:ds.length,sc:s?p.sc+s:done?Math.floor(p.sc/2):p.sc}},
     apply(G,p,j){p.sc=j.sc;p.r++;p.darts+=3;G.visits.push({p:0,sum:j.sum,n:3});if(p.r>=HALVE.length){G.over=0;G.score=p.sc}},
     tile(G,p,i,j){return{big:HALVE[Math.min(7,p.r)].t,sub:[['Punkte',j.sc],['Runde',Math.min(8,p.r+1)+'/8']]}},
-    hint:(G,j)=>({t:j.sum?`+${j.sum}`:'Triff das Ziel, sonst wird halbiert.'}),
+    hint:(G,j)=>({t:j.sum?`+${j.sum}`:j.done?`Kein Treffer: halbiert auf ${j.sc}.`:'Triff das Ziel, sonst wird halbiert (abgerundet).'}),
     res:G=>({key:'halve',v:G.score??0,txt:(G.score??0)+(G.score===1?' Punkt':' Punkte')}),label:()=>'Halve-It · 8 Runden'},
   bull:{name:'Bull-Training',
     init(G){Object.assign(G.ps[0],{vis:0,pts:0,darts:0,h:0})},
@@ -576,7 +576,7 @@ const PRAC=[
   {id:'co121',d:'Zehn Versuche mit je neun Pfeilen. Jeder Checkout erhöht das Ziel.'},
   {id:'cotrain',d:'Zehn zufällige Finishes von 41 bis 170, je zwei Aufnahmen.'},
   {id:'scoring',d:'30 Pfeile auf Punkte. Am Ende zählt dein Average.'},
-  {id:'halve',d:'Acht Ziele. Ohne Treffer wird deine Punktzahl halbiert.'},
+  {id:'halve',d:'Start mit 40 Punkten, acht Ziele. Ohne Treffer wird deine Punktzahl halbiert und abgerundet.'},
   {id:'bull',d:'Zehn Aufnahmen nur auf das Bull.'}];
 function pracBest(p,id,v){const k=id==='atc'?'atc_'+(v||'any'):id,b=p?.st.prac[k];return b==null?null:id==='atc'?b+' Pfeile':id==='scoring'?'Ø '+dec(b):id==='cotrain'?b+'/10':id==='co121'?'bis '+b:b+' P.'}
 
