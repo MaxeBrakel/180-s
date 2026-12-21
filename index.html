@@ -417,7 +417,24 @@ const need=l=>150+20*(l-1);
 function lvl(xp){let l=1,r=xp;while(r>=need(l)){r-=need(l);l++}return{l,cur:r,need:need(l),rank:RANKS.filter(x=>x[0]<=l).pop()[1]}}
 const newStats=()=>({darts:0,pts:0,f9p:0,f9d:0,v100:0,v140:0,v180:0,hiV:0,coA:0,coH:0,hiCo:0,legs:0,legsW:0,m:0,w:0,best:0,heat:[],seg:{},prac:{},prN:0,cr:{marks:0,rounds:0},avgs:[],vb:[0,0,0,0,0,0,0]});
 function newProfile(name,av,shirt){return{id:uid(),name,av,xp:0,coins:200,own:['sh_black','sh_white','sh_red','fl_basic','bd_classic'],eq:{shirt:shirt||'sh_black',flight:'fl_basic',board:'bd_classic',title:null},st:newStats(),hist:[],ach:{},q:null,streak:{d:null,n:0},botMax:0,created:Date.now()}}
-let P=store.get('profiles',[]),active=store.get('active',null);
+/* Daten aus Backup oder vom Server nie blind übernehmen: Farben nur als #rrggbb, Optionen nur als kurze Wörter, Regler 0–1 */
+function cleanAv(av){
+  if(!av||typeof av!=='object'||Array.isArray(av))return null;const o={},word=v=>typeof v==='string'&&/^[a-z]{1,12}$/.test(v)&&!(v in Object.prototype);
+  for(const k of['skin','hc','ec','pc']){const v=av[k];if(typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v))o[k]=v;else if(Number.isInteger(v)&&v>=0&&v<20)o[k]=v}
+  for(const k of['hair','beard','eyes','glasses','g'])if(word(av[k]))o[k]=av[k];
+  for(const k of['w','h','eye','jaw']){const v=+av[k];if(av[k]!=null&&isFinite(v))o[k]=Math.max(0,Math.min(1,v))}
+  return o;
+}
+function cleanProfile(p){
+  if(!p||typeof p!=='object'||Array.isArray(p))return null;
+  p.id=String(p.id??'').replace(/[^\w-]/g,'').slice(0,40)||uid();p.name=String(p.name??'Spieler').slice(0,32);
+  for(const k of['xp','coins']){const v=+p[k];p[k]=isFinite(v)?Math.max(0,Math.round(v)):0}
+  if(p.av!=null)p.av=cleanAv(p.av);if(p.cloud!=null)p.cloud=String(p.cloud).replace(/[^\w-]/g,'');
+  p.own=Array.isArray(p.own)?p.own.filter(x=>typeof x==='string'):[];
+  const eq={};if(p.eq&&typeof p.eq==='object')for(const[k,v]of Object.entries(p.eq))if(/^\w{1,12}$/.test(k)&&(v===null||typeof v==='string'))eq[k]=v;p.eq=eq;
+  return p;
+}
+let P=(Array.isArray(store.get('profiles',[]))?store.get('profiles',[]):[]).map(cleanProfile).filter(Boolean),active=store.get('active',null);
 const me=()=>P.find(p=>p.id===active)||P[0]||null;
 const prof=id=>P.find(p=>p.id===id);
 const saveP=()=>{store.set('profiles',P);store.set('active',active)};
@@ -1105,7 +1122,7 @@ const ACT={
   setopt:el=>{const k=el.dataset.k,v=el.dataset.v;SETUP[k]=isNaN(+v)?v:+v;go('play')},
   shuffle:()=>{SETUP.parts=shuffled(SETUP.parts);go('play')},
   rmpart:el=>{SETUP.parts.splice(+el.dataset.i,1);go('play')},
-  hcp:el=>{const q=SETUP.parts[+el.dataset.i],L=[0,50,100,150,200];q.hc=L[(L.indexOf(q.hc||0)+1)%L.length];if(q.hc&&!store.get('hcTip',0)){store.set('hcTip',1);toast('Vorgabe: '+q.name+' startet mit weniger Punkten – so wird es gegen Stärkere spannend.')}go('play')},
+  hcp:el=>{const q=SETUP.parts[+el.dataset.i],L=[0,50,100,150,200];q.hc=L[(L.indexOf(q.hc||0)+1)%L.length];if(q.hc&&!store.get('hcTip',0)){store.set('hcTip',1);toast('Vorgabe: '+esc(q.name)+' startet mit weniger Punkten – so wird es gegen Stärkere spannend.')}go('play')},
   addprof:el=>{const p=prof(el.dataset.id);SETUP.parts.push({kind:'p',pid:p.id,name:p.name});go('play')},
   addbot:()=>botModal(),
   newprof:()=>{EDIT={name:'',av:{skin:Math.floor(Math.random()*6),hair:'kurz',hc:Math.floor(Math.random()*4),beard:'ohne',eyes:'ohne'},shirt:'sh_red'};refreshEditor()},

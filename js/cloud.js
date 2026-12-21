@@ -14,11 +14,12 @@ const msg=e=>{const m=String(e?.message||e);return /Failed to fetch|NetworkError
 const known=id=>!!item(id);
 function mirror(cp,self){
   if(!cp?.id)return null;
+  cp={...cp,id:String(cp.id).replace(/[^\w-]/g,''),username:String(cp.username??'Spieler').slice(0,32),avatar:cleanAv(cp.avatar)};
   const same=P.filter(q=>q.cloud===cp.id);if(same.length>1){const keep=same.find(q=>!q.id.startsWith('c_'))||same[0];P=P.filter(q=>q===keep||q.cloud!==cp.id);if(!P.some(q=>q.id===active))active=keep.id}
   let p=P.find(q=>q.cloud===cp.id);
   if(!p){p=newProfile(cp.username,cp.avatar&&Object.keys(cp.avatar).length?cp.avatar:{skin:1,hair:'kurz',hc:0,beard:'ohne',eyes:'ohne'},'sh_black');p.id='c_'+cp.id.slice(0,8)+uid().slice(0,4);p.cloud=cp.id;P.push(p)}
   p.name=cp.username;if(cp.avatar&&Object.keys(cp.avatar).length)p.av=cp.avatar;
-  p.xp=cp.xp??p.xp;if(cp.coins!=null)p.coins=cp.coins;
+  p.xp=+(cp.xp??p.xp)||0;if(cp.coins!=null)p.coins=+cp.coins||0;
   if(Array.isArray(cp.inventory))p.own=[...new Set([...cp.inventory.filter(known)])];
   const lo=cp.loadout||{};for(const t of['shirt','flight','board','title','cel','pants','shoes','head','acc'])if(lo[t]!==undefined)p.eq[t]=lo[t]&&known(lo[t])?lo[t]:t==='title'?null:p.eq[t];
   if(cp.achievements)for(const k of Object.keys(cp.achievements))p.ach[k]=p.ach[k]||cp.achievements[k];
@@ -184,7 +185,7 @@ async function qrToken(){
     const link=location.origin+location.pathname+'?checkin='+code;
     let svg='';try{const q=qrcode(0,'M');q.addData(link);q.make();svg=q.createSvgTag({cellSize:6,margin:2,scalable:true})}catch{}
     const b=document.getElementById('stBody');if(!b)return;
-    b.innerHTML=`<div class="col" style="align-items:center;gap:10px"><div class="qr">${svg}</div><b class="cond" style="font-size:34px;letter-spacing:.12em">${code}</b><small class="soft" style="text-align:center">Mit dem eigenen Handy scannen und anmelden – oder in der App unter Konto → „Code eingeben“. Gültig 10 Minuten.</small></div>`;
+    b.innerHTML=`<div class="col" style="align-items:center;gap:10px"><div class="qr">${svg}</div><b class="cond" style="font-size:34px;letter-spacing:.12em">${esc(code)}</b><small class="soft" style="text-align:center">Mit dem eigenen Handy scannen und anmelden – oder in der App unter Konto → „Code eingeben“. Gültig 10 Minuten.</small></div>`;
     const before=new Set(P.filter(p=>p.checked>Date.now()).map(p=>p.cloud));
     CL.poll=setInterval(async()=>{if($('modal').hidden)return stopPoll();try{const l=await rpc('station_players',{p_station:CL.station.id});
       for(const cp of l||[]){if(CL.user&&cp.id===CL.user.id)continue;const p=mirror(cp);p.checked=Date.parse(cp.expires)||Date.now()+432e5;if(!before.has(cp.id)){before.add(cp.id);toast(`<b>${esc(cp.username)}</b> ist eingecheckt.`);sfx('hit')}}
@@ -263,10 +264,12 @@ Object.assign(ACT,{
   cTab:el=>stationModal(el.dataset.v),
   cOutP:async el=>{const p=prof(el.dataset.id);if(!p)return;try{await rpc('checkout_player',{p_station:CL.station.id,p_player:p.cloud})}catch{}
     p.checked=0;P=P.filter(q=>q.id!==p.id);if(active===p.id)active=P[0]?.id??null;saveP();stationModal('pin');go(view==='game'?'game':view)},
-  backup:()=>{const o={app:"180's",v:1,t:Date.now(),data:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('180.')&&k!=='180.auth')o.data[k]=localStorage.getItem(k)}
+  backup:()=>{const o={app:"180's",v:1,t:Date.now(),data:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('180.')&&!['180.auth','180.tmp','180.cq','180.pendingCheckin'].includes(k))o.data[k]=localStorage.getItem(k)}
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='180s-backup-'+dayKey()+'.json';a.click();toast('Backup gespeichert.')},
-  restore:()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const o=JSON.parse(await i.files[0].text());if(o.app!=="180's"||!o.data)throw 0;
-    if(!confirm('Backup einspielen? Die Daten auf diesem Gerät werden ersetzt.'))return;for(const[k,v]of Object.entries(o.data))localStorage.setItem(k,v);location.reload()}catch{toast('Das ist keine gültige Backup-Datei.')}};i.click()}
+  restore:()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const f=i.files[0];if(!f||f.size>25e6)throw 0;const o=JSON.parse(await f.text());if(o?.app!=="180's"||!o.data||typeof o.data!=='object'||Array.isArray(o.data))throw 0;
+    /* nur eigene App-Schlüssel, nur Text, nie die Anmeldung oder die Online-Warteschlange */
+    const ent=Object.entries(o.data).filter(([k,v])=>/^180\.[\w.-]{1,40}$/.test(k)&&!['180.auth','180.tmp','180.cq','180.station','180.pendingCheckin'].includes(k)&&typeof v==='string');if(!ent.length)throw 0;
+    if(!confirm('Backup einspielen? Die Daten auf diesem Gerät werden ersetzt.'))return;for(const[k,v]of ent)localStorage.setItem(k,v);location.reload()}catch{toast('Das ist keine gültige Backup-Datei.')}};i.click()}
 });
 /* Kaufen: Online-Profile kaufen über den Server – und nur auf dem eigenen Gerät */
 const _buy=ACT.buy;
