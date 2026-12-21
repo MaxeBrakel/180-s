@@ -88,8 +88,8 @@ def top4(ws):
         for k, (b, x) in enumerate(it): I[i, k] = b; Wt[i, k] = x / s
     return I, Wt
 
-def split_uv(fv, fu, uvs, nsides):
-    """Ecken mit verschiedenen UVs trennen und triangulieren."""
+def split_uv(fv, fu, uvs, nsides, pos=None):
+    """Ecken mit verschiedenen UVs trennen und triangulieren (Vierecke an der kürzeren Diagonale teilen)."""
     key = {}; vsrc = []; uvo = []; tris = []
     for f in range(len(fv)):
         n = nsides[f] if nsides is not None else 4; ids = []
@@ -97,6 +97,9 @@ def split_uv(fv, fu, uvs, nsides):
             kk = (int(fv[f][k]), int(fu[f][k]))
             if kk not in key: key[kk] = len(vsrc); vsrc.append(kk[0]); uvo.append(uvs[kk[1]])
             ids.append(key[kk])
+        if n == 4 and pos is not None:
+            a, b, c, d = (pos[int(fv[f][k])] for k in range(4))
+            if np.sum((a - c) ** 2) > np.sum((b - d) ** 2): tris += [(ids[0], ids[1], ids[3]), (ids[1], ids[2], ids[3])]; continue
         for k in range(1, n - 1): tris.append((ids[0], ids[k], ids[k + 1]))
     return np.array(vsrc), np.array(uvo, np.float32), np.array(tris, np.uint32)
 
@@ -187,7 +190,7 @@ for G, g in [('m', 'male'), ('f', 'female')]:
     hidden = (set(map(int, oa['deleteVerts'])) - armv) | set(map(int, sa['deleteVerts']))
     # Körper
     body_faces = [f for f in range(len(FV)) if not all(int(v) in hidden for v in FV[f])]
-    vsrc, uvo, tris = split_uv(FV[body_faces], FU[body_faces], UV, None)
+    vsrc, uvo, tris = split_uv(FV[body_faces], FU[body_faces], UV, None, P)
     skI, skW = top4([vweights(v) for v in vsrc])
     add_mesh(pk, 'body', P[vsrc], uvo, tris, skI, skW, {k: D[vsrc] for k, D in MO.items()})
 
@@ -224,13 +227,34 @@ for G, g in [('m', 'male'), ('f', 'female')]:
         V2 = BV[used] + BN[used] * off[:, None]
         add_mesh(pk, 'beard_' + bn, V2, (uvo[used] * 9) % 1.0 * 0 + uvo[used], remap[sel].astype(np.uint32), skI[used], skW[used], {k: D[vsrc][used] for k, D in MO.items()}, {'alpha': [round(float(v), 3) for v in []]}, np.repeat(np.clip(mask[used] * 1.6, 0, 1)[:, None], 3, 1))
 
+    # Lippen- und Wangen-Masken im UV-Raum der Haut (färbt die Lippen, Hauch Röte auf den Wangen)
+    lh = max(.05, (LT[1] - LB[1]))
+    lipm = np.exp(-((x / .27) ** 2 + ((y - my) / (lh * .62 + .015)) ** 2) * 1.6) * sm(LT[2] - .25, LT[2] - .08, z) * headish
+    chk = np.exp(-(((ax - .43) / .2) ** 2 + ((y - (NB[1] - .12)) / .17) ** 2) * 1.5) * sm(.2, .5, z) * headish
+    print(G, 'lip height', round(float(lh), 3))
+    # Kopfhaut: Haaransatz vorn ca. 6–7 cm über den Augen, nach hinten tiefer (Nacken)
+    EY = jp('eye.L____head')[1] if 'eye.L____head' in J else NB[1] + .35
+    hlz = EY + .4 - .85 * sm(.35, -.7, z)
+    scalp = sm(hlz - .16, hlz + .26, y) ** 1.4 * (y > EY - 1.4)
+    print(G, 'eye y', round(float(EY), 2))
+    from PIL import ImageDraw, ImageFilter
+    for mn, mv in (('lips', lipm), ('cheek', chk), ('scalp', scalp)):
+        S = 512; im = Image.new('L', (S, S), 0); dr = ImageDraw.Draw(im)
+        for t in tris:
+            v = float(mv[t].mean())
+            if v < .02: continue
+            dr.polygon([(float(uvo[i][0]) * S, (1 - float(uvo[i][1])) * S) for i in t], fill=int(min(1, v * 1.15) * 255))
+        im = im.filter(ImageFilter.GaussianBlur(1.5))
+        rgba = Image.merge('RGBA', (Image.new('L', (S, S), 255),) * 3 + (im,))
+        rgba.save(f'{OUT}/tex/{mn}_{G}.webp', quality=90)
+
     def proxy(name, file, extra=None, keep=None, uvfun=None, colfun=None, out=None):
         meta, a = load_pack(file); V, R, W = fit(P, meta, a); fv, fu, fs = faces_of(a)
         uvs = a['uvs'].reshape(-1, 2)
         PW = proxy_weights(R, W) if keep else None
         sel = [i for i in range(len(fs)) if keep is None or keep(np.mean([uvs[u] for u in fu[i]], 0), [PW[v] for v in fv[i]], V[fv[i]].mean(0))]
         fv = [fv[i] for i in sel]; fu = [fu[i] for i in sel]; fs = np.array([fs[i] for i in sel])
-        vs, uo, tr = split_uv(fv, fu, uvs, fs)
+        vs, uo, tr = split_uv(fv, fu, uvs, fs, V)
         V2 = V[vs]; col = None
         if uvfun: uo, tr, vs, V2 = uvfun(V2, uo, tr, vs)
         if colfun: col = colfun(uo, vs)

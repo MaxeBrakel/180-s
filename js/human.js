@@ -25,7 +25,8 @@ function geom(m){const g=new T.BufferGeometry(),n=m.pos.length/3;
   const uv=new Float32Array(m.uv.length);for(let i=0;i<uv.length;i++)uv[i]=m.uv[i]/65535;g.setAttribute('uv',new T.BufferAttribute(uv,2));
   g.setIndex(new T.BufferAttribute(m.idx,1));
   g.setAttribute('skinIndex',new T.Uint16BufferAttribute(Uint16Array.from(m.si),4));
-  const sw=new Float32Array(m.sw.length);for(let i=0;i<sw.length;i++)sw[i]=m.sw[i]/255;g.setAttribute('skinWeight',new T.BufferAttribute(sw,4));
+  // Gewichte je Ecke exakt auf Summe 1 bringen (Rundung auf 0–255 würde Gesichtsdetails verschieben)
+  const sw=new Float32Array(m.sw.length);for(let i=0;i<sw.length;i+=4){const a=m.sw[i]+m.sw[i+1]+m.sw[i+2]+m.sw[i+3]||1;for(let k=0;k<4;k++)sw[i+k]=m.sw[i+k]/a}g.setAttribute('skinWeight',new T.BufferAttribute(sw,4));
   if(m.col){const k=m.col.length/3,c=new Float32Array(k*4);for(let i=0;i<k;i++){c[i*4]=c[i*4+1]=c[i*4+2]=1;c[i*4+3]=m.col[i*3]/255}g.setAttribute('color',new T.BufferAttribute(c,4))}
   g.morphAttributes.position=[];g.morphTargetsRelative=true;const dict={};
   if(m.morph)MORPHS.forEach(k=>{const mo=m.morph[k];if(!mo)return;const d=new Float32Array(n*3);for(let j=0;j<mo.i.length;j++){const v=mo.i[j]*3;d[v]=mo.d[j*3]*mo.s;d[v+1]=mo.d[j*3+1]*mo.s;d[v+2]=mo.d[j*3+2]*mo.s}dict[k]=g.morphAttributes.position.length;g.morphAttributes.position.push(new T.BufferAttribute(d,3))});
@@ -33,7 +34,9 @@ function geom(m){const g=new T.BufferGeometry(),n=m.pos.length/3;
 // Nähte glätten: Normalen gleicher Positionen mitteln
 function weld(g){const p=g.attributes.position,nr=g.attributes.normal,map=new Map();
   for(let i=0;i<p.count;i++){const k=Math.round(p.getX(i)*1e3)+'|'+Math.round(p.getY(i)*1e3)+'|'+Math.round(p.getZ(i)*1e3);let a=map.get(k);if(!a){a=[];map.set(k,a)}a.push(i)}
-  for(const a of map.values()){if(a.length<2)continue;let x=0,y=0,z=0;for(const i of a){x+=nr.getX(i);y+=nr.getY(i);z+=nr.getZ(i)}const l=Math.hypot(x,y,z)||1;for(const i of a)nr.setXYZ(i,x/l,y/l,z/l)}}
+  // Nur Ecken derselben Fläche mitteln (UV-Nähte). Ober-/Unterlippe oder Nasenflügel liegen zwar am selben Ort, zeigen aber in andere Richtungen
+  const o=nr.array.slice();
+  for(const a of map.values()){if(a.length<2)continue;for(const i of a){let x=0,y=0,z=0;for(const j of a){const d=o[i*3]*o[j*3]+o[i*3+1]*o[j*3+1]+o[i*3+2]*o[j*3+2];if(d>.35){x+=o[j*3];y+=o[j*3+1];z+=o[j*3+2]}}const l=Math.hypot(x,y,z)||1;nr.setXYZ(i,x/l,y/l,z/l)}}}
 const gcache=new Map();
 function geo(file,m){const k=file+'/'+m.name;if(!gcache.has(k))gcache.set(k,geom(m));return gcache.get(k)}
 
@@ -49,6 +52,22 @@ function beardMat(kind,hair){const st=kind==='stoppel';if(st)return new T.MeshBa
 /* ---------- Farben und Stoffe ---------- */
 const SKINS={caucasian:'#daa07e',asian:'#bb896c',african:'#38271e'};
 const lum=c=>{const k=hex(c);return .2126*k.r+.7152*k.g+.0722*k.b};
+// Haut mit Lippenfarbe und (bei Frauen) einem Hauch Wangenröte – einmal je Hauttyp zusammengesetzt
+const ftex={};
+function faceTex(name,G,kind,hcol){const key=name+'|'+(hcol||'');if(ftex[key])return ftex[key];
+  const c=document.createElement('canvas'),t=new T.Texture(c);srgb(t);t.anisotropy=4;ftex[key]=t;
+  const ld=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=BASE+'tex/'+src});
+  Promise.all([ld(name),ld('lips_'+G+'.webp'),ld('cheek_'+G+'.webp'),hcol?ld('scalp_'+G+'.webp'):null]).then(([sk,lp,ch,sc])=>{
+    c.width=sk.naturalWidth;c.height=sk.naturalHeight;const x=c.getContext('2d');x.drawImage(sk,0,0);
+    const tint=(m,col,a)=>{const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const y=o.getContext('2d');y.drawImage(m,0,0,o.width,o.height);y.globalCompositeOperation='source-in';y.fillStyle=col;y.fillRect(0,0,o.width,o.height);
+      x.save();x.globalAlpha=a;x.globalCompositeOperation='multiply';x.drawImage(o,0,0);x.restore()};
+    const dark=kind==='african';
+    tint(lp,dark?'#a0525a':'#c7606a',G==='f'?(dark?.45:.55):(dark?.25:.32));
+    if(G==='f')tint(ch,'#e88a80',dark?.12:.2);
+    // Haaransatz: Kopfhaut in Haarfarbe, weich auslaufend – kein harter Rand mehr zwischen Haar und Stirn
+    if(sc)tint(sc,hcol,.85);
+    t.needsUpdate=true;t.userData.ok=1;fire()}).catch(()=>{const f=getTex(name);t.image=f.image;t.userData.ok=1;t.needsUpdate=true;fire()});
+  return t}
 function skinPick(c){const L=lum(c);const t=L>.32?'caucasian':L>.12?'asian':'african';return t}
 const EYES={'#3a2a1e':'darkbrown','#6b4a2a':'brown','#2f6b3a':'green','#3a7bd5':'blue','#5f8fa8':'bluegreen','#7a7f87':'grey','#1e1e1e':'blackbrown','#9b5de5':'lightblue'};
 function eyeTex(c){c=(c||'#3a2a1e').toLowerCase();if(EYES[c])return EYES[c];const a=hex(c);let best='brown',bd=9;for(const[k,v]of Object.entries(EYES)){const b=hex(k),d=(a.r-b.r)**2+(a.g-b.g)**2+(a.b-b.b)**2;if(d<bd){bd=d;best=v}}return best}
@@ -56,7 +75,7 @@ const phys=o=>T.MeshPhysicalMaterial?new T.MeshPhysicalMaterial(o):new T.MeshSta
 function mats(av,eq,G,sh,shirtTex){
   const skin=av.skin||'#e2a97f',kind=skinPick(skin),base=hex(SKINS[kind]),want=hex(skin);
   const cl=v=>Math.max(.3,Math.min(1.1,v));const tint=new T.Color(cl(want.r/base.r),cl(want.g/base.g),cl(want.b/base.b));
-  const sk=phys({map:getTex(`skin_young_${kind}_${G==='f'?'female':'male'}.jpg`),color:tint,roughness:.6,metalness:0,sheen:.15,sheenRoughness:.8,sheenColor:hex('#c0504a'),clearcoat:0});
+  const sk=phys({map:faceTex(`skin_young_${kind}_${G==='f'?'female':'male'}.jpg`,G,kind,av.hair==='glatze'?null:'#'+hex(av.hc||'#1d1a17').getHexString()),color:tint,roughness:.6,metalness:0,sheen:.15,sheenRoughness:.8,sheenColor:hex('#c0504a'),clearcoat:0});
   const hair=hex(av.hc||'#1d1a17');
   return{
     body:sk,
@@ -68,9 +87,9 @@ function mats(av,eq,G,sh,shirtTex){
     shirt:new T.MeshStandardMaterial({map:shirtTex,roughness:.78,side:T.DoubleSide}),
     pants:new T.MeshStandardMaterial({map:getTex('jeans.jpg'),color:hex(eq._pants||'#2f3a4c').multiplyScalar(1.35),roughness:.88,side:T.DoubleSide}),
     shoes:new T.MeshStandardMaterial({map:getTex('shoes.jpg'),color:hex(eq._shoes||'#ffffff'),roughness:.55}),
-    hair:(()=>{const hc=hair.clone().multiplyScalar(1.1),L=hc.r*.3+hc.g*.59+hc.b*.11;if(L<.06)hc.lerp(new T.Color(0x2b2420),.55);
+    hair:(()=>{const hc=hair.clone().multiplyScalar(1.1),L=hc.r*.3+hc.g*.59+hc.b*.11;if(L<.06)hc.lerp(new T.Color(0x2b2420),.3);
       // Seidiger Glanz, damit dunkles Haar Strähnen zeigt statt wie ein Helm zu wirken
-      return new T.MeshPhysicalMaterial({color:hc,roughness:.5,metalness:0,side:T.DoubleSide,alphaTest:.5,sheen:1,sheenRoughness:.4,sheenColor:hc.clone().lerp(new T.Color(0xffffff),.35)})})()
+      return new T.MeshPhysicalMaterial({color:hc,roughness:.5,metalness:0,side:T.DoubleSide,alphaTest:.35,alphaToCoverage:true,sheen:.55,sheenRoughness:.45,sheenColor:hc.clone().lerp(new T.Color(0xffffff),.12)})})()
   };
 }
 
@@ -99,7 +118,9 @@ function build(av,eq,ctx){
   const rest=new Map();bones.forEach(b=>rest.set(b,{p:b.position.clone(),q:b.quaternion.clone()}));
   // Statur und Gesicht
   const w=av.w??.5,jaw=av.jaw??.5,es=av.eye??.5;
-  const shape={slim:Math.max(0,.5-w)*2,heavy:Math.max(0,w-.5)*1.6,muscle:Math.max(0,w-.5)*.6,wide:Math.max(0,jaw-.5)*2,narrow:Math.max(0,.5-jaw)*2,eyeBig:Math.max(0,es-.5)*1.6,eyeSmall:Math.max(0,.5-es)*1.4};
+  const fem=G==='f';
+  // Frauen: weichere Züge (schmaleres Kinn, etwas größere Augen); alle: leichtes Grundlächeln
+  const shape={slim:Math.max(0,.5-w)*2,heavy:Math.max(0,w-.5)*1.6,muscle:Math.max(0,w-.5)*(fem?.3:.6),wide:Math.max(0,jaw-.5)*2*(fem?.7:1),narrow:Math.max(0,.5-jaw)*2+(fem?.4:0),eyeBig:Math.max(0,es-.5)*1.6+(fem?.22:0),eyeSmall:Math.max(0,.5-es)*1.4,smile:fem?.16:.1,open:0};
   const setM=(k,v)=>{for(const o of meshes){if(!o.morphTargetDictionary)continue;const i=o.morphTargetDictionary[k];if(i!=null)o.morphTargetInfluences[i]=v}};
   for(const k in shape)setM(k,shape[k]);
   // Proxy-Gelenke für die Posen
@@ -157,7 +178,7 @@ function build(av,eq,ctx){
       for(let f=1;f<=5;f++)for(let j=1;j<=3;j++){const b=B(`finger${f}-${j}.${s}`);if(b&&b.userData.curl)b.quaternion.copy(rest.get(b).q).multiply(b.userData.curl)}}
   };
   const teeth=meshes.find(o=>o.material===M.teeth);if(teeth)teeth.visible=false;
-  rig.blink=v=>setM('blink',v);rig.open=v=>{setM('open',v*.8);setM('smile',v>0?.7:0);if(teeth)teeth.visible=v>.05};rig.expr=(k,v)=>setM(k,v);
+  rig.blink=v=>setM('blink',v);rig.open=v=>{setM('open',Math.max(shape.open,v*.8));setM('smile',v>0?.7:shape.smile);if(teeth)teeth.visible=v>.05};rig.expr=(k,v)=>setM(k,v);
   rig.eyes=[];rig.brows=[];
   rig.sync();
   // Noch ladende Texturen: als 'pending' markieren, damit kein schwarzes Bild zwischengespeichert wird
