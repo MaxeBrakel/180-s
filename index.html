@@ -870,7 +870,8 @@ function vShop(){
   <p class="soft" style="font-size:14px">Münzen gibt es für jedes Spiel, für Tagesaufgaben, Erfolge, Level-Aufstiege und Siege gegen Bots.</p></div>`}
 function itemCard(i,p,fc){const own=p.own.includes(i.id),eq=Object.values(p.eq).includes(i.id),open=collOpen(i.c);
   return`<button class="item r${i.r} ${own?'own':''}" data-act="item" data-id="${i.id}"><div class="pv">${itemPreview(i,p)}</div><b>${esc(i.n)}</b><div class="row" style="gap:6px;justify-content:space-between"><span class="price">${eq?'Angelegt':own?'Im Besitz':i.p===0?'Gratis':!open?'Vorbei':i.p}</span>${i.c===fc?'<span class="chip acc">Neu</span>':i.lv?`<span class="chip">LV ${i.lv}</span>`:''}</div></button>`}
-function itemModal(id){const i=item(id),p=me(),own=p.own.includes(id),eq=Object.values(p.eq).includes(id),L=lvl(p.xp).l,open=collOpen(i.c),can=!own&&i.p!=null&&open&&p.coins>=i.p&&(!i.lv||L>=i.lv);
+const buyable=(i,p)=>!p.own.includes(i.id)&&i.p!=null&&collOpen(i.c)&&p.coins>=i.p&&(!i.lv||lvl(p.xp).l>=i.lv);
+function itemModal(id){const i=item(id),p=me(),own=p.own.includes(id),eq=Object.values(p.eq).includes(id),L=lvl(p.xp).l,open=collOpen(i.c),can=buyable(i,p);
   const why=own?'':i.p==null?'Nur über einen Erfolg zu bekommen.':!open?'Diese Kollektion ist gerade nicht erhältlich.':i.lv&&L<i.lv?`Ab Level ${i.lv}.`:p.coins<i.p?`Dir fehlen ${i.p-p.coins} Münzen.`:'';
   openModal(`<div class="item r${i.r}" style="border:0;padding:0;background:none"><div class="pv" style="max-width:300px;width:100%;margin:0 auto">${itemPreview(i,p)}</div></div>
   <div class="row" style="margin:14px 0 4px;gap:6px"><span class="chip ${['','acc','vio','gold'][i.r]}">${RAR[i.r]}</span><span class="chip">${COLLS[i.c].n}</span></div>
@@ -1147,8 +1148,8 @@ const ACT={
   pracgo:el=>pracStart(el.dataset.id,el.dataset.v),
   shopcat:el=>{shopCat=el.dataset.v;go('shop')},
   item:el=>itemModal(el.dataset.id),
-  buy:el=>{const i=item(el.dataset.id),p=me();if(p.own.includes(i.id)||p.coins<i.p)return;p.coins-=i.p;p.own.push(i.id);p.eq[i.t]=i.id;saveP();closeModal();sfx('hit');confetti(60);toast(`<b>${esc(i.n)}</b> gekauft und angelegt.`);go(view)},
-  equip:el=>{const i=item(el.dataset.id),p=me();p.eq[i.t]=i.t==='title'&&p.eq.title===i.id?null:i.id;saveP();closeModal();go(view)},
+  buy:el=>{const i=item(el.dataset.id),p=me();if(!i||!buyable(i,p))return;p.coins-=i.p;p.own.push(i.id);p.eq[i.t]=i.id;saveP();closeModal();sfx('hit');confetti(60);toast(`<b>${esc(i.n)}</b> gekauft und angelegt.`);go(view)},
+  equip:el=>{const i=item(el.dataset.id),p=me();if(!i||!p.own.includes(i.id))return;p.eq[i.t]=i.t==='title'&&p.eq.title===i.id?null:i.id;saveP();closeModal();go(view)},
   proftab:el=>{profTab=el.dataset.v;go('profile')},
   edit:()=>{const p=me();EDIT={id:p.id,name:p.name,av:{...p.av},shirt:p.eq.shirt};refreshEditor()},
   av:el=>{const k=el.dataset.k,v=el.dataset.v;EDIT.av[k]=isNaN(+v)?v:+v;refreshEditor()},

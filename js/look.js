@@ -40,7 +40,7 @@ const _vShop=vShop;
 vShop=function(){let h=_vShop();const seg=h.match(/<div class="seg">[\s\S]*?<\/div>/);
   if(seg)h=h.replace(seg[0],`<div class="seg">${CATS.map(([v,n])=>`<button data-act="shopcat" data-v="${v}" aria-pressed="${shopCat===v}">${n}</button>`).join('')}</div>`);return h};
 /* An-/Ablegen: Kopf, Extras und Titel lassen sich ablegen */
-ACT.equip=el=>{const i=item(el.dataset.id),p=me();p.eq[i.t]=OPT.includes(i.t)&&p.eq[i.t]===i.id?null:i.id;saveP();closeModal();go(view)};
+ACT.equip=el=>{const i=item(el.dataset.id),p=me();if(!i||!p.own.includes(i.id))return;p.eq[i.t]=OPT.includes(i.t)&&p.eq[i.t]===i.id?null:i.id;saveP();closeModal();go(view)};
 const _modal=itemModal;
 itemModal=function(id){_modal(id);const i=item(id),p=me();
   const b=document.querySelector('#modal [data-act=equip]');if(b&&OPT.includes(i.t)&&p.eq[i.t]===id){b.disabled=false;b.textContent='Ablegen'}
