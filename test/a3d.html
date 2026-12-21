@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#1a1d22;display:flex;flex-wrap:wrap;gap:6px;padding:6px}img{width:180px;background:#262a31;border-radius:8px}canvas{width:300px;height:440px;background:#262a31;border-radius:8px}</style></head><body>
+<canvas id="c"></canvas><canvas id="d"></canvas>
+<script src="../vendor/three.min.js"></script>
+<script>
+const IT={sh_red:{id:'sh_red',c1:'#c8202f',c2:'#8f1520',c3:'#ffffff',pat:'side'},sh_flame:{id:'sh_flame',c1:'#121212',c2:'#ff5a1f',c3:'#ffd23c',pat:'flames'},sh_gala:{id:'sh_gala',c1:'#b3122e',c2:'#ffffff',c3:'#0f6b3a',pat:'snow'},sh_check:{id:'sh_check',c1:'#2b2f36',c2:'#4a515c',c3:'#ff3d5e',pat:'check'},
+ hd_crown:{k:'crown',c1:'#f5b93d'},hd_santa:{k:'santa',c1:'#c41a32'},hd_beanie:{k:'beanie',c1:'#1f4fd1',c2:'#ffd23c'},hd_phones:{k:'phones',c1:'#22262e'},ac_chain:{k:'chain'},pa_jeans:{c1:'#2d4a7a'},sx_red:{c1:'#e8384f',c2:'#fff'}};
+function item(id){return IT[id]}
+</script>
+<script src="../js/avatar3d.js"></script>
+<script>
+const L=[[{skin:1,hair:'locken',hc:0,beard:'stoppel'},{shirt:'sh_red'}],[{skin:4,hair:'afro',hc:0,beard:'voll',glasses:'brille',w:.9},{shirt:'sh_flame',head:'hd_phones',pants:'pa_jeans'}],
+ [{skin:0,hair:'lang',hc:4,ec:'#3a7bd5'},{shirt:'sh_gala',head:'hd_santa'}],[{skin:2,hair:'iro',hc:5,beard:'kinn',glasses:'sonne'},{shirt:'sh_check',acc:'ac_chain',shoes:'sx_red'}],
+ [{skin:3,hair:'spikes',hc:8},{shirt:'sh_red',head:'hd_crown'}],[{skin:1,hair:'dutt',hc:2},{shirt:'sh_check',head:'hd_beanie'}]];
+for(const[a,e]of L){const i=document.createElement('img');i.src=A3D.snap(a,e,'bust');document.body.append(i)}
+for(const[a,e]of L.slice(0,3)){const i=document.createElement('img');i.src=A3D.snap(a,e,'full');document.body.append(i)}
+A3D.mount(document.getElementById('c'),{av:L[1][0],eq:L[1][1],anim:'idle'});
+A3D.mount(document.getElementById('d'),{av:L[0][0],eq:L[0][1],anim:'cel_fist'});
+</script></body></html>
