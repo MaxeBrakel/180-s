@@ -187,12 +187,39 @@ window.st=()=>JSON.parse(JSON.stringify(me().st));
       await E(([m,o])=>{solo(m,o);for(let k=0;k<25&&G.over===null;k++)V('0','0','0');closeModal();go('summary')},[m,o]);
       const t=await E(()=>document.body.innerText);ok(/Nochmal/i.test(t)&&!/undefined|NaN/.test(t),m+': Ergebnisseite ohne undefined/NaN: '+t.slice(0,300).replace(/\s+/g,' '));}
   });
+  await run('Halve-It: Halbieren rundet ab, Hinweis nach Fehlrunde',async()=>{
+    await E(()=>solo('halve'));let g=await E(()=>V('0','0','0'));eq(g.ps[0].sc,20,'40 -> 20');
+    await E(()=>{V();V()});g=await E(()=>snapG());eq(g.ps[0].sc,5,'20 -> 10 -> 5');
+    g=await E(()=>TH('0','0','0'));const h=await E(()=>document.getElementById('hint').textContent);ok(/halbiert auf 2/.test(h),'Hinweis zeigt abgerundeten Wert: '+h);
+    g=await E(()=>V());eq(g.ps[0].sc,2,'5 -> 2 (abgerundet)');
+    await E(()=>{V('T1');V('18');V('25');V('S1')});g=await E(()=>snapG());eq([g.over,g.score],[0,24],'2+3+18+25=48, 19 verfehlt -> 24');
+    eq(await E(()=>me().hist[0].res),'24 Punkte','Ergebnistext');
+  });
+  await run('Cricket Rundenlimit: Gleichstand – wer den Punktestand zuerst hatte, gewinnt',async()=>{
+    await cric(2,{rounds:2});
+    await E(()=>{V('0','0','0');V('T15','T15','S15');V('T20','T20','S19')});let g=await E(()=>V());
+    eq([g.ps[0].sc,g.ps[1].sc,g.ps[0].marks,g.ps[1].marks],[60,60,7,7],'Gleich: 60 Punkte, 7 Marks');eq(g.over,1,'P2 hatte die 60 zuerst');
+    await cric(2,{rounds:2});
+    await E(()=>{V('T20','T20','S19');V('T15','T15','S15');V()});g=await E(()=>V());eq(g.over,0,'Umgekehrt: P1 zuerst');
+  });
+  await run('Cricket Rundenlimit: 0 Punkte, gleiche Marks – wer die Marks zuerst hatte',async()=>{
+    await cric(2,{rounds:2});
+    await E(()=>{V('S20','0','0');V('T19','0','0');V('S18','S17','0')});let g=await E(()=>V());
+    eq([g.ps[0].sc,g.ps[1].sc,g.ps[0].marks,g.ps[1].marks],[0,0,3,3],'0:0, 3:3 Marks');eq(g.over,1,'P2 hatte 3 Marks zuerst');
+    await cric(3,{rounds:1});g=await E(()=>{V();V();return V()});eq(g.over,0,'Alles 0: Anwurf (P1) gewinnt');
+  });
+  await run('Cloud: Segment-/Doppel-Wahl in den Spieloptionen',async()=>{
+    const r=await E(()=>{const p=me(),was=p.cloud;p.cloud='test-cloud';const out={};
+      for(const[m,o]of[['seg',{n:19}],['dfocus',{n:25}],['bull',{}]]){solo(m,o);for(let k=0;k<12&&G.over===null;k++)V();out[m]=CL.queue[CL.queue.length-1]?.opts}
+      CL.queue.length=0;store.set('cq',[]);if(was)p.cloud=was;else delete p.cloud;saveP();return out});
+    eq([r.seg?.n,r.dfocus?.n,r.bull?.n],[19,25,null],'opts.n mitgeschickt (ohne Wahl null)');
+  });
   await run('Spielansicht nach Trainingsende: Texte und Rundenanzeige',async()=>{
     for(const[m,o,rx]of[['bobs',{},/21\/21/],['halve',{},/8\/8/]]){
       await E(([m,o])=>{solo(m,o);for(let k=0;k<25&&G.over===null;k++)V(m==='bobs'?'D'+(G.ps[0].r+1>20?25:G.ps[0].r+1):'0');closeModal();go('game')},[m,o]);
       const t=await E(()=>document.getElementById('play').innerText);ok(/Training beendet/.test(t)&&!/gewinnt/.test(t),m+': Hinweis Training beendet');ok(rx.test(t),m+': Runde begrenzt: '+t.replace(/\s+/g,' ').slice(0,200));}
     await E(()=>{solo('dfocus',{n:16});TH('D16')});eq(await E(()=>document.getElementById('sumL').textContent),'Treffer','Doppel-Fokus Summe heißt Treffer');
-    eq(await E(()=>me().hist.find(h=>h.mode==='halve').res),'1 Punkt','Einzahl bei 1 Punkt');
+    eq(await E(()=>me().hist.find(h=>h.mode==='halve').res),'0 Punkte','Halve-It nur Fehlrunden: 40 abgerundet bis 0');
   });
   ok(errs.length===0,'Keine Seitenfehler: '+errs.join(' | '));
   await br.close();
