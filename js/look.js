@@ -58,12 +58,13 @@ vProfile=function(){let h=_vProfile();if(profTab!=='ward')return h;const p=me();
 const SKINS=['#fbe3d0','#f6d5bc','#efc19e','#e2a97f','#d39a70','#c08356','#a86b43','#8d5634','#744328','#5c341f','#45271a','#2f1b12'];
 const HCOL=['#0f0d0c','#2a1f18','#4a2f1d','#6b4428','#8a5a2b','#b07a3c','#c99a4b','#e8d6a0','#f4ecd8','#9aa0a6','#d9d9d9','#b33a2a','#e0312f','#ff7ab8','#7a4dff','#2a5bd7','#2fe08b','#ffd23c'];
 const ECOL=['#3a2a1e','#6b4a2a','#2f6b3a','#3a7bd5','#5f8fa8','#7a7f87','#1e1e1e','#9b5de5'];
-const HAIR2=[['kurz','Kurz'],['buzz','Raspel'],['seite','Scheitel'],['locken','Locken'],['afro','Afro'],['iro','Iro'],['spikes','Spikes'],['lang','Lang'],['zopf','Zopf'],['dutt','Dutt'],['cap','Kappe'],['glatze','Glatze']];
+const HAIR2=[['kurz','Kurz'],['buzz','Raspel'],['seite','Scheitel'],['locken','Locken'],['afro','Afro'],['iro','Iro'],['spikes','Spikes'],['lang','Lang'],['zopf','Zopf'],['dutt','Dutt'],['bob','Bob'],['cap','Kappe'],['glatze','Glatze']];
+const GEN=[['m','Mann'],['f','Frau']];
 const BEARD2=[['ohne','Ohne'],['stoppel','Stoppeln'],['schnauz','Schnauzer'],['kinn','Kinnbart'],['voll','Vollbart']];
 const GLS=[['ohne','Ohne'],['brille','Brille'],['sonne','Sonnenbrille']];
 let edTab='face',edLive=null;
 const norm=av=>{av={...av};if(typeof av.skin==='number')av.skin=SKINS[[1,2,4,6,8,10][av.skin]??1];if(typeof av.hc==='number')av.hc=['#1d1a17','#4a2f1d','#8a5a2b','#c99a4b','#e8d6a0','#b33a2a','#9aa0a6','#ececec','#3b6cff','#2fe08b'][av.hc]??'#1d1a17';
-  if(av.eyes&&!av.glasses)av.glasses=av.eyes;delete av.eyes;av.ec=av.ec||'#3a2a1e';av.w=av.w??.5;av.h=av.h??.5;av.eye=av.eye??.5;av.jaw=av.jaw??.5;return av};
+  if(av.eyes&&!av.glasses)av.glasses=av.eyes;delete av.eyes;av.ec=av.ec||'#3a2a1e';av.w=av.w??.5;av.h=av.h??.5;av.eye=av.eye??.5;av.jaw=av.jaw??.5;av.g=av.g||'m';return av};
 const eqOf=()=>{const p=EDIT.id?prof(EDIT.id):null;return p?{...p.eq}:{shirt:EDIT.shirt||'sh_black',pants:EDIT.pants||'pa_dark',shoes:'sx_white'}};
 const sw=(k,cols)=>`<div class="swatches">${cols.map(c=>`<button style="background:${c}" data-act="ed" data-k="${k}" data-v="${c}" aria-pressed="${(EDIT.av[k]||'').toLowerCase()===c}" aria-label="Farbe"></button>`).join('')}<label class="swpick" aria-label="Eigene Farbe"><input type="color" data-ed="${k}" value="${EDIT.av[k]||'#888888'}"></label></div>`;
 const op=(k,l)=>`<div class="opts">${l.map(([v,n])=>`<button data-act="ed" data-k="${k}" data-v="${v}" aria-pressed="${EDIT.av[k]===v}">${n}</button>`).join('')}</div>`;
@@ -72,7 +73,7 @@ function controls(isNew){
   const f=(l,c)=>`<div class="col" style="gap:8px"><span class="label">${l}</span>${c}</div>`;
   const tabs=[['face','Gesicht'],['hair','Haare'],['beard','Bart & Brille'],['body','Körper']].concat(isNew?[['fit','Outfit']]:[]);
   let body='';
-  if(edTab==='face')body=f('Hautton',sw('skin',SKINS))+f('Augenfarbe',sw('ec',ECOL))+f('Augen',sl('eye','klein','groß'))+f('Gesicht',sl('jaw','schmal','breit'));
+  if(edTab==='face')body=f('Typ',op('g',GEN))+f('Hautton',sw('skin',SKINS))+f('Augenfarbe',sw('ec',ECOL))+f('Augen',sl('eye','klein','groß'))+f('Gesicht',sl('jaw','schmal','breit'));
   if(edTab==='hair')body=f('Frisur',op('hair',HAIR2))+f('Haarfarbe',sw('hc',HCOL));
   if(edTab==='beard')body=f('Bart',op('beard',BEARD2))+f('Brille',op('glasses',GLS));
   if(edTab==='body')body=f('Statur',sl('w','schlank','kräftig'))+f('Größe',sl('h','klein','groß'));
@@ -98,4 +99,7 @@ saveEditor=function(){const pants=EDIT?.pants,isNew=EDIT&&!EDIT.id;_save.apply(t
 const _go=go;go=function(v,a){_go(v,a);if(view==='onboard')requestAnimationFrame(mountEd)};
 if(view==='onboard')go('onboard');
 else if(!['game','camera'].includes(view))go(view);else drawTop();
+/* Echte Figuren nachgeladen: Bilder neu zeichnen, ohne offene Fenster oder Spiele zu stören */
+let rdT=0;window.addEventListener('a3d-ready',()=>{clearTimeout(rdT);rdT=setTimeout(()=>{try{if(!$('modal').hidden||['game','camera','onboard'].includes(view)){drawTop();return}go(view)}catch(e){}},120)});
+try{window.A3D_H&&A3D_H.preload(me()?.av)}catch(e){}
 })();

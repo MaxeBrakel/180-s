@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#151820;display:flex;flex-wrap:wrap;gap:6px;padding:6px">
+<script src="../vendor/three.min.js"></script><script>window.item=id=>({hd_beanie:{k:'beanie',c1:'#2a5bd7',c2:'#fff'},hd_cap:{k:'cap',c1:'#138a52',c2:'#0b3d22'},hd_crown:{k:'crown',c1:'#f5b93d'},hd_santa:{k:'santa',c1:'#c41a32'},hd_phones:{k:'phones',c1:'#22262e'},hd_band:{k:'band',c1:'#e0312f'},ac_chain:{k:'chain',c1:'#f5b93d'},ac_medal:{k:'medal',c1:'#f5b93d'},ac_wrist:{k:'wrist',c1:'#ffffff'},sh_red:{id:'sh_red',c1:'#d8344a',c2:'#f05a6e',c3:'#fff',pat:'side'},sh_black:{id:'sh_black',c1:'#1b1f27',c2:'#2a303a',c3:'#2fe08b',pat:'side'},pa_dark:{c1:'#2f3a4c'},sx_white:{c1:'#f2f2f2',c2:'#1b1e24'}})[id]</script>
+<script>window.A3D_BASE="../avatar/"</script><script src="../js/avatar3d.js"></script><script src="../js/human.js"></script><script>
+const P=new URLSearchParams(location.search),mode=P.get('mode')||'bust',sz=+(P.get('s')||300);
+const L=JSON.parse(decodeURIComponent(P.get('list')||'[]'));
+for(const av of L){const c=document.createElement('canvas');c.style.width=sz+'px';c.style.height=(mode==='full'?sz*1.45:sz)+'px';document.body.appendChild(c);
+ A3D.mount(c,{av,eq:{shirt:av.sh||'sh_red',pants:'pa_dark',shoes:'sx_white',head:av.hd,acc:av.ac},anim:av.anim||'idle',mode})}
+</script>
