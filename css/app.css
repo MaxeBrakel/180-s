@@ -328,3 +328,9 @@ body.playing #coach::before{top:auto;bottom:-10px}
 .fmtbox .presets{padding-top:4px;border-top:1px dashed var(--line)}
 #pad .padrow{display:flex;gap:6px}#pad .padrow>*{flex:1}
 #pad .bustbtn{min-height:52px;background:transparent;border:1px solid var(--hot);color:var(--hot);font:800 16px var(--disp);letter-spacing:.04em}
+
+/* iOS: kein Markieren/Kopieren/Live-Text beim Antippen von Kamerabild, Buttons und Spielfläche */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+canvas,video,img{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none}
+.camdiag{font:12px/1.55 ui-monospace,Menlo,monospace;background:rgba(0,0,0,.35);border-radius:10px;padding:10px 12px;margin:10px 0;white-space:pre-wrap;-webkit-user-select:text;user-select:text}
