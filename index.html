@@ -862,7 +862,7 @@ function statsHtml(p){
     <section class="card"><h3 style="margin-bottom:10px">Aufnahmen</h3><div class="dist">${['0–39','40–59','60–79','80–99','100–139','140–179','180'].map((k,i)=>`<div><span class="soft">${k}</span><span><i style="width:${st.vb[i]/vbMax*100}%;${i>=4?'background:var(--acc)':''}"></i></span><b class="mono">${st.vb[i]}</b></div>`).join('')}</div></section>
     <section class="card"><h3 style="margin-bottom:10px">Häufigste Felder</h3><div class="dist">${seg.map(([k,v])=>`<div><span class="soft">${k}</span><span><i style="width:${v/segMax*100}%;background:var(--violet)"></i></span><b class="mono">${v}</b></div>`).join('')||'<p class="soft">Noch keine Daten.</p>'}</div></section>
   </div>
-  <section class="card"><h3 style="margin-bottom:10px">Trainings-Bestwerte</h3><div class="kv">${PRAC.flatMap(x=>x.vars?x.vars.map(([v,n])=>[MODES.atc.name+' · '+n,pracBest(p,'atc',v)]):[[MODES[x.id].name,pracBest(p,x.id)]]).map(([k,v])=>`<span>${k}</span><span>${v??'–'}</span>`).join('')}</div></section>`}
+  <section class="card"><h3 style="margin-bottom:10px">Trainings-Bestwerte</h3><div class="kv">${PRAC.flatMap(x=>x.vars?x.vars.map(([v,n])=>[MODES[x.id].name+' · '+n,pracBest(p,x.id,v)]):[[MODES[x.id].name,pracBest(p,x.id)]]).map(([k,v])=>`<span>${k}</span><span>${v??'–'}</span>`).join('')}</div></section>`}
 function avgChart(a){if(a.length<2)return'<p class="soft">Spiel mindestens zwei X01-Matches für den Verlauf.</p>';
   const W=600,H=220,pad=46,vs=a.map(x=>x[1]),lo=Math.max(0,Math.floor(Math.min(...vs)/10)*10-10),hi=Math.ceil(Math.max(...vs)/10)*10+10,X=i=>pad+i*(W-pad-10)/(a.length-1),Y=v=>H-pad-(v-lo)/(hi-lo)*(H-pad-10);
   let g='';for(let v=lo;v<=hi;v+=Math.max(10,Math.round((hi-lo)/4/10)*10))g+=`<line x1="${pad}" x2="${W-10}" y1="${Y(v)}" y2="${Y(v)}" stroke="#222a37"/><text x="${pad-6}" y="${Y(v)+4}" fill="#8d98ab" font-size="20" text-anchor="end">${v}</text>`;
@@ -947,7 +947,7 @@ function vSummary(){
     ${r.qDone.map(q=>`<div class="li"><div class="grow"><b>Aufgabe erledigt</b><small>${esc(q.t)}</small></div><span class="chip gold">+${q.c}</span></div>`).join('')}</section>`}).join('')}
   <div class="grid2">${G.tag&&T?`<button class="btn-acc" data-act="tour" style="grid-column:1/-1">Zum Turnier</button>`:`<button class="btn-acc" data-act="again" style="grid-column:1/-1">${multi?'Revanche':'Nochmal'}</button>`}<button data-act="tab" data-v="home">Startseite</button><button data-act="tab" data-v="profile">Statistik</button></div></div>`}
 function animSummary(){requestAnimationFrame(()=>setTimeout(()=>document.querySelectorAll('.xpbar').forEach(b=>b.style.width=b.dataset.w+'%'),120));if(lastRes?.some(r=>r.lv1>r.lv0)){setTimeout(()=>{flash('LEVEL UP','');confetti(120)},700)}}
-function again(){const g=G;const ps=g.ps.map(p=>({kind:p.kind,pid:p.pid,bot:p.bot,name:p.name}));if(MODES[g.mode].multi)ps.push(ps.shift());startGame(g.mode,{start:g.o.start,out:g.o.out,legs:g.o.legs,rounds:g.o.rounds,v:g.o.v},ps)}
+function again(){const g=G;const ps=g.ps.map(p=>({kind:p.kind,pid:p.pid,bot:p.bot,name:p.name}));if(MODES[g.mode].multi)ps.push(ps.shift());startGame(g.mode,{start:g.o.start,out:g.o.out,legs:g.o.legs,rounds:g.o.rounds,v:g.o.v,n:g.o.n},ps)}
 
 /* Turnier */
 function card(g,tag){const live=G&&G.over===null&&G.tag&&String(G.tag)===String(tag);
@@ -1080,7 +1080,7 @@ const ACT={
   addbot:()=>botModal(),
   newprof:()=>{EDIT={name:'',av:{skin:Math.floor(Math.random()*6),hair:'kurz',hc:Math.floor(Math.random()*4),beard:'ohne',eyes:'ohne'},shirt:'sh_red'};refreshEditor()},
   start:()=>startSetup(),
-  prac:el=>{const x=PRAC.find(q=>q.id===el.dataset.id);if(x.vars)openModal(`<h2>${MODES[x.id].name}</h2><p class="soft" style="margin:6px 0 14px">${x.d}</p><div class="list">${x.vars.map(([v,n])=>`<button class="li" data-act="pracgo" data-id="${x.id}" data-v="${v}"><div class="grow"><b>${n}</b><small>Bestwert ${pracBest(me(),'atc',v)??'–'}</small></div></button>`).join('')}</div>`);else pracStart(x.id)},
+  prac:el=>{const x=PRAC.find(q=>q.id===el.dataset.id);if(x.vars)openModal(`<h2>${MODES[x.id].name}</h2><p class="soft" style="margin:6px 0 14px">${x.d}</p><div class="list">${x.vars.map(([v,n])=>`<button class="li" data-act="pracgo" data-id="${x.id}" data-v="${v}"><div class="grow"><b>${n}</b><small>Bestwert ${pracBest(me(),x.id,v)??'–'}</small></div></button>`).join('')}</div>`);else pracStart(x.id)},
   pracgo:el=>pracStart(el.dataset.id,el.dataset.v),
   shopcat:el=>{shopCat=el.dataset.v;go('shop')},
   item:el=>itemModal(el.dataset.id),
