@@ -46,7 +46,7 @@ sb?.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>ACT
 /* ---------- Ergebnisse übertragen ---------- */
 function payload(G){
   const multi=!!MODES[G.mode].multi;
-  return{client_id:G.cid,station:CL.station?.id||null,mode:G.mode,multi,started:G.t0,opts:{start:G.o.start||null,out:G.o.out||null,legs:G.o.legs||null,rounds:G.o.rounds||null,v:G.o.v||null},
+  return{client_id:G.cid,station:CL.station?.id||null,mode:G.mode,multi,started:G.t0,opts:{start:G.o.start||null,out:G.o.out||null,legs:G.o.legs||null,rounds:G.o.rounds||null,v:G.o.v||null,n:G.o.n||null},
     players:G.ps.map((pt,i)=>{
       const p=pt.kind==='p'?prof(pt.pid):null,s=gameStats(G,i),res=!multi&&MODES[G.mode].res?MODES[G.mode].res(G):null;
       const vs=G.visits.filter(v=>v.p===i),ds=G.log.filter(d=>d.p===i),visits=[];let k=0;
