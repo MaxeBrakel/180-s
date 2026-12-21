@@ -91,7 +91,7 @@ function enter(S,darts){
   const s=say;say=()=>{};
   try{for(const d of ds)throwDart({...d},'key')}finally{say=s}
   const k=judge();if(k.win)say(`Game shot! ${cur().name}`);else if(k.bust)say('Überworfen');else callScore(k.sum);
-  pad='';setTimeout(()=>{if(G&&G.turn.length&&judge().done&&G.over===null)next();else if(G&&G.over!==null)updPlay()},450)}
+  pad='';const g0=G;setTimeout(()=>{if(G!==g0)return;if(G&&G.turn.length&&judge().done&&G.over===null)next();else if(G&&G.over!==null)updPlay()},450)}
 function checkModal(rem){const opts=[1,2,3].filter(n=>finish(rem,n,G.o.out));
   if(opts.length===1)return enter(rem,opts[0]);
   openModal(`<h2>Gecheckt! 🎯</h2><p class="soft" style="margin:6px 0 14px">Mit wie vielen Pfeilen hast du ${rem} gecheckt?</p><div class="grid3">${opts.map(n=>`<button class="btn-acc" data-act="padco" data-n="${n}">${n}</button>`).join('')}</div>`)}

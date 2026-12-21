@@ -173,11 +173,11 @@ function coachView(){const p=me(),a=analyse(p),m=a.m,pr=progress(p),n=Object.val
   ${top?`<div class="ctip"><b>Tipp</b><p>${esc(top.tip)}</p></div>`:''}
   ${planHtml(p)}
   ${m.t20n>=10?`<section class="card col" style="gap:8px"><div class="row"><h3 class="grow">Streubild T20</h3><small class="soft">${Math.round(m.t20n)} Pfeile</small></div><div class="scatwrap">${scatter(p)}<div class="col" style="gap:6px">
-    <div class="kv"><span>Im 20er-Segment</span><b>${pct(m.seg20)}</b></div><div class="kv"><span>Triple</span><b>${pct(m.tr20)}</b></div><div class="kv"><span>In 1 oder 5</span><b class="${m.nb20>=.3?'hot':''}">${pct(m.nb20)}</b></div>
-    <div class="kv"><span>Tendenz</span><b>${Math.abs(m.mt)<4&&Math.abs(m.mr)<5?'mittig':[m.mt<-4?'links':m.mt>4?'rechts':'',m.mr>5?'hoch':m.mr<-5?'tief':''].filter(Boolean).join(' · ')}</b></div></div></div></section>`:''}
+    <div class="kvr"><span>Im 20er-Segment</span><b>${pct(m.seg20)}</b></div><div class="kvr"><span>Triple</span><b>${pct(m.tr20)}</b></div><div class="kvr"><span>In 1 oder 5</span><b class="${m.nb20>=.3?'hot':''}">${pct(m.nb20)}</b></div>
+    <div class="kvr"><span>Tendenz</span><b>${Math.abs(m.mt)<4&&Math.abs(m.mr)<5?'mittig':[m.mt<-4?'links':m.mt>4?'rechts':'',m.mr>5?'hoch':m.mr<-5?'tief':''].filter(Boolean).join(' · ')}</b></div></div></div></section>`:''}
   ${a.list.length>1?`<section class="col" style="gap:8px"><h3>Weitere Baustellen</h3>${a.list.slice(1).map(w=>`<div class="card col" style="gap:4px;padding:12px"><div class="row"><b class="grow">${esc(w.title)}</b><span class="sev" style="--s:${w.sev}"></span></div><small class="soft">${esc(w.why)}</small><small>${esc(w.tip)}</small></div>`).join('')}</section>`:''}
   ${a.pros.length?`<section class="col" style="gap:6px"><h3>Deine Stärken</h3><div class="row" style="flex-wrap:wrap;gap:6px">${a.pros.map(s=>`<span class="chip acc">${esc(s)}</span>`).join('')}</div></section>`:''}
-  ${pr.length?`<section class="col" style="gap:8px"><h3>Fortschritt seit Start</h3>${pr.map(x=>`<div class="kv"><span>${x.n}</span><b>${pct(x.b)} → ${pct(x.v)} <span class="${Math.abs(x.d)<.01?'soft':x.d>0?'acc':'hot'}">${Math.abs(x.d)<.01?'=':x.d>0?'▲':'▼'}</span></b></div>`).join('')}</section>`:''}
+  ${pr.length?`<section class="col" style="gap:8px"><h3>Fortschritt seit Start</h3>${pr.map(x=>`<div class="kvr"><span>${x.n}</span><b>${pct(x.b)} → ${pct(x.v)} <span class="${Math.abs(x.d)<.01?'soft':x.d>0?'acc':'hot'}">${Math.abs(x.d)<.01?'=':x.d>0?'▲':'▼'}</span></b></div>`).join('')}</section>`:''}
   <p class="soft" style="font-size:12px;margin-top:8px">Der Coach wertet nur Pfeile aus, die du auf der Scheibe tippst oder die die Kamera erkennt. Bei der Zahleneingabe fehlt die Position.</p></div>`)}
 Object.assign(ACT,{
   coach:()=>coachView(),

@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="261221144524">
+<meta name="build" content="261221183116">
 <title>180's</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#08090c">
@@ -14,7 +14,7 @@
 <meta name="description" content="180's – Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Big+Shoulders+Display:wght@600;700;800;900&display=swap">
-<link rel="stylesheet" href="css/app.css?v=261221144524">
+<link rel="stylesheet" href="css/app.css?v=261221183116">
 </head>
 <body>
 <header id="top">
@@ -575,8 +575,8 @@ function undo(){if(!HIST.length)return;clearTimeout(botTimer);const was=G;G=JSON
   sel=null;if(was.over!==null&&G.over===null){if(G.tag&&T)tourUndo(G)}saveG();updPlay();botTick()}
 function finishGame(){
   if(G.rec)return;G.rec=true;const w=G.ps[G.over],multi=MODES[G.mode].multi;
-  lastRes=recordGame(G);if(G.tag&&T)tourResult(G);saveG();
-  setTimeout(()=>{if(multi){say(`Spiel gewonnen, ${w.name}`);flash('SIEG','goldc')}else say('Training beendet');confetti(multi?220:120);go('summary')},900);
+  lastRes=recordGame(G);if(G.tag&&T)tourResult(G);saveG();const g=G;
+  setTimeout(()=>{if(G!==g)return;if(multi){say(`Spiel gewonnen, ${w.name}`);flash('SIEG','goldc')}else say('Training beendet');confetti(multi?220:120);go('summary')},900);
 }
 
 /* ---------- Auswertung, Belohnungen ---------- */
@@ -961,7 +961,7 @@ function drawMini(){const c=$('mini');if(!c)return;const w=Math.min(480,work.wid
 /* Neue Version da? Handy-Browser halten die Seite sonst bis zu 10 Minuten im Cache */
 const BUILD=document.querySelector('meta[name=build]')?.content||'';let updWait=null;
 async function checkUpdate(){try{if(!BUILD||!navigator.onLine)return;const t=await(await fetch('./?nc='+Date.now(),{cache:'no-store'})).text(),b=(t.match(/<meta name="build" content="(\w+)">/)||[])[1];
-  if(!b||b===BUILD)return;if(view==='game'&&G&&G.over===null){if(updWait!==b){updWait=b;toast('Neue Version da – lädt nach dem Spiel.')}return}
+  if(!b||b===BUILD)return;if(view==='camera'||Cam.stream&&!Cam.on){updWait=b;return}if(view==='game'&&G&&G.over===null){if(updWait!==b){updWait=b;toast('Neue Version da – lädt nach dem Spiel.')}return}
   if(sessionStorage.getItem('180.upd')===b)return;sessionStorage.setItem('180.upd',b);location.replace(location.pathname+'?b='+b)}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setTimeout(checkUpdate,4000);setInterval(checkUpdate,120000);
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&Cam.stream){video.play().catch(()=>{});try{Cam.lock=await navigator.wakeLock?.request('screen')}catch{}}});
@@ -1070,17 +1070,17 @@ go(P.length?'home':'onboard');
 <script src="vendor/supabase.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/three.min.js"></script>
-<script src="js/avatar3d.js?v=261221144524"></script>
-<script src="js/human.js?v=261221144524"></script>
-<script src="js/look.js?v=261221144524"></script>
-<script src="js/pro.js?v=261221144524"></script>
-<script src="js/coach.js?v=261221144524"></script>
-<script src="js/bots.js?v=261221144524"></script>
-<script src="js/camcheck.js?v=261221144524"></script>
-<script src="js/camzoom.js?v=261221144524"></script>
-<script src="js/match.js?v=261221144524"></script>
-<script src="js/cheer.js?v=261221144524"></script>
-<script src="js/cloud.js?v=261221144524"></script>
-<script src="js/caller.js?v=261221144524"></script>
+<script src="js/avatar3d.js?v=261221183116"></script>
+<script src="js/human.js?v=261221183116"></script>
+<script src="js/look.js?v=261221183116"></script>
+<script src="js/pro.js?v=261221183116"></script>
+<script src="js/coach.js?v=261221183116"></script>
+<script src="js/bots.js?v=261221183116"></script>
+<script src="js/camcheck.js?v=261221183116"></script>
+<script src="js/camzoom.js?v=261221183116"></script>
+<script src="js/match.js?v=261221183116"></script>
+<script src="js/cheer.js?v=261221183116"></script>
+<script src="js/cloud.js?v=261221183116"></script>
+<script src="js/caller.js?v=261221183116"></script>
 </body>
 </html>
