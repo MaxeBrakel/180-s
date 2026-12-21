@@ -639,7 +639,7 @@ function throwDart(d,src){
   else say(d.m===3?`Triple ${d.n}`:d.m===2?(d.n===25?'Bull':`Double ${d.n}`):d.m?(d.n===25?'25':String(d.n)):'Daneben');
   saveG();if(view==='game')updPlay();
 }
-function callScore(s){if(s===180){say('Hundert-achtzig!',.95,1.15);flash('180');confetti(160)}else{say(String(s));if(s>=140)flash(s,'goldc');else if(s>=100)flash(s,'goldc')}}
+function callScore(s){if(s===180){say('Hundert-achtzig!',.95,1.15);flash('180');confetti(160)}else{say(s>0?String(s):'No score');if(s>=140)flash(s,'goldc');else if(s>=100)flash(s,'goldc')}}
 function next(){
   if(!G)return;
   if(G.over!==null){return go('summary')}
@@ -651,11 +651,11 @@ function next(){
   MODES[G.mode].apply(G,p,j);G.turn=[];
   if(G.over!==null){finishGame();return}
   const q=cur();
-  if(G.mode==='x01'){const f=q.rem<=170&&finish(q.rem,3,G.o.out);setTimeout(()=>say(`${q.name}${f?`, du brauchst ${q.rem}`:''}`),G.ps.length>1?500:0)}
-  else if(MODES[G.mode].multi)say(q.name);
+  if(G.mode==='x01'){const f=q.rem<=170&&finish(q.rem,3,G.o.out);sayLater(`${q.name}${f?`, du brauchst ${q.rem}`:''}`,G.ps.length>1?500:0,true)}
+  else if(MODES[G.mode].multi)say(q.name,undefined,undefined,true);
   saveG();if(view==='game')updPlay();botTick();
 }
-function undo(){if(!HIST.length)return;clearTimeout(botTimer);const was=G;G=JSON.parse(HIST.pop());while(HIST.length&&cur().kind==='bot'&&G.over===null)G=JSON.parse(HIST.pop());
+function undo(){if(!HIST.length)return;clearTimeout(botTimer);hush();const was=G;G=JSON.parse(HIST.pop());while(HIST.length&&cur().kind==='bot'&&G.over===null)G=JSON.parse(HIST.pop());
   sel=null;if(was.over!==null&&G.over===null){if(G.tag&&T)tourUndo(G)}
   if(was.rec&&!G.rec){unpay(was);if(was.cid)G.cid=was.cid}saveG();updPlay();botTick()}
 /* Belohnung zurücknehmen, wenn ein gewertetes Spiel per „Zurück“ wieder geöffnet wird – sonst gäbe es sie beim erneuten Beenden doppelt */
@@ -670,7 +670,7 @@ function finishGame(){
   const ids=[...new Set(G.ps.filter(q=>q.kind==='p'&&prof(q.pid)).map(q=>q.pid))],before=Object.fromEntries(ids.map(id=>[id,JSON.stringify(prof(id))]));
   lastRes=recordGame(G);
   PAY={t0:G.t0,before,after:Object.fromEntries(ids.map(id=>[id,{coins:prof(id).coins,own:[...prof(id).own]}]))};if(G.tag&&T)tourResult(G);saveG();const g=G;
-  setTimeout(()=>{if(G!==g)return;if(multi){say(`Spiel gewonnen, ${w.name}`);flash('SIEG','goldc')}else say('Training beendet');confetti(multi?220:120);go('summary')},900);
+  setTimeout(()=>{if(G!==g)return;if(multi){say(`Spiel gewonnen, ${w.name}`,undefined,undefined,true);flash('SIEG','goldc')}else say('Training beendet',undefined,undefined,true);confetti(multi?220:120);go('summary')},900);
 }
 
 /* ---------- Auswertung, Belohnungen ---------- */
@@ -741,11 +741,39 @@ function tourUndo(g0){const g=tGame(g0.tag);g.w=null;delete g.sa;delete g.sb;if(
 
 /* ---------- Ton, Ansage, Effekte ---------- */
 let SET=store.get('settings',{voice:true,sfx:true,mini:true});const saveS=()=>store.set('settings',SET);
-let voiceDe=null;function pickVoice(){const v=speechSynthesis.getVoices().filter(v=>v.lang?.startsWith('de'));voiceDe=v.find(v=>/male|mann|Markus|Yannick|Conrad|Stefan/i.test(v.name))||v[0]||null}
-if('speechSynthesis'in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-function say(t,rate=1.05,pitch=1){if(!SET.voice||!('speechSynthesis'in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';if(voiceDe)u.voice=voiceDe;u.rate=rate;u.pitch=pitch;speechSynthesis.speak(u)}catch{}}
 let AC=null;
-function sfx(k){if(!SET.sfx)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,len=k==='miss'?.12:.09,b=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate),d=b.getChannelData(0);
+/* Sprachausgabe: beste deutsche Stimme wählen (natürliche/neuronale vor Kompakt- und Spaßstimmen), sonst Standardstimme mit lang=de-DE */
+const TTS='speechSynthesis'in window&&'SpeechSynthesisUtterance'in window;
+const VOL=[[1,'Laut'],[.7,'Mittel'],[.4,'Leise']];if(SET.vol==null)SET.vol=1;
+let voiceDe=null,voiceBad=new Set();
+const deVoices=()=>{try{return speechSynthesis.getVoices().filter(v=>/^de([-_]|$)/i.test(v.lang||'')&&!voiceBad.has(v.voiceURI))}catch{return[]}};
+function voiceScore(v){const n=v.name||'';return(/^de[-_]DE$/i.test(v.lang)?4:0)+(/natural|neural|premium|enhanced|erweitert/i.test(n)?8:0)+(/google/i.test(n)?3:0)+(v.localService?1:0)
+  +(!/female|weiblich/i.test(n)&&/\b(male|mann)\b|markus|yannick|conrad|stefan|viktor|martin|jonas|florian|killian/i.test(n)?2:0)
+  -(/compact|eloquence|grandpa|grandma|bad news|bahh|bells|boing|bubbles|cellos|deranged|hysterical|organ|trinoids|whisper|zarvox|jester|superstar|wobble|rocko|shelley|\bflo\b|\breed\b|sandy|eddy|albert|fred|junior|ralph/i.test(n)?9:0)}
+function pickVoice(){const v=deVoices();voiceDe=(SET.vname&&v.find(x=>x.voiceURI===SET.vname))||v.sort((a,b)=>voiceScore(b)-voiceScore(a))[0]||null}
+if(TTS){pickVoice();try{speechSynthesis.addEventListener?speechSynthesis.addEventListener('voiceschanged',pickVoice):speechSynthesis.onvoiceschanged=pickVoice}catch{}setTimeout(pickVoice,1500)}
+/* Ansagen: eine neue Ansage bricht die alte ab (schnelle Pfeile, Kamera) – außer sie ist als Anschluss gedacht (queue),
+   z. B. „du brauchst 121“ direkt nach der Punktzahl. Zurück/Undo und Hintergrund verwerfen alles Ausstehende. */
+let sayGen=0,sayAt=0;
+function say(t,rate=1.05,pitch=1,queue){if(!SET.voice||!TTS)return;t=String(t??'').trim();if(!t)return;
+  try{const ss=speechSynthesis;if(!(queue&&ss.speaking&&Date.now()-sayAt<4000)){ss.cancel();sayAt=Date.now()}
+    if(!voiceDe)pickVoice();
+    const mk=v=>{const u=new SpeechSynthesisUtterance(t);u.lang=v?.lang?.replace('_','-')||'de-DE';if(v)u.voice=v;u.rate=rate;u.pitch=pitch;u.volume=SET.vol??1;return u};
+    const u=mk(voiceDe),v0=voiceDe;
+    // Online-Stimmen (z. B. Google) fallen offline aus: einmal mit Standardstimme wiederholen und diese Stimme meiden
+    u.onerror=e=>{if(v0&&/network|synthesis|voice|language/i.test(e.error||'')){voiceBad.add(v0.voiceURI);pickVoice();try{ss.speak(mk(voiceDe))}catch{}}};
+    ss.speak(u);if(ss.paused)ss.resume()}catch{}}
+function voiceLabel(){const v=deVoices();if(!v.length)return'Keine deutsche Stimme auf dem Gerät – es spricht die Standardstimme';return(SET.vname&&voiceDe?.voiceURI===SET.vname?'':'Automatisch: ')+(voiceDe?voiceDe.name:'Standard')}
+function nextVoice(){const v=deVoices().sort((a,b)=>voiceScore(b)-voiceScore(a)),ids=[null,...v.map(x=>x.voiceURI)];const i=ids.indexOf(SET.vname??null);SET.vname=ids[(i+1)%ids.length]||undefined;pickVoice();saveS();say('Hundert-achtzig!',.95,1.15)}
+function sayLater(t,ms,queue){const g=sayGen;setTimeout(()=>{if(g===sayGen)say(t,undefined,undefined,queue)},ms)}
+function hush(){sayGen++;try{TTS&&speechSynthesis.cancel()}catch{}}
+/* iPhone/Safari: Ton und Sprache erst nach einer Berührung – beim Tippen AudioContext wecken und Sprachausgabe einmal leise anstoßen */
+let ttsPrimed=false;
+function unlockAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running'){AC.resume().catch?.(()=>{});const s=AC.createBufferSource();s.buffer=AC.createBuffer(1,1,22050);s.connect(AC.destination);s.start(0)}}catch{}
+  if(TTS&&!ttsPrimed&&SET.voice){ttsPrimed=true;try{if(!speechSynthesis.speaking){const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='de-DE';speechSynthesis.speak(u)}}catch{}}}
+for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,unlockAudio,{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hush()});
+function sfx(k){if(!SET.sfx)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume().catch?.(()=>{});const t=AC.currentTime,len=k==='miss'?.12:.09,b=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate),d=b.getChannelData(0);
   for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,k==='miss'?2:4);
   const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=k==='miss'?500:1800;g.gain.value=k==='miss'?.35:.6;s.connect(f).connect(g).connect(AC.destination);s.start(t);
   if(k==='hit'){const o=AC.createOscillator(),og=AC.createGain();o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(60,t+.08);og.gain.setValueAtTime(.4,t);og.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(og).connect(AC.destination);o.start(t);o.stop(t+.12)}}catch{}}
@@ -914,6 +942,8 @@ function avgChart(a){if(a.length<2)return'<p class="soft">Ab zwei X01-Spielen si
 function heatDots(h){if(!h.length)return'<text y="8" text-anchor="middle" fill="#8d98ab" font-size="22">Noch keine Treffer</text>';return h.slice(-800).map(([x,y])=>`<circle cx="${x}" cy="${-y}" r="7" fill="#ff3d5e" opacity=".22"/>`).join('')+h.slice(-800).map(([x,y])=>`<circle cx="${x}" cy="${-y}" r="1.6" fill="#ffc93c"/>`).join('')}
 function settingsModal(){openModal(`<h2>Einstellungen</h2><div class="list" style="margin-top:14px">
   ${[['voice','Sprachansage','Punkte und Finishes ansagen'],['sfx','Geräusche','Treffer-Geräusch beim Tippen'],['mini','Kamerabild im Spiel','Kleines Livebild unter der Scheibe']].map(([k,n,d])=>`<button class="li ${SET[k]?'on':''}" data-act="toggle" data-k="${k}"><div class="grow"><b>${n}</b><small>${d}</small></div><span class="chip ${SET[k]?'acc':''}">${SET[k]?'An':'Aus'}</span></button>`).join('')}
+  ${TTS?`<button class="li" data-act="voicePick"><div class="grow"><b>Stimme</b><small>${esc(voiceLabel())}</small></div><span class="chip">Wechseln</span></button>`:''}
+  <button class="li" data-act="volPick"><div class="grow"><b>Lautstärke der Ansage</b><small>Gilt für Computerstimme und eigene Aufnahmen</small></div><span class="chip">${(VOL.find(v=>v[0]===SET.vol)||VOL[0])[1]}</span></button>
   <button class="li" data-act="delprof"><div class="grow"><b class="hot">Spieler löschen</b><small>Entfernt ${esc(me().name)} mit allen Statistiken</small></div></button></div>`)}
 function switchModal(){openModal(`<h2>Spieler wechseln</h2><div class="list" style="margin-top:14px">${P.map(p=>`<button class="li ${p.id===me().id?'on':''}" data-act="pickprof" data-id="${p.id}"><span style="width:48px;height:48px;flex:none">${avatarSvg(p.av,p.eq)}</span><div class="grow"><b>${esc(p.name)}</b><small>LV ${lvl(p.xp).l} · ${p.coins} Münzen</small></div></button>`).join('')}<button class="btn-acc" data-act="newprof">Neuer Spieler</button></div>`)}
 
@@ -1158,7 +1188,9 @@ const ACT={
   switch:()=>switchModal(),
   pickprof:el=>{active=el.dataset.id;saveP();closeModal();go(view)},
   settings:()=>settingsModal(),
-  toggle:el=>{SET[el.dataset.k]=!SET[el.dataset.k];saveS();settingsModal();if(view==='game')updPlay()},
+  voicePick:()=>{nextVoice();settingsModal()},
+  volPick:()=>{const i=VOL.findIndex(v=>v[0]===SET.vol);SET.vol=VOL[(i+1)%VOL.length][0];saveS();say('Hundert-achtzig!',.95,1.15);settingsModal()},
+  toggle:el=>{SET[el.dataset.k]=!SET[el.dataset.k];saveS();if(el.dataset.k==='voice'&&!SET.voice)hush();settingsModal();if(view==='game')updPlay()},
   delprof:()=>{const p=me();if(!confirm(`${p.name} mit allen Statistiken löschen?`))return;P=P.filter(q=>q.id!==p.id);active=P[0]?.id??null;saveP();closeModal();go('home')},
   camera:()=>{if(view==='game'&&Cam.lost&&!Cam.stream){Cam.revive();return}if(view==='game'&&Cam.on&&Cam.st!=='ready')return camDiag();camFrom=view==='camera'?camFrom:view;go('camera')},
   camRestart:async()=>{closeModal();const pts=Cam.pts;try{Cam.stop();await Cam.start();if(pts&&pts.length)Cam.pts=pts;Cam.arm();drawPill();toast('Kamera neu gestartet')}catch{toast('Kamera ließ sich nicht starten')}},
@@ -1171,7 +1203,7 @@ const ACT={
   quitGame:()=>openModal(`<h2>Spiel pausieren</h2><p class="soft" style="margin:6px 0 16px">Das Spiel bleibt gespeichert. Du kannst es auf der Startseite fortsetzen.</p><div class="list"><button class="btn-acc" data-act="closeM">Weiterspielen</button><button data-act="${G?.tag?'tour':'tab'}" data-v="home">${G?.tag?'Zum Turnier':'Zur Startseite'}</button><button class="btn-hot" data-act="abort">Spiel abbrechen</button></div>`),
   closeM:()=>closeModal(),
   abort:()=>{closeModal();const t=G?.tag;G=null;HIST=[];saveG();go(t&&T?'tour':'home')},
-  voice:()=>{SET.voice=!SET.voice;saveS();if(SET.voice)say('Ton an');updPlay()},
+  voice:()=>{SET.voice=!SET.voice;saveS();if(SET.voice)say('Ton an');else hush();updPlay()},
   sel:el=>{const i=+el.dataset.i;sel=sel===i?null:i;updPlay()},
   undo:()=>undo(),miss:()=>throwDart({n:0,m:0},'tap'),next:()=>next(),
   again:()=>again(),

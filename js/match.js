@@ -43,7 +43,7 @@ X.apply=function(G,p,j){
   const i=G.ps.indexOf(p),n=G.ps.length;G.set=G.set||0;
   if(p.legs>=per){p.sets=(p.sets||0)+1;(G.setLog=G.setLog||[]).push({p:i,legs:G.ps.map(q=>q.legs)});G.ps.forEach(q=>q.legs=0);
     if(p.sets>=G.o.sets){p.rem=0;G.over=i;return}
-    G.set++;G.cur=G.set%n;setTimeout(()=>say(`Satz für ${p.name}`),900);G.setFlash=Date.now()}
+    G.set++;G.cur=G.set%n;sayLater(`Satz für ${p.name}`,900,true);G.setFlash=Date.now()}
   else{const played=G.ps.reduce((s,q)=>s+q.legs,0);G.cur=(G.set+played)%n}};
 X.label=G=>G.o.sets?`${G.o.start} · ${['','S','D','M'][G.o.out]}O · Sätze FT ${G.o.sets} · Legs ${G.o.bo?'BO '+G.o.bo:'FT '+G.o.legs}`:`${G.o.start} · ${['','Single','Double','Master'][G.o.out]} Out · ${fmtLabel(G.o)}`;
 /* Anzeige: Sätze im Scoreboard */
