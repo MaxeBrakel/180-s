@@ -155,6 +155,7 @@ function build(av,eq){
 const S=Math.sin;
 function reset(r){for(const k of['legL','legR','kneeL','kneeR','armL','armR','elL','elR','head','spine','hips'])r[k].rotation.set(0,0,0);r.root.rotation.set(0,0,0);r.hips.position.y=r.base;r.root.position.set(0,0,0);r.spine.scale.set(1,1,1)}
 const arm=(r,side,z,x=0,el=0)=>{const a=side==='L'?r.armL:r.armR,e=side==='L'?r.elL:r.elR,sg=side==='L'?1:-1;a.rotation.set(x,0,z*sg);e.rotation.set(-el,0,0)};
+let FLEXY=1;window.__flexy=v=>FLEXY=v;
 const POSE={
   idle(r,t){arm(r,'L',.16+S(t*1.6)*.03,.05);arm(r,'R',.2,-.35,.9);r.spine.scale.y=1+S(t*1.6)*.012;r.head.rotation.y=S(t*.5)*.18;r.head.rotation.x=S(t*.7)*.04},
   ready(r,t){arm(r,'L',.25,.1,.2);arm(r,'R',.35,-1.3,2.2);r.head.rotation.x=-.05;r.spine.rotation.y=-.25;r.root.rotation.y=S(t*.6)*.15},
@@ -162,11 +163,11 @@ const POSE={
   cel_nod(r,t){arm(r,'L',.5,-1.2,1.6);arm(r,'R',.5,-1.2,1.6);r.head.rotation.x=Math.max(0,S(t*5))*.3;r.root.rotation.y=S(t*1.5)*.3},
   cel_jump(r,t){const p=Math.max(0,S(t*5.5));r.hips.position.y=r.base+p*1.1;arm(r,'L',.4+p*2.4);arm(r,'R',.4+p*2.4);r.legL.rotation.x=-p*.6;r.legR.rotation.x=-p*.6;r.kneeL.rotation.x=p*1.1;r.kneeR.rotation.x=p*1.1},
   cel_spin(r,t){r.root.rotation.y=t*6;arm(r,'L',1.5+S(t*8)*.2);arm(r,'R',1.5-S(t*8)*.2);r.hips.position.y=r.base+Math.abs(S(t*6))*.12},
-  cel_flex(r,t){const p=.5+S(t*6)*.5;arm(r,'L',1.5,0,1.6+p*.5);arm(r,'R',1.5,0,1.6+p*.5);r.spine.scale.set(1+p*.06,1,1+p*.06);r.head.rotation.x=-.15;r.legL.rotation.z=.15;r.legR.rotation.z=-.15},
+  cel_flex(r,t){const p=.5+S(t*6)*.5;arm(r,'L',1.45);arm(r,'R',1.45);r.elL.rotation.set(0,0,FLEXY*(1.4+p*.5));r.elR.rotation.set(0,0,-FLEXY*(1.4+p*.5));r.spine.scale.set(1+p*.06,1,1+p*.06);r.head.rotation.x=-.15;r.legL.rotation.z=.15;r.legR.rotation.z=-.15},
   cel_crowd(r,t){arm(r,'L',2.6+S(t*5)*.35,0,.3);arm(r,'R',2.6-S(t*5)*.35,0,.3);r.spine.rotation.z=S(t*2.5)*.12;r.hips.position.y=r.base+Math.abs(S(t*5))*.1},
   cel_slide(r,t){r.hips.position.y=r.base-.9;r.legL.rotation.x=-1.5;r.legR.rotation.x=-1.5;r.kneeL.rotation.x=1.6;r.kneeR.rotation.x=1.6;r.spine.rotation.x=-.45;arm(r,'L',2.2+S(t*4)*.2,-.3);arm(r,'R',2.2+S(t*4)*.2,-.3);r.head.rotation.x=-.4},
   cel_fire(r,t){const a=S(t*8);r.hips.rotation.y=a*.25;r.spine.rotation.z=a*.1;arm(r,'L',1.2+Math.max(0,a)*1.6,0,1);arm(r,'R',1.2+Math.max(0,-a)*1.6,0,1);r.hips.position.y=r.base+Math.abs(a)*.15;r.legL.rotation.x=Math.max(0,a)*-.6;r.legR.rotation.x=Math.max(0,-a)*-.6},
-  cel_ice(r,t){arm(r,'L',.6,-1.3,1.7);arm(r,'R',.6,-1.3,1.7);r.root.rotation.y=S(t*1.2)*.5;r.head.rotation.x=-.15;r.head.rotation.z=.08},
+  cel_ice(r,t){const k=Math.min(1,t*1.5);arm(r,'R',.25+k*1.25,-k*1.45,.05);arm(r,'L',.55,.5,1.9);r.head.rotation.x=-.28;r.head.rotation.y=-.15;r.spine.rotation.x=-.12*k;r.root.rotation.y=-.35+S(t*.8)*.12;r.legR.rotation.z=-.12},
   cel_snow(r,t){r.root.rotation.y=t*2.5;arm(r,'L',1.4,-.6,1.2);arm(r,'R',1.2,-.9,.9);r.hips.position.y=r.base+Math.abs(S(t*5))*.1;r.spine.rotation.z=S(t*2.5)*.12},
   cel_crown(r,t){arm(r,'L',2+S(t*2)*.15,0,.2);arm(r,'R',2-S(t*2)*.15,0,.2);r.hips.position.y=r.base+.3+S(t*2)*.15;r.head.rotation.x=-.25;r.root.rotation.y=S(t*1.2)*.2},
   sad(r,t){arm(r,'L',.05);arm(r,'R',.05);r.head.rotation.x=.45;r.spine.rotation.x=.18;r.hips.position.y=r.base-.03}
@@ -212,7 +213,7 @@ function mount(canvas,o){
     const t=(performance.now()-st.t0)/1000;reset(st.rig);(POSE[st.anim]||POSE.idle)(st.rig,t);st.rig.root.rotation.y+=st.rot;
     const W=canvas.clientWidth,H=canvas.clientHeight;if(W&&H&&(W!==st.w||H!==st.h)){st.w=W;st.h=H;r.setSize(W,H,false);frame(cam,o.mode||'full',W/H)}
     r.render(s,cam);requestAnimationFrame(loop)};
-  const stop=()=>{st.on=false;s.remove(st.rig.root);dispose(st.rig.root);r.dispose();live.delete(st)};
+  const stop=()=>{st.on=false;s.remove(st.rig.root);dispose(st.rig.root);r.dispose();try{r.forceContextLoss()}catch{}live.delete(st)};
   if(o.orbit){canvas.style.touchAction='pan-y';canvas.addEventListener('pointerdown',e=>{st.drag=[e.clientX,st.rot];canvas.setPointerCapture(e.pointerId)});
     canvas.addEventListener('pointermove',e=>{if(st.drag)st.rot=st.drag[1]+(e.clientX-st.drag[0])/80});canvas.addEventListener('pointerup',()=>st.drag=null)}
   st.update=(av,eq)=>{s.remove(st.rig.root);dispose(st.rig.root);st.rig=build(av,eq);s.add(st.rig.root)};

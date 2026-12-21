@@ -60,6 +60,18 @@ const css=`
 @keyframes fFall{0%{transform:translate(0,-10vh) rotate(0)}100%{transform:translate(var(--dx),115vh) rotate(360deg)}}
 @keyframes fArm{0%,100%{transform:translateY(60%)}30%,70%{transform:translateY(0)}}
 @keyframes fCrown{0%{transform:translate(-50%,-80vh) rotate(-20deg)}45%{transform:translate(-50%,0) rotate(0)}52%{transform:translate(-50%,-6%) rotate(4deg)}60%,100%{transform:translate(-50%,0) rotate(0)}}
+@keyframes fRing{0%{transform:scale(.1);opacity:1}100%{transform:scale(1.6);opacity:0}}
+@keyframes fEq{0%{transform:scaleY(.15)}100%{transform:scaleY(1)}}
+@keyframes fSpin{0%{transform:rotate(0) scale(.2);opacity:0}15%{opacity:1;transform:rotate(90deg) scale(1)}85%{opacity:1}100%{transform:rotate(540deg) scale(1.4);opacity:0}}
+@keyframes fFlash{0%,9%,15%,40%,46%,100%{opacity:0}10%,41%{opacity:.85}}
+@keyframes fBolt{0%{opacity:0}10%{opacity:1}22%{opacity:0}40%{opacity:1}52%,100%{opacity:0}}
+@keyframes pWalk{0%{transform:translateX(-60vw)}30%,70%{transform:translateX(calc(50vw - 50%))}100%{transform:translateX(120vw)}}
+@keyframes pWaltz{0%{transform:translate(-60vw,0)}25%{transform:translate(10vw,-6vh)}50%{transform:translate(calc(100vw - 110%),0)}75%{transform:translate(20vw,-6vh)}100%{transform:translate(120vw,0)}}
+@keyframes mNone{0%,100%{transform:none}}
+#cheer .dancer.d3{aspect-ratio:3/4;width:min(72vw,420px)}
+#cheer .body canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 18px 18px rgba(0,0,0,.55))}
+#cheer .cap{color:var(--c)!important;text-shadow:0 6px 0 rgba(0,0,0,.45),0 0 40px var(--c)!important}
+.cel-prev{position:relative;width:100%;height:100%}.cel-prev img{animation:mHover 1.2s ease-in-out infinite}
 @keyframes fFrost{0%,100%{opacity:0}20%,80%{opacity:1}}
 .cel-prev{width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
 .cel-prev .body{width:70%;transform-origin:50% 90%;animation:var(--move) var(--beat) ease-in-out infinite}
@@ -70,17 +82,17 @@ document.head.insertAdjacentHTML('beforeend','<style>'+css+'</style>');
 
 /* Art: Weg, Bewegung, Takt, Effekt */
 const STYLE={
-  cel_fist:{path:'pCross',move:'mPump',beat:'.42s'},
-  cel_nod:{path:'pCross',move:'mNod',beat:'.6s'},
-  cel_jump:{path:'pHop',move:'mSquash',beat:'.36s'},
-  cel_spin:{path:'pCross',move:'mSpin',beat:'.7s'},
-  cel_flex:{path:'pCenter',move:'mFlex',beat:'.5s'},
-  cel_crowd:{path:'pCross',move:'mSway',beat:'.5s',fx:'crowd'},
-  cel_slide:{path:'pSlide',move:'mKnee',beat:'.3s',fx:'sparks'},
-  cel_fire:{path:'pZig',move:'mPump',beat:'.34s',fx:'fire'},
-  cel_ice:{path:'pCross',move:'mHover',beat:'.9s',fx:'ice'},
-  cel_snow:{path:'pCross',move:'mWaltz',beat:'.8s',fx:'snow'},
-  cel_crown:{path:'pFloat',move:'mHover',beat:'1s',fx:'crown'}};
+  cel_fist:{path:'pCross',move:'mNone',beat:'.42s',fx:'rings',col:'#2fe08b'},
+  cel_nod:{path:'pWalk',move:'mNone',beat:'.6s',fx:'beat',col:'#9aa7ff'},
+  cel_jump:{path:'pHop',move:'mNone',beat:'.36s',fx:'dust',col:'#ffd23c'},
+  cel_spin:{path:'pCenter',move:'mNone',beat:'.7s',fx:'swirl',col:'#22d8ff'},
+  cel_flex:{path:'pCenter',move:'mNone',beat:'.5s',fx:'bolt',col:'#ff3d8b'},
+  cel_crowd:{path:'pCross',move:'mNone',beat:'.5s',fx:'crowd',col:'#2fe08b'},
+  cel_slide:{path:'pSlide',move:'mNone',beat:'.3s',fx:'sparks',col:'#ffb020'},
+  cel_fire:{path:'pZig',move:'mNone',beat:'.34s',fx:'fire',col:'#ff5a1f'},
+  cel_ice:{path:'pCenter',move:'mNone',beat:'.9s',fx:'ice',col:'#9be7ff'},
+  cel_snow:{path:'pWaltz',move:'mNone',beat:'.8s',fx:'snow',col:'#ffffff'},
+  cel_crown:{path:'pFloat',move:'mNone',beat:'1s',fx:'crown',col:'#f5b93d'}};
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function fx(kind,T){
   let h='';
@@ -90,6 +102,11 @@ function fx(kind,T){
   if(kind==='snow'||kind==='ice')for(let i=0;i<60;i++)h+=`<i style="left:${rnd(0,100)}vw;top:0;width:${rnd(5,12)}px;height:${rnd(5,12)}px;border-radius:50%;background:#fff;opacity:${rnd(.5,1)};--dx:${rnd(-20,20)}vw;animation:fFall ${rnd(2,4)}s ${rnd(0,T*.6)}s linear both"></i>`;
   if(kind==='ice')h+=`<i style="inset:0;box-shadow:inset 0 0 120px 30px rgba(160,220,255,.55);animation:fFrost ${T}s ease both"></i>`;
   if(kind==='crowd'){const arms=[];for(let i=0;i<22;i++)arms.push(`<i style="left:${i*4.7}vw;bottom:0;width:4vw;height:${rnd(14,24)}vh;border-radius:2vw 2vw 0 0;background:linear-gradient(#1b2030,#0b0d14);animation:fArm ${T}s ${rnd(0,.4)}s ease-in-out both"></i>`);h+=arms.join('')}
+  if(kind==='rings')for(let i=0;i<6;i++)h+=`<i style="left:${rnd(15,85)}vw;top:${rnd(35,75)}vh;width:30vmin;height:30vmin;margin:-15vmin;border-radius:50%;border:6px solid var(--c);animation:fRing 1s ${i*T/6}s ease-out both"></i>`;
+  if(kind==='beat'){for(let i=0;i<16;i++)h+=`<i style="left:${i*6.25}vw;bottom:0;width:5vw;height:30vh;transform-origin:bottom;background:linear-gradient(var(--c),transparent);opacity:.55;animation:fEq ${rnd(.35,.6)}s ${rnd(0,.3)}s ease-in-out infinite alternate"></i>`}
+  if(kind==='dust')for(let k=0;k<6;k++){const x=rnd(10,85),d=k*T/6+.25;for(let i=0;i<10;i++)h+=`<i style="left:${x+rnd(-3,3)}vw;bottom:5vh;width:${rnd(14,30)}px;height:${rnd(14,30)}px;border-radius:50%;background:rgba(220,200,160,.55);--dx:${rnd(-14,14)}vw;--dy:${rnd(-12,-3)}vh;animation:fUp .9s ${d}s ease-out both"></i>`}
+  if(kind==='swirl'){h+=`<i style="left:50%;top:55%;width:0;height:0;animation:fSpin ${T}s linear both">${Array.from({length:14},(_,i)=>`<b style="position:absolute;left:${Math.cos(i/14*6.283)*34}vmin;top:${Math.sin(i/14*6.283)*34}vmin;font-size:${rnd(22,40)}px;color:var(--c);text-shadow:0 0 14px var(--c);transform:translate(-50%,-50%)">★</b>`).join('')}</i>`}
+  if(kind==='bolt'){h+=`<i style="inset:0;background:#fff;animation:fFlash ${T}s linear both"></i>`;for(let i=0;i<3;i++)h+=`<i style="left:${[12,70,40][i]}vw;top:0;width:22vw;height:60vh;animation:fBolt ${T}s ${i*.35}s steps(1) both"><svg viewBox="0 0 40 100" style="width:100%;height:100%"><path d="M24 0 L8 46 L20 46 L6 100 L34 38 L21 38 L32 0Z" fill="var(--c)" style="filter:drop-shadow(0 0 12px var(--c))"/></svg></i>`}
   return h;
 }
 const CROWN=`<svg viewBox="0 0 100 70" style="width:100%"><path d="M8 62 L4 16 L28 38 L50 6 L72 38 L96 16 L92 62Z" fill="#ffc93c" stroke="#a8781c" stroke-width="3"/><circle cx="50" cy="40" r="7" fill="#ff3d5e"/><circle cx="24" cy="48" r="5" fill="#22d8ff"/><circle cx="76" cy="48" r="5" fill="#22d8ff"/><rect x="8" y="56" width="84" height="8" fill="#e7b83c"/></svg>`;
@@ -105,11 +122,12 @@ window.cheer=function(pt,cap,sub,big,force){
   const L=playerLook(pt),id=force||L.cel,st=STYLE[id]||STYLE.cel_fist,T=big?3.2:2.2;busy=Date.now()+T*1000;
   document.getElementById('cheer')?.remove();
   const d=document.createElement('div');d.id='cheer';d.className=big?'big':'short';d.setAttribute('aria-hidden','true');
-  d.style.cssText=`--T:${T}s;--path:${st.path};--move:${st.move};--beat:${st.beat}`;
+  d.style.cssText=`--T:${T}s;--path:${st.path};--move:${st.move};--beat:${st.beat};--c:${st.col||'var(--acc)'}`;const d3=!!window.A3D;
   d.innerHTML=`<div class="dim"></div><div class="spot"></div>${fx(st.fx,T)}
     <div class="cap ${big?'gold':''}">${esc(cap)}${sub?`<small>${esc(sub)}</small>`:''}</div>
-    <div class="dancer"><div class="shadow"></div><div class="body">${avatarSvg(L.av,L.eq)}</div>${st.fx==='crown'?`<i style="left:50%;top:-3%;width:40%;animation:fCrown ${T}s ease-out both">${CROWN}</i>`:''}</div>`;
+    <div class="dancer ${d3?'d3':''}"><div class="shadow"></div><div class="body">${d3?'<canvas></canvas>':avatarSvg(L.av,L.eq)}</div>${st.fx==='crown'?`<i style="left:50%;top:-3%;width:40%;animation:fCrown ${T}s ease-out both">${CROWN}</i>`:''}</div>`;
   document.body.append(d);
+  if(d3){const c=d.querySelector('.body canvas');try{A3D.mount(c,{av:L.av,eq:L.eq,anim:id,mode:'full'})}catch(e){console.warn(e)}}
   if(big&&typeof confetti==='function')setTimeout(()=>confetti(st.fx==='fire'?60:120),T*400);
   setTimeout(()=>d.remove(),T*1000+80);
 };
@@ -132,6 +150,7 @@ throwDart=function(d,src){
 /* ---------- Shop, Garderobe, Vorschau, Einstellungen ---------- */
 const _prev=itemPreview;
 itemPreview=function(it,p){if(it.t!=='cel')return _prev(it,p);const st=STYLE[it.id]||STYLE.cel_fist;
+  if(window.A3D){const im=A3D.img(p?.av,p?.eq,'full','',it.id);if(im)return`<div class="cel-prev">${im}</div>`}
   return`<div class="cel-prev" style="--move:${st.move};--beat:${st.beat}"><div class="body">${avatarSvg(p?.av,p?.eq)}</div></div>`};
 const _vShop=vShop;
 vShop=function(){return _vShop().replace(/(data-v="title"[^>]*>Titel<\/button>)/,`$1<button data-act="shopcat" data-v="cel" aria-pressed="${shopCat==='cel'}">Jubel</button>`)};

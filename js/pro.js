@@ -106,7 +106,7 @@ function drawPad(){
   <div class="quick">${[26,41,45,60,81,85,100,140,180].map(v=>`<button data-act="padq" data-v="${v}" ${can&&v<=rem?'':'disabled'}>${v}</button>`).join('')}</div>
   <div class="keys">${[1,2,3,4,5,6,7,8,9].map(v=>`<button data-act="padk" data-v="${v}" ${can?'':'disabled'}>${v}</button>`).join('')}
   <button data-act="padx" ${can?'':'disabled'} aria-label="Löschen">⌫</button><button data-act="padk" data-v="0" ${can?'':'disabled'}>0</button><button class="btn-acc" data-act="padok" ${can?'':'disabled'}>OK</button></div>
-  ${fin?`<button class="checkbtn" data-act="padcheck" ${can?'':'disabled'}>✓ Gecheckt (${rem})</button>`:''}`}
+  <div class="padrow"><button class="bustbtn" data-act="padq" data-v="0" ${can?'':'disabled'}>Überworfen / 0</button>${fin?`<button class="checkbtn" data-act="padcheck" ${can?'':'disabled'}>✓ Gecheckt (${rem})</button>`:''}</div>`}
 Object.assign(ACT,{
   padk:el=>{if(pad.length<3)pad=(pad==='0'?'':pad)+el.dataset.v;drawPad()},
   padx:()=>{pad=pad.slice(0,-1);drawPad()},

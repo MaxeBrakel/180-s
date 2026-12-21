@@ -76,6 +76,40 @@ const Vision={
     area=Math.abs(area)/2;
     return{H,inv,foot,w,h,area,roi:[Math.max(0,x0|0),Math.max(0,y0|0),Math.min(w,x1|0),Math.min(h,y1|0)]};
   },
+  // Feinabgleich: sucht Ring- und Drahtkanten der leeren Scheibe und passt die Homographie per Ausgleichsrechnung an
+  fitH(C){ // C: [[X,Y,u,v],...] -> H (normalisierte DLT, kleinste Quadrate)
+    let mu=0,mv=0;for(const c of C){mu+=c[2];mv+=c[3]}mu/=C.length;mv/=C.length;let sd=0;for(const c of C)sd+=Math.hypot(c[2]-mu,c[3]-mv);sd=sd/C.length||1;
+    const k=1/170,q=1/sd,N=Array.from({length:8},()=>Array(8).fill(0)),r=Array(8).fill(0);
+    for(const[X0,Y0,u0,v0]of C){const x=X0*k,y=Y0*k,u=(u0-mu)*q,v=(v0-mv)*q;
+      for(const[row,b]of[[[x,y,1,0,0,0,-u*x,-u*y],u],[[0,0,0,x,y,1,-v*x,-v*y],v]])for(let i=0;i<8;i++){r[i]+=row[i]*b;for(let j=0;j<8;j++)N[i][j]+=row[i]*row[j]}}
+    const h=this.solve(N,r);if(h.some(v=>!isFinite(v)))return null;
+    // H = T2^-1 * Hn * T1   (T1: x*k, T2: (u-mu)*q)
+    const Hn=[...h,1],T1=[k,0,0,0,k,0,0,0,1],T2i=[sd,0,mu,0,sd,mv,0,0,1];
+    const mul=(A,B)=>{const o=Array(9).fill(0);for(let i=0;i<3;i++)for(let j=0;j<3;j++)for(let t=0;t<3;t++)o[i*3+j]+=A[i*3+t]*B[t*3+j];return o};
+    const H=mul(mul(T2i,Hn),T1);return H.map(v=>v/H[8])},
+  refine(pts,d,w,h){
+    let H=this.homog(this.ref,pts);const H0=H;
+    const px=(x,y,c)=>{const X=Math.floor(x),Y=Math.floor(y);if(X<0||Y<0||X>=w-1||Y>=h-1)return-1;const fx=x-X,fy=y-Y,i=(Y*w+X)*4+c;
+      return d[i]*(1-fx)*(1-fy)+d[i+4]*fx*(1-fy)+d[i+w*4]*(1-fx)*fy+d[i+w*4+4]*fx*fy};
+    const F=[],D2R=Math.PI/180;
+    for(const r of[170,162,107,99,15.9])for(let i=0;i<20;i++)for(const o of(r<20?[0]:[-5,0,5])){const a=(i*18+o+(r<20?9:0))*D2R;F.push([r*Math.sin(a),r*Math.cos(a),Math.sin(a),Math.cos(a)])}
+    for(let i=0;i<20;i++){const b=(i*18+9)*D2R;for(const r of[32,48,64,80,92,118,132,146,156])F.push([r*Math.sin(b),r*Math.cos(b),Math.cos(b),-Math.sin(b)])}
+    let C=[],med=0;
+    for(const range of[9,6,4,3]){C=[];
+      for(const[X,Y,nx,ny]of F){const p=this.map(H,X,Y),q=this.map(H,X+nx,Y+ny);let ux=q[0]-p[0],uy=q[1]-p[1];const L=Math.hypot(ux,uy);if(L<.15)continue;ux/=L;uy/=L;
+        const g=[];for(let s=-range;s<=range+1e-9;s+=.5){const a=[0,1,2].map(c=>px(p[0]+ux*(s-.5),p[1]+uy*(s-.5),c)),b=[0,1,2].map(c=>px(p[0]+ux*(s+.5),p[1]+uy*(s+.5),c));
+          g.push(a[0]<0||b[0]<0?0:Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]))}
+        let bi=0;for(let i=1;i<g.length;i++)if(g[i]>g[bi])bi=i;if(g[bi]<22)continue;
+        let sec=0;for(let i=0;i<g.length;i++)if(Math.abs(i-bi)>4)sec=Math.max(sec,g[i]);if(sec>g[bi]*.85)continue; // mehrdeutig
+        let off=0;if(bi>0&&bi<g.length-1){const a=g[bi-1],b=g[bi],c=g[bi+1],den=a-2*b+c;if(den<0)off=.5*(a-c)/den*.5}
+        const s=-range+bi*.5+off;C.push([X,Y,p[0]+ux*s,p[1]+uy*s])}
+      if(C.length<40)return{pts,ok:false,n:C.length};
+      for(let rep=0;rep<2;rep++){const Hn=this.fitH(C);if(!Hn)return{pts,ok:false,n:C.length};
+        const res=C.map(([X,Y,u,v])=>{const m=this.map(Hn,X,Y);return Math.hypot(m[0]-u,m[1]-v)}),srt=[...res].sort((a,b)=>a-b);med=srt[srt.length>>1];
+        const lim=Math.max(.8,med*3);H=Hn;C=C.filter((c,i)=>res[i]<=lim)}}
+    const out=this.ref.map(([x,y])=>this.map(H,x,y)),shift=Math.max(...out.map((o,i)=>Math.hypot(o[0]-pts[i][0],o[1]-pts[i][1])));
+    if(!(shift<Math.max(w,h)*.04)||C.length<40)return{pts,ok:false,n:C.length,shift};
+    return{pts:out,ok:true,n:C.length,res:med,shift}},
   gain(a,b,cal){const[x0,y0,x1,y1]=cal.roi,g=[1,1,1];for(let c=0;c<3;c++){const r=[];for(let y=y0;y<y1;y+=9)for(let x=x0;x<x1;x+=9){const i=(y*cal.w+x)*4+c;if(a[i]>40&&a[i]<235&&b[i]>25)r.push(a[i]/b[i])}r.sort((p,q)=>p-q);if(r.length>50)g[c]=Math.min(1.4,Math.max(.7,r[r.length>>1]))}return g},
   // Maske: 0 gleich, 1 nur Schatten, 2 echtes Objekt
   diff(ref,cur,cal,thr=30){
@@ -86,10 +120,10 @@ const Vision={
       const qr=(r1+6)/(r0+6),qg=(g1+6)/(g0+6),qb=(b1+6)/(b0+6),qa=Math.min(qr,qg,qb),qz=Math.max(qr,qg,qb);
       if(qz<.97&&qa>.4&&qz-qa<.16)m[y*W+x]=1;else{m[y*W+x]=2;n++}
     }
-    return{m,W,Hh,x0,y0,n};
+    return{m,W,Hh,x0,y0,n,g};
   },
   // Sucht den neuen Pfeil in einer Maske und liefert die Spitze in mm
-  dart(D,cal){
+  dart(D,cal,IA,IB){
     const{m,W,Hh}=D,C=4,cw=Math.ceil(W/C),ch=Math.ceil(Hh/C),cnt=new Uint8Array(cw*ch);
     for(let y=0;y<Hh;y++)for(let x=0;x<W;x++)if(m[y*W+x]===2)cnt[(y>>2)*cw+(x>>2)]++;
     const id=new Int32Array(cw*ch).fill(-1),comps=[];
@@ -119,7 +153,18 @@ const Vision={
     const on=s=>{let c=0;for(let o=-2;o<=2;o++){const x=Math.round(L.mx+L.dx*s-L.dy*o),y=Math.round(L.my+L.dy*s+L.dx*o);if(x>=0&&y>=0&&x<W&&y<Hh&&m[y*W+x]===2)c++}return c>=2};
     let last=-1e9;for(let i=0;i<px.length;i+=2){const u=px[i]-L.mx,v=px[i+1]-L.my;if(Math.abs(v*L.dx-u*L.dy)<3)last=Math.max(last,(u*L.dx+v*L.dy)*dir)}
     if(last===-1e9)return null;last*=dir;
-    let s=last,gap=0;const maxGap=Math.max(6,len*.06);while(gap<maxGap&&Math.abs(s)<3000){if(on(s)){last=s;gap=0}else gap++;s+=dir}
+    if(IA&&IB){ // feines Profil entlang der Achse auf den Originalbildern
+      const w=cal.w,g=D.g||[1,1,1],hh=cal.h;
+      const smp=(img,x,y,c)=>{const X=Math.floor(x),Y=Math.floor(y);if(X<0||Y<0||X>=w-1||Y>=hh-1)return 0;const fx=x-X,fy=y-Y,i=(Y*w+X)*4+c;return img[i]*(1-fx)*(1-fy)+img[i+4]*fx*(1-fy)+img[i+w*4]*(1-fx)*fy+img[i+w*4+4]*fx*fy};
+      const ev=s=>{let best=0;for(let o=-1.25;o<=1.26;o+=.625){const x=L.mx+L.dx*s-L.dy*o+D.x0,y=L.my+L.dy*s+L.dx*o+D.y0;
+          const r0=smp(IA,x,y,0),g0=smp(IA,x,y,1),b0=smp(IA,x,y,2),r1=smp(IB,x,y,0)*g[0],g1=smp(IB,x,y,1)*g[1],b1=smp(IB,x,y,2)*g[2];
+          const d=Math.max(Math.abs(r0-r1),Math.abs(g0-g1),Math.abs(b0-b1));if(d<=best)continue;
+          const qr=(r1+6)/(r0+6),qg=(g1+6)/(g0+6),qb=(b1+6)/(b0+6),qa=Math.min(qr,qg,qb),qz=Math.max(qr,qg,qb);
+          if(qz<.97&&qa>.4&&qz-qa<.16)continue;best=d}return best};
+      {let s=last,gap=0;const maxGap=Math.max(6,len*.06);while(gap<maxGap&&Math.abs(s)<3000){if(on(s)){last=s;gap=0}else gap++;s+=dir}}
+      const s0=last-dir*Math.min(len*.15,12),run=thr=>{let s=s0,lastS=null,weak=0;const vals=[];while(weak<4&&(s-s0)*dir<40){const e=ev(s);if(e>=thr){lastS=s;weak=0;vals.push(e)}else weak++;s+=dir*.5}return{lastS,vals}};
+      let r=run(18);if(r.lastS!=null){const v=[...r.vals].sort((a,b)=>a-b),med=v[v.length>>1]||40;r=run(Math.max(12,Math.min(35,med*.3)));if(r.lastS!=null&&(r.lastS-last)*dir>-6&&(r.lastS-last)*dir<20)last=r.lastS-dir*.75}
+    }else{let s=last,gap=0;const maxGap=Math.max(6,len*.06);while(gap<maxGap&&Math.abs(s)<3000){if(on(s)){last=s;gap=0}else gap++;s+=dir}}
     const p=mm(L,last),img=[L.mx+L.dx*last+D.x0,L.my+L.dy*last+D.y0];
     return{x:p[0],y:p[1],img,size:comps[bi].n/cal.area};
   }
@@ -144,7 +189,7 @@ class Watcher{
     if(D.n<min){this.refI=d.slice();this.big=0;this.cb.state(this.pull?'pull':'ready');return}
     if(D.n>cal.area*.14){this.cb.state(++this.big>3?'blocked':'move');return}
     if(this.pull||e.n<this.seen-min){this.pull=true;this.seen=e.n;this.refI=d.slice();this.cb.state('pull');return}
-    const t=Vision.dart(D,cal);this.refI=d.slice();this.seen=e.n;this.big=0;
+    const t=Vision.dart(D,cal,this.refI,d);this.refI=d.slice();this.seen=e.n;this.big=0;
     if(t){this.darts++;this.cb.dart(t)}this.cb.state('ready');
   }
 }
@@ -867,7 +912,8 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
   },
   size(){const k=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight));work.width=Math.round(video.videoWidth*k);work.height=Math.round(video.videoHeight*k)},
   guess(){const r=Math.min(work.width,work.height)*.36;return Vision.ref.map(([x,y])=>[work.width/2+x/170*r,work.height/2-y/170*r])},
-  arm(){this.cal=Vision.calibrate(this.pts,work.width,work.height);store.set('cal',{w:work.width,h:work.height,pts:this.pts});this.on=true;this.st='init';
+  fine(){try{const d=wx.getImageData(0,0,work.width,work.height).data,w=work.width,h=work.height;let P=this.pts,best=null;for(let k=0;k<4;k++){const r=Vision.refine(P,d,w,h);if(!r||!r.ok)break;best=r;const mv=r.pts.reduce((a,q,i)=>Math.max(a,Math.hypot(q[0]-P[i][0],q[1]-P[i][1])),0);P=r.pts;if(mv<.3)break}if(best){this.pts=P.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]);return best}}catch(e){}return null},
+  arm(){const fr=this.fine();this.fineOk=!!fr;this.cal=Vision.calibrate(this.pts,work.width,work.height);store.set('cal',{w:work.width,h:work.height,pts:this.pts});this.on=true;this.st='init';
     this.w=new Watcher(this.cal,{state:s=>{if(s!==this.st){this.st=s;drawPill()}},
       dart:t=>{if(!human()||sel!==null)return;const h=hitAt(t.x,t.y),id=recShot(t,h);throwDart({...h,rec:id,edge:edgeDist(t.x,t.y)},'cam')},
       takeout:()=>{if(human()&&G.turn.length)next()}})},
@@ -967,7 +1013,7 @@ const ACT={
   camBack:()=>go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom),
   camOn:()=>camOn(),camOff:()=>Cam.stop(),
   camReset:()=>{Cam.pts=Cam.guess();Cam.on=false;drawCam()},
-  camOk:()=>{Cam.arm();toast('Kamera eingerichtet. Scheibe frei lassen, bis „Bereit“ erscheint.');go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom)},
+  camOk:()=>{if(!Cam.stream||!Cam.pts){toast('Erst die Kamera starten.');return}Cam.arm();toast(Cam.fineOk?'Kalibrierung automatisch verfeinert ✓ Scheibe frei lassen, bis „Bereit“ erscheint.':'Kamera eingerichtet. Feinabgleich nicht möglich – Punkte genau auf den äußeren Doppeldraht setzen und für gutes Licht sorgen.');go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom)},
   recExport:()=>recExport(),
   quitGame:()=>openModal(`<h2>Spiel pausieren</h2><p class="soft" style="margin:6px 0 16px">Das Spiel bleibt gespeichert. Du kannst es auf der Startseite fortsetzen.</p><div class="list"><button class="btn-acc" data-act="closeM">Weiterspielen</button><button data-act="${G?.tag?'tour':'tab'}" data-v="home">${G?.tag?'Zum Turnier':'Zur Startseite'}</button><button class="btn-hot" data-act="abort">Spiel abbrechen</button></div>`),
   closeM:()=>closeModal(),

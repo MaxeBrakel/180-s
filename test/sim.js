@@ -66,7 +66,9 @@ const perCam=Math.ceil(N/cams.length/3);
 for(const [ang,el,dist] of cams){
   const cam=camera(ang,el,dist);
   const pts=V.Vision.ref.map(([x,y])=>{const p=cam.proj([x,y,0]);return[p[0]+gauss()*1.2,p[1]+gauss()*1.2]});
-  const cal=V.Vision.calibrate(pts,W,H);
+  if(process.env.OUT){const img=renderBoard(cam,1),b=Buffer.alloc(W*H*3);for(let i=0;i<b.length;i++)b[i]=Math.max(0,Math.min(255,img[i]));fs.writeFileSync(process.env.OUT+'.ppm',Buffer.concat([Buffer.from('P6 '+W+' '+H+' 255\n'),b]));fs.writeFileSync(process.env.OUT+'.json',JSON.stringify({w:W,h:H,guess:pts,truth:V.Vision.ref.map(([x,y])=>cam.proj([x,y,0]).slice(0,2))}));process.exit(0)}
+  let P4=pts;if(process.env.REF){const img0=toRGBA(renderBoard(cam,1),3,1);const r=V.Vision.refine(pts,img0,W,H);const tr=V.Vision.ref.map(([x,y])=>cam.proj([x,y,0]));const er=q=>(q.reduce((a,p,i)=>a+Math.hypot(p[0]-tr[i][0],p[1]-tr[i][1]),0)/4).toFixed(2);console.log('cam',ang,el,'refine',r.ok,'n',r.n,'res',r.res?.toFixed(2),'calErr px vorher',er(pts),'nachher',er(r.pts));P4=r.pts}
+  const cal=V.Vision.calibrate(P4,W,H);
   for(let r=0;r<perCam&&total<N;r++){
     const light=0.9+rnd()*0.2;let base=renderBoard(cam,light);
     let got=[];const w=new V.Watcher(cal,{state(){},dart(t){got.push(t)},takeout(){}});
@@ -86,6 +88,10 @@ for(const [ang,el,dist] of cams){
       const truth=V.hitAt(x,y);
       if(got.length===before){miss++;wrong.push(`MISS ${truth.m}x${truth.n}`);continue}
       const t=got[got.length-1],h=V.hitAt(t.x,t.y);errs.push(Math.hypot(t.x-x,t.y-y));{const tp=cam.proj([x,y,0]),bp=cam.proj([x+dir[0]*40,y+dir[1]*40,dir[2]*40]);const ax=[bp[0]-tp[0],bp[1]-tp[1]],al=Math.hypot(...ax);const e=[t.img[0]-tp[0],t.img[1]-tp[1]];if(process.env.D)console.log('d',d,'px along',((e[0]*ax[0]+e[1]*ax[1])/al).toFixed(1),'perp',((e[0]*ax[1]-e[1]*ax[0])/al).toFixed(1),'pointLenPx',(al*32/40).toFixed(1),'mm',Math.hypot(t.x-x,t.y-y).toFixed(1))}
+      if(process.env.DUMP&&Math.hypot(t.x-x,t.y-y)>3){const tp=cam.proj([x,y,0]);const fn=process.env.DUMP+'/e'+total+'.ppm';const cx=Math.round(t.img[0]),cy=Math.round(t.img[1]),S2=90;let hdr='P6 '+(2*S2)+' '+(2*S2)+' 255\n';const buf=Buffer.alloc(4*S2*S2*3);const rg=toRGBA(cur,0,1);
+        for(let yy=0;yy<2*S2;yy++)for(let xx=0;xx<2*S2;xx++){const X=Math.round((tp[0]+t.img[0])/2)-S2+xx,Y=Math.round((tp[1]+t.img[1])/2)-S2+yy;const o=(yy*2*S2+xx)*3;if(X<0||Y<0||X>=W||Y>=H)continue;const i=(Y*W+X)*4;buf[o]=rg[i];buf[o+1]=rg[i+1];buf[o+2]=rg[i+2];
+          if(Math.hypot(X-tp[0],Y-tp[1])<1.5){buf[o]=0;buf[o+1]=255;buf[o+2]=0}if(Math.hypot(X-t.img[0],Y-t.img[1])<1.5){buf[o]=255;buf[o+1]=0;buf[o+2]=255}}
+        require('fs').writeFileSync(fn,Buffer.concat([Buffer.from(hdr),buf]));console.log('DUMP',fn,(Math.hypot(t.x-x,t.y-y)).toFixed(1),'mm d',d)}
       if(h.n===truth.n&&h.m===truth.m)ok++;else wrong.push(`${truth.m}x${truth.n} -> ${h.m}x${h.n} (${Math.hypot(t.x-x,t.y-y).toFixed(1)}mm)`);
     }
   }
