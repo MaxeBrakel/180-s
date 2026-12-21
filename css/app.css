@@ -339,3 +339,18 @@ canvas,video,img{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:n
 .camzoom-z b{font:800 20px/1 'Big Shoulders Display',sans-serif}
 .camzoom-l{display:flex;flex-wrap:wrap;gap:6px}
 .camzoom-l .on{background:var(--acc,#2bd67b);color:#06130b;border-color:transparent}
+.btn-sm.on{background:var(--acc);color:var(--acc-ink);border-color:transparent}
+/* Wurfuhr */
+#clock{display:flex;align-items:center;gap:10px;margin:-2px 0 0}
+#clock .clock-bar{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+#clock .clock-bar i{display:block;height:100%;background:var(--acc);transition:width .2s linear}
+#clock b{font:800 22px/1 'Big Shoulders Display',sans-serif;min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
+#clock.warn i{background:var(--gold)}#clock.warn b{color:var(--gold)}
+#clock.out i{background:var(--hot)}#clock.out b{color:var(--hot);animation:clk .5s steps(2) infinite}
+#clock.done b{color:var(--soft)}
+@keyframes clk{50%{opacity:.25}}
+/* Kamera-Feinjustage */
+.camfine .cf-pts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.camfine .cf-row{display:flex;gap:12px;align-items:center}
+.camfine .cf-pad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,40px);gap:4px}
+.camfine .cf-pad button{padding:0;font-size:16px;touch-action:none}

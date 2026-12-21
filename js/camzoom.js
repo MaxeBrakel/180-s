@@ -44,13 +44,13 @@ async function setZoom(z){
     if(Cam.pts.some(([x,y])=>x<0||y<0||x>W||y>H)){Cam.pts=Cam.guess();if(!outWarned){outWarned=1;toast('Die Punkte lagen außerhalb des Bildes und stehen jetzt in der Mitte. Bitte neu auf die Drähte ziehen.')}}
     store.set('cal',{w:W,h:H,pts:Cam.pts})}
   if(Cam.on){Cam.on=false;drawPill()}
-  if(view==='camera')drawCam();else render();
+  if(view==='camera')drawCam();else render();window.CamAuto?.soon(1100);
 }
 async function setLens(id){
   if(id===store.get('camDev',null))return;store.set('camDev',id);store.set('camZoom',null);
   const was=Cam.on;Cam.stop();try{await Cam.start()}catch{store.set('camDev',null);await Cam.start().catch(()=>{})}
-  if(was)toast('Linse gewechselt: Punkte neu setzen und „Leere Scheibe übernehmen“ tippen.');
-  drawCam();
+  if(was)toast('Linse gewechselt: Netz prüfen und „Leere Scheibe übernehmen“ tippen.');
+  drawCam();window.CamAuto?.soon(1200);
 }
 window.CamZoom={set:setZoom,lens:setLens,cap:zcap,cur:zcur};
 
