@@ -334,3 +334,8 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webki
 input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 canvas,video,img{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none}
 .camdiag{font:12px/1.55 ui-monospace,Menlo,monospace;background:rgba(0,0,0,.35);border-radius:10px;padding:10px 12px;margin:10px 0;white-space:pre-wrap;-webkit-user-select:text;user-select:text}
+.camzoom{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.camzoom-z{gap:8px;align-items:center}
+.camzoom-z b{font:800 20px/1 'Big Shoulders Display',sans-serif}
+.camzoom-l{display:flex;flex-wrap:wrap;gap:6px}
+.camzoom-l .on{background:var(--acc,#2bd67b);color:#06130b;border-color:transparent}
