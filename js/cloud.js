@@ -29,6 +29,7 @@ function mirror(cp,self){
   saveP();return p;
 }
 const isOwn=p=>!!(p?.cloud&&CL.user&&p.cloud===CL.user.id);
+window.__sb=sb;window.isOwnCloud=isOwn;
 
 /* ---------- Sitzung ---------- */
 async function refresh(){
