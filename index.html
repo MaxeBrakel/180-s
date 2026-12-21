@@ -334,7 +334,7 @@ const ITEMS=[
   {id:'ti_hammer',t:'title',n:'Der Hammer',c:'basis',p:400,r:1},
   {id:'ti_coach',t:'title',n:'Checkout-Chef',c:'basis',p:700,r:2},
   {id:'ti_gala',t:'title',n:'Gala-Held',c:'gala',p:600,r:2},
-  {id:'ti_dd',t:'title',n:'Double-Doktor',c:'gp',p:500,r:2},
+  {id:'ti_dd',t:'title',n:'Doppel-Doktor',c:'gp',p:500,r:2},
   {id:'ti_max',t:'title',n:'Maximum',c:'ach',p:null,r:2},
   {id:'ti_fish',t:'title',n:'Big Fish',c:'ach',p:null,r:3},
   {id:'ti_nine',t:'title',n:'Perfekt',c:'ach',p:null,r:3},
@@ -445,7 +445,7 @@ const titleOf=p=>p?.eq?.title?item(p.eq.title)?.n:null;
 const QPOOL=[
   {id:'ton',t:'Wirf 3× 100 oder mehr',g:3,k:'v100',c:60},{id:'t140',t:'Wirf eine 140+',g:1,k:'v140',c:70},
   {id:'co',t:'Checke 2 Legs',g:2,k:'co',c:60},{id:'co60',t:'Checke ein Finish über 60',g:1,k:'co60',c:80},
-  {id:'dbl',t:'Triff 15 Doubles',g:15,k:'dbl',c:60},{id:'trip',t:'Triff 20 Triples',g:20,k:'trip',c:70},
+  {id:'dbl',t:'Triff 15 Doppel',g:15,k:'dbl',c:60},{id:'trip',t:'Triff 20 Triples',g:20,k:'trip',c:70},
   {id:'darts',t:'Wirf 150 Pfeile',g:150,k:'darts',c:50},{id:'prac',t:'Spiele 2 Trainings',g:2,k:'prac',c:60},
   {id:'win',t:'Gewinne ein Match',g:1,k:'win',c:70},{id:'bull',t:'Triff 5× das Bull',g:5,k:'bull',c:60},
   {id:'bot3',t:'Schlage einen Bot ab Liga-Lutz (Stufe 9)',g:1,k:'bot3',c:100},{id:'t20',t:'Triff 10× Triple 20',g:10,k:'t20',c:80}];
@@ -515,7 +515,7 @@ const MODES={
     run:(G,p,ds)=>x01run(G,p.rem,ds,G.o.out),
     apply(G,p,j){
       const ds=G.turn.slice(0,j.used);let rem=p.rem,coA=0;for(const d of ds){if(oneOut(rem,G.o.out))coA++;rem-=val(d)}
-      const n=j.win?j.used:3;p.darts+=n;p.ld+=n;p.lv++;p.pts+=j.sum;p.last=j.bust?'Bust':j.sum;
+      const n=j.win?j.used:3;p.darts+=n;p.ld+=n;p.lv++;p.pts+=j.sum;p.last=j.bust?'Überworfen':j.sum;
       G.visits.push({p:G.cur,sum:j.sum,n,leg:G.leg,f9:p.lv<=3,coA,coH:j.win?1:0,co:j.win?j.sum:0,bust:!!j.bust});
       if(j.win){p.legs++;G.legLog.push({p:G.cur,darts:p.ld,start:Math.max(101,G.o.start-(p.hc||0))});if(p.legs>=G.o.legs){p.rem=0;G.over=G.cur;return}
         G.leg++;G.ps.forEach(q=>{q.rem=Math.max(101,G.o.start-(q.hc||0));q.ld=0;q.lv=0});G.cur=G.leg%G.ps.length;return}
@@ -546,14 +546,14 @@ const MODES={
     tile(G,p,i,j){const n=SEQ[Math.min(j.t,20)],pre=G.o.v==='dbl'?'D':G.o.v==='trp'&&n!==25?'T':'';return{big:j.t>=21?'✓':pre+(n===25?'Bull':n),sub:[['Pfeile',p.darts+G.turn.length],['Fortschritt',j.t+'/21']]}},
     hint:(G,j)=>({t:j.win?'Geschafft!':'Triff das angezeigte Feld.'}),
     res:G=>({key:'atc_'+G.o.v,v:G.score??null,lo:true,txt:G.score?G.score+' Pfeile':'nicht beendet'}),
-    label:G=>'Rund um die Uhr · '+{any:'Alle Felder',dbl:'Nur Doubles',trp:'Nur Triples'}[G.o.v]},
+    label:G=>'Rund um die Uhr · '+{any:'Alle Felder',dbl:'Nur Doppel',trp:'Nur Triples'}[G.o.v]},
   bobs:{name:"Bob's 27",
     init(G){Object.assign(G.ps[0],{sc:27,r:0,darts:0})},
     tg:p=>p.r<20?p.r+1:25,
     run(G,p,ds){const tg=this.tg(p),h=ds.filter(d=>d.n===tg&&d.m===2).length,done=ds.length>=3;return{h,delta:h?h*tg*2:-tg*2,done,used:ds.length,sum:h,sc:p.sc+(h?h*tg*2:done?-tg*2:0)}},
     apply(G,p,j){p.sc+=j.delta;p.r++;p.darts+=3;G.visits.push({p:0,hits:j.h,n:3});if(p.sc<=0||p.r>20){G.over=0;G.score=Math.max(0,p.sc)}},
     tile(G,p,i,j){const tg=this.tg(p);return{big:'D'+(tg===25?'Bull':tg),sub:[['Punkte',j.sc],['Runde',Math.min(21,p.r+1)+'/21']]}},
-    hint:(G,j)=>({t:j.h?`${j.h} Treffer, +${j.delta}`:'Drei Pfeile auf das Double.'}),
+    hint:(G,j)=>({t:j.h?`${j.h} Treffer, +${j.delta}`:'Drei Pfeile auf das Doppel.'}),
     res:G=>({key:'bobs',v:G.score??0,txt:(G.score??0)+(G.score===1?' Punkt':' Punkte')}),label:()=>"Bob's 27"},
   co121:{name:'121 Checkout',
     init(G){Object.assign(G.ps[0],{tg:121,rem:121,vis:0,att:0,ok:0,best:0,darts:0})},
@@ -597,8 +597,8 @@ const MODES={
     hint:()=>({t:'Nur das Bull zählt: 25 oder 50.'}),aim:()=>({n:25,m:2}),
     res:G=>({key:'bull',v:G.score??0,txt:(G.score??0)+' Punkte'}),label:()=>'Bull-Training · 10 Aufnahmen'}};
 const PRAC=[
-  {id:'atc',d:'Von 1 bis 20, dann Bull. Wenige Pfeile sind besser.',vars:[['any','Alle Felder'],['dbl','Nur Doubles'],['trp','Nur Triples']]},
-  {id:'bobs',d:'Doubles von 1 bis Bull. Treffer bringen Punkte, leere Runden kosten.'},
+  {id:'atc',d:'Von 1 bis 20, dann Bull. Je weniger Pfeile, desto besser.',vars:[['any','Alle Felder'],['dbl','Nur Doppel'],['trp','Nur Triples']]},
+  {id:'bobs',d:'Doppel von 1 bis Bull. Treffer bringen Punkte, leere Runden kosten.'},
   {id:'co121',d:'Zehn Versuche mit je neun Pfeilen. Jeder Checkout erhöht das Ziel.'},
   {id:'cotrain',d:'Zehn zufällige Finishes von 41 bis 170, je zwei Aufnahmen.'},
   {id:'scoring',d:'30 Pfeile auf Punkte. Am Ende zählt dein Average.'},
@@ -771,7 +771,7 @@ $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
 /* Start */
 function vHome(){
   const p=me(),L=lvl(p.xp),ql=quests(p),fc=FEATURED[new Date().getMonth()],C=COLLS[fc],left=collLeft(fc),st=p.st;saveP();
-  const su=SETUP&&SETUP.parts?.length?SETUP:null,h=new Date().getHours();
+  const su=SETUP&&SETUP.parts?.length?SETUP:null,solo=su&&su.parts.length===1,h=new Date().getHours();
   const greet=h<5?'Späte Runde':h<11?'Guten Morgen':h<17?'Hallo':h<22?'Guten Abend':'Späte Runde';
   const date=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
   const avg=st.xd?st.pts/st.xd*3:0,co=st.coA?Math.round(st.coH/st.coA*100):null,frac=L.cur/L.need,C2=2*Math.PI*44;
@@ -782,11 +782,11 @@ function vHome(){
   <div><div class="xpline"><span>${esc(L.rank)}</span><span class="mono">${L.cur} / ${L.need} XP</span></div></div>
   <div class="ticker"><div><b>${avg?dec(avg):'–'}</b><small>3-Dart-Ø</small></div><div><b>${co!=null?co+'%':'–'}</b><small>Checkout</small></div><div><b>${st.v180}</b><small>180er</small></div><div><b>${p.streak.n||0}</b><small>Serie</small></div></div>
   ${G&&G.over===null?`<button class="go resume" data-act="resume"><span class="k">Läuft gerade</span><b>Weiterspielen</b><small>${esc(MODES[G.mode].label(G))} · ${esc(G.ps.map(q=>q.name).join(' gegen '))}</small></button>`:''}
-  <button class="go" data-act="quick"><div class="art">${`<svg viewBox="-226 -226 452 452">${boardSvg(boardTheme())}</svg>`}</div><span class="k">${su?'Wie zuletzt':'Schnellstart'}</span><b>${su?esc(setupName(su)):'501 spielen'}</b><small>${su?esc(su.parts.map(q=>q.name).join(' · ')):'Spieler wählen und loswerfen'}</small></button>
+  <button class="go" data-act="quick"><div class="art">${`<svg viewBox="-226 -226 452 452">${boardSvg(boardTheme())}</svg>`}</div><span class="k">${su&&p.hist.length?'Wie zuletzt':'Schnellstart'}</span><b>${su?esc(setupName(su)):'501 spielen'}</b><small>${su?(solo?'Allein gegen die Scheibe – Gegner unter „Spielen“':esc(su.parts.map(q=>q.name).join(' gegen '))):'Spieler wählen und loswerfen'}</small></button>
   <div class="list menu">
     ${T?`<button class="li on" data-act="tour"><span class="ix">${icon('play')}</span><div class="grow"><b>Laufendes Turnier</b><small>${T.mode==='ko'?'K.-o.-Turnier':'Jeder gegen jeden'} · ${T.players.length} Spieler</small></div><span class="chev">›</span></button>`:''}
     <button class="li" data-act="botmatch"><span class="ix">${icon('bot')}</span><div class="grow"><b>Gegen Bot</b><small>Von der Kneipe bis zur Legende</small></div><span class="chev">›</span></button>
-    <button class="li" data-act="tab" data-v="train"><span class="ix">${icon('train')}</span><div class="grow"><b>Training</b><small>Sieben Übungen mit Bestwerten</small></div><span class="chev">›</span></button>
+    <button class="li" data-act="tab" data-v="train"><span class="ix">${icon('train')}</span><div class="grow"><b>Training</b><small>Übungen mit Bestwerten und Tagesplan</small></div><span class="chev">›</span></button>
     <button class="li" data-act="tab" data-v="play"><span class="ix">${icon('trophy')}</span><div class="grow"><b>Turnier oder Mehrspieler</b><small>K.-o., Liga, Einzelspiel</small></div><span class="chev">›</span></button>
     <button class="li" data-act="camera"><span class="ix">${icon('cam')}</span><div class="grow"><b>Kamera</b><small>${Cam.on?'Läuft und zählt mit':'Automatisch zählen lassen'}</small></div><span class="chev">›</span></button>
   </div>
@@ -828,7 +828,7 @@ function startSetup(){
   if(S.mode==='cricket'&&S.parts.length<2)return msg('Cricket braucht mindestens zwei Teilnehmer.');
   const fmt=S.mode==='x01'?S.fmt:'single';
   if(fmt!=='single'&&S.parts.length<3)return msg('Ein Turnier braucht mindestens drei Teilnehmer.');
-  if(fmt==='single'&&S.parts.length>8)return msg('Im Einzelspiel höchstens acht.');
+  if(fmt==='single'&&S.parts.length>8)return msg('Höchstens acht Teilnehmer pro Spiel.');
   if(G&&G.over===null&&!confirm('Das laufende Spiel wird ersetzt. Weiter?'))return;
   store.set('setup',S);
   const o=S.mode==='x01'?{start:S.start,out:S.out,legs:S.legs}:{rounds:S.rounds};
@@ -872,7 +872,7 @@ function vProfile(){
   <div class="seg">${[['stats','Statistik'],['ach','Erfolge'],['ward','Garderobe'],['hist','Verlauf']].map(([v,n])=>`<button data-act="proftab" data-v="${v}" aria-pressed="${profTab===v}">${n}</button>`).join('')}</div>
   ${profTab==='stats'?statsHtml(p):profTab==='ach'?`<div class="ach">${ACH.map(a=>`<div class="${p.ach[a.id]?'got':''}"><b>${a.n}</b><small>${a.d}</small><span class="chip gold" style="margin-top:8px">${p.ach[a.id]?'Geschafft':'+'+a.c}</span>${a.ti?` <span class="chip vio" style="margin-top:8px">Titel</span>`:''}</div>`).join('')}</div>`
    :profTab==='ward'?['shirt','flight','board','title'].map(t=>{const l=ITEMS.filter(i=>i.t===t&&p.own.includes(i.id));return`<section class="col" style="gap:8px"><h3>${{shirt:'Outfits',flight:'Flights',board:'Boards',title:'Titel'}[t]}</h3>${l.length?`<div class="shop">${l.map(i=>itemCard(i,p,'')).join('')}</div>`:'<p class="soft">Noch nichts. Schau in den Shop.</p>'}</section>`}).join('')
-   :`<div class="list">${p.hist.map(histRow).join('')||'<p class="soft">Noch keine Spiele.</p>'}</div>`}
+   :`<div class="list">${p.hist.map(histRow).join('')||'<p class="soft">Noch keine Spiele. Dein erstes Match startest du auf der Startseite oder unter <b>Spielen</b>.</p>'}</div>`}
   </div>`}
 function statsHtml(p){
   const st=p.st,xd=st.xd||0,avg=xd?st.pts/xd*3:0,f9=st.f9d?st.f9p/st.f9d*3:0,co=st.coA?st.coH/st.coA*100:0;
@@ -883,14 +883,14 @@ function statsHtml(p){
     ${tile('Bestes Leg',st.best?st.best+' P.':'–','501')}${tile('Höchste Aufnahme',st.hiV||'–')}${tile('180er',st.v180)}${tile('140+',st.v140)}${tile('100+',st.v100)}
     ${tile('Matches',st.m,st.m?`${Math.round(st.w/st.m*100)}% Siege`:'')}${tile('Pfeile',st.darts.toLocaleString('de-DE'))}${tile('Cricket MPR',st.cr.rounds?dec(st.cr.marks/st.cr.rounds,2):'–')}${tile('Trainings',st.prN)}
   </div>
-  <section class="card"><h3>Average-Verlauf</h3><p class="soft" style="font-size:13px;margin:2px 0 10px">Letzte ${Math.min(30,st.avgs.length)} X01-Spiele</p>${avgChart(st.avgs.slice(-30))}</section>
+  <section class="card"><h3>Average-Verlauf</h3><p class="soft" style="font-size:13px;margin:2px 0 10px">${st.avgs.length>1?`Letzte ${Math.min(30,st.avgs.length)} X01-Spiele`:''}</p>${avgChart(st.avgs.slice(-30))}</section>
   <section class="card"><h3>Trefferbild</h3><p class="soft" style="font-size:13px;margin:2px 0 10px">Wo deine Pfeile landen (getippt oder per Kamera)</p><svg viewBox="-226 -226 452 452" style="width:100%;max-width:420px;display:block;margin:auto">${boardSvg({dark:'#151a22',light:'#232b37',red:'#2b3442',green:'#1c232d',wire:'#3a4558',rim:'#0b0f15',num:'#5d677a'})}<g>${heatDots(st.heat)}</g></svg></section>
   <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
     <section class="card"><h3 style="margin-bottom:10px">Aufnahmen</h3><div class="dist">${['0–39','40–59','60–79','80–99','100–139','140–179','180'].map((k,i)=>`<div><span class="soft">${k}</span><span><i style="width:${st.vb[i]/vbMax*100}%;${i>=4?'background:var(--acc)':''}"></i></span><b class="mono">${st.vb[i]}</b></div>`).join('')}</div></section>
     <section class="card"><h3 style="margin-bottom:10px">Häufigste Felder</h3><div class="dist">${seg.map(([k,v])=>`<div><span class="soft">${k}</span><span><i style="width:${v/segMax*100}%;background:var(--violet)"></i></span><b class="mono">${v}</b></div>`).join('')||'<p class="soft">Noch keine Daten.</p>'}</div></section>
   </div>
-  <section class="card"><h3 style="margin-bottom:10px">Trainings-Bestwerte</h3><div class="kv">${PRAC.flatMap(x=>x.vars?x.vars.map(([v,n])=>[MODES[x.id].name+' · '+n,pracBest(p,x.id,v)]):[[MODES[x.id].name,pracBest(p,x.id)]]).map(([k,v])=>`<span>${k}</span><span>${v??'–'}</span>`).join('')}</div></section>`}
-function avgChart(a){if(a.length<2)return'<p class="soft">Spiel mindestens zwei X01-Matches für den Verlauf.</p>';
+  <section class="card"><h3 style="margin-bottom:10px">Trainings-Bestwerte</h3>${(r=>r.length?`<div class="kv">${r.map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join('')}</div>`:'<p class="soft">Noch keine Bestwerte. Jede Übung unter <b>Training</b> trägt sich hier ein.</p>')(PRAC.flatMap(x=>x.vars?x.vars.map(([v,n])=>[MODES[x.id].name+' · '+n,pracBest(p,x.id,v)]):[[MODES[x.id].name,pracBest(p,x.id)]]).filter(r=>r[1]!=null))}</section>`}
+function avgChart(a){if(a.length<2)return'<p class="soft">Ab zwei X01-Spielen siehst du hier deine Formkurve.</p>';
   const W=600,H=220,pad=46,vs=a.map(x=>x[1]),lo=Math.max(0,Math.floor(Math.min(...vs)/10)*10-10),hi=Math.ceil(Math.max(...vs)/10)*10+10,X=i=>pad+i*(W-pad-10)/(a.length-1),Y=v=>H-pad-(v-lo)/(hi-lo)*(H-pad-10);
   let g='';for(let v=lo;v<=hi;v+=Math.max(10,Math.round((hi-lo)/4/10)*10))g+=`<line x1="${pad}" x2="${W-10}" y1="${Y(v)}" y2="${Y(v)}" stroke="#222a37"/><text x="${pad-6}" y="${Y(v)+4}" fill="#8d98ab" font-size="20" text-anchor="end">${v}</text>`;
   const pts=a.map((x,i)=>`${X(i).toFixed(1)},${Y(x[1]).toFixed(1)}`).join(' ');
@@ -917,7 +917,7 @@ function editorHtml(isNew){const e=EDIT,sw=(k,cols)=>`<div class="swatches">${co
   <button class="btn-acc" data-act="esave">${isNew?'Spieler erstellen':'Speichern'}</button></div>`}
 function vOnboard(){return`<div class="wrap col" style="max-width:620px"><span class="label" style="margin-top:12px">Willkommen bei</span><h1 style="font-size:64px">180<span class="acc">'s</span></h1><p class="soft">Erstelle deinen Spieler. Mit jedem Pfeil sammelst du XP, steigst auf und schaltest Outfits frei.</p><section class="card" id="edBox">${editorHtml(true)}</section></div>`}
 function refreshEditor(){const n=$('eName')?.value;if(n!=null)EDIT.name=n;if(view==='onboard')$('edBox').innerHTML=editorHtml(true);else openModal(`<h2 style="margin-bottom:14px">${EDIT.id?'Charakter bearbeiten':'Neuer Spieler'}</h2>${editorHtml(!EDIT.id)}`)}
-function saveEditor(){const n=($('eName')?.value||'').trim();if(!n){$('eMsg').textContent='Bitte einen Namen eingeben.';return}
+function saveEditor(){const n=($('eName')?.value||'').trim();if(!n){$('eMsg').textContent='Wie heißt du? Trag oben deinen Spielernamen ein.';$('eName')?.focus();return}
   if(P.some(p=>p.id!==EDIT.id&&p.name.toLowerCase()===n.toLowerCase())){$('eMsg').textContent='Den Namen gibt es schon.';return}
   if(EDIT.id){const p=prof(EDIT.id);p.name=n;p.av=EDIT.av}else{const p=newProfile(n,EDIT.av,EDIT.shirt);P.push(p);active=p.id;if(SETUP&&!SETUP.parts.length)SETUP.parts.push({kind:'p',pid:p.id,name:n});if(view==='play'||view==='onboard'){SETUP=SETUP||defSetup();if(!SETUP.parts.some(q=>q.pid===p.id))SETUP.parts.push({kind:'p',pid:p.id,name:n})}}
   saveP();const was=view;EDIT=null;closeModal();go(was==='onboard'?'home':was)}
@@ -965,14 +965,14 @@ function vSummary(){
   const pr=!multi&&m.res?m.res(G):null;
   return`<div class="wrap col" style="max-width:720px">
   <section class="hero" style="text-align:center;padding:26px 18px">${w?`<div style="width:120px;height:132px;margin:0 auto">${partAv(w)}</div>`:''}
-    <span class="label">${multi?'Sieger':m.name}</span><h1 style="font-size:52px;max-width:none">${multi?esc(w?.name??''):esc(pr?.txt??'')}</h1>${!multi&&res[0]?.rec?'<span class="chip gold" style="margin-top:8px">Neuer Bestwert!</span>':''}</section>
+    <span class="label">${multi?(G.ps.length>1?'Sieger':'Geschafft'):m.name}</span><h1 style="font-size:52px;max-width:none">${multi?esc(w?.name??''):esc(pr?.txt??'')}</h1>${!multi&&res[0]?.rec?'<span class="chip gold" style="margin-top:8px">Neuer Bestwert!</span>':''}</section>
   ${tbl?`<section class="card tscroll">${tbl}</section>`:''}
   ${res.filter(r=>r.p).map(r=>{const p=prof(r.p);if(!p)return'';const L=lvl(p.xp);return`<section class="card col" style="gap:10px"><div class="row"><span style="width:44px;height:44px">${avatarSvg(p.av,p.eq)}</span><b class="grow" style="font-size:18px">${esc(p.name)}</b><span class="chip acc">+${r.xp} XP</span><span class="chip gold">+${r.coins}</span></div>
     <div class="lvl"><span class="num">LV ${L.l}</span>${r.lv1>r.lv0?'<b class="acc cond" style="font-size:20px">LEVEL UP!</b>':`<span class="soft">${L.rank}</span>`}</div><div class="bar"><i class="xpbar" data-w="${(L.cur/L.need*100).toFixed(1)}" style="width:0"></i></div>
     ${r.streak>1?`<small class="soft">Serie: ${r.streak} Tage am Stück</small>`:''}
     ${r.newA.map(a=>`<div class="li" style="border-color:rgba(255,201,60,.5)"><div class="grow"><b class="gold">Erfolg: ${a.n}</b><small>${a.d}${a.ti?' · Titel freigeschaltet':''}</small></div><span class="chip gold">+${a.c}</span></div>`).join('')}
     ${r.qDone.map(q=>`<div class="li"><div class="grow"><b>Aufgabe erledigt</b><small>${esc(q.t)}</small></div><span class="chip gold">+${q.c}</span></div>`).join('')}</section>`}).join('')}
-  <div class="grid2">${G.tag&&T?`<button class="btn-acc" data-act="tour" style="grid-column:1/-1">Zum Turnier</button>`:`<button class="btn-acc" data-act="again" style="grid-column:1/-1">${multi?'Revanche':'Nochmal'}</button>`}<button data-act="tab" data-v="home">Startseite</button><button data-act="tab" data-v="profile">Statistik</button></div></div>`}
+  <div class="grid2">${G.tag&&T?`<button class="btn-acc" data-act="tour" style="grid-column:1/-1">Zum Turnier</button>`:`<button class="btn-acc" data-act="again" style="grid-column:1/-1">${multi&&G.ps.length>1?'Revanche':'Nochmal'}</button>`}<button data-act="tab" data-v="home">Startseite</button><button data-act="tab" data-v="profile">Statistik</button></div></div>`}
 function animSummary(){requestAnimationFrame(()=>setTimeout(()=>document.querySelectorAll('.xpbar').forEach(b=>b.style.width=b.dataset.w+'%'),120));if(lastRes?.some(r=>r.lv1>r.lv0)){setTimeout(()=>{flash('LEVEL UP','');confetti(120)},700)}}
 function again(){const g=G;const ps=g.ps.map(p=>({kind:p.kind,pid:p.pid,bot:p.bot,name:p.name}));if(MODES[g.mode].multi)ps.push(ps.shift());startGame(g.mode,{start:g.o.start,out:g.o.out,legs:g.o.legs,rounds:g.o.rounds,v:g.o.v,n:g.o.n},ps)}
 
@@ -1068,7 +1068,7 @@ async function checkUpdate(){try{if(!BUILD||!navigator.onLine)return;const t=awa
   if(sessionStorage.getItem('180.upd')===b)return;sessionStorage.setItem('180.upd',b);location.replace(location.pathname+'?b='+b)}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setTimeout(checkUpdate,4000);setInterval(checkUpdate,120000);
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&Cam.lost&&!Cam.stream&&view==='game')Cam.revive();if(!document.hidden&&Cam.stream){video.play().catch(()=>{});try{Cam.lock=await navigator.wakeLock?.request('screen')}catch{}}});
-function drawPill(){const b=$('camPill');b.textContent=Cam.on?STATE[Cam.st]:Cam.stream?'Einrichten':Cam.lost?'Kamera neu starten':'Kamera aus';b.className=!Cam.on?'':Cam.st==='ready'?'on':'wait'}
+function drawPill(){const b=$('camPill');b.hidden=view==='onboard'&&!Cam.on;b.textContent=Cam.on?STATE[Cam.st]:Cam.stream?'Einrichten':Cam.lost?'Kamera neu starten':'Kamera aus';b.className=!Cam.on?'':Cam.st==='ready'?'on':'wait'}
 function vCam(){return`<div class="wrap col" style="max-width:900px">
   <div class="row"><button class="btn-sm" data-act="camBack">Fertig</button><span class="grow"></span><button class="btn-sm" id="cOff" data-act="camOff" hidden>Kamera aus</button></div>
   <h1 style="font-size:40px">Kamera</h1><p id="camMsg" role="status" style="font-weight:600"></p>

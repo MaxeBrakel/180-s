@@ -289,7 +289,7 @@ vProfile=function(){const h=_vProfile(),p=me();
     <button class="btn-sm" data-act="cloud">${CL.user?'Konto':'Anmelden'}</button>${CL.me?'<button class="btn-sm" data-act="cCode">Code</button>':''}</section>`;
   return h.replace('<div class="seg">',bar+'<div class="seg">')};
 const _vPlay=vPlay;
-vPlay=function(){const h=_vPlay();return h.replace('<div class="row"><button class="grow" data-act="addbot">','<button data-act="checkin" class="btn-ghost">+ Mit eigenem Konto einchecken (PIN / QR)</button><div class="row"><button class="grow" data-act="addbot">')};
+vPlay=function(){const h=_vPlay();return h.replace('<div class="row"><button class="grow" data-act="addbot">','<button data-act="checkin" class="btn-ghost">+ Mit Konto einchecken (PIN / QR)</button><div class="row"><button class="grow" data-act="addbot">')};
 const _set=settingsModal;
 settingsModal=function(){_set();const l=document.querySelector('#modal .list');if(l)l.insertAdjacentHTML('beforeend',`<button class="li" data-act="backup"><div class="grow"><b>Backup speichern</b><small>Alle Spieler, Statistiken und Einstellungen als Datei</small></div></button><button class="li" data-act="restore"><div class="grow"><b>Backup einspielen</b><small>Daten aus einer Backup-Datei wiederherstellen</small></div></button>`)};
 /* Abgelaufene Gäste aufräumen */

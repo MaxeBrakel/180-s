@@ -186,10 +186,10 @@ Object.assign(ACT,{
 /* Startseite: Coach-Karte */
 const _home=vHome;
 vHome=function(){let h=_home();const p=me();if(!p)return h;const a=analyse(p),pl=plan(p),done=pl.items.filter(i=>i.done).length,top=a.list[0];
-  const card=`<section class="coachcard" data-act="coach" role="button" tabindex="0"><div class="grow"><span class="label">Coach</span><b>${top?esc(top.title):'Dein Trainingsplan'}</b><small>${top?esc(top.why):'Drei Übungen, passend zu deinem Spiel.'}</small></div><div class="cring" style="--f:${done/pl.items.length}"><b>${done}/${pl.items.length}</b></div></section>`;
+  const card=`<section class="coachcard" data-act="coach" role="button" tabindex="0"><div class="grow"><span class="label">Coach</span><b>${top?esc(top.title):'Dein Trainingsplan'}</b><small>${top?esc(top.why):p.st.darts?'Drei Übungen, passend zu deinem Spiel.':'Drei Übungen zum Einstieg. Je mehr du spielst, desto genauer wird dein Plan.'}</small></div><div class="cring" style="--f:${done/pl.items.length}"><b>${done}/${pl.items.length}</b></div></section>`;
   const i=h.indexOf('<section class="quests');return i>0?h.slice(0,i)+card+h.slice(i):h.replace('</div>',card+'</div>')};
 /* Training: Plan oben, neue Übungen */
-PRAC.push({id:'seg',d:'Zehn Aufnahmen auf ein Segment. Single 1, Double 2, Triple 3 Punkte.',vars:[['20','20er'],['19','19er'],['18','18er']]},{id:'dfocus',d:'30 Pfeile auf ein Doppel. Zählt jeden Treffer.',vars:[['16','D16'],['20','D20'],['8','D8'],['10','D10'],['25','Bull']]});
+PRAC.push({id:'seg',d:'Zehn Aufnahmen auf ein Segment. Single 1, Double 2, Triple 3 Punkte.',vars:[['20','20er'],['19','19er'],['18','18er']]},{id:'dfocus',d:'30 Pfeile auf ein Doppel. Jeder Treffer zählt.',vars:[['16','D16'],['20','D20'],['8','D8'],['10','D10'],['25','Bull']]});
 const _vt=vTrain;
 vTrain=function(){const p=me();let h=_vt();const qz=`<button class="mode-tile" data-act="quiz"><b>Checkout-Quiz</b><small>Zehn Reste, vier Wege – welcher checkt? Trainiert das Rechnen.</small>${pracBest(p,'quiz')?`<span class="chip gold" style="margin-top:6px">Bestwert ${pracBest(p,'quiz')}</span>`:''}</button>`;
   h=h.replace('<div class="grid2">',planHtml(p,true)+'<div class="grid2">'+qz);return h};

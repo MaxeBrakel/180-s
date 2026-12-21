@@ -15,8 +15,8 @@ vPlay=function(){const S=SETUP||(SETUP=defSetup());if(S.lm==null){S.lm='ft';S.ln
   const list=S.lm==='bo'?BO:FT;if(!list.includes(+S.ln))S.ln=list[0];
   const box=`<div class="col fmtbox" style="gap:12px">${opt('lm',[['ft','First to'],['bo','Best of']],S.sets?'Legs je Satz':'Spiellänge')}
     ${opt('ln',list.map(v=>[v,v===1&&S.lm==='ft'?'1 Leg':v]),'Legs',S.lm==='bo'?`= wer zuerst ${Math.ceil(S.ln/2)} Legs hat`:S.ln>1?`= Best of ${S.ln*2-1}`:'')}
-    ${opt('sets',SETS.map(v=>[v,v?v:'Aus']),'Satz-Modus',S.sets?`First to ${S.sets} Sätze – wie bei der WM`:'Sätze zum Sieg')}
-    <div class="opts presets"><span class="label" style="width:100%">Schnellwahl</span>${[['ft',3,0,'First to 3'],['bo',5,0,'Best of 5'],['ft',5,0,'First to 5'],['ft',10,0,'First to 10'],['ft',3,3,'WM: Sätze FT 3'],['ft',3,7,'WM-Finale FT 7']].map(([lm,ln,st,n])=>`<button data-act="fmtpre" data-lm="${lm}" data-ln="${ln}" data-s="${st}" aria-pressed="${S.lm===lm&&S.ln==ln&&S.sets==st}">${n}</button>`).join('')}</div></div>`;
+    ${opt('sets',SETS.map(v=>[v,v?v:'Aus']),'Sätze',S.sets?`wer zuerst ${S.sets} Sätze hat – wie bei der WM`:'Aus = nur Legs zählen')}
+    <div class="opts presets"><span class="label" style="width:100%">Schnellwahl</span>${[['ft',3,0,'First to 3'],['bo',5,0,'Best of 5'],['ft',5,0,'First to 5'],['ft',10,0,'First to 10'],['ft',3,3,'3 Sätze (WM)'],['ft',3,7,'7 Sätze (WM-Finale)']].map(([lm,ln,st,n])=>`<button data-act="fmtpre" data-lm="${lm}" data-ln="${ln}" data-s="${st}" aria-pressed="${S.lm===lm&&S.ln==ln&&S.sets==st}">${n}</button>`).join('')}</div></div>`;
   return h.slice(0,a)+box+h.slice(b)};
 ACT.fmtpre=el=>{Object.assign(SETUP,{lm:el.dataset.lm,ln:+el.dataset.ln,sets:+el.dataset.s});go('play')};
 let PEND=null;

@@ -80,7 +80,7 @@ const ITEMS=[
   {id:'ti_hammer',t:'title',n:'Der Hammer',c:'basis',p:1800,r:1},
   {id:'ti_coach',t:'title',n:'Checkout-Chef',c:'basis',p:6000,r:2},
   {id:'ti_gala',t:'title',n:'Gala-Held',c:'gala',p:2500,r:1},
-  {id:'ti_dd',t:'title',n:'Double-Doktor',c:'gp',p:5500,r:2},
+  {id:'ti_dd',t:'title',n:'Doppel-Doktor',c:'gp',p:5500,r:2},
   {id:'ti_max',t:'title',n:'Maximum',c:'ach',p:null,r:2},
   {id:'ti_ton',t:'title',n:'Ton-Maschine',c:'ach',p:null,r:2},
   {id:'ti_fish',t:'title',n:'Big Fish',c:'ach',p:null,r:3},
@@ -124,7 +124,7 @@ const ACH=[
 
 const QUESTS=[
   ['ton','Wirf 3× 100 oder mehr','v100',3,60],['t140','Wirf eine 140+','v140',1,70],['co','Checke 2 Legs','co',2,60],['co60','Checke ein Finish über 60','co60',1,80],
-  ['dbl','Triff 15 Doubles','dbl',15,60],['trip','Triff 20 Triples','trip',20,70],['darts','Wirf 150 Pfeile','darts',150,50],['prac','Spiele 2 Trainings','prac',2,60],
+  ['dbl','Triff 15 Doppel','dbl',15,60],['trip','Triff 20 Triples','trip',20,70],['darts','Wirf 150 Pfeile','darts',150,50],['prac','Spiele 2 Trainings','prac',2,60],
   ['win','Gewinne ein Match','win',1,70],['bull','Triff 5× das Bull','bull',5,60],['bot3','Schlage einen Bot ab Stufe 3','bot3',1,100],['t20','Triff 10× Triple 20','t20',10,80],
   ['cam','Spiele ein Match per Kamera','cam',1,80],['cricket','Spiele eine Runde Cricket','cricket',1,60]
 ].map(([id,t,k,g,c])=>({id,t,k,g,c,kind:'day'})).concat([

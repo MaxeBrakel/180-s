@@ -126,16 +126,16 @@ document.addEventListener('keydown',e=>{if(!padOn()||view!=='game'||!document.ge
 
 /* ---------- Erklär-Tipps beim ersten Mal ---------- */
 const TIPS={
-  home:['Willkommen bei 180’s','Tippe auf <b>501 Match</b> für ein schnelles Spiel, oder spiel gegen einen Bot. Für jede gute Aufnahme, jedes Finish und jeden Sieg gibt es Münzen – damit kaufst du Outfits und Jubel im Shop.'],
-  game:['So zählst du','Tippe auf die Scheibe, <b>wo dein Pfeil steckt</b>. Falsch getippt? Den Pfeil oben antippen und neu tippen. Lieber nur die Summe eingeben? Oben auf <b>Zahlen</b>.'],
+  home:['Willkommen bei 180’s','Die große Karte startet sofort ein 501. Einen Gegner suchst du dir unter <b>Gegen Bot</b> oder <b>Spielen</b> aus. Mit der <b>Kamera</b> zählt 180’s deine Pfeile selbst. Gute Aufnahmen, Finishes und Siege bringen Münzen für den Shop.'],
+  game:['So zählst du',()=>'Tippe auf die Scheibe, <b>wo dein Pfeil steckt</b>. Falsch getippt? Den Pfeil oben antippen und neu tippen.'+(G?.mode==='x01'?' Lieber nur die Summe eingeben? Oben auf <b>Zahlen</b>.':'')+' Mit der <b>Kamera</b> zählt 180’s von selbst.'],
   pad:['Zahleneingabe','Summe der drei Pfeile eintippen und OK – oder eine Schnelltaste. Beim Finish auf <b>Gecheckt</b>. Die Doppelquote zählt nur, wenn du auf der Scheibe tippst.'],
-  play:['Spiel einrichten','Wähle Modus und Punkte, füge Spieler hinzu – Gäste, Bots oder Freunde mit eigenem Konto über <b>Einchecken</b>. Für ein Turnier: <b>K.-o.-Turnier</b> oder <b>Jeder gegen jeden</b>.'],
+  play:['Spiel einrichten','Modus und Länge wählen, dann Mitspieler dazu: Gäste, Bots oder Freunde mit Konto über <b>Einchecken</b>. Ungleich stark? Mit <b>Vorgabe</b> startet der Schwächere mit weniger Punkten.'],
   shop:['Der Shop','Neue Kollektionen kommen und gehen. Jedes Teil siehst du vorher in 3D an deiner Figur. Münzen verdienst du beim Spielen – unten auf „Wie verdiene ich Münzen?“.'],
   train:['Training','Jede Übung hat einen Bestwert. Ein neuer Bestwert bringt 100 Münzen extra.']};
 const seen=()=>store.get('tips')||{};
 function tip(k){const s=seen();if(s[k]||document.getElementById('coach')?.dataset.k===k||!TIPS[k]||!document.getElementById('modal')?.hidden)return;
   document.getElementById('coach')?.remove();
-  const el=document.createElement('div');el.id='coach';el.dataset.k=k;el.setAttribute('role','dialog');el.innerHTML=`<b>${TIPS[k][0]}</b><p>${TIPS[k][1]}</p><button class="btn-acc btn-sm" data-act="tipok" data-k="${k}">Verstanden</button>`;
+  const el=document.createElement('div');el.id='coach';el.dataset.k=k;el.setAttribute('role','dialog');el.innerHTML=`<b>${TIPS[k][0]}</b><p>${typeof TIPS[k][1]==='function'?TIPS[k][1]():TIPS[k][1]}</p><button class="btn-acc btn-sm" data-act="tipok" data-k="${k}">Verstanden</button>`;
   document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add('on'))}
 window.tip=tip;
 document.addEventListener('pointerdown',e=>{const c=document.getElementById('coach');if(c&&!c.contains(e.target))ACT.tipok({dataset:{k:c.dataset.k}})},true);
