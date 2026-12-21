@@ -256,7 +256,7 @@ class Watcher{
     if(D.n>cal.area*.14){this.cb.state(++this.big>3?'blocked':'move');return}
     if(this.pull||e.n<this.seen-min){this.pull=true;this.seen=e.n;this.refI=d.slice();this.cb.state('pull');return}
     const t=Vision.dart(D,cal,this.refI,d);this.refI=d.slice();this.seen=e.n;this.big=0;
-    if(t){this.darts++;this.cb.dart(t)}this.cb.state('ready');
+    if(t){this.darts++;this.cb.dart(t)}else this.cb.blind?.();this.cb.state('ready');
   }
 }
 
@@ -973,19 +973,34 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
     if(!navigator.mediaDevices?.getUserMedia)throw 0;
     this.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});
     video.srcObject=this.stream;await video.play();
-    this.stream.getVideoTracks()[0].onended=()=>this.stop();
+    this.stream.getVideoTracks()[0].onended=()=>this.lostStream();
     try{this.lock=await navigator.wakeLock?.request('screen')}catch{}
     this.size();const c=store.get('cal',null);this.pts=c&&c.w===work.width&&c.h===work.height?c.pts:this.guess();this.gen=(this.gen||0)+1;this.loop();
   },
   size(){const k=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight));work.width=Math.round(video.videoWidth*k);work.height=Math.round(video.videoHeight*k)},
   guess(){const r=Math.min(work.width,work.height)*.36;return Vision.ref.map(([x,y])=>[work.width/2+x/170*r,work.height/2-y/170*r])},
   fine(){try{const d=wx.getImageData(0,0,work.width,work.height).data,w=work.width,h=work.height;let P=this.pts,best=null;for(let k=0;k<4;k++){const r=Vision.refine(P,d,w,h);if(!r||!r.ok)break;best=r;const mv=r.pts.reduce((a,q,i)=>Math.max(a,Math.hypot(q[0]-P[i][0],q[1]-P[i][1])),0);P=r.pts;if(mv<.3)break}if(best){this.pts=P.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]);return best}}catch(e){}return null},
-  arm(){const fr=this.fine();this.fineOk=!!fr;this.cal=Vision.calibrate(this.pts,work.width,work.height);store.set('cal',{w:work.width,h:work.height,pts:this.pts});this.on=true;this.st='init';
+  arm(){const fr=this.fine();this.fineOk=!!fr;this.cal=Vision.calibrate(this.pts,work.width,work.height);store.set('cal',{w:work.width,h:work.height,pts:this.pts});const by=store.get('calBy',{});by[work.width+'x'+work.height]=this.pts;store.set('calBy',by);this.on=true;this.st='init';this.wasOn=false;this.lost=null;
     this.w=new Watcher(this.cal,{state:s=>{if(s==='move'){this.mvT=this.mvT||Date.now();if(Date.now()-this.mvT>8000&&!this.mvWarn&&view==='game'){this.mvWarn=1;toast('Die Kamera sieht dauernd Bewegung: Handy fest hinstellen und für mehr Licht sorgen.')}}else this.mvT=0;if(s!==this.st){this.st=s;drawPill()}},
-      dart:t=>{if(!human()||sel!==null)return;const h=hitAt(t.x,t.y),id=recShot(t,h);throwDart({...h,rec:id,edge:edgeDist(t.x,t.y)},'cam')},
-      takeout:()=>{if(human()&&G.turn.length)next()}})},
+      dart:t=>{if(!human())return;const h=hitAt(t.x,t.y);if(this.dupe(h))return;const id=recShot(t,h);throwDart({...h,rec:id,edge:edgeDist(t.x,t.y)},'cam')},
+      blind:()=>{if(human()){this.turnSync();this.blindN++}},
+      // Beim Ziehen weiter – außer die Kamera hat einen Wurf gesehen, aber nicht verorten können und er fehlt noch: der würde sonst still als Daneben zählen
+      takeout:()=>{if(!human()||!G.turn.length)return;this.turnSync();const open=this.blindN-G.turn.filter(d=>d.src==='tap'&&d.x!=null&&!d.cc).length;
+        if(open>0&&!judge().done){toast('Ein Pfeil wurde nicht erkannt: bitte aufs Brett tippen (oder „Daneben“) und dann „Weiter“.',6000);return}next()}})},
+  // Doppelzählung vermeiden: Pfeil schon von Hand aufs Brett getippt, bevor die Kamera ihn meldet?
+  // Ein Kamera-Pfeil gilt als derselbe, wenn ein noch unbestätigter getippter Pfeil in der Nähe liegt (gleiches Feld oder < 30 mm)
+  // und es mehr getippte Pfeile gibt als Würfe, die die Kamera gesehen, aber nicht verorten konnte (die hat man ja von Hand nachgetragen).
+  turnSync(){const k=G?G.t0+'|'+G.leg+'|'+G.log.length+'|'+G.cur:'';if(k!==this.tk){this.tk=k;this.blindN=0}},
+  dupe(h){this.turnSync();const taps=G.turn.filter(d=>d.src==='tap'&&d.x!=null&&!d.cc);if(taps.length-this.blindN<=0)return false;
+    let b=null,bd=1e9;for(const d of taps){const e=d.n===h.n&&d.m===h.m?0:Math.hypot(d.x-h.x,d.y-h.y);if(e<30&&e<bd){bd=e;b=d}}
+    if(!b)return false;b.cc=1;saveG();return true},
   rearm(){if(this.w){this.w.reset();this.st='init';drawPill()}},
-  stop(){this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.on=false;this.w=null;this.lock?.release?.().catch(()=>{});drawPill();if(view==='camera')drawCam()},
+  // Gespeicherte Punkte für eine Bildgröße (Hoch- und Querformat getrennt)
+  calFor(w,h){const c=store.get('cal',null);if(c&&c.w===w&&c.h===h)return c.pts;return store.get('calBy',{})[w+'x'+h]||null},
+  // Kamera ist während eines Spiels weggebrochen (Spur beendet, z. B. App im Hintergrund): mit den alten Punkten neu starten
+  lostStream(){const was=this.on;this.stop();if(!was)return;this.lost=true;drawPill();if(view==='game')toast('Kamera unterbrochen – tippe oben auf „Kamera neu starten“.',5000)},
+  async revive(){if(!this.lost||this.stream||this.reviving)return false;this.reviving=true;try{await this.start();this.arm();drawPill();toast('Kamera läuft wieder – Scheibe frei lassen, bis „Bereit“ erscheint.');return true}catch{toast('Kamera ließ sich nicht starten');return false}finally{this.reviving=false}},
+  stop(){this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.on=false;this.w=null;this.wasOn=false;this.lost=null;this.lock?.release?.().catch(()=>{});drawPill();if(view==='camera')drawCam()},
   loop(g=this.gen){
     if(!this.stream||g!==this.gen)return;const D=this.dbg||(this.dbg={fr:0,fd:0,stall:0,err:'',ct:-1,kick:0});
     try{
@@ -994,8 +1009,13 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
       if(D.stall>15&&D.stall%15===1){D.kick++;video.play().catch(()=>{})}
       if(video.readyState>1){
         const k=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight));
-        if(Math.round(video.videoWidth*k)!==work.width){this.size();this.pts=this.guess();this.on=false;this.w=null;drawPill();if(view==='camera')drawCam()}
+        // Bildformat geändert (Handy gedreht, andere Auflösung): passende gespeicherte Punkte nehmen und, falls die Kamera zählte, gleich wieder scharf schalten
+        let re=false;
+        if(video.videoWidth&&video.videoHeight&&Math.round(video.videoWidth*k)!==work.width){const was=this.on||this.wasOn;this.size();const c=this.calFor(work.width,work.height);this.pts=c?c.map(p=>p.slice()):this.guess();this.on=false;this.w=null;
+          if(was&&c)re=true;else if(was){this.wasOn=true;if(view==='game')toast('Bildformat hat sich geändert (Handy gedreht?). Zurückdrehen oder die Kamera neu einrichten.',5000)}
+          drawPill();if(view==='camera')drawCam()}
         wx.drawImage(video,0,0,work.width,work.height);D.fr++;
+        if(re){this.arm();drawPill();if(view==='game')toast('Bildformat erkannt – Kamera zählt weiter.')}
         if(view==='camera')overlay();
         else if(this.on&&view==='game'){if(human()&&this.w){D.fd++;this.w.feed(wx.getImageData(0,0,work.width,work.height).data)}if(SET.mini)drawMini()}
       }
@@ -1020,8 +1040,8 @@ async function checkUpdate(){try{if(!BUILD||!navigator.onLine)return;const t=awa
   if(!b||b===BUILD)return;if(view==='camera'||Cam.stream&&!Cam.on){updWait=b;return}if(view==='game'&&G&&G.over===null){if(updWait!==b){updWait=b;toast('Neue Version da – lädt nach dem Spiel.')}return}
   if(sessionStorage.getItem('180.upd')===b)return;sessionStorage.setItem('180.upd',b);location.replace(location.pathname+'?b='+b)}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setTimeout(checkUpdate,4000);setInterval(checkUpdate,120000);
-document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&Cam.stream){video.play().catch(()=>{});try{Cam.lock=await navigator.wakeLock?.request('screen')}catch{}}});
-function drawPill(){const b=$('camPill');b.textContent=Cam.on?STATE[Cam.st]:Cam.stream?'Einrichten':'Kamera aus';b.className=!Cam.on?'':Cam.st==='ready'?'on':'wait'}
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&Cam.lost&&!Cam.stream&&view==='game')Cam.revive();if(!document.hidden&&Cam.stream){video.play().catch(()=>{});try{Cam.lock=await navigator.wakeLock?.request('screen')}catch{}}});
+function drawPill(){const b=$('camPill');b.textContent=Cam.on?STATE[Cam.st]:Cam.stream?'Einrichten':Cam.lost?'Kamera neu starten':'Kamera aus';b.className=!Cam.on?'':Cam.st==='ready'?'on':'wait'}
 function vCam(){return`<div class="wrap col" style="max-width:900px">
   <div class="row"><button class="btn-sm" data-act="camBack">Fertig</button><span class="grow"></span><button class="btn-sm" id="cOff" data-act="camOff" hidden>Kamera aus</button></div>
   <h1 style="font-size:40px">Kamera</h1><p id="camMsg" role="status" style="font-weight:600"></p>
@@ -1096,13 +1116,13 @@ const ACT={
   settings:()=>settingsModal(),
   toggle:el=>{SET[el.dataset.k]=!SET[el.dataset.k];saveS();settingsModal();if(view==='game')updPlay()},
   delprof:()=>{const p=me();if(!confirm(`${p.name} mit allen Statistiken löschen?`))return;P=P.filter(q=>q.id!==p.id);active=P[0]?.id??null;saveP();closeModal();go('home')},
-  camera:()=>{if(view==='game'&&Cam.on&&Cam.st!=='ready')return camDiag();camFrom=view==='camera'?camFrom:view;go('camera')},
+  camera:()=>{if(view==='game'&&Cam.lost&&!Cam.stream){Cam.revive();return}if(view==='game'&&Cam.on&&Cam.st!=='ready')return camDiag();camFrom=view==='camera'?camFrom:view;go('camera')},
   camRestart:async()=>{closeModal();const pts=Cam.pts;try{Cam.stop();await Cam.start();if(pts&&pts.length)Cam.pts=pts;Cam.arm();drawPill();toast('Kamera neu gestartet')}catch{toast('Kamera ließ sich nicht starten')}},
   camGo:()=>{closeModal();camFrom='game';go('camera')},
   camBack:()=>go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom),
   camOn:()=>camOn(),camOff:()=>Cam.stop(),
   camReset:()=>{Cam.pts=Cam.guess();Cam.on=false;drawCam()},
-  camOk:()=>{if(!Cam.stream||!Cam.pts){toast('Erst die Kamera starten.');return}Cam.arm();toast(Cam.fineOk?'Kalibrierung automatisch verfeinert ✓ Scheibe frei lassen, bis „Bereit“ erscheint.':'Kamera eingerichtet. Feinabgleich nicht möglich – Punkte genau auf den äußeren Doppeldraht setzen und für gutes Licht sorgen.');go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom)},
+  camOk:()=>{if(!Cam.stream||!Cam.pts){toast('Erst die Kamera starten.');return}Cam.arm();if(camFrom==='game'&&G&&G.over===null&&G.turn.some(d=>d.src!=='auto'))toast('Wichtig: Die Scheibe muss beim Übernehmen leer sein. Stecken noch Pfeile, erst ziehen und dann nochmal „Leere Scheibe übernehmen“.',6000);toast(Cam.fineOk?'Kalibrierung automatisch verfeinert ✓ Scheibe frei lassen, bis „Bereit“ erscheint.':'Kamera eingerichtet. Feinabgleich nicht möglich – Punkte genau auf den äußeren Doppeldraht setzen und für gutes Licht sorgen.');go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom)},
   recExport:()=>recExport(),
   quitGame:()=>openModal(`<h2>Spiel pausieren</h2><p class="soft" style="margin:6px 0 16px">Das Spiel bleibt gespeichert. Du kannst es auf der Startseite fortsetzen.</p><div class="list"><button class="btn-acc" data-act="closeM">Weiterspielen</button><button data-act="${G?.tag?'tour':'tab'}" data-v="home">${G?.tag?'Zum Turnier':'Zur Startseite'}</button><button class="btn-hot" data-act="abort">Spiel abbrechen</button></div>`),
   closeM:()=>closeModal(),

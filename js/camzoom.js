@@ -19,10 +19,10 @@ Cam.start=async function(){
   try{st=await navigator.mediaDevices.getUserMedia({audio:false,video:dev?{...base,deviceId:{exact:dev}}:{...base,facingMode:'environment'}})}
   catch(e){if(!dev)throw e;store.set('camDev',null);st=await navigator.mediaDevices.getUserMedia({audio:false,video:{...base,facingMode:'environment'}})}
   this.stream=st;video.srcObject=st;await video.play();
-  st.getVideoTracks()[0].onended=()=>{if(this.stream===st)this.stop()};
+  st.getVideoTracks()[0].onended=()=>{if(this.stream===st)this.lostStream()};
   try{this.lock=await navigator.wakeLock?.request('screen')}catch{}
   Zown=null;const z=store.get('camZoom',null),c=zcap();if(z&&c)await applyZ(Math.min(c.max,Math.max(c.min,z)));
-  this.size();const cal=store.get('cal',null);this.pts=cal&&cal.w===work.width&&cal.h===work.height?cal.pts:this.guess();
+  this.size();this.pts=this.calFor?.(work.width,work.height)||this.guess();
   this.gen=(this.gen||0)+1;this.loop();
   lenses();
 };
