@@ -354,3 +354,17 @@ canvas,video,img{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:n
 .camfine .cf-row{display:flex;gap:12px;align-items:center}
 .camfine .cf-pad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,40px);gap:4px}
 .camfine .cf-pad button{padding:0;font-size:16px;touch-action:none}
+/* Kamera-Einrichtung: Schrittanzeige und immer erreichbarer Übernehmen-Knopf */
+.camsteps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0;padding:0;counter-reset:none}
+.camsteps li{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;line-height:1.15;text-align:center;color:var(--dim);position:relative}
+.camsteps li b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--body);border:2px solid var(--line2);background:var(--panel);color:var(--soft);z-index:1}
+.camsteps li:not(:last-child)::after{content:'';position:absolute;top:13px;left:calc(50% + 15px);right:calc(-50% + 15px);height:2px;background:var(--line2)}
+.camsteps li.done{color:var(--soft)}.camsteps li.done b{background:var(--acc-d);border-color:var(--acc-d);color:#fff}.camsteps li.done::after{background:var(--acc-d)}
+.camsteps li.now{color:var(--ink);font-weight:700}.camsteps li.now b{border-color:var(--acc);color:var(--acc)}
+#cTools:not([hidden]){position:sticky;bottom:calc(8px + var(--safe-b));z-index:6;padding:8px;margin:0 -8px;border-radius:12px;background:rgba(10,11,15,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#cTools .go{animation:camgo 1.6s ease-in-out infinite}
+@keyframes camgo{50%{box-shadow:0 0 0 5px rgba(47,224,139,.25)}}
+@media (prefers-reduced-motion:reduce){#cTools .go{animation:none}}
+#cTools:not([hidden]){align-items:center;gap:8px}
+#cTools button{min-height:50px;height:auto;padding:6px 12px;line-height:1.05;text-align:center}
+#cTools [data-act=camReset]{flex:none;font-size:14px;max-width:38%}

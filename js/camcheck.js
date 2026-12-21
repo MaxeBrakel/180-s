@@ -50,7 +50,7 @@ function render(){
   box.hidden=false;
   box.innerHTML=`<div class="row" style="align-items:center;gap:10px;margin-bottom:10px"><h3 class="grow">Kamera-Check</h3><b class="mono" style="color:${col[score>.85?2:score>.6?1:0]}">${Math.round(score*100)}%</b></div>
    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:${bad.length?10:0}px">${r.map(([t,v])=>`<div style="display:flex;align-items:center;gap:6px;font-size:13px"><span style="width:9px;height:9px;border-radius:50%;background:${col[v]};flex:none"></span>${t}</div>`).join('')}</div>
-   ${bad.length?`<ul class="soft" style="margin:0;padding-left:18px;font-size:13px;line-height:1.45">${bad.slice(0,3).map(x=>`<li>${x[2]}</li>`).join('')}</ul>`:`<p class="soft" style="margin:0;font-size:13px">Alles bereit. Jetzt die vier Punkte auf die Drähte ziehen.</p>`}`;
+   ${bad.length?`<ul class="soft" style="margin:0;padding-left:18px;font-size:13px;line-height:1.45">${bad.slice(0,3).map(x=>`<li>${x[2]}</li>`).join('')}</ul>`:`<p class="soft" style="margin:0;font-size:13px">Bild passt. Liegt das gelbe Netz auf den Drähten, „Leere Scheibe übernehmen“ tippen.</p>`}`;
 }
 const _dc=drawCam;
 drawCam=function(msg){_dc(msg);const cb=document.getElementById('camBox');if(cb&&!document.getElementById('camCheck')){const d=document.createElement('section');d.id='camCheck';d.className='card';d.style.marginTop='12px';d.hidden=true;cb.after(d)}
