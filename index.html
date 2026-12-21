@@ -364,7 +364,7 @@ const QPOOL=[
   {id:'dbl',t:'Triff 15 Doubles',g:15,k:'dbl',c:60},{id:'trip',t:'Triff 20 Triples',g:20,k:'trip',c:70},
   {id:'darts',t:'Wirf 150 Pfeile',g:150,k:'darts',c:50},{id:'prac',t:'Spiele 2 Trainings',g:2,k:'prac',c:60},
   {id:'win',t:'Gewinne ein Match',g:1,k:'win',c:70},{id:'bull',t:'Triff 5× das Bull',g:5,k:'bull',c:60},
-  {id:'bot3',t:'Schlage einen Bot ab Liga-Lutz',g:1,k:'bot3',c:100},{id:'t20',t:'Triff 10× Triple 20',g:10,k:'t20',c:80}];
+  {id:'bot3',t:'Schlage einen Bot ab Liga-Lutz (Stufe 9)',g:1,k:'bot3',c:100},{id:'t20',t:'Triff 10× Triple 20',g:10,k:'t20',c:80}];
 function quests(p){const d=dayKey();if(p.q?.day!==d){const r=srand(hash(d+p.id)),pool=[...QPOOL],l=[];while(l.length<3){const q=pool.splice(Math.floor(r()*pool.length),1)[0];l.push({id:q.id,v:0,done:false})}p.q={day:d,l}}return p.q.l.map(x=>({...QPOOL.find(q=>q.id===x.id),...x}))}
 const ACH=[
   {id:'first',n:'Erstes Match',d:'Spiele dein erstes Match.',c:50,ok:s=>s.m+s.prN>=1},
@@ -384,8 +384,8 @@ const ACH=[
   {id:'avg100',n:'Ton-Average',d:'X01-Match mit Average 100+.',c:1500,ok:(s,x)=>x.avg>=100},
   {id:'d1k',n:'Tausend Pfeile',d:'Wirf 1.000 Pfeile.',c:150,ok:s=>s.darts>=1000},
   {id:'d10k',n:'Dauerwerfer',d:'Wirf 10.000 Pfeile.',c:800,ok:s=>s.darts>=10000},
-  {id:'bot4',n:'Tour-Schreck',d:'Schlage Tour-Toni.',c:300,ok:(s,x,p)=>p.botMax>=4},
-  {id:'bot6',n:'Legendenbezwinger',d:'Schlage Die Legende.',c:1500,ok:(s,x,p)=>p.botMax>=6,ti:'ti_legend'},
+  {id:'bot4',n:'Tour-Schreck',d:'Schlage Tour-Toni.',c:300,ok:(s,x,p)=>p.botMax>=13},
+  {id:'bot6',n:'Legendenbezwinger',d:'Schlage Die Legende.',c:1500,ok:(s,x,p)=>p.botMax>=20,ti:'ti_legend'},
   {id:'atc',n:'Uhrwerk',d:'Rund um die Uhr in 40 Pfeilen.',c:200,ok:s=>s.prac.atc_any>0&&s.prac.atc_any<=40},
   {id:'bobs',n:'Doppel-Doktor',d:"Bob's 27 mit 300 Punkten.",c:400,ok:s=>(s.prac.bobs||0)>=300},
   {id:'streak7',n:'Eine Woche dran',d:'Sieben Tage am Stück gespielt.',c:350,ok:(s,x,p)=>p.streak.n>=7}];
@@ -597,13 +597,13 @@ function recordGame(G){
     let rec=false;if(res&&res.v!=null&&res.v>0){const o=st.prac[res.key];if(o==null||(res.lo?res.v<o:res.v>o)){rec=o!=null;st.prac[res.key]=res.v}}
     let botWin=0;if(win)G.ps.forEach(q=>{if(q.kind==='bot')botWin=Math.max(botWin,q.bot)});if(botWin)p.botMax=Math.max(p.botMax||0,botWin);
     // XP und Münzen
-    let xp=s.thrown+s.v100*10+s.v140*15+s.v180*40+Math.round(s.hiCo/2)+s.legsW*15+(win?60:0)+(res?40:0)+(rec?60:0)+(G.mode==='cricket'?s.marks:0)+botWin*15;
-    let coins=Math.round(xp/5)+(win?25:0)+botWin*10;
+    let xp=s.thrown+s.v100*10+s.v140*15+s.v180*40+Math.round(s.hiCo/2)+s.legsW*15+(win?60:0)+(res?40:0)+(rec?60:0)+(G.mode==='cricket'?s.marks:0)+Math.round(botWin*4.5);
+    let coins=Math.round(xp/5)+(win?25:0)+botWin*3;
     // Serie
     const today=dayKey(),yest=dayKey(new Date(Date.now()-864e5));let streakBonus=0;
     if(p.streak.d!==today){p.streak.n=p.streak.d===yest?p.streak.n+1:1;p.streak.d=today;streakBonus=Math.min(70,p.streak.n*10);coins+=streakBonus}
     // Aufgaben
-    const ctx={v100:s.v100,v140:s.v140,co:s.legsW,co60:s.hiCo>60?1:0,dbl:s.dbl,trip:s.trip,darts:s.thrown,prac:multi?0:1,win:win?1:0,bull:s.bull,bot3:botWin>=3?1:0,t20:s.t20};
+    const ctx={v100:s.v100,v140:s.v140,co:s.legsW,co60:s.hiCo>60?1:0,dbl:s.dbl,trip:s.trip,darts:s.thrown,prac:multi?0:1,win:win?1:0,bull:s.bull,bot3:botWin>=9?1:0,t20:s.t20};
     const ql=quests(p),qDone=[];p.q.l.forEach((q,k)=>{if(q.done)return;q.v=Math.min(ql[k].g,q.v+(ctx[ql[k].k]||0));if(q.v>=ql[k].g){q.done=true;coins+=ql[k].c;qDone.push(ql[k])}});
     // Verlauf
     p.hist.unshift({t:Date.now(),mode:G.mode,label:MODES[G.mode].label(G),res:multi?(win?'Sieg':'Niederlage'):res?.txt,avg:G.mode==='x01'?+s.avg.toFixed(1):null,vs:multi?G.ps.filter((q,k)=>k!==i).map(q=>q.name).join(', '):null});p.hist=p.hist.slice(0,80);
@@ -1043,6 +1043,7 @@ go(P.length?'home':'onboard');
 <script src="js/look.js"></script>
 <script src="js/pro.js"></script>
 <script src="js/coach.js"></script>
+<script src="js/bots.js"></script>
 <script src="js/match.js"></script>
 <script src="js/cheer.js"></script>
 <script src="js/cloud.js"></script>

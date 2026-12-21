@@ -55,7 +55,7 @@ updPlay=function(){_upd();if(!G||view!=='game'||G.mode!=='x01'||!G.o.sets)return
 
 /* ---------- Bots mit Spielgefühl ---------- */
 const PERS=[null,{nv:1.0,hs:.22,sl:.06},{nv:1.25,hs:.2,sl:.04},{nv:.9,hs:.18,sl:.03},{nv:1.1,hs:.16,sl:.025},{nv:.88,hs:.14,sl:.015},{nv:1.0,hs:.12,sl:.01}];
-function bs(G,i,lv){G.bs=G.bs||{};let b=G.bs[i];if(!b){const pr=PERS[lv]||PERS[3];b=G.bs[i]={f:Math.exp(gauss()*.12),z:gauss()*.5,bx:gauss()*.25,by:gauss()*.25,v:-1};b.pr=pr}return b}
+function bs(G,i,lv){G.bs=G.bs||{};let b=G.bs[i];if(!b){const pr=(window.botPers&&botPers(lv))||PERS[lv]||PERS[3];b=G.bs[i]={f:Math.exp(gauss()*.12),z:gauss()*.5,bx:gauss()*.25,by:gauss()*.25,v:-1};b.pr=pr}return b}
 function canWinMatch(G,p){return G.mode==='x01'&&(G.o.sets?(p.sets||0)+1>=G.o.sets&&p.legs+1>=G.o.legs:p.legs+1>=G.o.legs)}
 function botAim(G,p,j){const m=MODES[G.mode];let t=(m.aim||MODES.x01.aim).call(m,G,p,j);
   if(G.mode!=='x01')return t;const left=3-G.turn.length;
