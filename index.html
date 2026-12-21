@@ -475,6 +475,15 @@ function finish(rem,left,out){
 const CR=[20,19,18,17,16,15,25];
 const SEQ=[...Array(20)].map((_,i)=>i+1).concat(25);
 const HALVE=[{t:'20',f:d=>d.n===20},{t:'16',f:d=>d.n===16},{t:'Double',f:d=>d.m===2},{t:'17',f:d=>d.n===17},{t:'Triple',f:d=>d.m===3},{t:'18',f:d=>d.n===18},{t:'Bull',f:d=>d.n===25},{t:'19',f:d=>d.n===19}];
+// Cricket am Rundenlimit: mehr Punkte, dann mehr Marks; bei Gleichstand gewinnt, wer diesen Punktestand
+// zuerst erreicht hat, danach wer seine Marks zuerst voll hatte (aus dem Pfeil-Log nachgespielt).
+function crLimitWinner(G){const n=G.ps.length,mk=G.ps.map(()=>Object.fromEntries(CR.map(c=>[c,0]))),lastSc=G.ps.map(()=>-1),lastMk=G.ps.map(()=>-1);
+  G.log.forEach((d,ix)=>{const p=d.p;if(p==null||p>=n||!CR.includes(d.n))return;for(let k=0;k<d.m;k++){
+    if(mk[p][d.n]<3){mk[p][d.n]++;lastMk[p]=ix}else if(mk.some((o,q)=>q!==p&&o[d.n]<3)){lastMk[p]=ix;lastSc[p]=ix}}});
+  let b=0;for(let i=1;i<n;i++){const q=G.ps[i],w=G.ps[b];
+    if(q.sc!==w.sc){if(q.sc>w.sc)b=i;continue}if(q.marks!==w.marks){if(q.marks>w.marks)b=i;continue}
+    if(lastSc[i]!==lastSc[b]){if(lastSc[i]<lastSc[b])b=i;continue}if(lastMk[i]<lastMk[b])b=i}
+  return b}
 const BOGEY=[159,162,163,165,166,168,169];
 const avgOf=p=>p.darts?dec(p.pts/p.darts*3):'–';
 function x01run(G,rem0,ds,out){let rem=rem0,sum=0;for(let i=0;i<ds.length;i++){const d=ds[i];rem-=val(d);sum+=val(d);
@@ -507,7 +516,7 @@ const MODES={
       return{mk,sc,marks,done:ds.length>=3,used:ds.length,sum:marks}},
     apply(G,p,j){p.mk=j.mk;p.sc=j.sc;p.marks+=j.marks;p.rounds++;G.visits.push({p:G.cur,marks:j.marks,n:j.win?j.used:3});
       if(j.win){G.over=G.cur;return}G.cur=(G.cur+1)%G.ps.length;
-      if(G.cur===0&&G.ps[0].rounds>=G.o.rounds){let b=0;G.ps.forEach((q,i)=>{if(q.sc>G.ps[b].sc||(q.sc===G.ps[b].sc&&q.marks>G.ps[b].marks))b=i});G.over=b}},
+      if(G.cur===0&&G.ps[0].rounds>=G.o.rounds)G.over=crLimitWinner(G)},
     tile(G,p,i,j){const live=i===G.cur&&G.over===null;return{big:live?j.sc:p.sc,sub:[['MPR',p.rounds?dec(p.marks/p.rounds,2):'–'],['Runde',Math.min(G.o.rounds,p.rounds+(live?1:0))+'/'+G.o.rounds]]}},
     hint(G,j){const open=CR.filter(n=>j.mk[n]<3);return j.win?{t:'Alles zu – Sieg!'}:{t:open.length?'Offen: '+open.map(n=>n===25?'Bull':n).join(' '):'Alles zu. Punkte sammeln!'}},
     aim(G,p,j){const mk=j.mk;for(const n of CR)if(mk[n]<3)return{n,m:n===25?2:3};const o=CR.find(n=>G.ps.some((q,i)=>i!==G.cur&&q.mk[n]<3));return{n:o??20,m:o===25?2:3}},
