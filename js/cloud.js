@@ -87,7 +87,7 @@ recordGame=function(G){
   G.cid=G.cid||(crypto.randomUUID?crypto.randomUUID():uid()+uid());
   const out=_record(G);
   const hasCloud=G.ps.some(pt=>pt.kind==='p'&&prof(pt.pid)?.cloud);
-  if(hasCloud){CL.queue.push(payload(G));saveQ();CL.res[G.cid]={pending:true};setTimeout(flush,50)}
+  if(hasCloud){CL.queue=CL.queue.filter(j=>j.client_id!==G.cid);CL.queue.push(payload(G));saveQ();CL.res[G.cid]={pending:true};setTimeout(flush,50)}
   return out;
 };
 addEventListener('online',()=>flush());

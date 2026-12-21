@@ -655,10 +655,20 @@ function next(){
   saveG();if(view==='game')updPlay();botTick();
 }
 function undo(){if(!HIST.length)return;clearTimeout(botTimer);const was=G;G=JSON.parse(HIST.pop());while(HIST.length&&cur().kind==='bot'&&G.over===null)G=JSON.parse(HIST.pop());
-  sel=null;if(was.over!==null&&G.over===null){if(G.tag&&T)tourUndo(G)}saveG();updPlay();botTick()}
+  sel=null;if(was.over!==null&&G.over===null){if(G.tag&&T)tourUndo(G)}
+  if(was.rec&&!G.rec){unpay(was);if(was.cid)G.cid=was.cid}saveG();updPlay();botTick()}
+/* Belohnung zurücknehmen, wenn ein gewertetes Spiel per „Zurück“ wieder geöffnet wird – sonst gäbe es sie beim erneuten Beenden doppelt */
+let PAY=null;
+function unpay(g){if(!PAY||PAY.t0!==g.t0)return;
+  for(const id in PAY.before){const p=prof(id);if(!p)continue;const b=JSON.parse(PAY.before[id]),a=PAY.after[id],got=a.own.filter(x=>!b.own.includes(x));
+    for(const k of['xp','st','ach','q','streak','botMax','hist'])p[k]=b[k];
+    p.coins+=b.coins-a.coins;p.own=p.own.filter(x=>!got.includes(x));for(const t in p.eq)if(got.includes(p.eq[t]))p.eq[t]=b.eq?.[t]??null}
+  PAY=null;lastRes=null;saveP();drawTop()}
 function finishGame(){
   if(G.rec)return;G.rec=true;const w=G.ps[G.over],multi=MODES[G.mode].multi;
-  lastRes=recordGame(G);if(G.tag&&T)tourResult(G);saveG();const g=G;
+  const ids=[...new Set(G.ps.filter(q=>q.kind==='p'&&prof(q.pid)).map(q=>q.pid))],before=Object.fromEntries(ids.map(id=>[id,JSON.stringify(prof(id))]));
+  lastRes=recordGame(G);
+  PAY={t0:G.t0,before,after:Object.fromEntries(ids.map(id=>[id,{coins:prof(id).coins,own:[...prof(id).own]}]))};if(G.tag&&T)tourResult(G);saveG();const g=G;
   setTimeout(()=>{if(G!==g)return;if(multi){say(`Spiel gewonnen, ${w.name}`);flash('SIEG','goldc')}else say('Training beendet');confetti(multi?220:120);go('summary')},900);
 }
 
