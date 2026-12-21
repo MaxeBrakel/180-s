@@ -56,4 +56,23 @@ const _dc=drawCam;
 drawCam=function(msg){_dc(msg);const cb=document.getElementById('camBox');if(cb&&!document.getElementById('camCheck')){const d=document.createElement('section');d.id='camCheck';d.className='card';d.style.marginTop='12px';d.hidden=true;cb.after(d)}
   clearInterval(timer);prev=null;if(Cam.stream){render();timer=setInterval(()=>{if(view!=='camera'||!Cam.stream){clearInterval(timer);return}render()},600)}};
 window.CamCheck={measure,rate,last:()=>last};
+/* ---------- Lernaufnahmen an 180's senden ---------- */
+// Beim Übernehmen der leeren Scheibe ein Gesamtbild merken (hilft beim Auswerten von Licht und Winkel)
+const _arm=Cam.arm.bind(Cam);
+Cam.arm=function(){_arm();try{const c=document.createElement('canvas'),k=Math.min(1,960/work.width);c.width=Math.round(work.width*k);c.height=Math.round(work.height*k);c.getContext('2d').drawImage(work,0,0,c.width,c.height);
+  const f=c.toDataURL('image/jpeg',.78);localStorage.setItem('180.camFrame',f)}catch(e){}};
+ACT.recUpload=()=>{const fix=REC.filter(r=>r.fix).length;
+  openModal(`<h2>An 180's senden</h2><p class="soft" style="margin:6px 0 12px">${REC.length} erkannte Pfeile, davon ${fix} von dir korrigiert, dazu ein Bild der leeren Scheibe. Damit wird die Erkennung für deine Scheibe verbessert. Es werden nur Bilder der Scheibe gesendet.</p>
+   <label class="label" for="recNote">Was ist dir aufgefallen? (freiwillig)</label><textarea id="recNote" rows="3" maxlength="900" style="width:100%;margin:6px 0 12px" placeholder="z. B. Pfeile im Triple 20 werden oft als 1 erkannt"></textarea>
+   <button class="btn-acc" data-act="recSend" style="width:100%">Jetzt senden</button>`)};
+ACT.recSend=async el=>{const sb=window.__sb;if(!sb){toast('Keine Verbindung zum Server.');return}
+  el.disabled=true;el.textContent='Wird gesendet …';
+  const shots=REC.slice(),note=(document.getElementById('recNote')?.value||'').trim().slice(0,900)||null;
+  let user_id=null;try{user_id=(await sb.auth.getUser()).data?.user?.id||null}catch{}
+  const row={user_id,device:(navigator.userAgent||'').slice(0,280),cal:(()=>{try{return JSON.parse(localStorage.getItem('180.cal')||'null')}catch{return null}})(),
+    frame:localStorage.getItem('180.camFrame'),shots,n:shots.length,nfix:shots.filter(r=>r.fix).length,note};
+  const{error}=await sb.from('cam_uploads').insert(row);
+  if(error){el.disabled=false;el.textContent='Nochmal versuchen';toast(/Zu viele/.test(error.message)?'Zu viele Uploads – bitte später nochmal.':'Senden fehlgeschlagen. Internet da?');return}
+  REC.length=0;recSave();closeModal();toast('Danke! '+shots.length+' Aufnahmen sind angekommen.');if(view==='camera')go('camera')};
+
 })();
