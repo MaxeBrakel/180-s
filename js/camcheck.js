@@ -59,8 +59,13 @@ window.CamCheck={measure,rate,last:()=>last};
 /* ---------- Lernaufnahmen an 180's senden ---------- */
 // Beim Übernehmen der leeren Scheibe ein Gesamtbild merken (hilft beim Auswerten von Licht und Winkel)
 const _arm=Cam.arm.bind(Cam);
-Cam.arm=function(){_arm();try{const c=document.createElement('canvas'),k=Math.min(1,960/work.width);c.width=Math.round(work.width*k);c.height=Math.round(work.height*k);c.getContext('2d').drawImage(work,0,0,c.width,c.height);
-  const f=c.toDataURL('image/jpeg',.78);localStorage.setItem('180.camFrame',f)}catch(e){}};
+try{if(!localStorage.getItem('180.camFrameBox'))localStorage.removeItem('180.camFrame')}catch(e){} // alte Vollbilder (mit Raum) nicht hochladen
+// Datenschutz: nur den Ausschnitt um die Scheibe speichern (Mitte + 1,35 × Double-Radius), nie das ganze Kamerabild mit Raum oder Personen
+Cam.arm=function(){_arm();try{const P=Cam.pts;if(!P||P.length<4||!work.width)return;
+  const cx=P.reduce((a,p)=>a+p[0],0)/P.length,cy=P.reduce((a,p)=>a+p[1],0)/P.length,r=Math.max(...P.map(p=>Math.hypot(p[0]-cx,p[1]-cy)))*1.35;
+  const x0=Math.max(0,Math.floor(cx-r)),y0=Math.max(0,Math.floor(cy-r)),x1=Math.min(work.width,Math.ceil(cx+r)),y1=Math.min(work.height,Math.ceil(cy+r)),sw=x1-x0,sh=y1-y0;if(sw<20||sh<20)return;
+  const c=document.createElement('canvas'),k=Math.min(1,720/Math.max(sw,sh));c.width=Math.round(sw*k);c.height=Math.round(sh*k);c.getContext('2d').drawImage(work,x0,y0,sw,sh,0,0,c.width,c.height);
+  localStorage.setItem('180.camFrame',c.toDataURL('image/jpeg',.78));localStorage.setItem('180.camFrameBox',JSON.stringify([x0,y0,sw,sh]))}catch(e){}};
 ACT.recUpload=()=>{const fix=REC.filter(r=>r.fix).length;
   openModal(`<h2>An 180's senden</h2><p class="soft" style="margin:6px 0 12px">${REC.length} erkannte Pfeile, davon ${fix} von dir korrigiert, dazu ein Bild der leeren Scheibe. Damit wird die Erkennung für deine Scheibe verbessert. Es werden nur Bilder der Scheibe gesendet.</p>
    <label class="label" for="recNote">Was ist dir aufgefallen? (freiwillig)</label><textarea id="recNote" rows="3" maxlength="900" style="width:100%;margin:6px 0 12px" placeholder="z. B. Pfeile im Triple 20 werden oft als 1 erkannt"></textarea>
@@ -69,7 +74,7 @@ ACT.recSend=async el=>{const sb=window.__sb;if(!sb){toast('Keine Verbindung zum 
   el.disabled=true;el.textContent='Wird gesendet …';
   const shots=REC.slice(),note=(document.getElementById('recNote')?.value||'').trim().slice(0,900)||null;
   let user_id=null;try{user_id=(await sb.auth.getUser()).data?.user?.id||null}catch{}
-  const row={user_id,device:(navigator.userAgent||'').slice(0,280),cal:(()=>{try{return JSON.parse(localStorage.getItem('180.cal')||'null')}catch{return null}})(),
+  const row={user_id,device:(navigator.userAgent||'').slice(0,280),cal:(()=>{try{const c=JSON.parse(localStorage.getItem('180.cal')||'null');return c&&{...c,crop:JSON.parse(localStorage.getItem('180.camFrameBox')||'null')}}catch{return null}})(),
     frame:localStorage.getItem('180.camFrame'),shots,n:shots.length,nfix:shots.filter(r=>r.fix).length,note};
   const{error}=await sb.from('cam_uploads').insert(row);
   if(error){el.disabled=false;el.textContent='Nochmal versuchen';toast(/Zu viele/.test(error.message)?'Zu viele Uploads – bitte später nochmal.':'Senden fehlgeschlagen. Internet da?');return}
