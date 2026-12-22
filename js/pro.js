@@ -153,7 +153,7 @@ vShop=function(){return _vShop()+`<div class="wrap" style="padding-top:0"><butto
 const _set=settingsModal;
 settingsModal=function(){_set.apply(this,arguments);const m=document.querySelector('#modal [role=dialog]');if(!m)return;
   const box=document.createElement('div');box.className='list';box.style.marginTop='12px';
-  box.innerHTML=`<button class="li" data-act="padtogS"><div class="grow"><b>Zahleneingabe im X01</b><small>Summe statt Scheibe eintippen</small></div><b>${SET.pad?'An':'Aus'}</b></button><button class="li" data-act="tipreset"><div class="grow"><b>Erklär-Tipps wieder zeigen</b></div></button>`;
+  box.innerHTML=`<button class="li${SET.pad?' on':''}" data-act="padtogS"><div class="grow"><b>Zahleneingabe im X01</b><small>Summe statt Scheibe eintippen</small></div><b>${SET.pad?'An':'Aus'}</b></button><button class="li" data-act="tipreset"><div class="grow"><b>Erklär-Tipps wieder zeigen</b></div></button>`;
   m.appendChild(box)};
 ACT.padtogS=()=>{SET.pad=!SET.pad;saveS();settingsModal()};
 if(['home','play','shop','train'].includes(view))setTimeout(()=>tip(view),900);

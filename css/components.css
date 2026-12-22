@@ -1,0 +1,218 @@
+/* 180's Komponenten: Knöpfe, Eingaben, Schalter, Marken, Listen, Karten, Leisten, Dialoge, Meldungen.
+   Gestaltet die vorhandenen Klassen aus index.html und css/app.css neu, ohne Markup zu ändern.
+   Nur Variablen aus css/brand.css. Keine Pillen, kein Leuchten, keine Verläufe.
+   [data-state=pressed|focus] bildet :active und :focus-visible für test/components.html nach. */
+@import url("brand.css");
+
+/* ---------- Knöpfe ---------- */
+/* Zweitknopf: jeder <button> ohne eigene Klasse */
+button{
+  font-family:var(--f-body);font-weight:600;font-size:var(--t-body);letter-spacing:0;
+  min-height:48px;padding:0 var(--s3);
+  color:var(--b-sisal);background:var(--b-surface);
+  border:1px solid var(--b-wire);border-radius:var(--b-r-btn);box-shadow:none;
+  transition:background-color var(--m-fast) var(--m-ease),border-color var(--m-fast) var(--m-ease),color var(--m-fast) var(--m-ease);
+}
+button:hover{border-color:var(--b-wire)}
+button:active,button[data-state=pressed]{transform:none;background:var(--b-raise);border-color:var(--b-sisal-3)}
+button:disabled,button:disabled:active{color:var(--b-sisal-3);background:var(--b-surface);border-color:var(--b-wire);opacity:1;cursor:default}
+
+:focus-visible,[data-state=focus]{outline:2px solid var(--b-sisal);outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none}
+
+/* Hauptknopf: Board-Rot, Kreide-Schrift */
+.btn-acc{
+  min-height:56px;padding:0 var(--s4);
+  background:var(--b-red);border-color:var(--b-red);color:var(--b-chalk);
+  font:800 24px/1 var(--f-disp);letter-spacing:.01em;text-transform:none;
+}
+.btn-acc:hover{background:var(--b-red);border-color:var(--b-red)}
+.btn-acc:active,.btn-acc[data-state=pressed]{background:color-mix(in srgb,var(--b-red) 82%,var(--b-night));border-color:color-mix(in srgb,var(--b-red) 82%,var(--b-night))}
+.btn-acc:disabled,.btn-acc:disabled:active{background:var(--b-raise);border-color:var(--b-raise);color:var(--b-sisal-3)}
+
+/* Gefahr: umrandet in Rot, damit sie sich vom Hauptknopf abhebt */
+.btn-hot{background:transparent;border-color:var(--b-red);color:var(--b-red)}
+.btn-hot:active,.btn-hot[data-state=pressed]{background:color-mix(in srgb,var(--b-red) 14%,transparent);border-color:var(--b-red)}
+.btn-hot:disabled{border-color:var(--b-wire);background:transparent}
+
+/* Leise: ohne Fläche und Rahmen */
+.btn-ghost{background:transparent;border-color:transparent;color:var(--b-sisal-2)}
+.btn-ghost:active,.btn-ghost[data-state=pressed]{background:var(--b-raise);border-color:transparent;color:var(--b-sisal)}
+.btn-ghost:disabled,.btn-ghost:disabled:active{background:transparent;border-color:transparent}
+
+/* Klein: Tippfläche bleibt 44 px */
+.btn-sm{min-height:44px;padding:0 12px;font-size:var(--t-small);font-weight:600;border-radius:var(--b-r-btn)}
+.btn-acc.btn-sm{font:800 18px/1 var(--f-disp);padding-inline:var(--s3)}
+
+/* Ausgewählt (Wurfuhr, Kamera-Zoom und ähnliche Wahlknöpfe) */
+.btn-sm.on,.camzoom-l .on{background:var(--b-sisal);border-color:var(--b-sisal);color:var(--b-night)}
+.btn-sm.on:active,.btn-sm.on[data-state=pressed]{background:var(--b-sisal-2);border-color:var(--b-sisal-2)}
+.btn-sm.on:disabled{background:var(--b-sisal-3);border-color:var(--b-sisal-3);color:var(--b-night)}
+
+/* ---------- Eingaben ---------- */
+input,select,textarea{
+  font-family:var(--f-body);font-weight:400;font-size:var(--t-body);color:var(--b-sisal);
+  min-height:48px;padding:0 14px;width:100%;
+  background:var(--b-night);border:1px solid var(--b-wire);border-radius:var(--b-r);
+  transition:border-color var(--m-fast) var(--m-ease);
+}
+textarea{padding:12px 14px;min-height:96px;line-height:1.45;resize:vertical}
+input::placeholder,textarea::placeholder{color:var(--b-sisal-3);opacity:1}
+input:focus,select:focus,textarea:focus,input[data-state=focus],select[data-state=focus]{border-color:var(--b-sisal);outline:none;box-shadow:inset 0 0 0 1px var(--b-sisal)}
+input:disabled,select:disabled,textarea:disabled{color:var(--b-sisal-3);background:var(--b-surface)}
+select{-webkit-appearance:none;appearance:none;padding-right:40px;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9a392' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;background-size:20px 20px}
+
+/* Schieberegler */
+input[type=range]{-webkit-appearance:none;appearance:none;min-height:44px;padding:0;background:transparent;border:0;box-shadow:none;accent-color:var(--b-red)}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--b-wire);border-radius:2px}
+input[type=range]::-moz-range-track{height:4px;background:var(--b-wire);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--b-sisal);border:0}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--b-sisal);border:0}
+input[type=range]:focus{box-shadow:none}
+input[type=range]:focus-visible::-webkit-slider-thumb{outline:2px solid var(--b-sisal);outline-offset:3px}
+
+/* Feldbeschriftung */
+.label{font:600 var(--t-small)/1.3 var(--f-body);letter-spacing:0;text-transform:none;color:var(--b-sisal-2)}
+
+/* ---------- Schalter ----------
+   .switch ist der Baustein. In den Einstellungen wird die An/Aus-Marke am Zeilenende
+   automatisch als Schalter gezeichnet, der Text bleibt für Screenreader lesbar. */
+.switch,
+#modal .li[data-act=toggle]>.chip,
+#modal .li[data-act=padtogS]>b:last-child{
+  position:relative;flex:none;display:inline-block;width:48px;height:28px;min-height:0;padding:0;
+  border-radius:var(--b-r);background:var(--b-raise);border:1px solid var(--b-wire);
+  font-size:0;color:transparent;overflow:hidden;
+  transition:background-color var(--m-fast) var(--m-ease),border-color var(--m-fast) var(--m-ease);
+}
+.switch::after,
+#modal .li[data-act=toggle]>.chip::after,
+#modal .li[data-act=padtogS]>b:last-child::after{
+  content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:2px;background:var(--b-sisal-2);
+  transition:transform var(--m-fast) var(--m-ease),background-color var(--m-fast) var(--m-ease);
+}
+.switch.on,.switch[aria-checked=true],
+#modal .li[data-act=toggle].on>.chip,
+#modal .li[data-act=padtogS].on>b:last-child{background:var(--b-green);border-color:var(--b-green)}
+.switch.on::after,.switch[aria-checked=true]::after,
+#modal .li[data-act=toggle].on>.chip::after,
+#modal .li[data-act=padtogS].on>b:last-child::after{transform:translateX(20px);background:var(--b-chalk)}
+.switch:disabled,.switch.off-limits{opacity:.45}
+
+/* ---------- Auswahlgruppen ---------- */
+/* Reiter mit Unterstrich */
+.seg{gap:0;border-bottom:1px solid var(--b-wire)}
+.seg button{min-height:44px;padding:0 var(--s3);font:600 15px var(--f-body);color:var(--b-sisal-2);background:transparent;border:0;border-radius:0;border-bottom:2px solid transparent;margin-bottom:-1px}
+.seg button:active,.seg button[data-state=pressed]{background:transparent;color:var(--b-sisal)}
+.seg button[aria-pressed=true]{color:var(--b-sisal);border-bottom-color:var(--b-sisal)}
+
+/* Optionsknöpfe (Segment-Gruppe) */
+.opts{gap:var(--s2)}
+.opts button{min-height:44px;padding:0 14px;font:600 15px var(--f-body);color:var(--b-sisal);background:transparent;border:1px solid var(--b-wire);border-radius:var(--b-r-btn)}
+.opts button:active,.opts button[data-state=pressed]{background:var(--b-raise)}
+.opts button[aria-pressed=true]{background:var(--b-sisal);border-color:var(--b-sisal);color:var(--b-night)}
+.opts button:disabled{color:var(--b-sisal-3);background:transparent}
+
+/* Echte Segment-Leiste: .opts.segmented oder .segmented */
+.segmented{display:flex;gap:0;padding:3px;background:var(--b-night);border:1px solid var(--b-wire);border-radius:var(--b-r-btn)}
+.segmented button{flex:1;min-height:40px;border:0;border-radius:var(--b-r);background:transparent;color:var(--b-sisal-2);font:600 15px var(--f-body);padding:0 12px}
+.segmented button:active,.segmented button[data-state=pressed]{background:var(--b-raise);color:var(--b-sisal)}
+.segmented button[aria-pressed=true]{background:var(--b-raise);color:var(--b-sisal);box-shadow:inset 0 -2px 0 var(--b-sisal)}
+
+/* ---------- Marken (Chips) ---------- */
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:2px 8px;border-radius:var(--b-r);
+  font:600 var(--t-small)/1.2 var(--f-body);letter-spacing:0;text-transform:none;white-space:nowrap;
+  background:var(--b-raise);color:var(--b-sisal-2);border:0}
+.chip.acc{background:color-mix(in srgb,var(--b-green) 22%,var(--b-surface));color:var(--b-sisal)}
+.chip.gold{background:transparent;color:var(--b-brass);box-shadow:inset 0 0 0 1px var(--b-brass)}
+.chip.hot{background:var(--b-red);color:var(--b-chalk)}
+.chip.vio{background:transparent;color:var(--b-sisal-2);box-shadow:inset 0 0 0 1px var(--b-wire)}
+
+/* ---------- Listen ---------- */
+.list{gap:0;border:0;border-radius:var(--b-r);background:var(--b-wire)}
+.list>p{background:var(--b-surface);padding:var(--s3);color:var(--b-sisal-2)}
+.list>.btn-acc,.list>button:not(.li){margin:var(--s2);border-radius:var(--b-r-btn)}
+.li{gap:var(--s3);min-height:60px;padding:12px var(--s3);background:var(--b-surface);color:var(--b-sisal);border:0;border-radius:0;box-shadow:none;text-align:left}
+button.li:hover{background:var(--b-surface)}
+button.li:active,.li[data-state=pressed]{background:var(--b-raise)}
+.li b{font:600 var(--t-body)/1.3 var(--f-body)}
+.li small{font-size:var(--t-small);line-height:1.35;color:var(--b-sisal-2);margin-top:2px}
+.li.on{box-shadow:none;background:var(--b-raise)}
+.li:disabled{background:var(--b-surface)}
+.li:disabled b{color:var(--b-sisal-3)}
+.menu .li .ix{border-radius:var(--b-r);background:var(--b-raise);color:var(--b-sisal)}
+.menu .li .chev{color:var(--b-sisal-3)}
+
+/* Schlüssel und Wert */
+.kv{gap:var(--s2) var(--s3);font-size:15px}
+.kv span:nth-child(odd){color:var(--b-sisal-2)}
+.kv span:nth-child(even){color:var(--b-sisal);font-weight:600;font-variant-numeric:tabular-nums}
+.kvr{border-bottom-color:var(--b-wire)}
+.kvr>span{color:var(--b-sisal-2)}
+
+/* ---------- Karten ---------- */
+.card{background:var(--b-surface);border:0;border-radius:var(--b-r);padding:var(--s3)}
+.card.glow{border:0}
+
+/* ---------- Kopfleiste ---------- */
+#top{gap:12px;padding:10px var(--s3);padding-top:max(10px,env(safe-area-inset-top));
+  background:var(--b-night);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid var(--b-wire)}
+#camPill{min-height:32px;padding:0 10px;gap:8px;border-radius:var(--b-r);font:600 var(--t-small) var(--f-body);color:var(--b-sisal-2);background:transparent;border:1px solid var(--b-wire)}
+#camPill::before{width:8px;height:8px;background:var(--b-sisal-3)}
+#camPill.on{color:var(--b-sisal)}
+#camPill.on::before{background:var(--b-green)}
+#camPill.wait::before{background:var(--b-brass)}
+#me .coins{font:800 22px var(--f-disp);color:var(--b-sisal);font-variant-numeric:tabular-nums}
+#me .coins::before{background:var(--b-brass);box-shadow:none}
+#me svg,#me img.av3{background:var(--b-raise)}
+
+/* Seitenleiste innerhalb von Ansichten (Menü, Info, Stimme) */
+.pbar .info{font:600 var(--t-small)/1.3 var(--f-body);letter-spacing:0;text-transform:none;color:var(--b-sisal-2)}
+
+/* ---------- Navigation unten ---------- */
+#nav{background:var(--b-night);-webkit-backdrop-filter:none;backdrop-filter:none;border-top:1px solid var(--b-wire)}
+#nav button{gap:4px;color:var(--b-sisal-2);font:600 var(--t-small)/1 var(--f-body);letter-spacing:0;background:none;border:0;border-radius:0}
+#nav button:active,#nav button[data-state=pressed]{background:var(--b-surface)}
+#nav button svg{width:24px;height:24px;stroke-width:1.75}
+#nav button[aria-current=page]{color:var(--b-sisal)}
+#nav button[aria-current=page]::before{left:50%;right:auto;top:-1px;width:24px;height:0;margin-left:-12px;background:none;border-top:var(--oche)}
+#nav button:focus-visible{outline-offset:-4px}
+
+/* ---------- Dialoge und Blätter ---------- */
+#modal{background:color-mix(in srgb,var(--b-night) 78%,transparent)}
+#modal>div{background:var(--b-surface);border:0;border-top:1px solid var(--b-wire);border-radius:var(--b-r) var(--b-r) 0 0;
+  padding:var(--s4) var(--s3) calc(var(--s4) + var(--safe-b,0px));box-shadow:var(--b-shadow)}
+#modal>div::before{width:32px;height:4px;border-radius:2px;background:var(--b-wire);margin:-12px auto var(--s3)}
+#modal>div>h2:first-child,#modal>div>h2:first-of-type{margin-bottom:var(--s2)}
+#modal .list+.list{margin-top:var(--s3)}
+#modal .list>.li[style*="display:block"]{padding-top:14px;padding-bottom:14px}
+#modal .list>.li[style*="display:block"] .row{gap:var(--s2)!important}
+@media(min-width:700px){#modal>div{border:1px solid var(--b-wire);border-radius:var(--b-r)}}
+
+/* Einstellungen: Schalterzeilen bleiben ruhig, nur der Schalter zeigt den Zustand */
+#modal .li[data-act=toggle].on,#modal .li[data-act=padtogS].on{background:var(--b-surface)}
+#modal .li[data-act=toggle]:active,#modal .li[data-act=padtogS]:active{background:var(--b-raise)}
+/* Einstellungen: Gefahrzeile am Ende ruhig, nur die Schrift rot */
+#modal .li[data-act=delprof] b{color:var(--b-red)}
+
+/* ---------- Meldungen ---------- */
+#toast{gap:var(--s2)}
+#toast div{background:var(--b-sisal);color:var(--b-night);border-radius:var(--b-r);padding:12px var(--s3);
+  font:600 15px/1.35 var(--f-body);box-shadow:var(--b-shadow)}
+#toast div b{font-weight:800}
+
+/* Erklär-Tipps: helles Blatt mit roter Marke */
+#coach{background:var(--b-sisal);color:var(--b-night);border-radius:var(--b-r);box-shadow:var(--b-shadow);padding:var(--s3) 18px}
+#coach>b{font:800 24px/1 var(--f-disp);letter-spacing:0;text-transform:none}
+#coach p{color:var(--b-night)}
+#coach p b{color:var(--b-night)}
+#coach::before{background:var(--b-red);color:var(--b-chalk);font:600 var(--t-small)/1 var(--f-body);letter-spacing:0;padding:4px 8px;border-radius:var(--b-r)}
+
+/* ---------- Begrüßung (Erstanlage) ---------- */
+#edBox{background:var(--b-surface);border:0;border-radius:var(--b-r);padding:var(--s4) var(--s3)}
+
+@media (prefers-reduced-motion:reduce){
+  button,input,select,.switch,.switch::after{transition:none}
+}

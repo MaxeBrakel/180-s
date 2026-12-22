@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>180's Komponenten</title>
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="../css/brand.css">
+<link rel="stylesheet" href="../css/app.css">
+<link rel="stylesheet" href="../css/components.css">
+<style>
+/* Nur das Raster dieses Blatts. Alle Bausteine kommen aus den echten Dateien oben. */
+body{background:var(--b-night);-webkit-user-select:text;user-select:text}
+.sheet{max-width:1180px;margin:0 auto;padding:var(--s5) var(--s3) var(--s6)}
+.sheet>header{margin-bottom:var(--s5)}
+.sheet>header h1{font:800 var(--t-h1)/1 var(--f-disp);text-transform:none;color:var(--b-sisal)}
+.sheet>header h1::after{content:'';display:block;width:48px;border-top:var(--oche);margin-top:var(--s2)}
+.sheet>header p{color:var(--b-sisal-2);margin-top:var(--s2);max-width:56ch}
+.blk{margin-top:var(--s5)}
+.blk>h2{font:800 var(--t-h2)/1 var(--f-disp);text-transform:none;color:var(--b-sisal);margin-bottom:var(--s3)}
+.states{display:grid;grid-template-columns:120px repeat(4,minmax(0,1fr));gap:var(--s2) var(--s3);align-items:center}
+.states>.h{font:600 var(--t-small) var(--f-body);color:var(--b-sisal-3)}
+.states>.n{font:600 var(--t-small) var(--f-body);color:var(--b-sisal-2)}
+.states button:not(.switch){width:100%}
+.two{display:grid;gap:var(--s4);grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.stack{display:grid;gap:var(--s2)}
+.frame{position:relative;transform:translateZ(0);overflow:hidden;height:560px;max-width:390px;border:1px solid var(--b-wire);border-radius:var(--b-r);background:var(--b-night)}
+.frame .wrap{padding-bottom:120px}
+.frame #toast{bottom:84px;width:calc(100% - 32px)}
+.frame #modal{position:absolute}
+.cap{font:600 var(--t-small) var(--f-body);color:var(--b-sisal-3);margin-top:var(--s2)}
+@media(max-width:640px){.states{grid-template-columns:repeat(2,minmax(0,1fr))}.states>.h{display:none}.states>.n{grid-column:1/-1;margin-top:var(--s2)}}
+</style>
+</head>
+<body>
+<main class="sheet">
+<header><h1>Komponenten</h1><p>Alle Bausteine der App in ihren Zuständen: normal, gedrückt, gesperrt und mit Tastaturfokus. Gezeichnet mit brand.css, app.css und components.css.</p></header>
+
+<section class="blk"><h2>Knöpfe</h2>
+<div class="states">
+  <span></span><span class="h">Normal</span><span class="h">Gedrückt</span><span class="h">Gesperrt</span><span class="h">Fokus</span>
+  <span class="n">Haupt</span><button class="btn-acc">Spiel starten</button><button class="btn-acc" data-state="pressed">Spiel starten</button><button class="btn-acc" disabled>Spiel starten</button><button class="btn-acc" data-state="focus">Spiel starten</button>
+  <span class="n">Zweit</span><button>Bearbeiten</button><button data-state="pressed">Bearbeiten</button><button disabled>Bearbeiten</button><button data-state="focus">Bearbeiten</button>
+  <span class="n">Leise</span><button class="btn-ghost">Abbrechen</button><button class="btn-ghost" data-state="pressed">Abbrechen</button><button class="btn-ghost" disabled>Abbrechen</button><button class="btn-ghost" data-state="focus">Abbrechen</button>
+  <span class="n">Gefahr</span><button class="btn-hot">Löschen</button><button class="btn-hot" data-state="pressed">Löschen</button><button class="btn-hot" disabled>Löschen</button><button class="btn-hot" data-state="focus">Löschen</button>
+  <span class="n">Klein</span><button class="btn-sm">Menü</button><button class="btn-sm" data-state="pressed">Menü</button><button class="btn-sm" disabled>Menü</button><button class="btn-sm" data-state="focus">Menü</button>
+  <span class="n">Klein, gewählt</span><button class="btn-sm on">60 s</button><button class="btn-sm on" data-state="pressed">60 s</button><button class="btn-sm on" disabled>60 s</button><button class="btn-sm on" data-state="focus">60 s</button>
+</div></section>
+
+<section class="blk"><h2>Eingaben</h2>
+<div class="states">
+  <span></span><span class="h">Normal</span><span class="h">Leer</span><span class="h">Gesperrt</span><span class="h">Fokus</span>
+  <span class="n">Textfeld</span><input value="Thorsten"><input placeholder="Dein Spielername"><input value="Thorsten" disabled><input value="Thorsten" data-state="focus">
+  <span class="n">Auswahl</span><select><option>Double Out</option></select><select><option>Bitte wählen</option></select><select disabled><option>Double Out</option></select><select data-state="focus"><option>Double Out</option></select>
+</div>
+<div class="two" style="margin-top:var(--s4)">
+  <div class="stack"><span class="label">Name</span><input placeholder="Dein Spielername"></div>
+  <div class="stack"><span class="label">Statur</span><div class="sl"><span class="soft">schmal</span><input type="range" min="0" max="100" value="62"><span class="soft">breit</span></div></div>
+</div></section>
+
+<section class="blk"><h2>Schalter und Auswahl</h2>
+<div class="states">
+  <span></span><span class="h">Aus</span><span class="h">An</span><span class="h">Gesperrt</span><span class="h">Fokus</span>
+  <span class="n">Schalter</span><span><button class="switch" role="switch" aria-checked="false" aria-label="Aus"></button></span><span><button class="switch on" role="switch" aria-checked="true" aria-label="An"></button></span><span><button class="switch" role="switch" aria-checked="false" disabled aria-label="Gesperrt"></button></span><span><button class="switch on" role="switch" aria-checked="true" data-state="focus" aria-label="Fokus"></button></span>
+</div>
+<div class="two" style="margin-top:var(--s4)">
+  <div class="stack"><span class="label">Segmente</span><div class="segmented"><button aria-pressed="false">301</button><button aria-pressed="true">501</button><button aria-pressed="false" data-state="pressed">701</button></div></div>
+  <div class="stack"><span class="label">Optionen</span><div class="opts"><button aria-pressed="false">Kurz</button><button aria-pressed="true">Lang</button><button aria-pressed="false" data-state="pressed">Glatze</button><button aria-pressed="false" disabled>Locken</button></div></div>
+  <div class="stack"><span class="label">Reiter</span><div class="seg"><button aria-pressed="true">Statistik</button><button aria-pressed="false">Erfolge</button><button aria-pressed="false" data-state="pressed">Verlauf</button></div></div>
+  <div class="stack"><span class="label">Marken</span><div class="row" style="gap:var(--s2)"><span class="chip">Aus</span><span class="chip acc">An</span><span class="chip gold">Rekord</span><span class="chip hot">Live</span><span class="chip vio">Neu</span></div></div>
+</div></section>
+
+<section class="blk"><h2>Listen und Karten</h2>
+<div class="two">
+  <div class="list">
+    <button class="li"><div class="grow"><b>Sprachansage</b><small>Normal</small></div><span class="chip">Aus</span></button>
+    <button class="li" data-state="pressed"><div class="grow"><b>Spieler wechseln</b><small>Gedrückt</small></div><span class="chip acc">An</span></button>
+    <button class="li on"><div class="grow"><b>Laufendes Turnier</b><small>Ausgewählt</small></div></button>
+    <button class="li" disabled><div class="grow"><b>Online spielen</b><small>Gesperrt</small></div></button>
+    <button class="btn-acc">Neuer Spieler</button>
+  </div>
+  <section class="card col" style="gap:var(--s3)">
+    <h3>Letztes Spiel</h3>
+    <div class="kv"><span>Schnitt</span><span>67,4</span><span>Checkout</span><span>38 %</span><span>Höchste Aufnahme</span><span>140</span><span>Pfeile</span><span>21</span></div>
+    <div class="grid2"><button class="btn-sm">Teilen</button><button class="btn-sm btn-ghost">Details</button></div>
+  </section>
+</div></section>
+
+<section class="blk"><h2>Leisten, Blätter und Meldungen</h2>
+<div class="two">
+  <div><div class="frame">
+    <header id="top"><button id="logo" aria-label="Start">180<b>'s</b></button><span class="grow"></span><button id="camPill" class="on">Kamera bereit</button><button id="me" aria-label="Profil"><span class="coins">240</span></button></header>
+    <div class="wrap col">
+      <div class="list"><button class="li"><div class="grow"><b>501 Double Out</b><small>Thorsten gegen Tom</small></div></button><button class="li"><div class="grow"><b>Cricket</b><small>Gegen Bot, Stufe 5</small></div></button></div>
+    </div>
+    <div id="toast"><div>Kamera eingerichtet. Lass die Scheibe frei, bis <b>Bereit</b> erscheint.</div></div>
+    <nav id="nav" aria-label="Hauptmenü"></nav>
+  </div><p class="cap">Kopfleiste, Meldung und Navigation</p></div>
+  <div><div class="frame">
+    <div id="modal"><div role="dialog" aria-modal="true"><h2>Einstellungen</h2>
+      <div class="list" style="margin-top:14px">
+        <button class="li on" data-act="toggle" data-k="voice"><div class="grow"><b>Sprachansage</b><small>Punkte und Finishes ansagen</small></div><span class="chip acc">An</span></button>
+        <button class="li" data-act="toggle" data-k="sfx"><div class="grow"><b>Geräusche</b><small>Treffer-Geräusch beim Tippen</small></div><span class="chip">Aus</span></button>
+        <div class="li" style="display:block"><b>Wurfuhr</b><small style="display:block;margin:2px 0 8px">Zeit pro Aufnahme bei Spielen mit mehreren Menschen.</small><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn-sm">Aus</button><button class="btn-sm on">30 s</button><button class="btn-sm">60 s</button><button class="btn-sm">90 s</button></div></div>
+        <button class="li" data-act="delprof"><div class="grow"><b class="hot">Spieler löschen</b><small>Entfernt Thorsten mit allen Statistiken</small></div></button>
+      </div>
+      <div class="list"><button class="li on" data-act="padtogS"><div class="grow"><b>Zahleneingabe im X01</b><small>Summe statt Scheibe eintippen</small></div><b>An</b></button></div>
+    </div></div>
+  </div><p class="cap">Blatt von unten mit Einstellungen</p></div>
+  <div><div class="frame" style="height:auto">
+    <div class="wrap col" style="padding-bottom:var(--s4)"><span class="label">Willkommen bei</span>
+      <section class="card" id="edBox"><div class="col" style="gap:16px"><div class="col" style="gap:8px"><span class="label">Name</span><input placeholder="Dein Spielername"></div><div class="col" style="gap:6px"><span class="label">Frisur</span><div class="opts"><button aria-pressed="true">Kurz</button><button aria-pressed="false">Lang</button><button aria-pressed="false">Glatze</button></div></div><button class="btn-acc">Spieler erstellen</button></div></section>
+    </div>
+  </div><p class="cap">Rahmen der Erstanlage</p></div>
+  <div><div id="coach" class="on" role="dialog" style="position:relative;left:auto;right:auto;bottom:auto;margin:12px 0 0"><b>Kamera einrichten</b><p>Stell das Handy seitlich neben das Board. Die Scheibe muss ganz im Bild sein.</p><button class="btn-acc btn-sm">Verstanden</button></div><p class="cap">Erklär-Tipp</p></div>
+</div></section>
+</main>
+<script>
+const ICO={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',play:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>',
+  train:'<path d="M6.5 6v12M17.5 6v12M3 9.5v5M21 9.5v5M6.5 12h11"/>',shop:'<path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8zM9 8V7a3 3 0 0 1 6 0v1"/>',profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4-6.3 8-6.3s7 2.1 8 6.3"/>'};
+const icon=k=>(window.Icons&&Icons.svg?Icons.svg(k):`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`);
+document.getElementById('nav').innerHTML=[['home','Start'],['play','Spielen'],['train','Training'],['shop','Shop'],['profile','Profil']].map(([k,n],i)=>`<button ${i===1?'aria-current="page"':''}>${icon(k)}${n}</button>`).join('');
+</script>
+</body>
+</html>
