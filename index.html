@@ -42,6 +42,7 @@
 <canvas id="fx"></canvas>
 <video id="video" playsinline muted autoplay disablepictureinpicture style="position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none"></video>
 <script src="js/icons.js?v=261222152312"></script>
+<script src="js/tip.js?v=261222152312"></script>
 <script>
 /* ---------- Scheibe ---------- */
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -181,14 +182,36 @@ const Vision={
     return{c:[mx+x0*sc,my+y0*sc],M,Qi:[q11/sc/sc,q12/sc/sc,q22/sc/sc],mx,my,sc}},
   ellR(E,[x,y]){const dx=x-E.c[0],dy=y-E.c[1];return Math.sqrt(E.Qi[0]*dx*dx+2*E.Qi[1]*dx*dy+E.Qi[2]*dy*dy)},
   gain(a,b,cal){const[x0,y0,x1,y1]=cal.roi,g=[1,1,1];for(let c=0;c<3;c++){const r=[];for(let y=y0;y<y1;y+=9)for(let x=x0;x<x1;x+=9){const i=(y*cal.w+x)*4+c;if(a[i]>40&&a[i]<235&&b[i]>25)r.push(a[i]/b[i])}r.sort((p,q)=>p-q);if(r.length>50)g[c]=Math.min(1.4,Math.max(.7,r[r.length>>1]))}return g},
+  // Örtliche Helligkeitsanpassung in Kacheln (Schatten des Werfers, Ringlicht, Abendlicht): je Kachel Median-Verhältnis, dazwischen weich interpoliert
+  gainMap(a,b,cal){const[x0,y0,x1,y1]=cal.roi,T=48,nx=Math.max(1,Math.ceil((x1-x0)/T)),ny=Math.max(1,Math.ceil((y1-y0)/T)),G=new Float32Array(nx*ny*3),g0=this.gain(a,b,cal),w=cal.w;
+    for(let ty=0;ty<ny;ty++)for(let tx=0;tx<nx;tx++){const r=[[],[],[]],ya=y0+ty*T,xa=x0+tx*T,yb=Math.min(y1,ya+T),xb=Math.min(x1,xa+T);
+      for(let y=ya+1;y<yb;y+=4)for(let x=xa+1;x<xb;x+=4){const i=(y*w+x)*4;if(a[i]<40||a[i+1]<40||a[i+2]<40||a[i]>235||a[i+1]>235||a[i+2]>235||b[i]<18||b[i+1]<18||b[i+2]<18)continue;
+        // nur farbtreue Stichproben (alle Kanäle ändern sich gleich): Pfeile und Flights verfälschen den Kachelwert nicht
+        const p=a[i]/b[i],q=a[i+1]/b[i+1],o=a[i+2]/b[i+2];if(Math.max(p,q,o)>Math.min(p,q,o)*1.15)continue;r[0].push(p);r[1].push(q);r[2].push(o)}
+      for(let c=0;c<3;c++){const q=r[c];let v=NaN;if(q.length>=12){q.sort((p,o)=>p-o);v=Math.min(2.2,Math.max(.45,q[q.length>>1]))}G[(ty*nx+tx)*3+c]=v}}
+    // Kacheln ohne helle Stichproben (schwarze Felder): Mittel der Nachbarn, sonst globaler Wert
+    for(let it=0;it<3;it++)for(let k=0;k<nx*ny;k++)for(let c=0;c<3;c++)if(isNaN(G[k*3+c])){const tx=k%nx,ty=k/nx|0;let s=0,n=0;
+      for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=tx+dx,Y=ty+dy;if(X<0||Y<0||X>=nx||Y>=ny)continue;const v=G[(Y*nx+X)*3+c];if(!isNaN(v)){s+=v;n++}}if(n)G[k*3+c]=s/n}
+    for(let k=0;k<G.length;k++)if(isNaN(G[k]))G[k]=g0[k%3];
+    return{G,nx,ny,T,x0,y0,g:g0}},
+  // Licht gleichmäßig verändert (alle Kacheln wie der globale Abgleich, bis auf höchstens den Anteil few)? Sonst übernimmt Vision.dart mit Kachel-Abgleich
+  flat(M,tol=.08,few=0){if(!M)return true;let c=0;const lim=few?Math.max(3,few*M.G.length/3):0;for(let t=0;t<M.G.length;t+=3)if([0,1,2].some(j=>Math.abs(M.G[t+j]-M.g[j])>tol*M.g[j])&&++c>lim)return false;return true},
+  gAt(M,x,y,o){let fx=(x-M.x0)/M.T-.5,fy=(y-M.y0)/M.T-.5;fx=Math.max(0,Math.min(M.nx-1,fx));fy=Math.max(0,Math.min(M.ny-1,fy));
+    const ix=Math.min(M.nx-2,fx|0),iy=Math.min(M.ny-2,fy|0);if(M.nx<2||M.ny<2){const k=((fy|0)*M.nx+(fx|0))*3;o[0]=M.G[k];o[1]=M.G[k+1];o[2]=M.G[k+2];return o}
+    const ax=fx-ix,ay=fy-iy,k00=(iy*M.nx+ix)*3,k10=k00+3,k01=k00+M.nx*3,k11=k01+3,G=M.G;
+    for(let c=0;c<3;c++)o[c]=(G[k00+c]*(1-ax)+G[k10+c]*ax)*(1-ay)+(G[k01+c]*(1-ax)+G[k11+c]*ax)*ay;return o},
+  // Schatten/Lichtwechsel = alle Kanäle gleichmäßig dunkler (oder heller, wenn ein Schatten verschwindet). Auf dunklen Feldern ist das Verhältnis stark verrauscht: dort Toleranz aus dem Rauschpegel tn
+  shade(r0,g0,b0,r1,g1,b1,tn){const ur=Math.max(0,tn/(r0+6)-.05),ug=Math.max(0,tn/(g0+6)-.05),ub=Math.max(0,tn/(b0+6)-.05),qr=(r1+6)/(r0+6),qg=(g1+6)/(g0+6),qb=(b1+6)/(b0+6);
+    const hi=Math.max(qr-ur,qg-ug,qb-ub),lo=Math.min(qr+ur,qg+ug,qb+ub);return hi<.97&&lo>.4&&hi-lo<.16||r0+g0+b0>150&&lo>1.03&&hi<1.8&&hi<lo*1.1},
   // Maske: 0 gleich, 1 nur Schatten, 2 echtes Objekt
   // tol: Bilder wurden gegeneinander verschoben (Stabilisierung): Abweichungen, die sich durch einen Nachbarpunkt der Referenz erklären, zählen nicht
   diff(ref,cur,cal,thr=30,tol=false){
-    const[x0,y0,x1,y1]=cal.roi,W=x1-x0,Hh=y1-y0,m=new Uint8Array(W*Hh),g=this.gain(ref,cur,cal);let n=0;
+    const[x0,y0,x1,y1]=cal.roi,W=x1-x0,Hh=y1-y0,m=new Uint8Array(W*Hh),M=this.gainMap(ref,cur,cal),g=M.g,gl=[1,1,1];let n=0,tn=0;
     // Rauschen schätzen (Median der Abweichung an Stichproben) und Schwelle anheben, wenn die Kamera rauscht
-    {const sm=[];for(let k=0;k<1500;k++){const x=x0+((k*7919)%W),y=y0+((k*104729)%Hh),i=(y*cal.w+x)*4;sm.push(Math.abs(ref[i+1]-cur[i+1]*g[1]))}sm.sort((a,b)=>a-b);thr=Math.max(thr,Math.min(70,sm[750]*1.48*4.2))}
+    {const sm=[];for(let k=0;k<1500;k++){const x=x0+((k*7919)%W),y=y0+((k*104729)%Hh),i=(y*cal.w+x)*4;sm.push(Math.abs(ref[i+1]-cur[i+1]*g[1]))}sm.sort((a,b)=>a-b);tn=sm[750]*1.48*2;thr=Math.max(thr,Math.min(70,sm[750]*1.48*4.2))}
     for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){
-      const i=((y+y0)*cal.w+x+x0)*4,r0=ref[i],g0=ref[i+1],b0=ref[i+2],r1=cur[i]*g[0],g1=cur[i+1]*g[1],b1=cur[i+2]*g[2];
+      if(!(x&7))this.gAt(M,x+x0+4,y+y0,gl);
+      const i=((y+y0)*cal.w+x+x0)*4,r0=ref[i],g0=ref[i+1],b0=ref[i+2],r1=cur[i]*gl[0],g1=cur[i+1]*gl[1],b1=cur[i+2]*gl[2];
       const d=Math.max(Math.abs(r0-r1),Math.abs(g0-g1),Math.abs(b0-b1));if(d<thr)continue;
       // Umgerechnete Bilder: Abweichungen an Kanten der Referenz, die ein Nachbarpunkt des anderen Bilds erklärt, gelten nur als „vielleicht“ (3)
       let soft=false;
@@ -196,14 +219,14 @@ const Vision={
         const R0=rng(ref,i,[1,1,1]);if(Math.max(R0[1]-R0[0],R0[3]-R0[2],R0[5]-R0[4])>40){
           if(Math.max(out(r1,R0[0],R0[1]),out(g1,R0[2],R0[3]),out(b1,R0[4],R0[5]))<thr)soft=true;
           else{const R1=rng(cur,i,g);if(Math.max(out(r0,R1[0],R1[1]),out(g0,R1[2],R1[3]),out(b0,R1[4],R1[5]))<thr)soft=true}}}
-      const qr=(r1+6)/(r0+6),qg=(g1+6)/(g0+6),qb=(b1+6)/(b0+6),qa=Math.min(qr,qg,qb),qz=Math.max(qr,qg,qb);
-      if(qz<.97&&qa>.4&&qz-qa<.16)m[y*W+x]=1;else if(soft)m[y*W+x]=3;else{m[y*W+x]=2;n++}
+      if(this.shade(r0,g0,b0,r1,g1,b1,tn))m[y*W+x]=1;else if(soft)m[y*W+x]=3;else{m[y*W+x]=2;n++}
     }
     // „Vielleicht“-Punkte zählen nur in der Nähe sicherer Änderungen (Pfeilränder), sonst sind es Kantenreste vom Umrechnen
     if(tol){const C=6,cw=Math.ceil(W/C),ch=Math.ceil(Hh/C),c=new Uint16Array(cw*ch);for(let y=0;y<Hh;y++)for(let x=0;x<W;x++)if(m[y*W+x]===2)c[(y/C|0)*cw+(x/C|0)]++;
       for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){const k=y*W+x;if(m[k]!==3)continue;const X=x/C|0,Y=y/C|0;let s=0;for(let b=Math.max(0,Y-1);b<=Math.min(ch-1,Y+1);b++)for(let a=Math.max(0,X-1);a<=Math.min(cw-1,X+1);a++)s+=c[b*cw+a];if(s>=8){m[k]=2;n++}else m[k]=0}}
-    return{m,W,Hh,x0,y0,n,g};
+    return{m,W,Hh,x0,y0,n,g,tn,M};
   },
+  phi(z){const t=1/(1+.3275911*Math.abs(z)/Math.SQRT2),e=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-z*z/2);return .5*(1+(z<0?-e:e))},
   // Sucht den neuen Pfeil in einer Maske und liefert die Spitze in mm
   dart(D,cal,IA,IB){
     const{m,W,Hh}=D,C=4,cw=Math.ceil(W/C),ch=Math.ceil(Hh/C),cnt=new Uint8Array(cw*ch);
@@ -235,20 +258,24 @@ const Vision={
     const on=s=>{let c=0;for(let o=-2;o<=2;o++){const x=Math.round(L.mx+L.dx*s-L.dy*o),y=Math.round(L.my+L.dy*s+L.dx*o);if(x>=0&&y>=0&&x<W&&y<Hh&&m[y*W+x]===2)c++}return c>=2};
     let last=-1e9;for(let i=0;i<px.length;i+=2){const u=px[i]-L.mx,v=px[i+1]-L.my;if(Math.abs(v*L.dx-u*L.dy)<3)last=Math.max(last,(u*L.dx+v*L.dy)*dir)}
     if(last===-1e9)return null;last*=dir;
+    let fine=0;
     if(IA&&IB){ // feines Profil entlang der Achse auf den Originalbildern
-      const w=cal.w,g=D.g||[1,1,1],hh=cal.h;
+      const w=cal.w,hh=cal.h,tn=D.tn||0,gl=[1,1,1],g=D.g||gl;
       const smp=(img,x,y,c)=>{const X=Math.floor(x),Y=Math.floor(y);if(X<0||Y<0||X>=w-1||Y>=hh-1)return 0;const fx=x-X,fy=y-Y,i=(Y*w+X)*4+c;return img[i]*(1-fx)*(1-fy)+img[i+4]*fx*(1-fy)+img[i+w*4]*(1-fx)*fy+img[i+w*4+4]*fx*fy};
       const ev=s=>{let best=0;for(let o=-1.25;o<=1.26;o+=.625){const x=L.mx+L.dx*s-L.dy*o+D.x0,y=L.my+L.dy*s+L.dx*o+D.y0;
-          const r0=smp(IA,x,y,0),g0=smp(IA,x,y,1),b0=smp(IA,x,y,2),r1=smp(IB,x,y,0)*g[0],g1=smp(IB,x,y,1)*g[1],b1=smp(IB,x,y,2)*g[2];
+          const q=D.M?this.gAt(D.M,x,y,gl):g,r0=smp(IA,x,y,0),g0=smp(IA,x,y,1),b0=smp(IA,x,y,2),r1=smp(IB,x,y,0)*q[0],g1=smp(IB,x,y,1)*q[1],b1=smp(IB,x,y,2)*q[2];
           const d=Math.max(Math.abs(r0-r1),Math.abs(g0-g1),Math.abs(b0-b1));if(d<=best)continue;
-          const qr=(r1+6)/(r0+6),qg=(g1+6)/(g0+6),qb=(b1+6)/(b0+6),qa=Math.min(qr,qg,qb),qz=Math.max(qr,qg,qb);
-          if(qz<.97&&qa>.4&&qz-qa<.16)continue;best=d}return best};
+          if(this.shade(r0,g0,b0,r1,g1,b1,tn))continue;best=d}return best};
       {let s=last,gap=0;const maxGap=Math.max(6,len*.06);while(gap<maxGap&&Math.abs(s)<3000){if(on(s)){last=s;gap=0}else gap++;s+=dir}}
-      const s0=last-dir*Math.min(len*.15,12),run=thr=>{let s=s0,lastS=null,weak=0;const vals=[];while(weak<4&&(s-s0)*dir<40){const e=ev(s);if(e>=thr){lastS=s;weak=0;vals.push(e)}else weak++;s+=dir*.5}return{lastS,vals}};
-      let r=run(18);if(r.lastS!=null){const v=[...r.vals].sort((a,b)=>a-b),med=v[v.length>>1]||40;r=run(Math.max(12,Math.min(35,med*.3)));if(r.lastS!=null&&(r.lastS-last)*dir>-6&&(r.lastS-last)*dir<20)last=r.lastS-dir*.75}
+      const s0=last-dir*Math.min(len*.15,12),run=thr=>{let s=s0,lastS=null,weak=0;const vals=[];while(weak<6&&(s-s0)*dir<40){const e=ev(s);if(e>=thr){lastS=s;weak=0;vals.push(e)}else weak++;s+=dir*.5}return{lastS,vals}};
+      const t0=Math.max(8,tn*2.5);let r=run(Math.max(t0,18));if(r.lastS!=null){const v=[...r.vals].sort((a,b)=>a-b),med=v[v.length>>1]||40;r=run(Math.max(t0,Math.min(35,med*.2)));if(r.lastS!=null&&(r.lastS-last)*dir>-6&&(r.lastS-last)*dir<20){last=r.lastS-dir*.75;fine=1}}
     }else{let s=last,gap=0;const maxGap=Math.max(6,len*.06);while(gap<maxGap&&Math.abs(s)<3000){if(on(s)){last=s;gap=0}else gap++;s+=dir}}
     const p=mm(L,last),img=[L.mx+L.dx*last+D.x0,L.my+L.dy*last+D.y0];
-    return{x:p[0],y:p[1],img,size:comps[bi].n/cal.area};
+    // Sicherheit: geschätzte Ungenauigkeit (mm) aus Bildmaßstab an der Spitze und Güte der Spitzenfindung, verglichen mit dem Abstand zur nächsten Feldgrenze
+    const pa=mm(L,last+dir),pp=this.map(cal.inv,img[0]-L.dy,img[1]+L.dx),sa=Math.hypot(pa[0]-p[0],pa[1]-p[1]),sp=Math.hypot(pp[0]-p[0],pp[1]-p[1]);
+    const unc=Math.sqrt((sa*(fine?1.3:3))**2+(sp*.9)**2+(Math.abs(da-db)>25?0:1.5)**2+1);
+    const conf=this.phi(edgeDist(p[0],p[1])/unc);
+    return{x:p[0],y:p[1],img,size:comps[bi].n/cal.area,unc,conf,fine};
   }
 };
 
@@ -356,7 +383,13 @@ class Stab{
 class Watcher{
   constructor(cal,cb){this.cal=cal;this.cb=cb;this.reset()}
   reset(){this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.darts=0;this.seen=0;this.pull=false;this.big=0;
-    this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0}
+    this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[]}
+  // Mittelwert der ruhigen Bilder im Scheibenbereich (halbiert Sensorrauschen, dünne Spitzen heben sich besser ab). fr: Bilder oder Ausschnitte (box), d: volles letztes Bild.
+  // Nur Bilder, die dem letzten gleichen: ein Pfeil, der ohne erkannte Bewegung dazukam, darf nicht halb eingeblendet werden
+  avg(fr,d,box){const{w,roi:[x0,y0,x1,y1]}=this.cal,[bx,by,bw]=box||[0,0,w],last=fr[fr.length-1],ix=(x,y)=>((y-by)*bw+x-bx)*4;
+    fr=fr.filter(f=>{if(f===last)return true;if(f.length!==last.length)return false;let c=0;for(let y=y0;y<y1;y+=2)for(let i=ix(x0,y),b=ix(x1,y);i<b;i+=4)if(Math.abs(f[i]-last[i])>40||Math.abs(f[i+1]-last[i+1])>40||Math.abs(f[i+2]-last[i+2])>40){if(++c>20)return false}return true});
+    if(fr.length<2)return d;const o=d.slice(),k=fr.length;
+    for(let y=y0;y<y1;y++){const a=ix(x0,y),b=ix(x1,y);let j=(y*w+x0)*4;for(let i=a;i<b;i++,j++){let t=0;for(let q=0;q<k;q++)t+=fr[q][i];o[j]=t/k}}return o}
   // Bild der Scheibe in der Lage der Einrichtung (Kamera verrutscht: zurückgerechnet) und ob es dafür umgerechnet wurde
   aligned(d){const S=this.stab;return S.disp<.15?{c:d,raw:true}:{c:Stab.warp(d,S.w,S.h,S.H,this.cal.roi),raw:false}}
   keep(a){return a.raw?a.c.slice():a.c}
@@ -388,7 +421,7 @@ class Watcher{
     if(mv>Math.max(4,n*.003)){
       // Hängt die Unruhe lange, ändert sich aber nur wenig (Flackern, Rauschen, Nachschwingen): nicht ewig warten
       this.mvT=this.mvT||now;
-      if(!(S.ok&&now-this.mvT>3000&&mv<n*.03)){this.quiet=0;this.moveN++;this.cb.state('move');return}
+      if(!(S.ok&&now-this.mvT>3000&&mv<n*.03)){this.quiet=0;this.hist=[];this.moveN++;this.cb.state('move');return}
     }else this.mvT=0;
     this.nz=this.nz*.9+mad*.1;this.moveN=0;
     if(!S.ok){ // ruhiges Bild, das sich nicht mehr zur Einrichtung ausrichten lässt: kräftiger Stoß, Scheibe neu suchen
@@ -399,10 +432,13 @@ class Watcher{
     this.lostN=0;
     // Kamera hat sich verschoben und steht wieder still: gleich neu auswerten statt bis zur nächsten Runde zu warten
     if(this.quiet>4&&Math.abs(S.disp-(this.evD||0))>1&&S.stable())this.quiet=3;
-    if(++this.quiet!==4){if(this.quiet>40)this.quiet=0;return}
-    if(full)d=full();this.evD=S.disp;let A=this.aligned(d);
+    this.hist.push(d);if(this.hist.length>4)this.hist.shift();
+    if(++this.quiet!==4){if(this.quiet>40){this.quiet=0;this.hist=[]}return}
+    const fr=this.hist;this.hist=[];if(full)d=full();if(S.disp<.15&&this.empty)d=this.avg(fr,d,full?S.box():null);this.evD=S.disp;let A=this.aligned(d);
     if(!this.empty){if(!A.raw){this.rebase(d);A={c:d,raw:true}}this.empty=this.refI=d.slice();this.softE=this.softR=false;this.cb.state('ready');return}
-    const cal=this.cal,e=Vision.diff(this.empty,A.c,cal,30,!A.raw||this.softE),min=cal.area*.0025;
+    const cal=this.cal,e=Vision.diff(this.empty,A.c,cal,30,!A.raw||this.softE),min=cal.area*.0018;
+    // Starker örtlicher Lichtwechsel (Schatten, Hand): erst noch einmal ruhige Bilder abwarten, bleibt er, wird ausgewertet
+    if(!Vision.flat(e.M,.15,.1)&&!this.lw){this.lw=1;this.quiet=0;this.cb.state('move');return}this.lw=0;
     if(e.n<min){ // Scheibe wieder leer; bleibt die Kamera verschoben, wird die Einrichtung jetzt nachgeführt
       const had=this.darts;
       if(!A.raw&&(S.stable()||S.disp>3)){this.rebase(d);A={c:d,raw:true}}
@@ -411,7 +447,7 @@ class Watcher{
     if(D.n<min){this.refI=this.keep(A);this.softR=!A.raw;this.big=0;this.cb.state(this.pull?'pull':'ready');return}
     if(D.n>cal.area*.14){this.cb.state(++this.big>3?'blocked':'move');return}
     if(this.pull||e.n<this.seen-min){this.pull=true;this.seen=e.n;this.refI=this.keep(A);this.softR=!A.raw;this.cb.state('pull');return}
-    const t=Vision.dart(D,cal,this.refI,A.c);this.refI=this.keep(A);this.softR=!A.raw;this.seen=e.n;this.big=0;
+    const t=(typeof Tip!=='undefined'&&A.raw&&Vision.flat(D.M)&&Tip.locate({a:this.refI,b:A.c,w:cal.w,h:cal.h,inv:cal.inv,foot:cal.foot,box:cal.roi,gain:D.g,empty:this.empty}))||Vision.dart(D,cal,this.refI,A.c);this.refI=this.keep(A);this.softR=!A.raw;this.seen=e.n;this.big=0;
     if(t){this.darts++;this.cb.dart(t)}else this.cb.blind?.();this.cb.state('ready');
   }
   // Scheibe nach kräftigem Stoß neu gefunden (np: neue Punkte). Steckende Pfeile bleiben: alte Bilder werden in die neue Lage umgerechnet
