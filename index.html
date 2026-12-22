@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="261222202102">
+<meta name="build" content="261222211357">
 <title>180's</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e0f0d">
@@ -14,21 +14,21 @@
 <meta name="description" content="180's: Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
 <link rel="preload" href="css/fonts/SofiaSans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="css/fonts/SofiaSansExtraCondensed-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/brand.css?v=261222202102">
-<link rel="stylesheet" href="css/fonts.css?v=261222202102">
-<link rel="stylesheet" href="css/app.css?v=261222202102">
-<link rel="stylesheet" href="css/components.css?v=261222202102">
-<link rel="stylesheet" href="css/play.css?v=261222202102">
-<link rel="stylesheet" href="css/playercard.css?v=261222202102">
-<link rel="stylesheet" href="css/home.css?v=261222202102">
-<link rel="stylesheet" href="css/icons.css?v=261222202102">
-<link rel="stylesheet" href="css/game.css?v=261222202102">
-<link rel="stylesheet" href="css/caller.css?v=261222202102">
-<link rel="stylesheet" href="css/shop.css?v=261222202102">
-<link rel="stylesheet" href="css/online.css?v=261222202102">
-<link rel="stylesheet" href="css/camlink.css?v=261222202102">
-<link rel="stylesheet" href="css/einwerfen.css?v=261222202102">
-<link rel="stylesheet" href="css/klein.css?v=261222202102">
+<link rel="stylesheet" href="css/brand.css?v=261222211357">
+<link rel="stylesheet" href="css/fonts.css?v=261222211357">
+<link rel="stylesheet" href="css/app.css?v=261222211357">
+<link rel="stylesheet" href="css/components.css?v=261222211357">
+<link rel="stylesheet" href="css/play.css?v=261222211357">
+<link rel="stylesheet" href="css/playercard.css?v=261222211357">
+<link rel="stylesheet" href="css/home.css?v=261222211357">
+<link rel="stylesheet" href="css/icons.css?v=261222211357">
+<link rel="stylesheet" href="css/game.css?v=261222211357">
+<link rel="stylesheet" href="css/caller.css?v=261222211357">
+<link rel="stylesheet" href="css/shop.css?v=261222211357">
+<link rel="stylesheet" href="css/online.css?v=261222211357">
+<link rel="stylesheet" href="css/camlink.css?v=261222211357">
+<link rel="stylesheet" href="css/einwerfen.css?v=261222211357">
+<link rel="stylesheet" href="css/klein.css?v=261222211357">
 </head>
 <body>
 <header id="top">
@@ -43,7 +43,7 @@
 <div id="toast" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 <video id="video" playsinline muted autoplay disablepictureinpicture style="position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none"></video>
-<script src="js/icons.js?v=261222202102"></script>
+<script src="js/icons.js?v=261222211357"></script>
 <script>
 /* ---------- Scheibe ---------- */
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -131,8 +131,15 @@ const Vision={
     const out=this.ref.map(([x,y])=>this.map(H,x,y)),shift=Math.max(...out.map((o,i)=>Math.hypot(o[0]-pts[i][0],o[1]-pts[i][1])));
     if(!(shift<Math.max(w,h)*.04)||C.length<40)return{pts,ok:false,n:C.length,shift};
     return{pts:out,ok:true,n:C.length,res:med,shift}},
-  // Automatische Scheibensuche: rote/grüne Ringe finden, Ellipse anpassen, 20er über das Farbmuster bestimmen, dann verfeinern
-  auto(d,w,h){
+  // Automatische Scheibensuche. Bei schwachem Licht sind die Farben zu matt: dann noch einmal mit aufgehelltem Bild
+  auto(d,w,h){let r=this.autoOne(d,w,h);if(r.ok&&r.fine)return r;
+    for(const g of[2.2,4.5]){const b=new Uint8ClampedArray(d.length);for(let i=0;i<d.length;i++)b[i]=d[i]*g;const q=this.autoOne(b,w,h);if(q.ok&&(q.fine||!r.ok)){q.dim=g;r=q;if(q.fine)break}else if(!r.ok&&q.side&&!r.side)r=q}return r},
+  // Wie viel vom Double-Ring liegt außerhalb des Bilds (Anteil am Umfang) und auf welchen Seiten
+  cut(pts,w,h){const H=this.homog(this.ref,pts),o={n:0,links:0,rechts:0,oben:0,unten:0};for(let i=0;i<120;i++){const a=i*Math.PI/60,[x,y]=this.map(H,170*Math.sin(a),170*Math.cos(a));let t=0;
+      if(x<0){o.links=Math.max(o.links,-x/w);t=1}if(x>w){o.rechts=Math.max(o.rechts,x/w-1);t=1}if(y<0){o.oben=Math.max(o.oben,-y/h);t=1}if(y>h){o.unten=Math.max(o.unten,y/h-1);t=1}o.n+=t}
+    o.n/=120;return o},
+  // Rote/grüne Ringe finden, Ellipse anpassen, 20er über das Farbmuster bestimmen, dann verfeinern
+  autoOne(d,w,h){
     const S=2,gw=Math.ceil(w/S),gh=Math.ceil(h/S),cls=new Uint8Array(gw*gh);
     const raw=new Uint8Array(gw*gh);
     for(let gy=0;gy<gh;gy++)for(let gx=0;gx<gw;gx++){const i=((gy*S)*w+gx*S)*4,j=i+(gx*S+1<w?4:0),k=i+(gy*S+1<h?w*4:0),l=k+(j-i),r=(d[i]+d[j]+d[k]+d[l])/4,g=(d[i+1]+d[j+1]+d[k+1]+d[l+1])/4,b=(d[i+2]+d[j+2]+d[k+2]+d[l+2])/4,mx=Math.max(r,g,b),mn=Math.min(r,g,b);
@@ -155,14 +162,19 @@ const Vision={
     for(const c of comps){const bw=c.x1-c.x0+1,bh=c.y1-c.y0+1;if(c.n<60||bw<20||bh<20)continue;const bal=Math.min(c.red,c.grn)/c.n;if(bal<.2)continue;
       const asp=Math.min(bw,bh)/Math.max(bw,bh);if(asp<.3)continue;const fill=c.n/(bw*bh);if(fill>.45)continue;
       const sc=bw*bh*bal*asp;if(sc>bs){bs=sc;best=c}}
-    if(!best)return{ok:false,why:'keine Scheibe gefunden'};
+    // Nichts Ganzes zu finden: liegen rote und grüne Bögen am Bildrand, ragt die Scheibe dort hinaus
+    const side=()=>{const m={links:0,rechts:0,oben:0,unten:0};let n=0;for(const c of comps){const bw=c.x1-c.x0+1,bh=c.y1-c.y0+1;if(c.n<60||Math.max(bw,bh)<gw*.12||Math.min(c.red,c.grn)<c.n*.2||c.n/(bw*bh)>.6)continue;n+=c.n;
+        if(c.x0<3)m.links+=c.n;if(c.y0<3)m.oben+=c.n;if(c.x1>gw-4)m.rechts+=c.n;if(c.y1>gh-4)m.unten+=c.n}
+      const l=m.links-m.rechts,o=m.oben-m.unten;if(!n||Math.max(Math.abs(l),Math.abs(o))<n*.25)return null;return Math.abs(l)>=Math.abs(o)?l>0?'links':'rechts':o>0?'oben':'unten'};
+    const no=(why,x)=>({ok:false,why,side:side(),...x});
+    if(!best)return no('keine Scheibe gefunden');
     // Außenkante des Doppelrings: je Winkel der äußerste Pixel
     const cx0=(best.x0+best.x1)/2,cy0=(best.y0+best.y1)/2,NB=180,far=new Array(NB).fill(null);
     for(const k of best.px){const x=k%gw,y=(k/gw)|0,dx=x-cx0,dy=y-cy0,r=dx*dx+dy*dy,b=Math.floor((Math.atan2(dy,dx)+Math.PI)/(2*Math.PI)*NB)%NB;if(!far[b]||r>far[b][2])far[b]=[x*S+S/2,y*S+S/2,r]}
-    let P=far.filter(Boolean).map(([x,y])=>[x,y]);if(P.length<40)return{ok:false,why:'Rand unklar'};
+    let P=far.filter(Boolean).map(([x,y])=>[x,y]);if(P.length<40)return no('Rand unklar');
     let E=null;
-    for(let it=0;it<3;it++){E=this.fitEllipse(P);if(!E)return{ok:false,why:'Ellipse'};
-      const res=P.map(p=>Math.abs(this.ellR(E,p)-1)),srt=[...res].sort((a,b)=>a-b),lim=Math.max(.02,srt[srt.length>>1]*3);P=P.filter((p,i)=>res[i]<=lim);if(P.length<30)return{ok:false,why:'Ellipse'}}
+    for(let it=0;it<3;it++){E=this.fitEllipse(P);if(!E)return no('Ellipse');
+      const res=P.map(p=>Math.abs(this.ellR(E,p)-1)),srt=[...res].sort((a,b)=>a-b),lim=Math.max(.02,srt[srt.length>>1]*3);P=P.filter((p,i)=>res[i]<=lim);if(P.length<30)return no('Ellipse')}
     // Bull suchen (rot in grün, außen farblos). Von schräg und nah liegt die Mitte der Ellipse deutlich neben dem Bull:
     // erst Rand UND Bull zusammen legen die Perspektive fest, sonst rastet das Netz innen falsch ein
     const em=(X,Y)=>[E.c[0]+E.M[0]*X-E.M[1]*Y,E.c[1]+E.M[2]*X-E.M[3]*Y],kl=(X,Y)=>{const[x,y]=em(X,Y),gx=Math.round(x/S),gy=Math.round(y/S);return gx<0||gy<0||gx>=gw||gy>=gh?0:cls[gy*gw+gx]};
@@ -175,12 +187,19 @@ const Vision={
     // Farbmuster rund um Doppel- und Triple-Ring auswerten
     const sg=[];for(let a=0;a<360;a++){let v=0;for(const r of[156,160,164,167,170,173,98,101,104,107,110]){const t=a*Math.PI/180,[x,y]=map(r*Math.sin(t),r*Math.cos(t)),gx=Math.round(x/S),gy=Math.round(y/S);if(gx>=0&&gy>=0&&gx<gw&&gy<gh){const c=cls[gy*gw+gx];v+=c===1?1:c===2?-1:0}}sg.push(v)}
     let bd=0,bv=-1e9;for(let dl=0;dl<36;dl+=.5){let v=0;for(let a=0;a<360;a++){const k=Math.floor(((a-dl+9)%360+360)%360/18);v+=sg[a]*(k%2===0?1:-1)}if(v>bv){bv=v;bd=dl}}
-    const tot=sg.reduce((t,v)=>t+Math.abs(v),0);if(tot<300||bv<tot*.2)return{ok:false,why:"Muster unklar",E,score:bv,tot,bd};
+    const tot=sg.reduce((t,v)=>t+Math.abs(v),0);if(tot<300||bv<tot*.2)return no("Muster unklar",{E,score:bv,tot,bd});
     let rho=bd,ba=1e9;for(let k=0;k<10;k++){const r=(bd+36*k)*Math.PI/180,[x,y]=map(170*Math.sin(r),170*Math.cos(r)),ang=Math.abs(Math.atan2(x-E.c[0],-(y-E.c[1])));if(ang<ba){ba=ang;rho=bd+36*k}}
     const rr=rho*Math.PI/180,rot=([x,y])=>[x*Math.cos(rr)+y*Math.sin(rr),-x*Math.sin(rr)+y*Math.cos(rr)];
-    let pts=this.ref.map(q=>map(...rot(q))),fine=0;
-    for(let k=0;k<12;k++){const r=this.refine(pts,d,w,h);if(!r||!r.ok)break;fine++;const mv=Math.max(...r.pts.map((q,i)=>Math.hypot(q[0]-pts[i][0],q[1]-pts[i][1])));pts=r.pts;if(mv<.3)break}
-    return{ok:true,pts,fine,rot:rho,score:bv}},
+    // Anteil der Ringfelder (Triple und Double), die im Bild die richtige Farbe haben
+    const fit=P=>{const H=this.homog(this.ref,P);let k=0,n=0;for(let i=0;i<20;i++)for(const r of[103,166])for(const o of[-5,0,5]){const a=(i*18+o)*Math.PI/180,[x,y]=this.map(H,r*Math.sin(a),r*Math.cos(a)),gx=Math.round((x-S/2)/S),gy=Math.round((y-S/2)/S);if(!(gx>0&&gy>0&&gx<gw-1&&gy<gh-1))continue;n++;const c=i%2?2:1,g=gy*gw+gx;if(cls[g]===c||cls[g-1]===c||cls[g+1]===c||cls[g-gw]===c||cls[g+gw]===c)k++}return n<36?0:k/n};
+    const lay=f=>{let p=this.ref.map(q=>{const[x,y]=rot(q);return map(x*f,y*f)}),fine=0;if(p.some(q=>!isFinite(q[0]+q[1])))return null;
+      for(let k=0;k<12;k++){const r=this.refine(p,d,w,h);if(!r||!r.ok)break;fine++;const mv=Math.max(...r.pts.map((q,i)=>Math.hypot(q[0]-p[i][0],q[1]-p[i][1])));p=r.pts;if(mv<.3)break}return{p,fine,v:fit(p)}};
+    // Ragt der Double-Ring an zwei Seiten hinaus, zerfällt er in Stücke und der Triple-Ring sieht aus wie der Rand: dann um 170/107 größer
+    let L=lay(1);if(!L||L.v<.75){const q=lay(170/107);if(q&&(!L||q.v>L.v))L=q}
+    if(!L||L.v<.6)return no('Muster unklar',{v:L?.v});
+    // roll: Neigung der 20 gegen die Senkrechte des Handys, ohne die Verzerrung durch den schrägen Blick. Ab etwa 15 Grad lassen die Farben auch das Nachbarfeld zu
+    const HP=this.homog(this.ref,L.p);
+    return{ok:true,pts:L.p,fine:L.fine,rot:rho,score:bv,v:L.v,roll:Math.atan2(HP[1]-w/2*HP[7],-(HP[4]-h/2*HP[7]))*180/Math.PI}},
   fitEllipse(P){ // a x²+b xy+c y²+d x+e y=1 (Koordinaten zentriert/skaliert)
     const mx=P.reduce((s,p)=>s+p[0],0)/P.length,my=P.reduce((s,p)=>s+p[1],0)/P.length,sc=Math.sqrt(P.reduce((s,p)=>s+(p[0]-mx)**2+(p[1]-my)**2,0)/P.length)||1;
     const A=[...Array(5)].map(()=>new Array(6).fill(0));
@@ -261,6 +280,41 @@ const Vision={
       const k=(Y*cal.w+X)*4,R0=d[k],G0=d[k+1],B0=d[k+2],mx=Math.max(R0,G0,B0),mn=Math.min(R0,G0,B0);n++;if(mx<40||mx-mn<25)continue;if(i%2?G0>R0*1.15:R0>G0*1.35)ok++;}
     let c=0;for(let y=cal.roi[1];y<cal.roi[3];y+=6)for(let x=cal.roi[0];x<cal.roi[2];x+=6){const k=(y*cal.w+x)*4;if(Math.abs(d[k]-d[k+1])>45)c++}
     return n<60||c<40?null:ok/n},
+  // Steckt etwas in der Scheibe? Ein Bild genügt: Jeder Punkt wird mit der üblichen Farbe seines Feldes verglichen, geprüft wird nur innerhalb des Double-Rings und abseits der Drähte.
+  // Licht und Schatten ändern den Farbton nicht, Abnutzung und Fussel bilden keine große geschlossene Fläche, Lichtflecke haben keinen scharfen Rand
+  stuck(cal,d){
+    const G=1.5,N=227,c0=113,{w,h}=cal,cl=new Int8Array(N*N).fill(-1),v=new Float32Array(N*N*3),rr=Math.floor(Math.sqrt(cal.area/90792)*.45),C=[[],[],[],[]],no={hit:false,core:0,n:0,len:0,rim:0};
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){const X=(i-c0)*G,Y=(j-c0)*G,r=Math.hypot(X,Y);if(r<18.5||r>167.5)continue;const a=(Math.atan2(X,Y)*180/Math.PI+369)%360,f=a%18;if(r*Math.sin(Math.min(f,18-f)*Math.PI/180)<2.2)continue;
+      let k;if(r<96.5||r>109.5&&r<159.5)k=0;else if(r>101&&r<105||r>164)k=2;else continue;k+=Math.floor(a/18)%2;
+      const p=this.map(cal.H,X,Y),x=Math.round(p[0]),y=Math.round(p[1]);if(!(x>=rr&&y>=rr&&x<w-rr&&y<h-rr))continue;
+      let s0=0,s1=0,s2=0,n=0;for(let b=-rr;b<=rr;b++)for(let c=-rr;c<=rr;c++){const q=((y+b)*w+x+c)*4;s0+=d[q];s1+=d[q+1];s2+=d[q+2];n++}
+      const o=j*N+i;cl[o]=k;v[o*3]=s0/n;v[o*3+1]=s1/n;v[o*3+2]=s2/n;C[k].push(o)}
+    if(C[0].length<2000||C[1].length<2000)return no;
+    // Lichtverlauf: glatte Fläche durch die Werte eines Feldtyps, unempfindlich gegen Ausreißer
+    const ba=o=>{const x=(o%N-c0)/c0,y=((o/N|0)-c0)/c0;return[1,x,y,x*x,x*y,y*y]},med=a=>[...a].sort((p,q)=>p-q)[a.length>>1];
+    const fit=(L,f)=>{const st=Math.max(1,L.length/1500|0),B=[],Z=[];for(let q=0;q<L.length;q+=st){B.push(ba(L[q]));Z.push(f(L[q]))}let co=[med(Z),0,0,0,0,0],mad=0;const ev=b=>b.reduce((s,z,i)=>s+z*co[i],0);
+      for(let it=0;it<6;it++){const res=Z.map((z,q)=>Math.abs(z-ev(B[q])));mad=med(res);const lim=mad*2.5+1e-6,A=[...Array(6)].map(()=>Array(6).fill(0)),r=Array(6).fill(0);
+        B.forEach((b,q)=>{if(res[q]>lim)return;for(let i=0;i<6;i++){r[i]+=b[i]*Z[q];for(let j=0;j<6;j++)A[i][j]+=b[i]*b[j]}});for(let i=1;i<6;i++)A[i][i]+=Z.length*.003;const z=this.solve(A,r);if(z.every(isFinite))co=z}
+      return{s:mad*1.48,at:o=>ev(ba(o))}};
+    // z: Abweichung in Vielfachen der Schwelle, über 1 gehört der Punkt nicht zur Scheibe
+    const z=new Float32Array(N*N),sum=o=>v[o*3]+v[o*3+1]+v[o*3+2],lt=med(C[1].map(sum))/3;if(lt<14)return no;
+    {const L=fit(C[1],sum),r=fit(C[1],o=>v[o*3]/(sum(o)+9)),b=fit(C[1],o=>v[o*3+2]/(sum(o)+9)),tn=Math.max(.045,4*Math.hypot(r.s,b.s));
+      for(const o of C[1]){const t=sum(o)+9,l=L.at(o);if(l>690)continue;z[o]=t<l*.28?9:Math.hypot(v[o*3]/t-r.at(o),v[o*3+2]/t-b.at(o))/(tn*Math.max(1,Math.sqrt(1.05*lt/t)))}}
+    // Dunkle Felder: deutlich heller als ihr Schwarz. Graues muss kräftiger abweichen als Buntes, denn abgenutzte Felder werden grau
+    {const F=[0,1,2].map(c=>fit(C[0],o=>v[o*3+c])),s=5*Math.max(...F.map(f=>f.s));for(const o of C[0]){const e=[0,1,2].map(c=>v[o*3+c]-F[c].at(o)),m=Math.max(...e);z[o]=m/Math.max((m-Math.min(...e)>.5*m?.24:.42)*lt,s)}}
+    // Rot und Grün: Farbe fehlt oder ist eine andere
+    for(const k of[2,3]){const L=C[k];if(L.length<60)continue;const f=o=>(v[o*3]-v[o*3+1])/(sum(o)+9),g=o=>{const M=Math.max(v[o*3],v[o*3+1],v[o*3+2]);return(M-Math.min(v[o*3],v[o*3+1],v[o*3+2]))/(M+3)},q=med(L.map(f)),u=med(L.map(g));for(const o of L)if(sum(o)>.75*lt&&(g(o)<u*.5||Math.abs(f(o)-q)>Math.abs(q)*.75+.06))z[o]=2}
+    // Zusammenhängende Flecken, an den Drähten werden die Lücken überbrückt
+    const sn=new Uint8Array(N*N);let best=no;
+    for(let o=0;o<N*N;o++){if(z[o]<=1||sn[o])continue;const q=[o];sn[o]=1;
+      for(let i=0;i<q.length;i++){const p=q[i],x=p%N,y=p/N|0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if(a||b)for(let s=1;s<5;s++){const X=x+a*s,Y=y+b*s;if(X<0||Y<0||X>=N||Y>=N)break;const e=Y*N+X;if(z[e]>1){if(!sn[e]){sn[e]=1;q.push(e)}break}if(cl[e]>=0&&s>1)break}}
+      const n=q.length*G*G;if(n<40)continue;
+      // core: Fläche dicht belegter Punkte (mm²), rim: wie weit die Abweichung 3 Punkte außerhalb noch reicht (Lichtfleck: fast wie innen)
+      let core=0,x0=N,x1=0,y0=N,y1=0,en=0,es=0,is=0;const Q=new Set(q);
+      for(const p of q){let c=0,t=0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const e=p+b*N+a;if(cl[e]>=0){t++;if(z[e]>1)c++}}if(t>3&&c>=t*.85)core++;const x=p%N,y=p/N|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+        is+=Math.min(3,z[p]);for(const s of[1,-1,N,-N])if(!Q.has(p+s)){const e=p+3*s;if(cl[e]>=0&&cl[e]<2&&cl[p]===cl[e]){en++;es+=Math.min(3,Math.max(0,z[e]))}}}
+      core*=G*G;const len=Math.hypot(x1-x0,y1-y0)*G,rim=en>5?es/en/(is/q.length):0,hit=rim<.66&&(core>=40||core>=12&&n>=80&&len>=28);if(hit&&!best.hit||hit===best.hit&&core>best.core)best={hit,core,n,len,rim}}
+    return best},
   // Größter zusammenhängender Fleck einer Maske (Pixel)
   blob(D){const{m,W,Hh}=D,C=6,cw=Math.ceil(W/C),ch=Math.ceil(Hh/C),c=new Uint16Array(cw*ch);for(let y=0;y<Hh;y++)for(let x=0;x<W;x++)if(m[y*W+x]===2)c[(y/C|0)*cw+(x/C|0)]++;
     const v=new Uint8Array(cw*ch);let best=0;for(let k=0;k<v.length;k++){if(v[k]||c[k]<4)continue;let n=0;const q=[k];v[k]=1;while(q.length){const j=q.pop(),X=j%cw,Y=j/cw|0;n+=c[j];for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const x=X+a,y=Y+b;if(x<0||y<0||x>=cw||y>=ch)continue;const i=y*cw+x;if(!v[i]&&c[i]>=4){v[i]=1;q.push(i)}}}if(n>best)best=n}return best},
@@ -478,7 +532,7 @@ class Stab{
 
 class Watcher{
   constructor(cal,cb){this.cal=cal;this.cb=cb;this.reset()}
-  reset(){this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.tips=[];this.darts=0;this.seen=0;this.pull=false;this.big=0;
+  reset(){this.voll=false;this.frei=0;this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.tips=[];this.darts=0;this.seen=0;this.pull=false;this.big=0;
     this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0}
   note(k,x){this.info={...x,k,disp:+this.stab.disp.toFixed(2),darts:this.darts};(this.cb.note||Watcher.note)?.(this.info,this)}
   // Mittelwert der ruhigen Bilder im Scheibenbereich (halbiert Sensorrauschen, dünne Spitzen heben sich besser ab). fr: Bilder oder Ausschnitte (box), d: volles letztes Bild.
@@ -525,7 +579,7 @@ class Watcher{
     if(mv>Math.max(4,n*.003)){
       // Hängt die Unruhe lange, ändert sich aber nur wenig (Flackern, Rauschen, Nachschwingen): nicht ewig warten
       this.mvT=this.mvT||now;
-      if(!(S.ok&&now-this.mvT>3000&&mv<n*.03)){this.quiet=0;this.hist=[];this.moveN++;this.cb.state('move');return}
+      if(!(S.ok&&now-this.mvT>3000&&mv<n*.03)){this.quiet=0;this.frei=0;this.hist=[];this.moveN++;this.cb.state('move');return}
     }else this.mvT=0;
     this.nz=this.nz*.9+mad*.1;this.moveN=0;
     if(!S.ok){ // ruhiges Bild, das sich nicht mehr zur Einrichtung ausrichten lässt: kräftiger Stoß, Scheibe neu suchen
@@ -539,7 +593,12 @@ class Watcher{
     this.hist.push(d);if(this.hist.length>4)this.hist.shift();
     if(++this.quiet!==4){if(this.quiet>(this.pull||this.big?9:40)){this.quiet=0;this.hist=[]}return}
     const fr=this.hist;this.hist=[];if(full)d=full();if(S.disp<.15&&this.empty)d=this.avg(fr,d,full?S.box():null);this.evD=S.disp;let A=this.aligned(d);
-    if(!this.empty){if(!A.raw){this.rebase(d);A={c:d,raw:true}}this.empty=this.refI=d.slice();this.softE=this.softR=false;this.cb.state('ready');return}
+    if(!this.empty){if(!A.raw){this.rebase(d);A={c:d,raw:true}}
+      // Beim Übernehmen stecken noch Pfeile: nicht als leere Scheibe nehmen, sondern warten, bis sie gezogen sind (sure: der Spieler sagt, sie ist leer)
+      if(!this.sure&&Vision.stuck(this.cal,d).hit){this.quiet=-6;this.frei=0;if(!this.voll){this.voll=true;this.note('voll',{})}this.cb.state('voll');return}
+      // Frisch gezogen: eine Hand, die kurz stillhält, darf nicht mit aufs Leerbild. Erst nach gut einer Sekunde ohne Bewegung übernehmen
+      if(this.voll&&!this.sure&&!this.frei){this.frei=1;this.quiet=-6;return}
+      this.voll=false;this.empty=this.refI=d.slice();this.softE=this.softR=false;this.cb.state('ready');return}
     const cal=this.cal,e=Vision.diff(this.empty,A.c,cal,30,!A.raw||this.softE),min=cal.area*.0018;
     // Starker örtlicher Lichtwechsel (Schatten, Hand): erst noch einmal ruhige Bilder abwarten, bleibt er, wird ausgewertet
     if(!Vision.flat(e.M,.15,.1)&&!this.lw){this.lw=1;this.quiet=0;this.cb.state('move');return}this.lw=0;
@@ -1459,7 +1518,7 @@ function tplay(t){const tag=t.split(',').map(Number),g=tGame(tag);if(G&&G.over==
 let camFrom='home';const video=$('video'),work=document.createElement('canvas'),wx=work.getContext('2d',{willReadFrequently:true});
 const REC=(()=>{try{return JSON.parse(localStorage.getItem('180.rec')||'[]')}catch{return[]}})();// Lernaufnahmen: erkannte Pfeile mit Bildausschnitt und Korrektur (bleiben bis zum Senden gespeichert)
 const recSave=()=>{while(REC.length>80)REC.shift();for(;;){try{localStorage.setItem('180.rec',JSON.stringify(REC));return}catch{if(!REC.length)return;REC.splice(0,Math.ceil(REC.length/3))}}};  // Speicher voll: älteste löschen und nochmal speichern
-const STATE={ready:'Bereit',move:'Bewegung',pull:'Pfeile ziehen',blocked:'Sicht verdeckt',init:'Scheibe wird erkannt',shift:'Kamera verrutscht'};
+const STATE={ready:'Bereit',move:'Bewegung',pull:'Pfeile ziehen',voll:'Pfeile ziehen',blocked:'Sicht verdeckt',init:'Scheibe wird erkannt',shift:'Kamera verrutscht'};
 // Kamera wurde angestoßen und steht verschoben: Punkte nachgeführt (gilt auch für das Kamera-Handy)
 Watcher.recal=(pts,cal,info)=>{Cam.pts=pts;Cam.cal=cal;store.set('cal',{w:cal.w,h:cal.h,pts});const by=store.get('calBy',{});by[cal.w+'x'+cal.h]=pts;store.set('calBy',by);
   if(info&&info.moved>6)toast('Kamera neu ausgerichtet. Du kannst weiterspielen.')};
@@ -1482,6 +1541,13 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
   size(){const k=Math.min(1,WMAX/Math.max(video.videoWidth,video.videoHeight));work.width=Math.round(video.videoWidth*k);work.height=Math.round(video.videoHeight*k)},
   guess(){const r=Math.min(work.width,work.height)*.36;return Vision.ref.map(([x,y])=>[work.width/2+x/170*r,work.height/2-y/170*r])},
   fine(){try{const d=wx.getImageData(0,0,work.width,work.height).data,w=work.width,h=work.height;let P=this.pts,best=null;for(let k=0;k<4;k++){const r=Vision.refine(P,d,w,h);if(!r||!r.ok)break;best=r;const mv=r.pts.reduce((a,q,i)=>Math.max(a,Math.hypot(q[0]-P[i][0],q[1]-P[i][1])),0);P=r.pts;if(mv<.3)break}if(best){this.pts=P.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]);return best}}catch(e){}return null},
+  // Stecken im aktuellen Bild noch Pfeile?
+  voll(){try{return Vision.stuck(Vision.calibrate(this.pts,work.width,work.height),wx.getImageData(0,0,work.width,work.height).data).hit}catch{return false}},
+  // Beim Übernehmen stecken noch Pfeile: in der Kamera-Ansicht warten, bis sie gezogen sind, dann von selbst übernehmen. Nochmal tippen heißt: die Scheibe ist leer (sure)
+  waitClear(){this.waitEnd();let frei=0;const b=document.querySelector('[data-act=camOk]');if(b)b.textContent='Scheibe ist leer';
+    this.waitT=setInterval(()=>{if(view!=='camera'||!this.stream||this.on)return this.waitEnd();if(drag>=0)return;
+      frei=this.voll()?0:frei+1;if(frei>1){this.waitEnd();ACT.camOk()}},700)},
+  waitEnd(){clearInterval(this.waitT);this.waitT=0;const b=document.querySelector('[data-act=camOk]');if(b)b.textContent='Leere Scheibe übernehmen'},
   // Netz gegen das aktuelle Bild prüfen. Steht das Stativ anders als beim letzten Mal, sind die gespeicherten Punkte falsch und könnten
   // um ein Feld verdreht einrasten: dann die Scheibe neu suchen. Liefert 'ok', 'neu' (neu gefunden), 'schief' oder '' (nicht prüfbar)
   check(){try{const w=work.width,h=work.height,d=wx.getImageData(0,0,w,h).data,q=P=>Vision.verify(Vision.calibrate(P,w,h),d),v=this.pts?q(this.pts):null,r=Vision.auto(d,w,h),va=r&&r.ok?q(r.pts)??0:0;
@@ -1494,12 +1560,13 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
   arm(){const fr=this.fine();this.netz=this.check();this.fineOk=!!fr||this.netz==='neu';this.cal=Vision.calibrate(this.pts,work.width,work.height);store.set('cal',{w:work.width,h:work.height,pts:this.pts});const by=store.get('calBy',{});by[work.width+'x'+work.height]=this.pts;store.set('calBy',by);this.on=true;this.st='init';this.wasOn=false;this.lost=null;
     this.w=new Watcher(this.cal,{state:s=>{if(s==='move'){this.mvT=this.mvT||Date.now();if(Date.now()-this.mvT>8000&&!this.mvWarn&&view==='game'){this.mvWarn=1;toast('Die Kamera sieht dauernd Bewegung: Handy fest hinstellen und für mehr Licht sorgen.')}}else this.mvT=0;
         if(s==='shift'&&!this.shWarn&&view==='game'){this.shWarn=1;toast('Die Kamera hat sich stark bewegt und findet die Scheibe nicht mehr. Tippe oben auf „Kamera verrutscht“ und richte sie neu ein.',6000)}
+        if(s==='voll'&&!this.vollWarn){this.vollWarn=1;toast('Es stecken noch Pfeile. Zieh sie, dann geht es los.',5000)}if(s==='ready')this.vollWarn=0;
         if(s!==this.st){this.st=s;drawPill()}},
       dart:t=>{const ew=window.Einwerfen?.on();if(!ew&&!human())return;const[sx,sy]=window.CamLearn?.s||[0,0],h=hitAt(t.x+sx,t.y+sy);if(!ew&&this.dupe(h))return;const d={...h,rec:recShot(t,h),edge:edgeDist(t.x+sx,t.y+sy),conf:t.field?(t.unsure?.5:Math.max(UNSURE,t.conf)):t.conf};if(ew)ew.dart({...d,plen:t.plen});else throwDart(d,'cam')},
       blind:()=>{const ew=window.Einwerfen?.on();if(ew)return ew.blind();if(human()){this.turnSync();this.blindN++}},
       // Beim Ziehen weiter – außer die Kamera hat einen Wurf gesehen, aber nicht verorten können und er fehlt noch: der würde sonst still als Daneben zählen
       takeout:()=>{const ew=window.Einwerfen?.on();if(ew)return ew.pull();if(G&&view==='game'&&G.over===null)sfx('frei');if(!human()||!G.turn.length)return;this.turnSync();const open=this.blindN-G.turn.filter(d=>d.src==='tap'&&d.x!=null&&!d.cc).length;
-        if(open>0&&!judge().done){toast('Ein Pfeil wurde nicht erkannt: bitte aufs Brett tippen (oder „Daneben“) und dann „Weiter“.',6000);return}next()}})},
+        if(open>0&&!judge().done){toast('Ein Pfeil wurde nicht erkannt: bitte aufs Brett tippen (oder „Daneben“) und dann „Weiter“.',6000);return}next()}});this.w.sure=!!this.sure;this.vollWarn=0},
   // Doppelzählung vermeiden: Pfeil schon von Hand aufs Brett getippt, bevor die Kamera ihn meldet?
   // Ein Kamera-Pfeil gilt als derselbe, wenn ein noch unbestätigter getippter Pfeil in der Nähe liegt (gleiches Feld oder < 30 mm)
   // und es mehr getippte Pfeile gibt als Würfe, die die Kamera gesehen, aber nicht verorten konnte (die hat man ja von Hand nachgetragen).
@@ -1546,6 +1613,8 @@ function recMark(id,w){const r=id!=null&&REC.find(q=>q.id===id);if(!r)return;con
 function camDiag(){const D=Cam.dbg||{},t=Cam.stream?.getVideoTracks?.()[0];
   if(Cam.st==='shift')return openModal(`<h2>Kamera verrutscht</h2><p class="soft" style="margin:6px 0 12px">Das Handy hat sich so stark bewegt, dass 180's die Scheibe nicht mehr findet. Stell es wieder fest hin und richte die Kamera kurz neu ein.</p>
   <div class="row" style="gap:8px"><button class="btn-acc grow" data-act="camGo">Neu einrichten</button><button class="btn-sm btn-ghost" data-act="camRestart">Neu starten</button></div>`);
+  if(Cam.w?.voll)return openModal(`<h2>Es stecken noch Pfeile</h2><p class="soft" style="margin:6px 0 12px">Zieh sie und lass die Scheibe frei. Dann geht es von selbst weiter. Ist die Scheibe schon leer, tippe auf „Scheibe ist leer“.</p>
+  <div class="row" style="gap:8px"><button class="btn-acc grow" data-act="closeM">Alles klar</button><button class="btn-sm btn-ghost" data-act="camLeer">Scheibe ist leer</button></div>`);
   openModal(`<h2>Kamera wartet</h2><p class="soft" style="margin:6px 0 4px">Normalerweise springt sie nach einer Sekunde auf „Bereit“. Tippe auf „Neu starten“. Wenn sie wieder hängt, hilft ein Screenshot dieser Seite bei der Fehlersuche.</p>
   <div class="camdiag">Video ${video.videoWidth}×${video.videoHeight} · Status ${video.readyState} · ${video.paused?'angehalten':'läuft'}
 Spur ${t?t.readyState+(t.muted?' stumm':'')+(t.enabled?'':' aus'):'keine'}
@@ -1645,9 +1714,12 @@ const ACT={
   camBack:()=>go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom),
   camOn:()=>camOn(),camOff:()=>Cam.stop(),
   camReset:()=>{Cam.pts=Cam.guess();Cam.on=false;drawCam()},
-  camOk:()=>{if(!Cam.stream||!Cam.pts){toast('Erst die Kamera starten.');return}Cam.arm();
+  camLeer:()=>{Cam.sure=true;if(Cam.w)Cam.w.sure=true;closeModal()},
+  camOk:()=>{if(!Cam.stream||!Cam.pts){toast('Erst die Kamera starten.');return}const sure=Cam.sure=!!Cam.waitT;Cam.waitEnd();Cam.arm();
     if(Cam.netz==='schief'){Cam.on=false;Cam.w=null;drawPill();drawCam('Das Netz passt nicht zu den Farben der Scheibe. Tippe auf „Automatisch finden“ oder drehe die Zahlen, bis die 20 oben steht.');toast('Das Netz liegt noch falsch. Bitte erst ausrichten.');return}
-    if(camFrom==='game'&&G&&G.over===null&&G.turn.some(d=>d.src!=='auto'))toast('Wichtig: Die Scheibe muss beim Übernehmen leer sein. Stecken noch Pfeile, erst ziehen und dann nochmal „Leere Scheibe übernehmen“.',6000);toast(Cam.fineOk?'Kalibrierung automatisch verfeinert. Scheibe frei lassen, bis „Bereit“ erscheint.':'Kamera eingerichtet. Feinabgleich nicht möglich. Punkte genau auf den äußeren Doppeldraht setzen und für gutes Licht sorgen.');go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom)},
+    if(!sure&&Cam.voll()){Cam.on=false;Cam.w=null;drawPill();drawCam('Es stecken noch Pfeile in der Scheibe. Zieh sie und lass die Scheibe frei, dann übernehme ich sie von selbst.');say('Zieh erst die Pfeile.');Cam.waitClear();return}
+    const ab=window.CamAuto?.where(Vision.cut(Cam.pts,work.width,work.height));
+    if(camFrom==='game'&&G&&G.over===null&&G.turn.some(d=>d.src!=='auto'))toast('Wichtig: Die Scheibe muss beim Übernehmen leer sein. Stecken noch Pfeile, erst ziehen und dann nochmal „Leere Scheibe übernehmen“.',6000);toast(ab?`Kamera eingerichtet. Die Scheibe ist aber ${ab} abgeschnitten. Dort sieht die Kamera keine Pfeile.`:Cam.fineOk?'Kalibrierung automatisch verfeinert. Scheibe frei lassen, bis „Bereit“ erscheint.':'Kamera eingerichtet. Feinabgleich nicht möglich. Punkte genau auf den äußeren Doppeldraht setzen und für gutes Licht sorgen.');go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom)},
   recExport:()=>recExport(),
   quitGame:()=>openModal(`<h2>Spiel pausieren</h2><p class="soft" style="margin:6px 0 16px">Das Spiel bleibt gespeichert. Du kannst es auf der Startseite fortsetzen.</p><div class="list"><button class="btn-acc" data-act="closeM">Weiterspielen</button><button data-act="${G?.tag?'tour':'tab'}" data-v="home">${G?.tag?'Zum Turnier':'Zur Startseite'}</button>${window.CamLog?.n()?'<button data-act="camLog">Kamera-Datei erstellen</button>':''}<button class="btn-hot" data-act="abort">Spiel abbrechen</button></div>`),
   closeM:()=>closeModal(),
@@ -1683,27 +1755,27 @@ go(P.length?'home':'onboard');
 <script src="vendor/supabase.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/three.min.js"></script>
-<script src="js/avatar3d.js?v=261222202102"></script>
-<script src="js/human.js?v=261222202102"></script>
-<script src="js/look.js?v=261222202102"></script>
-<script src="js/game.js?v=261222202102"></script>
-<script src="js/pro.js?v=261222202102"></script>
-<script src="js/coach.js?v=261222202102"></script>
-<script src="js/bots.js?v=261222202102"></script>
-<script src="js/camcheck.js?v=261222202102"></script>
-<script src="js/camzoom.js?v=261222202102"></script>
-<script src="js/camauto.js?v=261222202102"></script>
-<script src="js/match.js?v=261222202102"></script>
-<script src="js/cheer.js?v=261222202102"></script>
-<script src="js/cloud.js?v=261222202102"></script>
-<script src="js/caller.js?v=261222202102"></script>
-<script src="js/shotclock.js?v=261222202102"></script>
-<script src="js/play.js?v=261222202102"></script>
-<script src="js/playercard.js?v=261222202102"></script>
-<script src="js/online.js?v=261222202102"></script>
-<script src="js/camlink.js?v=261222202102"></script>
-<script src="js/camlog.js?v=261222202102"></script>
-<script src="js/einwerfen.js?v=261222202102"></script>
-<script src="js/nav.js?v=261222202102"></script>
+<script src="js/avatar3d.js?v=261222211357"></script>
+<script src="js/human.js?v=261222211357"></script>
+<script src="js/look.js?v=261222211357"></script>
+<script src="js/game.js?v=261222211357"></script>
+<script src="js/pro.js?v=261222211357"></script>
+<script src="js/coach.js?v=261222211357"></script>
+<script src="js/bots.js?v=261222211357"></script>
+<script src="js/camcheck.js?v=261222211357"></script>
+<script src="js/camzoom.js?v=261222211357"></script>
+<script src="js/camauto.js?v=261222211357"></script>
+<script src="js/match.js?v=261222211357"></script>
+<script src="js/cheer.js?v=261222211357"></script>
+<script src="js/cloud.js?v=261222211357"></script>
+<script src="js/caller.js?v=261222211357"></script>
+<script src="js/shotclock.js?v=261222211357"></script>
+<script src="js/play.js?v=261222211357"></script>
+<script src="js/playercard.js?v=261222211357"></script>
+<script src="js/online.js?v=261222211357"></script>
+<script src="js/camlink.js?v=261222211357"></script>
+<script src="js/camlog.js?v=261222211357"></script>
+<script src="js/einwerfen.js?v=261222211357"></script>
+<script src="js/nav.js?v=261222211357"></script>
 </body>
 </html>

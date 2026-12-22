@@ -201,9 +201,14 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(await until(c,()=>Cam.stream&&Cam.stream!==window.__s0&&Cam.on&&CamLink.devState.w,8000),'„Kamera neu starten“ ausgelöst');
   ok(await until(m,()=>CamLink.main.st&&CamLink.main.st.armed,8000),'Hauptgerät: Kamera wieder eingerichtet');
 
+  console.log('7b) Leere Scheibe übernehmen, obwohl noch ein Pfeil steckt');
+  await add(20,1,0);await sleep(900);await m.click('[data-act=clCmd][data-c=rearm]');
+  ok(await until(c,()=>CamLink.devState.voll===true,6000),'Kamera-Gerät bemerkt den Pfeil');
   console.log('8) Zweites Leg nach Neuladen des Hauptgeräts: keine alten Pfeile');
   await m.evaluate(()=>{closeModal();startGame('x01',{start:301,out:1,legs:1},[{kind:'p',pid:me().id,name:me().name}])});
-  await ready();await dart(20,1,0,'20');
+  ok(await until(c,()=>CamLink.devState.wst==='voll',8000)&&await until(m,()=>$('camPill').textContent.includes('ziehen'),5000),'Pfeil steckt: nicht übernommen, Hauptgerät zeigt „ziehen“');
+  await show([]);ok(await ready(),'gezogen: von selbst übernommen');
+  await dart(20,1,0,'20');
   await m.reload();await sleep(1500);
   ok(await until(m,()=>CamLink.main.peer&&CamLink.main.conn==='on',10000),'nach Neuladen wieder verbunden');
   await m.evaluate(()=>go('game'));await sleep(1500);

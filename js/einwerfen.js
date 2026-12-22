@@ -135,6 +135,7 @@ function status(){
   const st=Cam.on?Cam.st:window.CamLink.main.st.w,n=S.D.length;
   if(st==='shift')return'Die Kamera ist verrutscht. Richte sie neu ein.';
   if(st==='init')return'Lass die Scheibe kurz frei, gleich geht es los.';
+  if(st==='voll')return'Es stecken noch Pfeile. Zieh sie, dann geht es los.';
   if(st==='blocked')return'Die Sicht auf die Scheibe ist verdeckt.';
   if(S.stuck&&(st==='pull'||S.phase!=='throw'||n&&n%3===0))return'Jetzt die Pfeile ziehen.';
   if(S.phase==='end')return S.len===3&&good()&&S.foc==null?'Die Scheibe ist frei. Es geht gleich los.':'Die Scheibe ist frei.';

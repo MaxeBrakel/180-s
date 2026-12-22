@@ -70,4 +70,12 @@ const rest=base.slice();line(rest,cx-90,cy-20,cx-80,cy-12,2,[250,60,60]);
 feed(hand,1);feed(rest,60);ok(outs===no2+1&&log[log.length-1]==='ready','kleiner Rest hält „Pfeile ziehen“ nicht fest ('+(outs-no2)+', '+log[log.length-1]+')');
 nd=darts.length;const d4=rest.slice();line(d4,cx,cy-103*S,cx+60,cy-103*S+70,1,[240,240,240]);line(d4,cx+60,cy-103*S+70,cx+80,cy-103*S+95,5,[40,180,230]);
 feed(hand,1);feed(d4,8);ok(darts.length===nd+1,'nächster Pfeil nach dem Rest zählt');
+// 13) Beim Übernehmen stecken noch Pfeile: warten, melden, nach dem Ziehen von selbst übernehmen und den nächsten Pfeil zählen. „Scheibe ist leer“ (sure) geht vor
+{const L=[],D=[],w=new V.Watcher(cal,{state(s){L.push(s)},dart(t){D.push(t)},takeout(){}}),fd=(img,k)=>{for(let i=0;i<k;i++)w.feed(rgba(img,6))};
+  fd(d2,30);ok(L.includes('voll')&&!L.includes('ready')&&!w.empty,'steckende Pfeile werden nicht als leere Scheibe übernommen');
+  fd(hand,1);fd(d1,20);ok(!w.empty,'auch mit nur noch einem Pfeil nicht');
+  const hs=base.map((v,i)=>((i/3|0)%W)>380?v*.45:v);fd(hs,6);ok(!w.empty,'Hand hält beim Ziehen kurz still: nicht mit aufs Leerbild');
+  fd(hand,1);fd(base,20);ok(w.empty&&L[L.length-1]==='ready'&&!D.length,'nach dem Ziehen von selbst übernommen');
+  fd(hand,1);fd(d1,8);ok(D.length===1,'der nächste Pfeil zählt');
+  const q=new V.Watcher(cal,{state(){},dart(){},takeout(){}});q.sure=true;for(let i=0;i<6;i++)q.feed(rgba(d1,6));ok(!!q.empty,'„Scheibe ist leer“ übernimmt sofort')}
 console.log(fails?fails+' Fehler':'alles ok');process.exit(fails?1:0);
