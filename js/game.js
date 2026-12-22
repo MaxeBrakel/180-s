@@ -1,0 +1,49 @@
+/* 180's Spielanzeige: Scoreboard im Stil einer TV-Grafik.
+   Nur Darstellung. Spielregeln, Zählung und Eingabe bleiben unverändert im Hauptskript.
+   Wird vor pro.js und match.js geladen, damit deren Ergänzungen (Sätze, Finish-Tipps, Zahleneingabe) darauf aufsetzen. */
+(function(){
+const MARK=['',
+  '<path d="M7 17L17 7"/>',
+  '<path d="M7 17L17 7M7 7l10 10"/>',
+  '<circle cx="12" cy="12" r="9"/><path d="M8.5 15.5l7-7M8.5 8.5l7 7"/>'];
+const markSvg=k=>k?`<svg viewBox="0 0 24 24" aria-hidden="true">${MARK[Math.min(3,k)]}</svg>`:'';
+
+function stripHtml(sub){
+  return sub.map(([k,v])=>{const bust=v==='Bust';
+    return`<span${bust?' class="bx"':''}><i>${esc(String(k))}</i><b>${bust?'0':v}</b></span>`}).join('')}
+
+function scoresHtml(m,j,over){
+  return G.ps.map((p,i)=>{const t=m.tile(G,p,i,j),now=!over&&i===G.cur,win=over&&i===G.over;
+    const st=now&&j.bust?' bust':now&&j.win?' out':'';
+    const tag=p.kind==='bot'?`<em class="tag">Bot ${String(BOTS[p.bot].a).replace('~','Ø ')}</em>`:'';
+    const legs=G.mode==='x01'&&G.o.legs>1?`<div class="lg"><b>${p.legs}</b><small>Legs</small></div>`:'';
+    return`<div class="ps${now?' now':''}${win?' win':''}${st}"><span class="stripe"></span>`+
+      `<div class="pl">${partAv(p)}<div class="who"><b>${esc(p.name)}</b></div></div>`+
+      `${legs}<div class="sc">${t.big}</div><div class="strip">${tag}${stripHtml(t.sub)}</div></div>`}).join('')}
+
+function cricketHtml(j,over){
+  const live=G.ps.map((p,i)=>i===G.cur&&!over?j.mk:p.mk);
+  const head=CR.map(n=>{const dead=live.every(mk=>mk[n]>=3);return`<span class="h${dead?' dead':''}">${n===25?'B':n}</span>`}).join('');
+  const rows=G.ps.map((p,i)=>{const now=!over&&i===G.cur;
+    return`<span class="who${now?' now':''}">${esc(p.name)}</span>`+CR.map(n=>{const k=live[i][n];return`<span class="c${k>=3?' shut':''}" aria-label="${n===25?'Bull':n}: ${k>=3?'zu':k+' von 3'}">${markSvg(k)}</span>`}).join('')}).join('');
+  return`<div class="crk" role="table" aria-label="Cricket"><span class="h"></span>${head}${rows}</div>`}
+
+const _upd=updPlay;
+updPlay=function(){_upd();if(!G||view!=='game')return;
+  const m=MODES[G.mode],j=judge(),over=G.over!==null,bot=!over&&cur().kind==='bot';
+  const play=$('play');if(!play)return;
+  play.dataset.mode=G.mode;play.style.setProperty('--n',G.ps.length);
+  $('scores').innerHTML=scoresHtml(m,j,over);
+  $('scores').dataset.n=G.ps.length;
+  if(G.mode==='cricket')$('extra').innerHTML=cricketHtml(j,over);
+  /* Pfeil-Felder: leere Felder zeigen ihre Nummer, das nächste Feld bekommt die Oche-Linie */
+  const free=G.turn.length;
+  [...$('turn').querySelectorAll('button')].forEach((b,i)=>{const d=G.turn[i];
+    if(!d){b.textContent='';b.dataset.slot=i+1}
+    b.classList.toggle('next',!over&&!bot&&sel===null&&i===free&&!j.done)});
+  /* Hinweis: Überworfen, Leg und Sieg bekommen eigene Zustände */
+  const h=$('hint');
+  if(over)h.classList.add('won');
+  else if(sel===null&&!bot){if(j.bust)h.classList.add('bust');else if(j.win)h.classList.add('won')}
+};
+})();

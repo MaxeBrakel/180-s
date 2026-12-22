@@ -1,0 +1,212 @@
+/* 180's Spielanzeige (Bereich 5): Scoreboard wie eine TV-Grafik, Pfeil-Felder, Finish, Eingabe.
+   Nur Variablen aus brand.css. Gilt für X01, Cricket und alle Trainingsmodi.
+   Wird nach css/play.css geladen und gestaltet deren Elemente (Lupe, kompakte Anzeige) im Markenstil mit. */
+
+/* ---------- Grundraster ----------
+   Hochformat: eine Spalte. Scoreboard, Finish, Pfeile, Scheibe, Knöpfe unten am Daumen.
+   Querformat: links Anzeige und Knöpfe, rechts Scheibe oder Zahlenfeld. */
+#play{display:grid;gap:var(--s2);padding:var(--s2) var(--s2) 0;max-width:1240px;margin:0 auto;
+  font-family:var(--f-body);color:var(--b-sisal);--sb-row:52px}
+#play>section.col{display:contents}
+#play .pbar{order:1}
+#play #scores{order:2}
+#play #extra{order:3}
+#play #hint{order:4}
+#play #clock{order:5}
+#play #turn{order:6}
+#play #pRight{order:7}
+#play .ctl{order:8}
+#play #extra:empty{display:none}
+
+/* ---------- Kopfleiste ---------- */
+#play .pbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:var(--s1);min-height:44px}
+#play .pbar .btn-sm{min-height:44px;padding:0 var(--s2);background:transparent;border:0;border-radius:var(--b-r-btn);
+  color:var(--b-sisal-2);font:600 var(--t-small)/1 var(--f-body);letter-spacing:0;text-transform:none}
+#play .pbar .btn-sm:active{background:var(--b-raise);color:var(--b-sisal);transform:none}
+#play .pbar .info{font:700 15px/1.1 var(--f-disp);letter-spacing:0;text-transform:uppercase;color:var(--b-sisal-2);text-align:center;
+  font-variant-numeric:tabular-nums;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+/* ---------- Scoreboard ---------- */
+#play #scores{display:grid;gap:1px;background:var(--b-wire);border-radius:var(--b-r);overflow:hidden}
+#play #scores .ps{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-rows:auto auto;
+  align-items:center;background:var(--b-surface);min-height:var(--sb-row);transition:background var(--m-fast) var(--m-ease)}
+#play #scores .ps .stripe{display:none}
+#play #scores .ps .pl{grid-column:1;grid-row:1;display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s2) 0 var(--s3);min-width:0;align-self:end}
+#play #scores .ps .pl>svg,#play #scores .ps .pl>img{width:28px;height:28px;border-radius:50%;background:var(--b-raise);flex:none;object-fit:cover}
+#play #scores .ps .who{display:flex;align-items:baseline;gap:var(--s2);min-width:0}
+#play #scores .ps .who>b::after{content:none}
+#play #scores .ps .who>b{font:800 22px/1 var(--f-disp);letter-spacing:0;text-transform:uppercase;color:var(--b-sisal-2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#play #scores .ps .strip .tag{font:600 var(--t-small)/1 var(--f-body);font-style:normal;color:var(--b-sisal-3);
+  border:1px solid var(--b-wire);border-radius:var(--b-r);padding:3px 5px}
+#play #scores .ps .strip{grid-column:1;grid-row:2;display:flex;flex-wrap:wrap;gap:2px var(--s3);padding:var(--s1) var(--s2) var(--s2) var(--s3);align-self:start;min-width:0}
+#play #scores .ps .strip span{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap}
+#play #scores .ps .strip i{font:600 var(--t-small)/1 var(--f-body);font-style:normal;color:var(--b-sisal-3)}
+#play #scores .ps .strip b{font:700 18px/1 var(--f-disp);color:var(--b-sisal-2);font-variant-numeric:tabular-nums}
+#play #scores .ps .strip .bx b{color:var(--b-red)}
+#play #scores .ps .lg{grid-column:3;grid-row:1/3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  min-width:44px;padding:0 var(--s2);align-self:stretch;background:none;border:0}
+#play #scores .ps .lg b{font:800 30px/1 var(--f-disp);color:var(--b-sisal);font-variant-numeric:tabular-nums}
+#play #scores .ps .lg small{font:600 var(--t-small)/1 var(--f-body);letter-spacing:0;text-transform:none;color:var(--b-sisal-3)}
+#play #scores .ps .lg.st{grid-column:2;background:none}
+#play #scores .ps .lg.st b{color:var(--b-sisal)}
+#play #scores .ps .sc{grid-column:4;grid-row:1/3;align-self:stretch;display:flex;align-items:center;justify-content:flex-end;
+  min-width:2.15em;padding:0 var(--s3);font:800 calc(var(--t-score) * .5)/.84 var(--f-disp);letter-spacing:0;
+  font-variant-numeric:tabular-nums;color:var(--b-sisal);background:none;border:0;white-space:nowrap;
+  transition:background var(--m-fast) var(--m-ease),color var(--m-fast) var(--m-ease)}
+
+/* Am Wurf: rotes Feld, Oche-Linie unter der ganzen Zeile */
+#play #scores .ps.now{min-height:calc(var(--t-score) * .9)}
+#play #scores .ps.now .stripe{display:block;position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--b-red);z-index:1}
+#play #scores .ps.now .who>b{color:var(--b-sisal);font-size:26px}
+#play #scores .ps.now .pl>svg,#play #scores .ps.now .pl>img{width:36px;height:36px}
+#play #scores .ps.now .strip b{color:var(--b-sisal);font-size:20px}
+#play #scores .ps.now .sc{background:var(--b-red);color:var(--b-chalk);font-size:var(--t-score);padding-top:var(--s1)}
+/* Überworfen: Rest springt zurück, Feld wird stumpf */
+#play #scores .ps.now.bust .sc{background:var(--b-raise);color:var(--b-red)}
+/* Leg gecheckt */
+#play #scores .ps.now.out .sc,#play #scores .ps.now.out .stripe{background:var(--b-green)}
+/* Match gewonnen */
+#play #scores .ps.win .sc{background:var(--b-brass);color:var(--b-night)}
+#play #scores .ps.win .who>b{color:var(--b-sisal)}
+
+/* Ab drei Spielern werden die Nebenzeilen schlanker (Klasse .many kommt aus js/play.js, data-n aus js/game.js) */
+#play #scores.many .ps:not(.now){--sb-row:44px;min-height:var(--sb-row)}
+#play #scores.many .ps:not(.now) .sc{font-size:calc(var(--t-score) * .44);min-width:2.15em;padding:0 var(--s3)}
+#play #scores.many .ps:not(.now) .who>b{font-size:20px}
+#play #scores.many .ps:not(.now) .lg b{font-size:24px}
+#play #scores[data-n="4"] .ps:not(.now) .sc,#play #scores[data-n="5"] .ps:not(.now) .sc,#play #scores[data-n="6"] .ps:not(.now) .sc,
+#play #scores[data-n="7"] .ps:not(.now) .sc,#play #scores[data-n="8"] .ps:not(.now) .sc{font-size:calc(var(--t-score) * .4)}
+#play #scores[data-n="4"] .ps:not(.now) .pl>*:not(.who),#play #scores[data-n="5"] .ps:not(.now) .pl>*:not(.who),
+#play #scores[data-n="6"] .ps:not(.now) .pl>*:not(.who),#play #scores[data-n="7"] .ps:not(.now) .pl>*:not(.who),
+#play #scores[data-n="8"] .ps:not(.now) .pl>*:not(.who){display:none}
+@media (max-width:400px){
+  /* schmale Handys: in Nebenzeilen nur Schnitt und letzte Aufnahme */
+  #play #scores .ps:not(.now) .strip span:nth-child(2):not(:last-child){display:none}
+  #play #scores .ps .strip{column-gap:var(--s2);padding-left:var(--s2)}
+  #play #scores .ps .pl{padding-left:var(--s2)}
+}
+
+/* ---------- Cricket ---------- */
+#play #extra .crk{display:grid;grid-template-columns:minmax(52px,.9fr) repeat(7,minmax(0,1fr));gap:1px;background:var(--b-wire);border-radius:var(--b-r);overflow:hidden}
+#play #extra .crk>span{display:flex;align-items:center;justify-content:center;min-height:40px;background:var(--b-surface)}
+#play #extra .crk .h{min-height:30px;font:800 20px/1 var(--f-disp);color:var(--b-sisal);font-variant-numeric:tabular-nums;background:var(--b-night)}
+#play #extra .crk .h.dead{color:var(--b-sisal-3);text-decoration:line-through;text-decoration-thickness:2px}
+#play #extra .crk .who{display:block;padding:0 var(--s2);font:800 17px/40px var(--f-disp);text-transform:uppercase;color:var(--b-sisal-2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#play #extra .crk .who.now{color:var(--b-sisal);box-shadow:inset 0 -4px 0 var(--b-red)}
+#play #extra .crk svg{width:26px;height:26px;fill:none;stroke:var(--b-sisal);stroke-width:2.4;stroke-linecap:round}
+#play #extra .crk .shut svg{stroke:var(--b-green)}
+
+/* ---------- Finish und Hinweise ---------- */
+#play #hint{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s1) var(--s2);min-height:48px;padding:var(--s2) var(--s3);
+  background:var(--b-surface);border-radius:var(--b-r);font:600 var(--t-body)/1.3 var(--f-body);color:var(--b-sisal);box-shadow:none;
+  transition:background var(--m-fast) var(--m-ease)}
+#play #hint .soft{color:var(--b-sisal-2);font-weight:400}
+#play #hint b{color:inherit}
+#play #hint .label{font:700 var(--t-small)/1 var(--f-body);letter-spacing:0;text-transform:uppercase;color:var(--b-sisal-2)}
+#play #hint.fin{background:var(--b-green);color:var(--b-chalk)}
+#play #hint.fin .label{color:var(--b-chalk);opacity:.85}
+#play #hint.fin>b{font:800 clamp(30px,9vw,44px)/1 var(--f-disp);letter-spacing:0;color:var(--b-chalk);font-variant-numeric:tabular-nums;white-space:nowrap}
+#play #hint.fin .soft{color:var(--b-chalk);opacity:.85}
+#play #hint.fin small.alt{flex-basis:100%;font:600 var(--t-small)/1.3 var(--f-body);color:var(--b-chalk);opacity:.85;letter-spacing:0}
+#play #hint.setup{display:block;background:var(--b-surface);color:var(--b-sisal-2);font-size:15px;line-height:1.45}
+#play #hint.setup b{font:800 22px/1 var(--f-disp);color:var(--b-sisal)}
+#play #hint.bust{color:var(--b-red);font:800 26px/1 var(--f-disp);text-transform:uppercase;box-shadow:inset 0 4px 0 var(--b-red)}
+#play #hint.bust .soft{font:400 var(--t-small)/1.3 var(--f-body);text-transform:none;color:var(--b-sisal-2)}
+#play #hint.won{background:var(--b-green);color:var(--b-chalk);font:800 26px/1 var(--f-disp);text-transform:uppercase}
+#play #hint.won .soft{font:400 var(--t-small)/1.3 var(--f-body);text-transform:none;color:var(--b-chalk);opacity:.85}
+
+/* ---------- Wurfuhr ---------- */
+#play #clock{display:flex;align-items:center;gap:var(--s2);margin:0}
+#play #clock .clock-bar{flex:1;height:4px;border-radius:0;background:var(--b-wire);overflow:hidden}
+#play #clock .clock-bar i{display:block;height:100%;background:var(--b-sisal-2);transition:width .2s linear}
+#play #clock b{font:800 22px/1 var(--f-disp);min-width:48px;text-align:right;color:var(--b-sisal);font-variant-numeric:tabular-nums}
+#play #clock.warn i,#play #clock.out i{background:var(--b-red)}
+#play #clock.warn b,#play #clock.out b{color:var(--b-red)}
+#play #clock.done b{color:var(--b-sisal-3)}
+
+/* ---------- Drei Pfeile und Summe ---------- */
+#play #turn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(80px,.95fr);gap:1px;background:var(--b-wire);border-radius:var(--b-r);overflow:hidden}
+#play #turn button{position:relative;min-height:68px;padding:0;border:0;border-radius:0;background:var(--b-surface);color:var(--b-sisal);box-shadow:none;
+  font:800 clamp(34px,10.5vw,52px)/1 var(--f-disp);letter-spacing:0;font-variant-numeric:tabular-nums;transform:none}
+#play #turn button:disabled{opacity:1;color:var(--b-sisal)}
+#play #turn button:empty::before{content:attr(data-slot);font:600 var(--t-small)/1 var(--f-body);color:var(--b-sisal-3)}
+#play #turn button.next::after{content:'';position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--b-red)}
+#play #turn button.sel{background:var(--b-raise);box-shadow:inset 0 0 0 2px var(--b-red)}
+#play #turn button.cam:not(:empty)::after{content:'';position:absolute;left:var(--s3);right:var(--s3);bottom:var(--s1);height:2px;background:var(--b-green)}
+#play #turn button:not(:disabled):active{background:var(--b-raise)}
+#play #turn .sum{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--b-sisal);color:var(--b-night)}
+#play #turn .sum .num{font:800 clamp(36px,11vw,54px)/.9 var(--f-disp);letter-spacing:0;font-variant-numeric:tabular-nums}
+#play #turn .sum small{font:600 var(--t-small)/1 var(--f-body);letter-spacing:0;text-transform:none;color:var(--b-night);opacity:.7}
+
+/* ---------- Knöpfe am Daumen ---------- */
+#play .ctl{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:var(--s2);position:sticky;bottom:0;z-index:3;
+  margin:0 calc(var(--s2) * -1);padding:var(--s2) var(--s2) calc(var(--s2) + env(safe-area-inset-bottom,0px));background:var(--b-night)}
+#play .ctl button{min-height:56px;border-radius:var(--b-r-btn);border:1px solid var(--b-wire);background:var(--b-surface);color:var(--b-sisal);
+  font:800 22px/1 var(--f-disp);letter-spacing:0;text-transform:none;padding:0 var(--s2)}
+#play .ctl button:active{background:var(--b-raise);transform:none}
+#play .ctl #bNext{background:var(--b-red);border-color:var(--b-red);color:var(--b-chalk);font-size:24px}
+#play .ctl #bNext:active{filter:brightness(.92)}
+#play .ctl button:disabled{opacity:.4}
+
+/* ---------- Scheibe, Kamera, Zahlenfeld ---------- */
+#play #pRight{display:grid;gap:var(--s2);align-content:start}
+#play #board{display:block;width:100%;margin:0 auto;filter:none;touch-action:manipulation;
+  max-width:clamp(240px,calc(100vh - 505px - (var(--n,2) - 2) * 45px),560px)}
+@supports (height:100svh){#play #board{max-width:clamp(240px,calc(100svh - 505px - (var(--n,2) - 2) * 45px),560px)}}
+#play[data-mode="cricket"] #board{max-width:clamp(240px,calc(100svh - 620px - (var(--n,2) - 2) * 41px),560px)}
+#play #camMini{margin-top:0;border:1px solid var(--b-wire);border-radius:var(--b-r);background:var(--b-night)}
+#play #camMini .chip{left:var(--s2);top:var(--s2);border-radius:var(--b-r);background:var(--b-night);color:var(--b-sisal);
+  font:600 var(--t-small)/1 var(--f-body);letter-spacing:0;text-transform:none;padding:5px 8px}
+
+/* Meldungen nicht über die Knöpfe legen */
+body.playing:has(#play) #toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+@media (orientation:landscape) and (min-width:560px){body.playing:has(#play) #toast{bottom:var(--s3)}}
+
+/* Lupe beim Antippen (Element aus js/play.js) */
+#loupe{border:2px solid var(--b-sisal);background:var(--b-night);box-shadow:var(--b-shadow)}
+#loupe i{border:2px solid var(--b-chalk);box-shadow:0 0 0 2px var(--b-night)}
+#loupe b{background:var(--b-night);color:var(--b-sisal);font:800 18px/1.2 var(--f-disp);letter-spacing:0;border-radius:var(--b-r);padding:2px 8px}
+
+#play #pad{display:flex;flex-direction:column;gap:var(--s2);user-select:none}
+#play #pad .pdisp{display:flex;align-items:center;gap:var(--s3);background:var(--b-surface);border:0;border-radius:var(--b-r);padding:var(--s2) var(--s3);min-height:72px}
+#play #pad .pdisp .label{flex:1;font:600 var(--t-small)/1.2 var(--f-body);letter-spacing:0;text-transform:none;color:var(--b-sisal-2)}
+#play #pad .pdisp b{font:800 60px/1 var(--f-disp);color:var(--b-sisal);font-variant-numeric:tabular-nums}
+#play #pad .pdisp small{font:700 18px/1 var(--f-disp);color:var(--b-sisal-2)}
+#play #pad .pdisp.bad b{color:var(--b-red)}
+#play #pad .quick{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:1px;background:var(--b-wire);border-radius:var(--b-r);overflow:hidden}
+#play #pad .quick button{min-height:44px;padding:0;border:0;border-radius:0;background:var(--b-surface);color:var(--b-sisal);font:800 18px/1 var(--f-disp);font-variant-numeric:tabular-nums}
+#play #pad .keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s1)}
+#play #pad .keys button{min-height:56px;border:0;border-radius:var(--b-r-btn);background:var(--b-surface);color:var(--b-sisal);font:800 32px/1 var(--f-disp);font-variant-numeric:tabular-nums}
+#play #pad .keys button:active,#play #pad .quick button:active{background:var(--b-raise);transform:none}
+#play #pad .keys .btn-acc{background:var(--b-red);color:var(--b-chalk);font-size:26px;letter-spacing:0;text-transform:none}
+#play #pad .padrow{display:flex;gap:var(--s1)}
+#play #pad .padrow>*{flex:1}
+#play #pad .bustbtn{min-height:52px;border:1px solid var(--b-wire);border-radius:var(--b-r-btn);background:transparent;color:var(--b-sisal-2);font:700 18px/1 var(--f-disp);letter-spacing:0}
+#play #pad .checkbtn{min-height:52px;border:0;border-radius:var(--b-r-btn);background:var(--b-green);color:var(--b-chalk);font:800 20px/1 var(--f-disp);letter-spacing:0}
+#play #pad button:disabled{opacity:.35}
+
+/* ---------- Querformat ---------- */
+@media (orientation:landscape) and (min-width:560px){
+  #play{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;column-gap:var(--s3);padding-bottom:var(--s2)}
+  #play>section.col{display:flex;flex-direction:column;gap:var(--s2);min-width:0}
+  #play .ctl{position:static;margin:0;padding:0;background:none}
+  #play #pRight{position:sticky;top:var(--s2)}
+  #play #scores .ps.now{min-height:0}
+  #play #scores .ps.now .sc{font-size:min(var(--t-score),19vh)}
+  #play #scores .ps:not(.now) .sc{font-size:min(calc(var(--t-score) * .5),11vh)}
+  #play #turn button{min-height:56px;font-size:min(48px,11vh)}
+  #play #turn .sum .num{font-size:min(52px,12vh)}
+  #play #board,#play[data-mode="cricket"] #board{max-width:min(100%,calc(100vh - 80px))}
+  @supports (height:100svh){#play #board,#play[data-mode="cricket"] #board{max-width:min(100%,calc(100svh - 80px))}}
+}
+@media (orientation:landscape) and (max-height:500px){
+  #play .pbar{min-height:36px}
+  #play #hint{min-height:44px;padding-top:var(--s1);padding-bottom:var(--s1)}
+  #play #hint.fin>b{font-size:30px}
+  #play .ctl button{min-height:48px}
+}
+@media (prefers-reduced-motion:reduce){
+  #play #scores .ps,#play #scores .ps .sc,#play #hint{transition:none}
+}
