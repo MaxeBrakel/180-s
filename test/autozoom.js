@@ -29,6 +29,9 @@ const CASES=[['1,5 m',1500,20,0,/Liegt das gelbe Netz/,1],['0,8 m',800,25,0,/Lie
   if(/Liegt/.test(want.source))ok(r.h>.65&&r.h<.95,`${name}: Scheibe füllt ${Math.round(r.h*100)} % der Bildhöhe`);
   if(i===0){await p.evaluate(()=>CamZoom.set(2));await p.waitForTimeout(6000);const z=await p.evaluate(()=>CamZoom.cur());ok(Math.abs(z-2)<.06,'von Hand gewählter Zoom bleibt: '+z);
     await p.evaluate(()=>CamAuto.find(true));await p.waitForTimeout(7000);const y=await p.evaluate(()=>CamZoom.cur());ok(Math.abs(y-r.z)<.4,'„Automatisch finden“ stellt den Zoom wieder selbst: '+y.toFixed(1));
+    // Gespeicherte Einrichtung, bei der die Scheibe oben aus dem Bild ragt: beim nächsten Start wieder herauszoomen
+    await p.evaluate(async()=>{const k=1.3,z=CamZoom.cur()*k,w=work.width,h=work.height,pts=Cam.pts.map(([x,y])=>[w/2+(x-w/2)*k,h/2+(y-h/2)*k]);Cam.stop();store.set('camZoom',z);store.set('cal',{w,h,pts});await Cam.start()});
+    await p.waitForTimeout(9000);const q=await p.evaluate(()=>({z:CamZoom.cur(),y:Math.min(...Cam.pts.map(v=>v[1])),h:Math.max(...Cam.pts.map(v=>v[1]))-work.height}));ok(q.z<y*1.1&&q.y>0&&q.h<0,'zu nah gespeichert: zoomt von selbst wieder heraus auf '+q.z.toFixed(1));
     if(process.env.SHOT)await p.screenshot({path:process.env.SHOT})}
   ok(!err.length,`${name}: keine Skriptfehler ${err[0]||''}`);await ctx.close()};
  for(let i=0;i<CASES.length;i+=2)await Promise.all(CASES.slice(i,i+2).map((c,k)=>run(c,i+k)));

@@ -69,7 +69,7 @@ let scan=null,all=false;
 async function scanZoom(manual){const c=zcap();if(manual){scan=null;all=false;own=false}if(!c||own||all)return false;
   if(!scan)scan=[2.7,1.7,4,1].filter(v=>v>=c.min&&v<=c.max&&Math.abs(v-zcur())>.25);
   const z=scan.shift();if(z===undefined){scan=null;all=true;await setZoom(Math.max(c.min,1),true);return false}await setZoom(z,true);return true}
-window.CamZoom={fit:fitZoom,small:p=>{const c=zcap();return!!c&&zcur()<c.max-.05&&best(p).k>1.4},scan:scanZoom,found(){scan=null;all=false},set:setZoom,lens:setLens,cap:zcap,cur:zcur};
+window.CamZoom={fit:fitZoom,small:p=>{const c=zcap();return!!c&&zcur()<c.max-.05&&best(p).k>1.4},big:p=>{const c=zcap();return!!c&&!own&&zcur()>c.min+.05&&best(p).k<.95},scan:scanZoom,found(){scan=null;all=false},set:setZoom,lens:setLens,cap:zcap,cur:zcur};
 
 function render(){
   const box=$('camBox');if(!box)return;let el=$('camZoom');
