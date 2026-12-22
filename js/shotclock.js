@@ -4,8 +4,8 @@ if(SET.clock==null)SET.clock=0;if(!SET.clockAct)SET.clockAct='warn';
 const OPTS=[0,30,45,60,90];
 let key=null,left=0,last=0,beeped=-1,expired=false;
 const beep=(f,len=.12,vol=.18)=>{if(!SET.sfx)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+len)}catch{}};
-// Gilt nur, wenn mindestens zwei Spieler und kein Bot mitspielt
-const active=()=>SET.clock>0&&G&&G.over===null&&MODES[G.mode]?.multi&&G.ps.length>1&&!G.ps.some(p=>p.kind==='bot');
+// Gilt nur, wenn mindestens zwei Spieler und kein Bot mitspielt (online hat der Raum seine eigene Wurfuhr)
+const active=()=>SET.clock>0&&G&&!G.online&&G.over===null&&MODES[G.mode]?.multi&&G.ps.length>1&&!G.ps.some(p=>p.kind==='bot');
 const turnKey=()=>`${G.t0||0}|${G.leg||0}|${G.set||0}|${G.cur}|${(G.visits&&G.visits.length)??G.log.length}`;
 function el(){let c=$('clock');if(!c&&$('turn')){c=document.createElement('div');c.id='clock';c.innerHTML='<div class="clock-bar"><i></i></div><b></b>';$('turn').before(c)}return c}
 function show(){const c=el();if(!c)return;const on=active();c.hidden=!on;if(!on)return;

@@ -1,0 +1,35 @@
+/* 180's Online-Spiel. Farben und Maße über die Marken-Variablen (css/brand.css), mit Rückfall auf die App-Variablen. */
+.on-wrap{max-width:620px}
+.on-h1{font-size:var(--t-h1,40px)}
+.on-card{gap:var(--s3,12px)}
+.on-card h3{font-size:var(--t-h2,22px)}
+.on-entry{gap:var(--s3,12px);align-items:center}
+.on-entry small{display:block;font-size:var(--t-small,13px)}
+.on-step{display:flex;gap:var(--s3,12px);align-items:flex-start;line-height:1.4}
+.on-n{flex:none;width:28px;height:28px;border-radius:var(--b-r,4px);display:grid;place-items:center;background:var(--b-raise,var(--panel3));color:var(--b-sisal,var(--ink));font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.on-join{gap:var(--s2,8px)}
+.on-codein{font-size:28px;letter-spacing:.18em;text-transform:uppercase;text-align:center;min-height:52px;font-variant-numeric:tabular-nums}
+.on-invite{text-align:center;border-top:var(--oche,4px solid var(--hot))}
+.on-code{font-size:64px;font-weight:800;line-height:1;letter-spacing:.14em;color:var(--b-sisal,var(--ink));font-variant-numeric:tabular-nums;padding:var(--s2,8px) 0 var(--s1,4px);user-select:all}
+.on-share{gap:var(--s2,8px)}
+.on-share button{min-height:48px}
+.on-qr summary{cursor:pointer;color:var(--b-sisal-2,var(--soft));font-size:var(--t-small,13px);min-height:44px;display:flex;align-items:center;justify-content:center}
+.on-qr svg{display:block;width:180px;height:180px;margin:var(--s2,8px) auto 0;background:var(--b-sisal,#efe7d4);border-radius:var(--b-r,4px)}
+.on-p.off{opacity:.5}
+.on-av{width:44px;height:44px;flex:none;display:block}
+.on-av svg{width:100%;height:100%}
+.on-tag{display:inline-block;font-size:var(--t-small,13px);font-weight:600;color:var(--b-sisal-2,var(--soft));margin-left:2px}
+.on-opt{gap:var(--s1,6px)}
+.on-opt .opts button:disabled{opacity:1;cursor:default}
+.on-opt .opts button:disabled:not([aria-pressed=true]){opacity:.45}
+.on-wait{text-align:center;margin:0}
+/* Leiste im Spiel */
+.onbar{background:var(--b-surface,var(--panel));border:1px solid var(--b-wire,var(--line));border-radius:var(--b-r,4px);padding:var(--s2,8px) var(--s3,12px);font-size:var(--t-small,13px);color:var(--b-sisal-2,var(--soft))}
+.onbar:empty{display:none}
+.on-row{gap:var(--s2,8px);align-items:center}
+.on-st{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.on-clock{font-family:var(--f-disp,var(--disp));font-weight:800;font-size:22px;line-height:1;color:var(--b-sisal,var(--ink));font-variant-numeric:tabular-nums}
+.on-clock.warn{color:var(--b-red,var(--hot))}
+.on-away{display:flex;flex-wrap:wrap;gap:var(--s2,8px);align-items:center;margin-top:var(--s2,8px);padding-top:var(--s2,8px);border-top:1px solid var(--b-wire,var(--line));color:var(--b-sisal,var(--ink))}
+.on-away .btn-sm{min-height:44px}
+#scores .ps.on-gone .pl,#scores .ps.on-out{opacity:.55}
