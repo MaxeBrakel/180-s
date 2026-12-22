@@ -8,7 +8,7 @@ Dart-App für einen Abend mit Freunden: eine einzige `index.html`, kein Build-Sc
 - **Gegner:** 20 Bots von Manni (Ø ~25) bis Viktor (Ø ~105), sie werfen mit echter Streuung
 - **Training:** Rund um die Uhr (alle Felder/Doubles/Triples), Bob's 27, 121 Checkout, Finish-Training, Scoring 30, Halve-It, Bull-Training
 - **Charakter:** eigener Avatar (Haut, Frisur, Haarfarbe, Bart, Brille), Outfits, Flights, Board-Designs, Titel
-- **Motivation:** XP und Level mit Rängen (Kneipe bis Legende), Münzen, drei Tagesaufgaben, Tagesserie, 22 Erfolge, Bestwerte
+- **Motivation:** XP und Level mit Rängen (Kneipe bis Legende), Münzen, drei Tagesaufgaben, Tagesserie, rund 60 Erfolge, Bestwerte
 - **Shop:** Kollektionen im Stil der Dart-Saison (Winter-Gala zur WM-Zeit, Masters, Premier-Nacht, Sommer-Matchplay, Euro-Tour, Grand Prix, Nordlicht). Die Winter-Gala gibt es nur vom 1. Dezember bis 10. Januar.
 - **Statistik:** 3-Dart-Average, First-9-Average, Checkout-Quote, höchstes Finish, bestes Leg, 180er/140+/100+, Average-Verlauf, Trefferbild, Verteilung der Aufnahmen, häufigste Felder, Cricket-MPR
 - **Ansage:** Punkte, Finish-Wege, „Game shot“, Rest

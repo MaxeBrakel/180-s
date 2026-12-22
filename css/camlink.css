@@ -51,3 +51,7 @@ body.cl-dev #me{display:none}
 .cl-hold circle.p{stroke:var(--b-red);stroke-dasharray:120;stroke-dashoffset:120}
 .cl-lock.hold{color:var(--b-sisal-2)}
 @media (prefers-reduced-motion:reduce){.cl-hold circle.p{transition:none}}
+/* Kamera steht: Koppeln ist erledigt, nur noch das Wichtige zeigen */
+.cl-pair .cl-ok{display:none;font-size:18px}
+.cl-pair.steht .cl-ok{display:block}
+.cl-pair.steht>.soft,.cl-pair.steht .qr,.cl-pair.steht .cl-code,.cl-pair.steht .cl-teil{display:none}

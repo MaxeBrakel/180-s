@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="261222211357">
+<meta name="build" content="261222212439">
 <title>180's</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e0f0d">
@@ -14,21 +14,21 @@
 <meta name="description" content="180's: Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
 <link rel="preload" href="css/fonts/SofiaSans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="css/fonts/SofiaSansExtraCondensed-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/brand.css?v=261222211357">
-<link rel="stylesheet" href="css/fonts.css?v=261222211357">
-<link rel="stylesheet" href="css/app.css?v=261222211357">
-<link rel="stylesheet" href="css/components.css?v=261222211357">
-<link rel="stylesheet" href="css/play.css?v=261222211357">
-<link rel="stylesheet" href="css/playercard.css?v=261222211357">
-<link rel="stylesheet" href="css/home.css?v=261222211357">
-<link rel="stylesheet" href="css/icons.css?v=261222211357">
-<link rel="stylesheet" href="css/game.css?v=261222211357">
-<link rel="stylesheet" href="css/caller.css?v=261222211357">
-<link rel="stylesheet" href="css/shop.css?v=261222211357">
-<link rel="stylesheet" href="css/online.css?v=261222211357">
-<link rel="stylesheet" href="css/camlink.css?v=261222211357">
-<link rel="stylesheet" href="css/einwerfen.css?v=261222211357">
-<link rel="stylesheet" href="css/klein.css?v=261222211357">
+<link rel="stylesheet" href="css/brand.css?v=261222212439">
+<link rel="stylesheet" href="css/fonts.css?v=261222212439">
+<link rel="stylesheet" href="css/app.css?v=261222212439">
+<link rel="stylesheet" href="css/components.css?v=261222212439">
+<link rel="stylesheet" href="css/play.css?v=261222212439">
+<link rel="stylesheet" href="css/playercard.css?v=261222212439">
+<link rel="stylesheet" href="css/home.css?v=261222212439">
+<link rel="stylesheet" href="css/icons.css?v=261222212439">
+<link rel="stylesheet" href="css/game.css?v=261222212439">
+<link rel="stylesheet" href="css/caller.css?v=261222212439">
+<link rel="stylesheet" href="css/shop.css?v=261222212439">
+<link rel="stylesheet" href="css/online.css?v=261222212439">
+<link rel="stylesheet" href="css/camlink.css?v=261222212439">
+<link rel="stylesheet" href="css/einwerfen.css?v=261222212439">
+<link rel="stylesheet" href="css/klein.css?v=261222212439">
 </head>
 <body>
 <header id="top">
@@ -43,7 +43,8 @@
 <div id="toast" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 <video id="video" playsinline muted autoplay disablepictureinpicture style="position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none"></video>
-<script src="js/icons.js?v=261222211357"></script>
+<script src="js/icons.js?v=261222212439"></script>
+<script src="js/coins.js?v=261222212439"></script>
 <script>
 /* ---------- Scheibe ---------- */
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -623,7 +624,10 @@ class Watcher{
       this.note('gross',{e:e.n,D:D.n});this.cb.state(this.big>3?'blocked':'move');return}
     // Kam etwas dazu oder ging etwas weg? Weg: die geänderten Punkte sehen jetzt aus wie die leere Scheibe
     let add=0;for(let i=0;i<D.m.length;i++)if(D.m[i]===2&&e.m[i]===2)add++;const af=add/D.n,size=Math.max(this.sz,min*2);
-    const nw=af>.75&&(!this.pull||D.n>size*.4),fr2=add/e.n;
+    let nw=af>.75&&(!this.pull||D.n>size*.4);const fr2=add/e.n;
+    // Stecken die bisherigen Pfeile noch alle? Dann wurde nichts gezogen, auch wenn Licht oder Schatten das Bild verändert haben: nur das wirklich Neue zählt
+    const em=this.em;if(!nw&&!this.pull&&this.darts&&em&&em.length===e.m.length&&add>Math.max(min,this.sz*.35)){let a=0,b=0;for(let i=0;i<em.length;i+=3)if(em[i]===2){a++;if(e.m[i]===2)b++}
+      if(a&&b>a*.8){nw=true;D.n=0;for(let i=0;i<D.m.length;i++)if(D.m[i]===2){if(e.m[i]===2&&em[i]!==2)D.n++;else D.m[i]=0}if(D.n<min){this.keepRef(A);this.cb.state('ready');return}}}
     this.note(nw?'neu':'weg',{e:e.n,D:D.n,af:+af.toFixed(2),pull:this.pull,frisch:+fr2.toFixed(2)});
     // Gezogen und schon wieder geworfen, ohne dass die leere Scheibe je ruhig zu sehen war (Stativ wackelt nach, schneller Wurf):
     // Alles, was jetzt steckt, war eben noch nicht da. Dann beginnt hier die nächste Aufnahme, der Pfeil zählt
@@ -642,11 +646,11 @@ class Watcher{
     D.occ=e.m;D.lens=this.lens;const t=t0||Vision.dart(D,cal,R0,A.c);
     // Änderungen über die ganze Scheibe verstreut statt an einer Stelle: das Bild ist verwackelt, kein Pfeil. Auf ein ruhiges Bild warten statt einen zu erfinden
     if(t&&!A.raw&&t.size*cal.area/D.n<.4&&(this.mess=(this.mess||0)+1)<6){this.quiet=0;this.note('unruhig',{D:D.n});this.cb.state('move');return}this.mess=0;
-    if(t&&t.plen&&!t.guess)(this.lens=this.lens||[]).push(t.plen),this.lens=this.lens.slice(-9);this.keepRef(A);this.seen=e.n;this.peak=Math.max(this.peak,e.n);this.big=0;
+    if(t&&t.plen&&!t.guess)(this.lens=this.lens||[]).push(t.plen),this.lens=this.lens.slice(-9);this.keepRef(A);this.seen=e.n;this.em=e.m;this.peak=Math.max(this.peak,e.n);this.big=0;
     if(t){this.darts++;this.tips.push([t.x,t.y]);this.sz=this.sz?Math.min(this.sz,D.n):D.n;this.cb.dart(t);this.note('pfeil',{x:+t.x.toFixed(1),y:+t.y.toFixed(1),img:t.img.map(v=>Math.round(v)),conf:+(t.conf||0).toFixed(2)})}else{this.cb.blind?.();this.note('unklar',{D:D.n})}this.cb.state('ready');
   }
   keepRef(A){this.refI=this.keep(A);this.softR=!A.raw}
-  clear(){this.tips=[];this.mess=0;this.darts=0;this.seen=0;this.pull=false;this.big=0;this.sz=0;this.peak=0;this.rest=0;this.restN=0}
+  clear(){this.tips=[];this.mess=0;this.em=null;this.darts=0;this.seen=0;this.pull=false;this.big=0;this.sz=0;this.peak=0;this.rest=0;this.restN=0}
   // Scheibe nach kräftigem Stoß neu gefunden (np: neue Punkte). Steckende Pfeile bleiben: alte Bilder werden in die neue Lage umgerechnet
   relocate(np,d){const old=this.rebase(d,np),Hb=Stab.mul(old.H,this.cal.inv);
     if(!this.empty){this.empty=this.refI=d.slice();this.softE=this.softR=false}
@@ -704,46 +708,49 @@ const ITEMS=[
   {id:'sh_black',t:'shirt',n:'Schwarz Classic',c:'basis',p:0,r:0,c1:'#15181e',c2:'#2a2f38',c3:'#c6ff2e',pat:'side'},
   {id:'sh_white',t:'shirt',n:'Weiß Classic',c:'basis',p:0,r:0,c1:'#eef1f4',c2:'#cfd5dc',c3:'#22262d',pat:'side'},
   {id:'sh_red',t:'shirt',n:'Rot Classic',c:'basis',p:0,r:0,c1:'#c8202f',c2:'#8f1520',c3:'#ffffff',pat:'side'},
-  {id:'sh_blue',t:'shirt',n:'Royal',c:'basis',p:120,r:0,c1:'#1f4fd1',c2:'#14338a',c3:'#ffd23c',pat:'side'},
-  {id:'sh_lime',t:'shirt',n:'Neon-Limette',c:'basis',p:180,r:0,c1:'#1a1f12',c2:'#c6ff2e',c3:'#c6ff2e',pat:'stripes'},
-  {id:'sh_dots',t:'shirt',n:'Tupfen-Retro',c:'basis',p:240,r:0,c1:'#ffd23c',c2:'#1d1d1d',c3:'#1d1d1d',pat:'dots'},
-  {id:'sh_check',t:'shirt',n:'Karo-Kneipe',c:'basis',p:280,r:1,c1:'#2b2f36',c2:'#4a515c',c3:'#ff3d5e',pat:'check'},
-  {id:'sh_flame',t:'shirt',n:'Inferno',c:'basis',p:1100,r:2,lv:5,c1:'#121212',c2:'#ff5a1f',c3:'#ffd23c',pat:'flames'},
-  {id:'sh_gala_red',t:'shirt',n:'Gala-Weihnachtshemd',c:'gala',p:450,r:1,c1:'#b3122e',c2:'#ffffff',c3:'#0f6b3a',pat:'snow'},
-  {id:'sh_gala_green',t:'shirt',n:'Tannengrün',c:'gala',p:380,r:1,c1:'#0f5132',c2:'#ffd56b',c3:'#b3122e',pat:'stars'},
-  {id:'sh_gala_gold',t:'shirt',n:'Lametta-Gold',c:'gala',p:1800,r:3,lv:8,c1:'#141414',c2:'#e7b83c',c3:'#fff3c4',pat:'sash'},
-  {id:'sh_masters',t:'shirt',n:'Schwarzgold',c:'masters',p:900,r:2,c1:'#0d0d0f',c2:'#d4a72c',c3:'#f7e2a0',pat:'side'},
-  {id:'sh_champ',t:'shirt',n:'Champions-Weiß',c:'masters',p:650,r:2,c1:'#f4f1ea',c2:'#d4a72c',c3:'#111111',pat:'sash'},
-  {id:'sh_premier',t:'shirt',n:'Donnerstag-Neon',c:'premier',p:700,r:2,c1:'#1a0f2e',c2:'#a970ff',c3:'#22d8ff',pat:'bolt'},
-  {id:'sh_arena',t:'shirt',n:'Arena-Lila',c:'premier',p:420,r:1,c1:'#5d34a8',c2:'#24104d',c3:'#ffffff',pat:'grad'},
-  {id:'sh_beach',t:'shirt',n:'Strandpromenade',c:'matchplay',p:520,r:1,c1:'#ff8a2a',c2:'#0fb5b0',c3:'#ffffff',pat:'waves'},
-  {id:'sh_pier',t:'shirt',n:'Pier-Streifen',c:'matchplay',p:350,r:1,c1:'#f5f1e6',c2:'#e8452c',c3:'#173a6b',pat:'stripes'},
-  {id:'sh_euro',t:'shirt',n:'Europa-Sterne',c:'euro',p:480,r:1,c1:'#14307a',c2:'#ffd23c',c3:'#ffffff',pat:'stars'},
-  {id:'sh_gp',t:'shirt',n:'Doppel-Start',c:'gp',p:560,r:1,c1:'#0e7a3e',c2:'#ffffff',c3:'#0b3d22',pat:'check'},
-  {id:'sh_aurora',t:'shirt',n:'Polarlicht',c:'nordic',p:1500,r:3,lv:12,c1:'#071428',c2:'#2cffb0',c3:'#7a5cff',pat:'aurora'},
+  {id:'sh_blue',t:'shirt',n:'Royal',c:'basis',p:350,r:0,c1:'#1f4fd1',c2:'#14338a',c3:'#ffd23c',pat:'side'},
+  {id:'sh_lime',t:'shirt',n:'Neon-Limette',c:'basis',p:500,r:0,c1:'#1a1f12',c2:'#c6ff2e',c3:'#c6ff2e',pat:'stripes'},
+  {id:'sh_dots',t:'shirt',n:'Tupfen-Retro',c:'basis',p:650,r:0,c1:'#ffd23c',c2:'#1d1d1d',c3:'#1d1d1d',pat:'dots'},
+  {id:'sh_check',t:'shirt',n:'Karo-Kneipe',c:'basis',p:1600,r:1,c1:'#2b2f36',c2:'#4a515c',c3:'#ff3d5e',pat:'check'},
+  {id:'sh_flame',t:'shirt',n:'Inferno',c:'basis',p:7500,r:2,lv:10,c1:'#121212',c2:'#ff5a1f',c3:'#ffd23c',pat:'flames'},
+  {id:'sh_gala_red',t:'shirt',n:'Gala-Weihnachtshemd',c:'gala',p:1800,r:1,c1:'#b3122e',c2:'#ffffff',c3:'#0f6b3a',pat:'snow'},
+  {id:'sh_gala_green',t:'shirt',n:'Tannengrün',c:'gala',p:1500,r:1,c1:'#0f5132',c2:'#ffd56b',c3:'#b3122e',pat:'stars'},
+  {id:'sh_gala_gold',t:'shirt',n:'Lametta-Gold',c:'gala',p:18000,r:3,lv:8,c1:'#141414',c2:'#e7b83c',c3:'#fff3c4',pat:'sash'},
+  {id:'sh_masters',t:'shirt',n:'Schwarzgold',c:'masters',p:6500,r:2,c1:'#0d0d0f',c2:'#d4a72c',c3:'#f7e2a0',pat:'side'},
+  {id:'sh_champ',t:'shirt',n:'Champions-Weiß',c:'masters',p:5200,r:2,c1:'#f4f1ea',c2:'#d4a72c',c3:'#111111',pat:'sash'},
+  {id:'sh_premier',t:'shirt',n:'Donnerstag-Neon',c:'premier',p:6000,r:2,c1:'#1a0f2e',c2:'#a970ff',c3:'#22d8ff',pat:'bolt'},
+  {id:'sh_arena',t:'shirt',n:'Arena-Lila',c:'premier',p:1700,r:1,c1:'#5d34a8',c2:'#24104d',c3:'#ffffff',pat:'grad'},
+  {id:'sh_beach',t:'shirt',n:'Strandpromenade',c:'matchplay',p:2400,r:1,c1:'#ff8a2a',c2:'#0fb5b0',c3:'#ffffff',pat:'waves'},
+  {id:'sh_pier',t:'shirt',n:'Pier-Streifen',c:'matchplay',p:700,r:0,c1:'#f5f1e6',c2:'#e8452c',c3:'#173a6b',pat:'stripes'},
+  {id:'sh_euro',t:'shirt',n:'Europa-Sterne',c:'euro',p:2000,r:1,c1:'#14307a',c2:'#ffd23c',c3:'#ffffff',pat:'stars'},
+  {id:'sh_gp',t:'shirt',n:'Doppel-Start',c:'gp',p:2600,r:1,c1:'#0e7a3e',c2:'#ffffff',c3:'#0b3d22',pat:'check'},
+  {id:'sh_aurora',t:'shirt',n:'Polarlicht',c:'nordic',p:16000,r:3,lv:12,c1:'#071428',c2:'#2cffb0',c3:'#7a5cff',pat:'aurora'},
   {id:'fl_basic',t:'flight',n:'Standard',c:'basis',p:0,r:0,c1:'#c6ff2e',c2:'#0a0d04'},
-  {id:'fl_red',t:'flight',n:'Feuerrot',c:'basis',p:90,r:0,c1:'#ff3d5e',c2:'#ffffff'},
-  {id:'fl_snow',t:'flight',n:'Schneeflocke',c:'gala',p:220,r:1,c1:'#ffffff',c2:'#b3122e'},
-  {id:'fl_gold',t:'flight',n:'Goldrand',c:'masters',p:340,r:1,c1:'#111111',c2:'#e7b83c'},
-  {id:'fl_neon',t:'flight',n:'Neonblitz',c:'premier',p:260,r:1,c1:'#a970ff',c2:'#22d8ff'},
-  {id:'fl_sun',t:'flight',n:'Sonnenuntergang',c:'matchplay',p:200,r:0,c1:'#ff8a2a',c2:'#ffd23c'},
-  {id:'fl_euro',t:'flight',n:'Sternenkranz',c:'euro',p:180,r:0,c1:'#14307a',c2:'#ffd23c'},
-  {id:'fl_aurora',t:'flight',n:'Nordschein',c:'nordic',p:300,r:1,c1:'#2cffb0',c2:'#7a5cff'},
+  {id:'fl_red',t:'flight',n:'Feuerrot',c:'basis',p:300,r:0,c1:'#ff3d5e',c2:'#ffffff'},
+  {id:'fl_snow',t:'flight',n:'Schneeflocke',c:'gala',p:800,r:0,c1:'#ffffff',c2:'#b3122e'},
+  {id:'fl_gold',t:'flight',n:'Goldrand',c:'masters',p:2200,r:1,c1:'#111111',c2:'#e7b83c'},
+  {id:'fl_neon',t:'flight',n:'Neonblitz',c:'premier',p:1800,r:1,c1:'#a970ff',c2:'#22d8ff'},
+  {id:'fl_sun',t:'flight',n:'Sonnenuntergang',c:'matchplay',p:600,r:0,c1:'#ff8a2a',c2:'#ffd23c'},
+  {id:'fl_euro',t:'flight',n:'Sternenkranz',c:'euro',p:550,r:0,c1:'#14307a',c2:'#ffd23c'},
+  {id:'fl_aurora',t:'flight',n:'Nordschein',c:'nordic',p:2400,r:1,c1:'#2cffb0',c2:'#7a5cff'},
   {id:'bd_classic',t:'board',n:'Klassisch',c:'basis',p:0,r:0,th:null},
-  {id:'bd_gold',t:'board',n:'Goldene Bühne',c:'masters',p:1200,r:3,th:{dark:'#141210',light:'#d9c08a',red:'#9c1c1c',green:'#1c5e3a',wire:'#e7c35a',rim:'#0a0908',num:'#e7c35a'}},
-  {id:'bd_neon',t:'board',n:'Neon-Arena',c:'premier',p:900,r:2,th:{dark:'#0c0c12',light:'#1d1f2a',red:'#ff2e88',green:'#22d8ff',wire:'#3a3f55',rim:'#05050a',num:'#c6ff2e'}},
-  {id:'bd_ice',t:'board',n:'Eis-Board',c:'nordic',p:800,r:2,th:{dark:'#0e1b2c',light:'#dfeaf5',red:'#2b78e4',green:'#7fd3ff',wire:'#9fb3c8',rim:'#08111c',num:'#dfeaf5'}},
-  {id:'bd_xmas',t:'board',n:'Gala-Board',c:'gala',p:700,r:2,th:{dark:'#0f3d26',light:'#f4ecd8',red:'#c41a32',green:'#e7b83c',wire:'#e7b83c',rim:'#2a0a10',num:'#f4ecd8'}},
-  {id:'ti_pub',t:'title',n:'Kneipenkönig',c:'basis',p:150,r:0},
-  {id:'ti_hammer',t:'title',n:'Der Hammer',c:'basis',p:400,r:1},
-  {id:'ti_coach',t:'title',n:'Checkout-Chef',c:'basis',p:700,r:2},
-  {id:'ti_gala',t:'title',n:'Gala-Held',c:'gala',p:600,r:2},
-  {id:'ti_dd',t:'title',n:'Doppel-Doktor',c:'gp',p:500,r:2},
+  {id:'bd_gold',t:'board',n:'Goldene Bühne',c:'masters',p:15000,r:3,th:{dark:'#141210',light:'#d9c08a',red:'#9c1c1c',green:'#1c5e3a',wire:'#e7c35a',rim:'#0a0908',num:'#e7c35a'}},
+  {id:'bd_neon',t:'board',n:'Neon-Arena',c:'premier',p:7000,r:2,th:{dark:'#0c0c12',light:'#1d1f2a',red:'#ff2e88',green:'#22d8ff',wire:'#3a3f55',rim:'#05050a',num:'#c6ff2e'}},
+  {id:'bd_ice',t:'board',n:'Eis-Board',c:'nordic',p:6000,r:2,th:{dark:'#0e1b2c',light:'#dfeaf5',red:'#2b78e4',green:'#7fd3ff',wire:'#9fb3c8',rim:'#08111c',num:'#dfeaf5'}},
+  {id:'bd_xmas',t:'board',n:'Gala-Board',c:'gala',p:5500,r:2,th:{dark:'#0f3d26',light:'#f4ecd8',red:'#c41a32',green:'#e7b83c',wire:'#e7b83c',rim:'#2a0a10',num:'#f4ecd8'}},
+  {id:'ti_pub',t:'title',n:'Kneipenkönig',c:'basis',p:500,r:0},
+  {id:'ti_hammer',t:'title',n:'Der Hammer',c:'basis',p:1800,r:1},
+  {id:'ti_coach',t:'title',n:'Checkout-Chef',c:'basis',p:6000,r:2},
+  {id:'ti_gala',t:'title',n:'Gala-Held',c:'gala',p:2500,r:1},
+  {id:'ti_dd',t:'title',n:'Doppel-Doktor',c:'gp',p:5500,r:2},
   {id:'ti_max',t:'title',n:'Maximum',c:'ach',p:null,r:2},
   {id:'ti_fish',t:'title',n:'Big Fish',c:'ach',p:null,r:3},
   {id:'ti_nine',t:'title',n:'Perfekt',c:'ach',p:null,r:3},
   {id:'ti_ton',t:'title',n:'Ton-Maschine',c:'ach',p:null,r:2},
-  {id:'ti_legend',t:'title',n:'Legendenbezwinger',c:'ach',p:null,r:3}];
+  {id:'ti_legend',t:'title',n:'Legendenbezwinger',c:'ach',p:null,r:3},
+  {id:'ti_streak',t:'title',n:'Dauerbrenner',c:'ach',p:null,r:2},
+  {id:'ti_vet',t:'title',n:'Veteran',c:'ach',p:null,r:3},
+  {id:'ti_cam',t:'title',n:'Kamera-Profi',c:'ach',p:null,r:2}];
 const item=id=>ITEMS.find(i=>i.id===id);
 const RAR=['Standard','Selten','Episch','Legendär'];
 function collOpen(c){const w=COLLS[c]?.win;if(!w)return true;const d=new Date(),m=d.getMonth()+1,v=m*100+d.getDate(),a=w[0][0]*100+w[0][1],b=w[1][0]*100+w[1][1];return a<=b?v>=a&&v<=b:v>=a||v<=b}
@@ -826,7 +833,7 @@ function cleanAv(av){
 /* Statistik aus Backup oder vom Server: bekannte Felder nur als Zahl (landen sonst ungeprüft im HTML), unbekannte Felder bleiben erhalten */
 function cleanStats(st){
   const d=newStats();if(!st||typeof st!=='object'||Array.isArray(st))return d;const o={...d,...st},n=v=>{v=+v;return isFinite(v)?v:0},arr=v=>Array.isArray(v)?v:[];
-  for(const k of['darts','pts','f9p','f9d','v100','v140','v180','hiV','coA','coH','hiCo','legs','legsW','m','w','best','prN'])o[k]=n(o[k]);if('xd'in st)o.xd=n(st.xd);
+  for(const k of['darts','pts','f9p','f9d','v100','v140','v180','hiV','coA','coH','hiCo','legs','legsW','m','w','best','prN'])o[k]=n(o[k]);if('xd'in st)o.xd=n(st.xd);if('camM'in st)o.camM=n(st.camM);
   o.heat=arr(o.heat).filter(Array.isArray).map(q=>[n(q[0]),n(q[1])]);o.avgs=arr(o.avgs).filter(Array.isArray).map(q=>[n(q[0]),n(q[1])]);
   o.vb=d.vb.map((_,i)=>n(arr(o.vb)[i]));o.cr={marks:n(o.cr?.marks),rounds:n(o.cr?.rounds)};
   const map=(m,ok)=>{const r={};if(m&&typeof m==='object'&&!Array.isArray(m))for(const[k,v]of Object.entries(m))if(ok.test(k))r[k]=n(v);return r};
@@ -848,7 +855,7 @@ const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v),num=(v,d=0)=>{const x
 const numMap=o=>isObj(o)?Object.fromEntries(Object.entries(o).filter(([,v])=>Number.isFinite(num(v,NaN))).map(([k,v])=>[k,num(v)])):{};
 function fixStats(s){s=isObj(s)?s:{};const d=newStats();
   for(const k of['darts','pts','f9p','f9d','v100','v140','v180','hiV','coA','coH','hiCo','legs','legsW','m','w','best','prN'])s[k]=Math.max(0,num(s[k]));
-  if(s.xd!=null)s.xd=Math.max(0,num(s.xd));if(s.coH>s.coA)s.coH=s.coA;if(s.w>s.m)s.w=s.m;if(s.legsW>s.legs)s.legs=s.legsW;
+  if(s.camM!=null)s.camM=Math.max(0,num(s.camM));if(s.xd!=null)s.xd=Math.max(0,num(s.xd));if(s.coH>s.coA)s.coH=s.coA;if(s.w>s.m)s.w=s.m;if(s.legsW>s.legs)s.legs=s.legsW;
   s.heat=Array.isArray(s.heat)?s.heat.filter(h=>Array.isArray(h)&&Number.isFinite(h[0])&&Number.isFinite(h[1])).slice(-1500):d.heat;
   s.seg=numMap(s.seg);s.prac=numMap(s.prac);s.cr={marks:num(s.cr?.marks),rounds:num(s.cr?.rounds)};
   s.avgs=Array.isArray(s.avgs)?s.avgs.filter(a=>Array.isArray(a)&&Number.isFinite(a[1])).map(a=>[num(a[0]),a[1]]).slice(-60):d.avgs;
@@ -864,6 +871,7 @@ function fixProfile(p){if(!isObj(p))return null;
   const d=newProfile(p.name,p.av);p.own=Array.isArray(p.own)?p.own.filter(x=>typeof x==='string'):d.own;p.eq={...d.eq,...(isObj(p.eq)?p.eq:{})};
   p.hist=Array.isArray(p.hist)?p.hist.filter(isObj).map(h=>({...h,t:num(h.t),label:typeof h.label==='string'?h.label:'',avg:h.avg==null?null:num(h.avg,null)})):[];
   p.ach=isObj(p.ach)?p.ach:{};p.streak=isObj(p.streak)?{d:typeof p.streak.d==='string'?p.streak.d:null,n:num(p.streak.n)}:{d:null,n:0};
+  if(p.cday!=null)p.cday=isObj(p.cday)&&typeof p.cday.d==='string'?{d:p.cday.d,n:Math.max(0,num(p.cday.n))}:null;
   if(p.q!=null&&!(isObj(p.q)&&Array.isArray(p.q.l)&&p.q.l.every(isObj)))p.q=null;
   p.st=fixStats(p.st);return p}
 let P=store.get('profiles',[]),active=store.get('active',null);
@@ -897,31 +905,62 @@ function quests(p){const d=dayKey();if(p.q?.day!==d){const r=srand(hash(d+p.id))
     p.q={day:d,l}}
   return p.q.l.map(x=>{const q={...QPOOL.find(q=>q.id===x.id),...x};if(x.g!=null&&QT(x.id,x.g))q.t=QT(x.id,x.g);if(x.lv)q.t=QBOT(x.lv);return q})}
 /* Große Leistungs-Erfolge zahlen die volle Summe nur mit Kamera. Eingetippt gibt es Erfolg und Titel, aber nur einen kleinen Festbetrag. */
-const ACH_FREE=new Set(['first','d1k','d10k','streak7']),ACH_TYPED=50;
+const ACH_FREE=new Set(['first','m50','m250','d1k','d10k','d50k','st3','streak7','st30','pr10','pr100','lv10','lv25','lv50']),ACH_TYPED=50;
 const achPay=(a,s)=>a.c<=ACH_TYPED||ACH_FREE.has(a.id)||s.cam?a.c:ACH_TYPED;
+/* Bedingungen und Beträge wie auf dem Server (js/catalog.js). old: frühere Erfolge, bleiben sichtbar, wenn man sie hat. */
 const ACH=[
   {id:'first',n:'Erstes Match',d:'Spiele dein erstes Match oder Training.',c:50,ok:s=>s.m+s.prN>=1},
+  {id:'m50',n:'Stammgast',d:'Spiele 50 Matches.',c:400,ok:s=>s.m>=50},
+  {id:'m250',n:'Inventar',d:'Spiele 250 Matches.',c:1500,ok:s=>s.m>=250},
   {id:'win1',n:'Erster Sieg',d:'Gewinne ein Match.',c:80,ok:s=>s.w>=1},
-  {id:'win25',n:'Siegertyp',d:'Gewinne 25 Matches.',c:300,ok:s=>s.w>=25},
+  {id:'win25',n:'Siegertyp',d:'Gewinne 25 Matches.',c:500,ok:s=>s.w>=25},
+  {id:'w100',n:'Seriensieger',d:'Gewinne 100 Matches.',c:2000,ok:s=>s.w>=100},
   {id:'t100',n:'Ton!',d:'Wirf 100 oder mehr.',c:40,ok:s=>s.v100>=1},
+  {id:'ton50',n:'Ton-Maschine',d:'Wirf 50-mal 100 oder mehr.',c:400,ok:()=>false,old:1},
+  {id:'t100b',n:'Ton-Sammler',d:'Wirf 100-mal 100 oder mehr.',c:600,ok:s=>s.v100>=100},
+  {id:'t100c',n:'Ton-Maschine',d:'Wirf 500-mal 100 oder mehr.',c:2500,ok:s=>s.v100>=500,ti:'ti_ton'},
   {id:'t140',n:'Ton-Forty',d:'Wirf 140 oder mehr.',c:80,ok:s=>s.v140>=1},
+  {id:'t140b',n:'Schwere Hand',d:'Wirf 50-mal 140 oder mehr.',c:1000,ok:s=>s.v140>=50},
   {id:'m180',n:'Maximum',d:'Wirf eine 180.',c:250,ok:s=>s.v180>=1,ti:'ti_max'},
-  {id:'m180x10',n:'Maximum-Sammler',d:'Wirf zehn 180er.',c:600,ok:s=>s.v180>=10},
-  {id:'ton50',n:'Ton-Maschine',d:'Wirf 50-mal 100 oder mehr.',c:400,ok:s=>s.v100>=50,ti:'ti_ton'},
+  {id:'m180x10',n:'Maximum-Sammler',d:'Wirf zehn 180er.',c:1000,ok:s=>s.v180>=10},
+  {id:'m180c',n:'Hundertachtziger',d:'Wirf 100 180er.',c:5000,ok:s=>s.v180>=100},
   {id:'co100',n:'Ton-Finish',d:'Checke 100 oder mehr.',c:200,ok:s=>s.hiCo>=100},
-  {id:'co170',n:'Big Fish',d:'Checke die 170.',c:1000,ok:s=>s.hiCo>=170,ti:'ti_fish'},
-  {id:'leg15',n:'Schnelles Leg',d:'501 in 15 Pfeilen oder weniger.',c:250,ok:s=>s.best>0&&s.best<=15},
-  {id:'nine',n:'Neun-Darter',d:'501 in neun Pfeilen.',c:3000,ok:s=>s.best>0&&s.best<=9,ti:'ti_nine'},
-  {id:'avg60',n:'Solide 60',d:'X01-Match mit Average 60+.',c:150,ok:(s,x)=>x.avg>=60},
-  {id:'avg80',n:'Tour-Niveau',d:'X01-Match mit Average 80+.',c:400,ok:(s,x)=>x.avg>=80},
-  {id:'avg100',n:'Ton-Average',d:'X01-Match mit Average 100+.',c:1500,ok:(s,x)=>x.avg>=100},
+  {id:'co121',n:'Hoch hinaus',d:'Checke 121 oder mehr.',c:400,ok:s=>s.hiCo>=121},
+  {id:'co150',n:'Monster-Finish',d:'Checke 150 oder mehr.',c:1000,ok:s=>s.hiCo>=150},
+  {id:'co170',n:'Big Fish',d:'Checke die 170.',c:2000,ok:s=>s.hiCo>=170,ti:'ti_fish'},
+  {id:'leg18',n:'Sauberes Leg',d:'501 in 18 Pfeilen oder weniger.',c:150,ok:s=>s.best>0&&s.best<=18},
+  {id:'leg15',n:'Schnelles Leg',d:'501 in 15 Pfeilen oder weniger.',c:400,ok:s=>s.best>0&&s.best<=15},
+  {id:'leg12',n:'Profi-Leg',d:'501 in 12 Pfeilen oder weniger.',c:1500,ok:s=>s.best>0&&s.best<=12},
+  {id:'nine',n:'Neun-Darter',d:'501 in neun Pfeilen.',c:10000,ok:s=>s.best>0&&s.best<=9,ti:'ti_nine'},
+  {id:'avg50',n:'Auf dem Weg',d:'X01-Match mit Average 50+.',c:100,ok:(s,x)=>x.avg>=50},
+  {id:'avg60',n:'Solide 60',d:'X01-Match mit Average 60+.',c:200,ok:(s,x)=>x.avg>=60},
+  {id:'avg80',n:'Tour-Niveau',d:'X01-Match mit Average 80+.',c:600,ok:(s,x)=>x.avg>=80},
+  {id:'avg100',n:'Ton-Average',d:'X01-Match mit Average 100+.',c:3000,ok:(s,x)=>x.avg>=100},
   {id:'d1k',n:'Tausend Pfeile',d:'Wirf 1.000 Pfeile.',c:150,ok:s=>s.darts>=1000},
   {id:'d10k',n:'Dauerwerfer',d:'Wirf 10.000 Pfeile.',c:800,ok:s=>s.darts>=10000},
-  {id:'bot4',n:'Tour-Schreck',d:'Schlage einen Bot ab Stufe 13.',c:300,ok:(s,x,p)=>p.botMax>=13},
-  {id:'bot6',n:'Legendenbezwinger',d:'Schlage den Bot der Stufe 20.',c:1500,ok:(s,x,p)=>p.botMax>=20,ti:'ti_legend'},
-  {id:'atc',n:'Uhrwerk',d:'Rund um die Uhr in 40 Pfeilen.',c:200,ok:s=>s.prac.atc_any>0&&s.prac.atc_any<=40},
-  {id:'bobs',n:'Doppel-Doktor',d:"Bob's 27 mit 300 Punkten.",c:400,ok:s=>(s.prac.bobs||0)>=300},
-  {id:'streak7',n:'Eine Woche dran',d:'Sieben Tage am Stück gespielt.',c:350,ok:(s,x,p)=>p.streak.n>=7}];
+  {id:'d50k',n:'Arm aus Stahl',d:'Wirf 50.000 Pfeile.',c:3000,ok:s=>s.darts>=50000},
+  {id:'bot5',n:'Kneipenschreck',d:'Schlage einen Bot ab Stufe 5.',c:200,ok:(s,x,p)=>p.botMax>=5},
+  {id:'bot10',n:'Ligaschreck',d:'Schlage einen Bot ab Stufe 10.',c:600,ok:(s,x,p)=>p.botMax>=10},
+  {id:'bot4',n:'Tour-Schreck',d:'Schlage einen Bot ab Stufe 13.',c:300,ok:()=>false,old:1},
+  {id:'bot15',n:'Tourschreck',d:'Schlage einen Bot ab Stufe 15.',c:1500,ok:(s,x,p)=>p.botMax>=15},
+  {id:'bot6',n:'Legendenbezwinger',d:'Schlage den Bot der Stufe 20.',c:5000,ok:(s,x,p)=>p.botMax>=20,ti:'ti_legend'},
+  {id:'st3',n:'Drei am Stück',d:'Drei Tage am Stück gespielt.',c:100,ok:(s,x,p)=>p.streak.n>=3},
+  {id:'streak7',n:'Eine Woche dran',d:'Sieben Tage am Stück gespielt.',c:400,ok:(s,x,p)=>p.streak.n>=7},
+  {id:'st30',n:'Dauerbrenner',d:'30 Tage am Stück gespielt.',c:3000,ok:(s,x,p)=>p.streak.n>=30,ti:'ti_streak'},
+  {id:'lv10',n:'Aufsteiger',d:'Erreiche Level 10.',c:300,ok:(s,x,p)=>lvl(p.xp).l>=10},
+  {id:'lv25',n:'Etabliert',d:'Erreiche Level 25.',c:1000,ok:(s,x,p)=>lvl(p.xp).l>=25},
+  {id:'lv50',n:'Veteran',d:'Erreiche Level 50.',c:3000,ok:(s,x,p)=>lvl(p.xp).l>=50,ti:'ti_vet'},
+  {id:'cam1',n:'Kamera läuft',d:'Spiele ein Match, das die Kamera zählt.',c:150,ok:s=>s.camM>=1},
+  {id:'cam25',n:'Kamera-Profi',d:'25 Matches per Kamera.',c:800,ok:s=>s.camM>=25,ti:'ti_cam'},
+  {id:'cam100',n:'Verifiziert',d:'100 Matches per Kamera.',c:2500,ok:s=>s.camM>=100},
+  {id:'pr10',n:'Fleißig',d:'Spiele 10 Trainings.',c:150,ok:s=>s.prN>=10},
+  {id:'pr100',n:'Dauertrainer',d:'Spiele 100 Trainings.',c:1500,ok:s=>s.prN>=100},
+  {id:'atc',n:'Uhrwerk',d:'Rund um die Uhr in 40 Pfeilen.',c:300,ok:s=>s.prac.atc_any>0&&s.prac.atc_any<=40},
+  {id:'bobs',n:'Doppel-Doktor',d:"Bob's 27 mit 300 Punkten.",c:600,ok:s=>(s.prac.bobs||0)>=300},
+  {id:'c121',n:'Checkout-Leiter',d:'121 Checkout bis 140.',c:600,ok:s=>(s.prac.co121||0)>=140},
+  {id:'cot',n:'Finish-Kanone',d:'Finish-Training mit 7 von 10.',c:600,ok:s=>(s.prac.cotrain||0)>=7}];
+/* Erfolge vom Server tragen teils andere Kürzel */
+const ACH_SRV={m1:'first',w1:'win1',w25:'win25',m180b:'m180x10',bot20:'bot6',st7:'streak7'};
 
 /* ---------- Regeln ---------- */
 const outOk=(o,d)=>o===1||d.m===2||(o===3&&d.m===3);
@@ -1105,7 +1144,7 @@ function undo(){if(!HIST.length)return;clearTimeout(botTimer);hush();const was=G
 let PAY=null;
 function unpay(g){if(!PAY||PAY.t0!==g.t0)return;
   for(const id in PAY.before){const p=prof(id);if(!p)continue;const b=JSON.parse(PAY.before[id]),a=PAY.after[id],got=a.own.filter(x=>!b.own.includes(x));
-    for(const k of['xp','st','ach','q','streak','botMax','hist'])p[k]=b[k];
+    for(const k of['xp','st','ach','q','streak','botMax','hist','cday'])p[k]=b[k];
     p.coins+=b.coins-a.coins;p.own=p.own.filter(x=>!got.includes(x));for(const t in p.eq)if(got.includes(p.eq[t]))p.eq[t]=b.eq?.[t]??null}
   PAY=null;lastRes=null;saveP();drawTop()}
 function finishGame(){
@@ -1125,8 +1164,8 @@ function gameStats(G,i){
   s.avg=s.darts&&G.mode==='x01'?s.pts/s.darts*3:0;s.f9=s.f9d?s.f9p/s.f9d*3:0;
   // Zahleneingabe (src 'key') zerlegt nur die Summe in angenommene Pfeile: Triples/T20/Bull daraus sind geraten und zählen nicht,
   // ein Doppel nur als letzter Pfeil eines Legs (das Check-Doppel ist sicher).
-  // Kamerabestätigt: jeder eigene Pfeil kam von der Kamera (automatische Fehlpfeile zählen nicht)
-  {const own=ds.filter(d=>d.src!=='auto');s.cam=own.length>0&&own.every(d=>d.src==='cam')}
+  // Kamerabestätigt: mindestens 90 % der eigenen Pfeile kamen von der Kamera (automatische Fehlpfeile zählen nicht)
+  {const own=ds.filter(d=>d.src!=='auto');s.cam=own.length>0&&own.filter(d=>d.src==='cam').length>=own.length*COINR.camMin}
   const real=ds.filter(d=>d.src!=='key'),lastOfLeg=d=>{const k=G.log.indexOf(d),nx=G.log[k+1];return!nx||nx.leg!==d.leg};
   s.dbl=ds.filter(d=>d.m===2&&(d.src!=='key'||lastOfLeg(d))).length;s.trip=real.filter(d=>d.m===3).length;s.bull=real.filter(d=>d.n===25).length;s.t20=real.filter(d=>d.n===20&&d.m===3).length;
   // Aufnahmen, in denen nur „Weiter“ gedrückt wurde (alle Pfeile 'auto'), zählen nicht als geworfen. own/of: Aufnahmen mit eigenen Pfeilen von allen.
@@ -1154,23 +1193,29 @@ function recordGame(G){
     // Wer selbst nichts getroffen hat, bekommt für das Spiel weder XP noch Münzen noch Aufgaben-Fortschritt.
     const hits=k=>G.log.some(d=>d.p===k&&d.m>0),played=hits(i);
     const fair=win&&G.ps.every((q,k)=>k===i||hits(k))&&!G.ps.some(q=>q.kind==='bot'&&(pt.hc||0)>(q.hc||0));
-    let botWin=0;if(fair)G.ps.forEach(q=>{if(q.kind==='bot')botWin=Math.max(botWin,q.bot)});if(botWin)p.botMax=Math.max(p.botMax||0,botWin);
-    // XP und Münzen (Trainings-Bonus nur mit gültigem Ergebnis > 0 und eigenen Pfeilen in mindestens der Hälfte der Aufnahmen, z. B. nicht für ein „verhungertes“ Bob's 27)
-    let xp=played?s.thrown+s.v100*10+s.v140*15+s.v180*40+Math.round(s.hiCo/2)+s.legsW*15+(fair?60:0)+(res&&res.v>0&&s.own*2>=s.of?40:0)+(rec?60:0)+(G.mode==='cricket'?s.marks:0)+Math.round(botWin*4.5):0;
-    let coins=Math.round(xp/5)+(fair?25:0)+botWin*3;
+    let botWin=0;if(fair)G.ps.forEach(q=>{if(q.kind==='bot')botWin=Math.max(botWin,q.bot)});const bot0=p.botMax||0;if(botWin)p.botMax=Math.max(bot0,botWin);
+    // XP und Münzen (Regeln in js/coins.js). Trainings-Bonus nur mit gültigem Ergebnis und eigenen Pfeilen in mindestens der Hälfte der Aufnahmen, z. B. nicht für ein „verhungertes“ Bob's 27
+    const fin=played&&pracOk(G,s,res),best=fin&&rec&&bestPays(p,res.key);if(played&&duel&&s.cam)st.camM=(st.camM||0)+1;
+    let xp=played?s.thrown+s.v100*10+s.v140*15+s.v180*40+Math.round(s.hiCo/2)+s.legsW*15+(fair?60:0)+(fin?40:0)+(best?60:0)+(G.mode==='cricket'?s.marks:0)+Math.round(botWin*4.5):0;
     // Serie
-    const today=dayKey(),yest=yday();let streakBonus=0;
-    if(played&&p.streak.d!==today){p.streak.n=p.streak.d===yest?p.streak.n+1:1;p.streak.d=today;streakBonus=Math.min(70,p.streak.n*10);coins+=streakBonus}
+    const today=dayKey(),yest=yday();let newDay=false;
+    if(played&&p.streak.d!==today){p.streak.n=p.streak.d===yest?p.streak.n+1:1;p.streak.d=today;newDay=true}
+    const brk=played?gameCoins(G,i,s,{fair,fin,best}):[],row=(t,v)=>{if(v)brk.push([t,v]);return v};let coins=brk.reduce((a,b)=>a+b[1],0);
+    if(coins){const pc=Math.min(COINR.streakMax,p.streak.n*COINR.streak);coins+=row(`Serie +${pc} %`,Math.round(coins*pc/100));
+      if(s.cam)coins+=row('Mit Kamera gezählt',Math.round(coins*(COINR.cam-1)))}
+    {const pay=dayCoins(p,coins);row('Tageslimit',pay-coins);coins=pay}
+    if(played&&s.cam&&G.mode==='x01')for(const l of G.legLog)if(l.p===i&&l.start===501&&(l.darts===9||l.darts===10))coins+=row(l.darts+'-Darter',l.darts===9?COINR.nine:COINR.ten);
+    if(botWin>bot0)coins+=row(`Bot Stufe ${botWin} zum ersten Mal geschlagen`,botWin*COINR.bot);
     // Aufgaben
-    const ctx=played?{v100:s.v100,v140:s.v140,co:s.legsW,co60:s.hiCo>60?1:0,dbl:s.dbl,trip:s.trip,darts:s.thrown,prac:duel?0:1,win:fair?1:0,bull:s.bull,bot3:botWin,t20:s.t20}:{};
+    const ctx=played?{v100:s.v100,v140:s.v140,co:s.legsW,co60:s.hiCo>60?1:0,dbl:s.dbl,trip:s.trip,darts:s.thrown,prac:!duel&&(multi||ownHalf(s))?1:0,win:fair?1:0,bull:s.bull,bot3:botWin,t20:s.t20}:{};
     const ql=quests(p),qDone=[];p.q.l.forEach((q,k)=>{if(q.done)return;const add=ql[k].k==='bot3'?(ctx.bot3>=(ql[k].lv||9)?1:0):(ctx[ql[k].k]||0);q.v=Math.min(ql[k].g,q.v+add);if(q.v>=ql[k].g){q.done=true;coins+=ql[k].c;qDone.push(ql[k])}});
     // Verlauf
     p.hist.unshift({t:Date.now(),mode:G.mode,label:MODES[G.mode].label(G),res:duel?(win?'Sieg':'Niederlage'):multi?(G.over===i?(G.mode==='x01'?'Gecheckt':'Geschafft'):'Beendet'):res?.txt,avg:G.mode==='x01'?+s.avg.toFixed(1):null,vs:duel?G.ps.filter((q,k)=>k!==i).map(q=>q.name).join(', '):null});p.hist=p.hist.slice(0,80);
-    p.xp+=xp;const lv1=lvl(p.xp).l;if(lv1>lv0)coins+=(lv1-lv0)*50;
+    p.xp+=xp;const lv1=lvl(p.xp).l;if(lv1>lv0)coins+=row(lv1-lv0>1?`${lv1-lv0} Level-Aufstiege`:'Level-Aufstieg',(lv1-lv0)*COINR.level);
     // Erfolge
     const newA=[];if(played)for(const a of ACH)if(!p.ach[a.id]&&a.ok(st,{avg:G.mode==='x01'&&s.darts>=15?s.avg:0},p)){p.ach[a.id]=Date.now();const pay=achPay(a,s);coins+=pay;newA.push({...a,paid:pay});if(a.ti&&!p.own.includes(a.ti))p.own.push(a.ti)}
     p.coins+=coins;
-    out.push({pt,s,p:p.id,xp,coins,lv0,lv1,newA,qDone,rec,res,streak:streakBonus?p.streak.n:0,win,fair,played});
+    out.push({pt,s,p:p.id,xp,coins,lv0,lv1,newA,qDone,rec,res,brk,fin,streak:newDay?p.streak.n:0,win,fair,played});
   });
   saveP();return out;
 }
@@ -1366,7 +1411,7 @@ function vShop(){
   <section class="coll" style="--c1:${C.c1};--c2:${C.c2}"><span class="coll-sw" aria-hidden="true"></span><span class="coll-k">Aktuelle Kollektion${left?` · noch ${left} ${left===1?'Tag':'Tage'}`:''}</span><h2>${C.n}</h2><p>${C.d}</p></section>
   <div class="seg">${[['shirt','Outfits'],['flight','Flights'],['board','Boards'],['title','Titel']].map(([v,n])=>`<button data-act="shopcat" data-v="${v}" aria-pressed="${shopCat===v}">${n}</button>`).join('')}</div>
   <div class="shop">${list.map(i=>itemCard(i,p,fc)).join('')}</div>
-  <p class="soft shop-note">Münzen gibt es für jedes Spiel, für Tagesaufgaben, Erfolge, Level-Aufstiege und Siege gegen Bots.</p></div>`}
+  <p class="soft shop-note">Münzen gibt es für Finishes, hohe Aufnahmen, Legs, Siege und Training, dazu für Tagesaufgaben, Erfolge und Level-Aufstiege.</p></div>`}
 function itemCard(i,p,fc){const own=p.own.includes(i.id),eq=Object.values(p.eq).includes(i.id),open=collOpen(i.c),short=!own&&i.p>0&&p.coins<i.p;
   const st=eq?`<span class="price st-eq">${ICK}Angelegt</span>`:own?`<span class="price st-own">${ICK}Im Besitz</span>`:i.p===0?'<span class="price">Gratis</span>':!open?'<span class="price st-off">Vorbei</span>':`<span class="price${short?' st-short':''}">${COIN}${i.p}</span>`;
   const tag=!own&&i.c===fc?'<span class="it-tag new">Neu</span>':!own&&i.lv?`<span class="it-tag">Level ${i.lv}</span>`:'';
@@ -1388,7 +1433,7 @@ function vProfile(){
     <div class="lvl"><span class="num">LV ${L.l}</span><b class="cond" style="font-size:18px;text-transform:uppercase">${L.rank}</b></div><div class="bar"><i style="width:${L.cur/L.need*100}%"></i></div>
     </div></div><div class="grid3" style="margin-top:14px"><button class="btn-sm" data-act="edit">Bearbeiten</button><button class="btn-sm" data-act="switch">Wechseln</button><button class="btn-sm" data-act="settings">Optionen</button></div></section>
   <div class="seg">${[['stats','Statistik'],['ach','Erfolge'],['ward','Garderobe'],['hist','Verlauf']].map(([v,n])=>`<button data-act="proftab" data-v="${v}" aria-pressed="${profTab===v}">${n}</button>`).join('')}</div>
-  ${profTab==='stats'?statsHtml(p):profTab==='ach'?`<div class="ach">${ACH.map(a=>`<div class="${p.ach[a.id]?'got':''}"><b>${a.n}</b><small>${a.d}</small><span class="chip gold" style="margin-top:8px">${p.ach[a.id]?'Geschafft':'+'+a.c}</span>${a.ti?` <span class="chip vio" style="margin-top:8px">Titel</span>`:''}</div>`).join('')}</div>`
+  ${profTab==='stats'?statsHtml(p):profTab==='ach'?`<div class="ach">${ACH.filter(a=>!a.old||p.ach[a.id]).map(a=>`<div class="${p.ach[a.id]?'got':''}"><b>${a.n}</b><small>${a.d}</small><span class="chip gold" style="margin-top:8px">${p.ach[a.id]?'Geschafft':'+'+a.c}</span>${a.ti?` <span class="chip vio" style="margin-top:8px">Titel</span>`:''}</div>`).join('')}</div>`
    :profTab==='ward'?['shirt','flight','board','title'].map(t=>{const l=ITEMS.filter(i=>i.t===t&&p.own.includes(i.id));return`<section class="col" style="gap:8px"><h3>${{shirt:'Outfits',flight:'Flights',board:'Boards',title:'Titel'}[t]}</h3>${l.length?`<div class="shop">${l.map(i=>itemCard(i,p,'')).join('')}</div>`:'<p class="soft">Noch nichts. Schau in den Shop.</p>'}</section>`}).join('')
    :`<div class="list">${p.hist.map(histRow).join('')||'<p class="soft">Noch keine Spiele. Dein erstes Match startest du auf der Startseite oder unter <b>Spielen</b>.</p>'}</div>`}
   </div>`}
@@ -1493,7 +1538,8 @@ function vSummary(){
   ${res.filter(r=>r.p).map(r=>{const p=prof(r.p);if(!p)return'';const L=lvl(p.xp);return`<section class="card col" style="gap:10px"><div class="row"><span style="width:44px;height:44px">${avatarSvg(p.av,p.eq)}</span><b class="grow" style="font-size:18px">${esc(p.name)}</b><span class="chip acc">+${r.xp} XP</span><span class="chip gold">+${r.coins}</span></div>
     <div class="lvl"><span class="num">LV ${L.l}</span>${r.lv1>r.lv0?'<b class="acc cond" style="font-size:20px">LEVEL UP!</b>':`<span class="soft">${L.rank}</span>`}</div><div class="bar"><i class="xpbar" data-w="${(L.cur/L.need*100).toFixed(1)}" style="width:0"></i></div>
     ${r.streak>1?`<small class="soft">Serie: ${r.streak} Tage am Stück</small>`:''}
-    ${r.played===false?'<small class="soft">Kein Treffer eingetragen, dafür gibt es keine XP und Münzen.</small>':r.win&&r.fair===false?`<small class="soft">Kein Siegbonus: ${G.ps.some(q=>q.kind==='bot'&&(r.pt.hc||0)>(q.hc||0))?'Mit eigener Vorgabe gegen einen Bot zählt der Sieg nicht für Belohnungen.':'Der Gegner hat keinen Treffer eingetragen.'}</small>`:''}
+    ${r.played===false?'<small class="soft">Kein Treffer eingetragen, dafür gibt es keine XP und Münzen.</small>':r.win&&r.fair===false?`<small class="soft">Kein Siegbonus: ${G.ps.some(q=>q.kind==='bot'&&(r.pt.hc||0)>(q.hc||0))?'Mit eigener Vorgabe gegen einen Bot zählt der Sieg nicht für Belohnungen.':'Der Gegner hat keinen Treffer eingetragen.'}</small>`:r.fin===false&&r.res?.v>0&&r.res.v<(COINR.minRes[G.mode]||0)?`<small class="soft">Den Bonus fürs Beenden gibt es hier ab Ø ${COINR.minRes[G.mode]}.</small>`:''}
+    ${r.brk?.length?`<div class="brk">${r.brk.map(([t,v])=>`<div class="row"><span class="grow soft">${esc(t)}</span><b class="${v<0?'hot':''}">${v>0?'+':''}${v}</b></div>`).join('')}</div>`:''}
     ${r.newA.map(a=>`<div class="li" style="border-color:rgba(255,201,60,.5)"><div class="grow"><b class="gold">Erfolg: ${a.n}</b><small>${a.d}${a.ti?' · Titel freigeschaltet':''}${a.paid!=null&&a.paid<a.c?` · ${a.paid} Münzen, mit Kamera wären es ${a.c}`:''}</small></div><span class="chip gold">+${a.paid??a.c}</span></div>`).join('')}
     ${r.qDone.map(q=>`<div class="li"><div class="grow"><b>Aufgabe erledigt</b><small>${esc(q.t)}</small></div><span class="chip gold">+${q.c}</span></div>`).join('')}</section>`}).join('')}
   <div class="grid2">${G.tag&&T?`<button class="btn-acc" data-act="tour" style="grid-column:1/-1">Zum Turnier</button>`:`<button class="btn-acc" data-act="again" style="grid-column:1/-1">${multi&&G.ps.length>1?'Revanche':'Nochmal'}</button>`}<button data-act="tab" data-v="home">Startseite</button><button data-act="tab" data-v="profile">Statistik</button></div></div>`}
@@ -1755,27 +1801,27 @@ go(P.length?'home':'onboard');
 <script src="vendor/supabase.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/three.min.js"></script>
-<script src="js/avatar3d.js?v=261222211357"></script>
-<script src="js/human.js?v=261222211357"></script>
-<script src="js/look.js?v=261222211357"></script>
-<script src="js/game.js?v=261222211357"></script>
-<script src="js/pro.js?v=261222211357"></script>
-<script src="js/coach.js?v=261222211357"></script>
-<script src="js/bots.js?v=261222211357"></script>
-<script src="js/camcheck.js?v=261222211357"></script>
-<script src="js/camzoom.js?v=261222211357"></script>
-<script src="js/camauto.js?v=261222211357"></script>
-<script src="js/match.js?v=261222211357"></script>
-<script src="js/cheer.js?v=261222211357"></script>
-<script src="js/cloud.js?v=261222211357"></script>
-<script src="js/caller.js?v=261222211357"></script>
-<script src="js/shotclock.js?v=261222211357"></script>
-<script src="js/play.js?v=261222211357"></script>
-<script src="js/playercard.js?v=261222211357"></script>
-<script src="js/online.js?v=261222211357"></script>
-<script src="js/camlink.js?v=261222211357"></script>
-<script src="js/camlog.js?v=261222211357"></script>
-<script src="js/einwerfen.js?v=261222211357"></script>
-<script src="js/nav.js?v=261222211357"></script>
+<script src="js/avatar3d.js?v=261222212439"></script>
+<script src="js/human.js?v=261222212439"></script>
+<script src="js/look.js?v=261222212439"></script>
+<script src="js/game.js?v=261222212439"></script>
+<script src="js/pro.js?v=261222212439"></script>
+<script src="js/coach.js?v=261222212439"></script>
+<script src="js/bots.js?v=261222212439"></script>
+<script src="js/camcheck.js?v=261222212439"></script>
+<script src="js/camzoom.js?v=261222212439"></script>
+<script src="js/camauto.js?v=261222212439"></script>
+<script src="js/match.js?v=261222212439"></script>
+<script src="js/cheer.js?v=261222212439"></script>
+<script src="js/cloud.js?v=261222212439"></script>
+<script src="js/caller.js?v=261222212439"></script>
+<script src="js/shotclock.js?v=261222212439"></script>
+<script src="js/play.js?v=261222212439"></script>
+<script src="js/playercard.js?v=261222212439"></script>
+<script src="js/online.js?v=261222212439"></script>
+<script src="js/camlink.js?v=261222212439"></script>
+<script src="js/camlog.js?v=261222212439"></script>
+<script src="js/einwerfen.js?v=261222212439"></script>
+<script src="js/nav.js?v=261222212439"></script>
 </body>
 </html>

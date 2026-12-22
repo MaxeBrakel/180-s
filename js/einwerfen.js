@@ -107,7 +107,7 @@ const API={
     push({r:d})},
   blind(){S.stuck++;push({r:null})},
   pull(){S.stuck=0;settle();if(S.phase==='throw'&&S.D.length&&S.D.length<total())say('Bereit');done()}};
-function answer(i,r){const q=S.D[i];q.w={n:r.n,m:r.m};q.st=q.r&&same(q.r,q.w)?'ok':'fix';if(q.r)recMark(q.r.rec,q.w);else window.CamLog?.mark(null,lab(q.w));
+function answer(i,r){const q=S.D[i];q.w={n:r.n,m:r.m};q.st=q.r&&same(q.r,q.w)?'ok':'fix';if(q.r)recMark(q.r.rec,q.w);else{window.CamLog?.mark(null,lab(q.w));window.CamLink?.fixBlind?.(lab(q.w))}
   S.busy=false;const o=S.D.findIndex(x=>x.st==='open');S.foc=o<0?null:o;done()}
 
 /* ---------- Ablauf ---------- */
