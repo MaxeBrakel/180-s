@@ -729,18 +729,18 @@ function gameStats(G,i){
   return s;
 }
 function recordGame(G){
-  const multi=MODES[G.mode].multi,out=[];
+  const multi=MODES[G.mode].multi,duel=multi&&G.ps.length>1,out=[];  // allein gespielt: kein Match, kein Sieg, zählt als Training
   const legsTotal=G.mode==='x01'?G.legLog.length:0;
   G.ps.forEach((pt,i)=>{
     const s=gameStats(G,i);if(pt.kind!=='p')return out.push({pt,s});const p=prof(pt.pid);if(!p)return out.push({pt,s});
-    const st=p.st,lv0=lvl(p.xp).l,win=multi&&G.over===i,res=!multi&&MODES[G.mode].res?MODES[G.mode].res(G):null;
+    const st=p.st,lv0=lvl(p.xp).l,win=duel&&G.over===i,res=!multi&&MODES[G.mode].res?MODES[G.mode].res(G):null;
     // Statistik
     st.darts+=s.thrown;
     if(G.mode==='x01'){st.xd=(st.xd||0)+s.darts;st.pts+=s.pts;st.f9p+=s.f9p;st.f9d+=s.f9d;st.v100+=s.v100;st.v140+=s.v140;st.v180+=s.v180;st.hiV=Math.max(st.hiV,s.hiV);st.coA+=s.coA;st.coH+=s.coH;st.hiCo=Math.max(st.hiCo,s.hiCo);st.legs+=legsTotal;st.legsW+=s.legsW;if(s.best&&(!st.best||s.best<st.best))st.best=s.best;
       if(s.darts)st.avgs.push([Date.now(),+s.avg.toFixed(1)]);st.avgs=st.avgs.slice(-60);
       for(const v of G.visits)if(v.p===i){const x=v.sum||0;st.vb[x>=180?6:x>=140?5:x>=100?4:x>=80?3:x>=60?2:x>=40?1:0]++}}
     if(G.mode==='cricket'){st.cr.marks+=s.marks;st.cr.rounds+=s.rounds}
-    if(multi){st.m++;if(win)st.w++}else st.prN++;
+    if(duel){st.m++;if(win)st.w++}else st.prN++;
     for(const d of G.log)if(d.p===i){if(d.x!=null)st.heat.push([Math.round(d.x),Math.round(d.y)]);const k=lab(d);st.seg[k]=(st.seg[k]||0)+1}
     st.heat=st.heat.slice(-1500);
     let rec=false;if(res&&res.v!=null&&res.v>0){const o=st.prac[res.key];if(o==null||(res.lo?res.v<o:res.v>o)){rec=o!=null;st.prac[res.key]=res.v}}
@@ -756,10 +756,10 @@ function recordGame(G){
     const today=dayKey(),yest=yday();let streakBonus=0;
     if(played&&p.streak.d!==today){p.streak.n=p.streak.d===yest?p.streak.n+1:1;p.streak.d=today;streakBonus=Math.min(70,p.streak.n*10);coins+=streakBonus}
     // Aufgaben
-    const ctx=played?{v100:s.v100,v140:s.v140,co:s.legsW,co60:s.hiCo>60?1:0,dbl:s.dbl,trip:s.trip,darts:s.thrown,prac:multi?0:1,win:fair?1:0,bull:s.bull,bot3:botWin,t20:s.t20}:{};
+    const ctx=played?{v100:s.v100,v140:s.v140,co:s.legsW,co60:s.hiCo>60?1:0,dbl:s.dbl,trip:s.trip,darts:s.thrown,prac:duel?0:1,win:fair?1:0,bull:s.bull,bot3:botWin,t20:s.t20}:{};
     const ql=quests(p),qDone=[];p.q.l.forEach((q,k)=>{if(q.done)return;const add=ql[k].k==='bot3'?(ctx.bot3>=(ql[k].lv||9)?1:0):(ctx[ql[k].k]||0);q.v=Math.min(ql[k].g,q.v+add);if(q.v>=ql[k].g){q.done=true;coins+=ql[k].c;qDone.push(ql[k])}});
     // Verlauf
-    p.hist.unshift({t:Date.now(),mode:G.mode,label:MODES[G.mode].label(G),res:multi?(win?'Sieg':'Niederlage'):res?.txt,avg:G.mode==='x01'?+s.avg.toFixed(1):null,vs:multi?G.ps.filter((q,k)=>k!==i).map(q=>q.name).join(', '):null});p.hist=p.hist.slice(0,80);
+    p.hist.unshift({t:Date.now(),mode:G.mode,label:MODES[G.mode].label(G),res:duel?(win?'Sieg':'Niederlage'):multi?(G.over===i?(G.mode==='x01'?'Gecheckt':'Geschafft'):'Beendet'):res?.txt,avg:G.mode==='x01'?+s.avg.toFixed(1):null,vs:duel?G.ps.filter((q,k)=>k!==i).map(q=>q.name).join(', '):null});p.hist=p.hist.slice(0,80);
     p.xp+=xp;const lv1=lvl(p.xp).l;if(lv1>lv0)coins+=(lv1-lv0)*50;
     // Erfolge
     const newA=[];if(played)for(const a of ACH)if(!p.ach[a.id]&&a.ok(st,{avg:G.mode==='x01'&&s.darts>=15?s.avg:0},p)){p.ach[a.id]=Date.now();coins+=a.c;if(a.ti&&!p.own.includes(a.ti))p.own.push(a.ti);newA.push(a)}
