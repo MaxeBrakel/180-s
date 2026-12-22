@@ -60,6 +60,7 @@ hush=function(){stop();_hush()};
 // Fehlt ein Clip, spricht die Computerstimme – lieber gemischt als stumm. Läuft noch ein Clip, wartet sie bei Anschluss-Ansagen.
 const tts=(t,rate,pitch,queue)=>{const w=queue?left():0;if(!queue)stop();if(w>0){const g=sayGen;setTimeout(()=>{if(g===sayGen)_say(t,rate,pitch)},w*1000+80)}else _say(t,rate,pitch,queue)};
 say=function(t,rate,pitch,queue){
+  if(thOn())return thSay(t,rate,pitch,queue);
   if(!own())return _say(t,rate,pitch,queue);
   if(!SET.voice)return;
   t=String(t??'');let ids=null,m;
@@ -74,6 +75,84 @@ say=function(t,rate,pitch,queue){
   else if(/^Spiel gewonnen/.test(t))ids=clips.match?['gameshot','match']:['gameshot'];
   else if(/^Satz für/.test(t))ids=['set'];
   if(!(ids&&ids.every(i=>clips[i])&&playSeq(ids,queue)))tts(t,rate,pitch,queue)};
+
+/* ---------- Stimme „Thorsten“: fertige Ansagen aus audio/caller/thorsten ----------
+   Piper TTS, Modell de_DE-thorsten-high (Datensatz CC0), erzeugt mit tools/caller_thorsten.py.
+   Läuft über denselben AudioContext, dieselbe Anschluss-Regel (queue), dieselbe Lautstärke und hush() wie die eigenen Aufnahmen.
+   Beim ersten Spielstart werden alle Dateien geladen und komprimiert im Speicher gehalten, dekodiert wird erst beim Abspielen. */
+const TH={base:'audio/caller/thorsten/',man:null,manP:null,ab:{},dec:new Map(),last:{},loaded:false,leg:-1};
+const cv=()=>SET.cv||'thorsten';
+const thOn=()=>!!SET.voice&&cv()==='thorsten'&&!own();
+const p3=n=>String(n).padStart(3,'0');
+function thManifest(){return TH.manP||(TH.manP=fetch(TH.base+'manifest.json').then(r=>r.ok?r.json():null).catch(()=>null).then(m=>{if(m)TH.man=m;else TH.manP=null;return m}))}
+function thName(key){const v=TH.man&&TH.man.clips[key];if(!v)return key+'.mp3';if(v.length<2)return v[0];
+  let i=Math.floor(Math.random()*v.length);if(v[i]===TH.last[key])i=(i+1)%v.length;return TH.last[key]=v[i]}
+function thFile(name){return TH.ab[name]||(TH.ab[name]=fetch(TH.base+name).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(b=>{if(!b||!b.byteLength){delete TH.ab[name];return null}return b}))}
+function thBuf(name){
+  if(TH.dec.has(name)){const b=TH.dec.get(name);TH.dec.delete(name);TH.dec.set(name,b);return b}
+  const b=thFile(name).then(ab=>ab&&new Promise(res=>{try{const p=actx().decodeAudioData(ab.slice(0),res,()=>res(null));p&&p.catch&&p.catch(()=>res(null))}catch(e){res(null)}}))
+    .then(x=>{if(!x)TH.dec.delete(name);return x});
+  TH.dec.set(name,b);if(TH.dec.size>40)TH.dec.delete(TH.dec.keys().next().value);return b}
+// Vorladen: wichtigste Ansagen zuerst, dann Punktzahlen, dann Restwerte. Vier Downloads gleichzeitig.
+async function thPreload(){
+  if(TH.loaded)return;TH.loaded=true;const m=await thManifest();if(!m){TH.loaded=false;return}
+  const rank=k=>/^(leg|set|match|bust|start|first|noscore|bull)$/.test(k)?0:k[0]==='s'?1:k[0]==='n'?2:3;
+  const files=[...new Set(Object.keys(m.clips).sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b)).flatMap(k=>m.clips[k]))];
+  let i=0;const worker=async()=>{while(i<files.length)await thFile(files[i++])};
+  await Promise.all([worker(),worker(),worker(),worker()])}
+
+// Abspielen in fester Reihenfolge: eine neue Ansage bricht die laufende ab, eine Anschluss-Ansage (queue) stellt sich hinten an.
+const played=[];   // für Tests und Fehlersuche
+let thTok=0,thChain=Promise.resolve();
+const _stop=stop;
+stop=function(){const n=AC?AC.currentTime:0;for(const r of played)if(r.ctx&&r.end>n)r.end=Math.max(r.start,n);_stop()};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function thSchedule(b,it){const a=actx();if(a.state==='suspended')a.resume().catch?.(()=>{});
+  const now=a.currentTime;let t=now+.02;if(cur.length&&curEnd>now)t=curEnd+.1;
+  const g=a.createGain();g.gain.value=SET.vol??1;g.connect(a.destination);
+  const s=a.createBufferSource();s.buffer=b;s.connect(g);s.start(t);cur.push(s);curEnd=t+b.duration;
+  played.push({ctx:true,key:it.key,file:it.file,start:t,end:t+b.duration});if(played.length>300)played.shift()}
+async function thSpeak(it,gen){   // Rückfall: Computerstimme, wenn die Datei fehlt
+  const w=left();if(w>0)await wait(w*1000+80);if(gen!==sayGen)return;
+  played.push({text:it.text,at:Date.now()});_say(it.text,it.rate,it.pitch);
+  const ss=window.speechSynthesis,t0=Date.now();if(!ss)return;
+  while(Date.now()-t0<6000&&(Date.now()-t0<250||ss.speaking||ss.pending))await wait(120)}
+function thPlay(items,queue){
+  const gen=sayGen;if(!queue){thTok++;stop()}const tok=thTok;
+  const list=items.map(it=>it.key?{...it,file:thName(it.key)}:it);
+  const bufs=list.map(it=>it.file?thBuf(it.file):Promise.resolve(null));
+  thChain=thChain.then(async()=>{for(let i=0;i<list.length;i++){
+    const b=await Promise.race([bufs[i],wait(2500).then(()=>null)]);
+    if(gen!==sayGen||tok!==thTok)return;
+    if(b)thSchedule(b,list[i]);else if(list[i].text)await thSpeak(list[i],gen)}}).catch(()=>{})}
+
+// Game Shot: Leg, Satz oder Match? Wird angesagt, bevor das Leg verbucht ist.
+function shotKey(){if(!G)return'leg';const p=cur_();if(!p)return'leg';if(G.mode!=='x01')return'match';
+  const lg=G.o.legs||1;if(G.o.sets){if(p.legs+1<lg)return'leg';return(p.sets||0)+1>=G.o.sets?'match':'set'}
+  return p.legs+1>=lg?'match':'leg'}
+const cur_=()=>G&&G.ps[G.cur];
+const FIN_BOGEY=[159,162,163,165,166,168,169];
+function restKey(n){const c=TH.man&&TH.man.clips;if(c){if(c['n'+p3(n)])return'n'+p3(n);if(c['r'+p3(n)])return'r'+p3(n);return null}
+  return(n>=2&&n<=170&&!FIN_BOGEY.includes(n)?'n':'r')+p3(n)}
+// Texte der App in Ansagen übersetzen. Unbekannte Texte: im X01 still, sonst Computerstimme.
+function thSay(t,rate,pitch,queue){
+  t=String(t??'').trim();if(!t)return;const x01=!!G&&G.mode==='x01';let m;
+  const one=(key,text)=>thPlay([{key,text:text||t,rate,pitch}],queue);
+  if(/^Hundert-achtzig/.test(t))return one('s180','Hundertachtzig');
+  if(/^No score/.test(t))return one('noscore','Keine Punkte');
+  if(/^\d+$/.test(t)){const n=+t;if(inScore&&n>=0&&n<=180)return one(n?'s'+p3(n):'noscore');if(!x01)thPlay([{text:t,rate,pitch}],queue);return}
+  if(t==='Bull')return one('bull');
+  if(/^Game on|Los geht/.test(t)){TH.leg=G?G.leg:0;return one('start','Spielbeginn')}
+  if(/^Game shot/.test(t)||(!x01&&/ gewinnt$/.test(t))){const k=shotKey();try{sfx('leg')}catch(e){}
+    return thPlay([{key:k,text:{leg:'Game Shot und das Leg',set:'Game Shot und der Satz',match:'Game Shot und das Match'}[k]}],false)}
+  if(/^Überworfen/.test(t))return one('bust','Überworfen');
+  if(/^(Spiel gewonnen|Satz für)/.test(t))return;   // schon mit Game Shot angesagt
+  if(x01&&G.ps.some(p=>t===p.name||t.startsWith(p.name+', du brauchst'))){
+    const items=[];if(G.leg!==TH.leg){TH.leg=G.leg;items.push({key:'first',text:'Erster Pfeil'})}
+    if(m=t.match(/du brauchst (\d+)$/)){const k=restKey(+m[1]);if(k)items.push({key:k,text:(k[0]==='n'?'Du brauchst ':'Noch ')+m[1]})}
+    return items.length&&thPlay(items,queue)}
+  if(x01&&/^(Triple|Double|Daneben)/.test(t))return;   // einzelne Pfeile sagt ein Caller nicht an
+  thPlay([{text:t,rate,pitch}],queue)}
 
 /* ---------- Aufnahme ---------- */
 let rec=null,asking=false;
@@ -116,7 +195,50 @@ Object.assign(ACT,{
   cTry:el=>{const v=el.dataset.n;const ids=v[0]==='r'?['require',...(numIds(+v.slice(1))||[])]:numIds(+v);if(!ids||!playSeq(ids))toast('Dafür fehlen noch Clips.')},
   cWipe:async()=>{if(!confirm('Alle Aufnahmen löschen?'))return;for(const k of Object.keys(clips))delete clips[k];try{await tx('readwrite',s=>s.clear())}catch{}studio()}});
 const done=()=>NEED.filter(k=>clips[k]).length;
+/* ---------- Stimme wählen ---------- */
+const VOICES=[['thorsten','Thorsten','Klare Caller-Stimme mit echten Ansagen. Lädt beim ersten Spiel einmal rund 3 MB.'],
+  ['system','Systemstimme','Die Stimme deines Handys. Braucht keinen Download.'],
+  ['own','Eigene Stimme','Deine Aufnahmen aus dem Caller-Studio.']];
+const cvName=()=>own()?'Eigene Stimme':(VOICES.find(v=>v[0]===cv())||VOICES[0])[1];
+function callerModal(){
+  const act=own()?'own':cv();
+  openModal(`<h2>Ansagestimme</h2><p class="soft cv-lead">Wer deine Würfe ausruft.</p>
+   <div class="list cv-list" role="radiogroup" aria-label="Ansagestimme">${VOICES.map(([v,n,d])=>`<button class="li ${act===v?'on':''}" role="radio" aria-checked="${act===v}" data-act="cVoice" data-v="${v}"><div class="grow"><b>${n}</b><small>${d}</small></div><span class="cv-dot" aria-hidden="true"></span></button>`).join('')}</div>
+   <h3 class="cv-h">Probe hören</h3>
+   <div class="cv-try">${[['60','s060'],['100','s100'],['140','s140'],['180','s180'],['Du brauchst 32','n032'],['Überworfen','bust'],['Game Shot','leg']].map(([l,k])=>`<button class="btn-sm btn-ghost" data-act="cHear" data-k="${k}" data-t="${l}">${l}</button>`).join('')}</div>
+   <div class="list cv-list"><button class="li" data-act="callerStudio"><div class="grow"><b>Caller-Studio</b><small>Nimm deine eigene Stimme auf</small></div><span class="chev">›</span></button></div>`)}
+Object.assign(ACT,{
+  callerPick:()=>callerModal(),
+  cVoice:el=>{const v=el.dataset.v;sfx('tap');SET.cv=v;SET.own=v==='own';saveS();
+    if(v==='own'&&done()<NEED.length){toast('Fehlende Clips spricht die Computerstimme. Nimm sie im Caller-Studio auf.')}
+    if(v==='thorsten')thPreload();callerModal()},
+  cHear:el=>{const k=el.dataset.k,t=el.dataset.t;
+    if(own()){const n=+t;const ids=k==='n032'?['require',...(numIds(32)||[])]:k==='bust'?['bust']:k==='leg'?['gameshot']:numIds(n);if(!ids||!playSeq(ids))toast('Dafür fehlen noch Clips.');return}
+    if(cv()==='thorsten'){thPlay([{key:k,text:t}],false);return}
+    _say(k==='s180'?'Hundert-achtzig!':t)}});
 const _set=settingsModal;
-settingsModal=function(){_set();const l=document.querySelector('#modal .list');if(l)l.insertAdjacentHTML('afterbegin',`<button class="li" data-act="callerStudio"><div class="grow"><b>Caller-Studio</b><small>Eigene Stimme statt Computerstimme${SET.own?' · aktiv':''}</small></div><span class="chev">${ICON('chevron-right',20)}</span></button>`)};
-window.Caller={numIds,parts,clips,NEED,LABEL,playSeq,stop,trim,ready};
+settingsModal=function(){_set();const l=document.querySelector('#modal .list');if(l)l.insertAdjacentHTML('afterbegin',`<button class="li" data-act="callerPick"><div class="grow"><b>Ansagestimme</b><small>${esc(cvName())}</small></div><span class="chev">${ICON('chevron-right',20)}</span></button>`)};
+// Ansagen laden, sobald das erste Spiel startet
+const _sg=startGame;
+startGame=function(...a){if(thOn())thPreload();return _sg.apply(this,a)};
+const _go=go;go=function(v,...a){if(v==='game'&&thOn())thPreload();return _go.call(this,v,...a)};
+
+/* ---------- Geräusche der Oberfläche ----------
+   Trocken und hölzern wie ein Pfeil, der im Sisal landet. Alles synthetisch, keine Dateien.
+   tap: kurzer Holzklick. hit: Pfeil sitzt. miss: dumpf daneben. leg: drei Pfeile hintereinander, der letzte höher. */
+function knock(a,t,{f=1800,q=1.2,len=.05,body=140,drop=.45,gain=.5,bodyGain=.35}){
+  const n=Math.max(1,Math.round(a.sampleRate*len)),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,6);
+  const s=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();s.buffer=b;bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;g.gain.value=gain;
+  s.connect(bp).connect(g).connect(a.destination);s.start(t);
+  if(body){const o=a.createOscillator(),og=a.createGain();o.type='sine';o.frequency.setValueAtTime(body,t);o.frequency.exponentialRampToValueAtTime(body*drop,t+.07);
+    og.gain.setValueAtTime(bodyGain,t);og.gain.exponentialRampToValueAtTime(.0008,t+.09);o.connect(og).connect(a.destination);o.start(t);o.stop(t+.1)}}
+const SFX={
+  tap:(a,t)=>knock(a,t,{f:2400,q:2.2,len:.018,body:620,drop:.7,gain:.28,bodyGain:.08}),
+  hit:(a,t)=>knock(a,t,{f:1900,q:1.4,len:.04,body:150,drop:.45,gain:.55,bodyGain:.38}),
+  miss:(a,t)=>knock(a,t,{f:420,q:.8,len:.09,body:85,drop:.6,gain:.4,bodyGain:.3}),
+  leg:(a,t)=>{[0,.085,.17].forEach((dt,i)=>knock(a,t+dt,{f:1700+i*350,q:1.6,len:.035,body:140+i*40,drop:.5,gain:.42+i*.08,bodyGain:.3}))}};
+sfx=function(k){if(!SET.sfx)return;const f=SFX[k];if(!f)return;try{const a=actx();if(a.state==='suspended')a.resume();f(a,a.currentTime+.005)}catch(e){}};
+
+window.Caller={numIds,parts,clips,NEED,LABEL,playSeq,stop:()=>stop(),trim,ready,thorsten:{preload:thPreload,play:thPlay,played,state:TH,on:thOn,busy:()=>left()>0}};
 })();
