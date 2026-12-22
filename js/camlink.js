@@ -60,7 +60,7 @@ function mainOpen(code){
   // Eigene Kamera am Hauptgerät abschalten, sonst zählen beide
   if(Cam.stream){Cam.stop();toast('Die Kamera dieses Handys ist aus. Jetzt zählt das zweite Handy.')}
   mainUi()}
-function mainClose(){if(M.link){M.link.send({k:'bye'});const l=M.link;setTimeout(()=>l.close(),300)}M.link=null;M.room=null;M.peer=false;M.st=null;M.img=null;M.cid=null;M.last=0;M.buf={};saveM();mainUi()}
+function mainClose(){if(M.link){M.link.send({k:'bye'});const l=M.link;setTimeout(()=>l.close(),300)}M.link=null;M.room=null;M.peer=false;M.st=null;M.img=null;M.cid=null;M.last=0;M.buf={};M.fix=M.fixJa=null;saveM();mainUi()}
 function newCode(){let c;do{c=String(Math.floor(Math.random()*1e6)).padStart(6,'0')}while(/^(\d)\1{5}$/.test(c));return c}
 const linkFor=c=>location.origin+location.pathname+'?cam='+c;
 // Darf die Kamera gerade zählen? Wie bei der eigenen Kamera: nur während ein Mensch am Zug ist
@@ -70,23 +70,23 @@ function hb(force){if(!M.link)return;const g=gateNow(),want=!!($('clModal')||vie
   M.link.send({k:'hb',gate:g,img:want,ack:M.cid?{cid:M.cid,seq:M.last}:null,...(M.fix&&Object.keys(M.fix).length?{fix:{cid:M.cid,l:M.fix,ja:M.fixJa}}:{}),dienst:window.Dienst?.key()||null})}
 function mainMsg(p){
   if(p.k==='ev'){M.peer=true;
-    if(p.cid!==M.cid){M.cid=p.cid;M.last=0;M.buf={}}
+    if(p.cid!==M.cid){M.cid=p.cid;M.last=0;M.buf={};M.fix=M.fixJa=null}
     if(p.seq<=M.last){M.link.send({k:'ack',cid:M.cid,seq:M.last});return}
     M.buf[p.seq]=p.e;
     while(M.buf[M.last+1]){const e=M.buf[M.last+1];delete M.buf[M.last+1];M.last++;saveM();apply(e,M.last)}
     for(const k in M.buf)if(+k<=M.last)delete M.buf[k];
     M.link.send({k:'ack',cid:M.cid,seq:M.last});mainUi();return}
-  if(p.k==='st'){if(p.w==='voll'&&M.st?.w!=='voll'&&!M.voll){M.voll=true;toast('Es stecken noch Pfeile. Zieh sie, dann geht es los.',5000)}if(p.w==='ready')M.voll=false;M.st=p;if(p.cid&&p.cid!==M.cid&&p.seq===0){M.cid=p.cid;M.last=0;M.buf={};saveM()}
+  if(p.k==='st'){if(p.w==='voll'&&M.st?.w!=='voll'&&!M.voll){M.voll=true;toast('Es stecken noch Pfeile. Zieh sie, dann geht es los.',5000)}if(p.w==='ready')M.voll=false;M.st=p;if(p.cid&&p.cid!==M.cid&&p.seq===0){M.cid=p.cid;M.last=0;M.buf={};M.fix=M.fixJa=null;saveM()}
     if(M.cid===p.cid&&p.seq>M.last&&!M.buf[M.last+1])M.link.send({k:'ack',cid:M.cid,seq:M.last});mainUi();return}
   if(p.k==='img'){M.img=p.d;const im=$('clImg');if(im){im.src=p.d;im.hidden=false}return}
   if(p.k==='fixok'){if(p.cid===M.cid&&M.fix)for(const[k,l]of Object.entries(p.l||{}))if(M.fix[k]===l){delete M.fix[k];delete M.fixJa?.[k]};return}
   if(p.k==='hello'){hb(true);return}}
 // Änderungen am Hauptgerät gehen zurück ans Kamera-Handy: dort liegen die Bilder für die Kamera-Datei. Wird mit jedem Lebenszeichen wiederholt, bis es bestätigt ist
 const recOf=new Map();let blindEv=null;
-// ja: die Lesung wurde bestätigt. Damit lernt das Kamera-Handy, wann es nachfragen soll
-function fixBack(ev,l,ja){if(!M.room||!ev||ev.cid!==M.cid)return;(M.fix=M.fix||{})[ev.seq]=l;(M.fixJa=M.fixJa||{})[ev.seq]=!!ja;hb(true)}
-const _rm=recMark;recMark=function(id,w){_rm.apply(this,arguments);if(id!=null)fixBack(recOf.get(id),lab(w),REC.find(r=>r.id===id)?.status==='bestaetigt')};
-function fixBlind(l){if(blindEv&&Date.now()-blindEv.t<180000){fixBack(blindEv,l);blindEv=null}}
+// ja: die Lesung wurde bestätigt, undefined: unbekannt, weil die Aufnahme fehlt. Damit lernt das Kamera-Handy, wann es nachfragen soll
+function fixBack(ev,l,ja){if(!M.room||!ev||ev.cid!==M.cid)return;(M.fix=M.fix||{})[ev.seq]=l;M.fixJa=M.fixJa||{};if(ja==null)delete M.fixJa[ev.seq];else M.fixJa[ev.seq]=!!ja;hb(true)}
+const _rm=recMark;recMark=function(id,w){_rm.apply(this,arguments);if(id!=null){const r=REC.find(r=>r.id===id);fixBack(recOf.get(id),lab(w),r&&r.status==='bestaetigt')}};
+function fixBlind(l){if(blindEv&&Date.now()-blindEv.t<180000){fixBack(blindEv,l,false);blindEv=null}}
 const _td=throwDart;throwDart=function(d,src){if(src==='tap'&&sel===null&&d&&!DEV)fixBlind(lab(d));return _td.apply(this,arguments)};
 // Pfeile genau dort einspeisen, wo auch die eigene Kamera sie abliefert (vgl. Cam.arm)
 function apply(e,seq){
