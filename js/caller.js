@@ -206,7 +206,7 @@ function callerModal(){
    <div class="list cv-list" role="radiogroup" aria-label="Ansagestimme">${VOICES.map(([v,n,d])=>`<button class="li ${act===v?'on':''}" role="radio" aria-checked="${act===v}" data-act="cVoice" data-v="${v}"><div class="grow"><b>${n}</b><small>${d}</small></div><span class="cv-dot" aria-hidden="true"></span></button>`).join('')}</div>
    <h3 class="cv-h">Probe hören</h3>
    <div class="cv-try">${[['60','s060'],['100','s100'],['140','s140'],['180','s180'],['Du brauchst 32','n032'],['Überworfen','bust'],['Game Shot','leg']].map(([l,k])=>`<button class="btn-sm btn-ghost" data-act="cHear" data-k="${k}" data-t="${l}">${l}</button>`).join('')}</div>
-   <div class="list cv-list"><button class="li" data-act="callerStudio"><div class="grow"><b>Caller-Studio</b><small>Nimm deine eigene Stimme auf</small></div><span class="chev">›</span></button></div>`)}
+   <div class="list cv-list"><button class="li" data-act="callerStudio"><div class="grow"><b>Caller-Studio</b><small>Nimm deine eigene Stimme auf</small></div><span class="chev">${ICON('chevron-right',20)}</span></button></div>`)}
 Object.assign(ACT,{
   callerPick:()=>callerModal(),
   cVoice:el=>{const v=el.dataset.v;sfx('tap');SET.cv=v;SET.own=v==='own';saveS();
