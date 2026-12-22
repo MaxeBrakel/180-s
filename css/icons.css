@@ -6,4 +6,4 @@ button>.icn:only-child{vertical-align:middle}
 .chev .icn{display:block}
 .cric .icn{vertical-align:middle}
 #me .coins::before{display:none}
-#me .coins .icn{color:var(--b-brass)}
+#me .coins .icn{color:var(--b-brass);width:20px;height:20px;background:none;border-radius:0}
