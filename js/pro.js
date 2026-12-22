@@ -56,8 +56,14 @@ const _throw=throwDart;
 throwDart=function(d,src){
   let tgt=null,pi=null;
   if(G&&G.over===null&&G.mode==='x01'&&G.o.out===2&&src!=='bot'&&src!=='key'&&sel===null&&cur().kind!=='bot'){const j=judge();if(!j.done){const r=j.rem;if(r===50)tgt=25;else if(r<=40&&r%2===0)tgt=r/2;pi=G.cur}}
+  // Korrektur eines Pfeils: Doppelquote mitkorrigieren (Treffer neu bewerten, weggefallene Pfeile austragen)
+  const fix=G&&G.over===null&&sel!==null&&src!=='bot'&&src!=='cam'?{i:sel,pi:G.cur,old:G.turn.slice()}:null;
   const n0=G?.turn?.length;_throw(d,src);
-  if(tgt&&G&&G.turn.length===n0+1){G.dbl=G.dbl||{};const m=G.dbl[pi]=G.dbl[pi]||{};const e=m[tgt]=m[tgt]||[0,0];e[0]++;if(d.m===2&&d.n===tgt)e[1]++;saveG()}};
+  if(tgt&&G&&G.turn.length===n0+1){G.dbl=G.dbl||{};const m=G.dbl[pi]=G.dbl[pi]||{};const e=m[tgt]=m[tgt]||[0,0];e[0]++;if(d.m===2&&d.n===tgt)e[1]++;G.turn[n0].dt=tgt;saveG()}
+  if(fix&&G&&G.turn[fix.i]&&G.turn[fix.i]!==fix.old[fix.i]){const hit=(x,t)=>x.m===2&&x.n===t?1:0,m=G.dbl?.[fix.pi]||{},o=fix.old[fix.i],nd=G.turn[fix.i];
+    if(o.dt&&m[o.dt]){m[o.dt][1]+=hit(nd,o.dt)-hit(o,o.dt);nd.dt=o.dt}
+    for(let k=G.turn.length;k<fix.old.length;k++){const x=fix.old[k];if(x.dt&&m[x.dt]){m[x.dt][0]--;m[x.dt][1]-=hit(x,x.dt)}}
+    for(const e of Object.values(m)){e[0]=Math.max(0,e[0]);e[1]=Math.max(0,Math.min(e[0],e[1]))}saveG()}};
 const _rec=recordGame;
 recordGame=function(G){const r=_rec.apply(this,arguments);
   try{if(G.dbl)G.ps.forEach((pt,i)=>{const p=pt.kind==='p'&&prof(pt.pid);const m=G.dbl[i];if(!p||!m)return;const st=p.st;st.dbl=st.dbl||{};for(const[n,[a,h]]of Object.entries(m)){const e=st.dbl[n]=st.dbl[n]||[0,0];e[0]+=a;e[1]+=h}});saveP()}catch(e){console.warn(e)}
