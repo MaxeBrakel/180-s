@@ -89,14 +89,19 @@ function split(S){let best=null;
 const padOn=()=>SET.pad&&G&&G.mode==='x01'&&G.over===null;
 function enter(S,darts){
   if(!G||G.turn.length||cur().kind==='bot')return;
-  const j=judge(),rem=j.rem;let ds;
-  if(darts){ds=finish(rem,darts,G.o.out);if(!ds)return toast('So geht das Finish nicht.')}
+  const j=judge(),rem=j.rem,out=G.o.out;let ds,bust=false;
+  if(darts){ds=finish(rem,darts,out);if(!ds)return toast('So geht das Finish nicht.');
+    ds=ds.slice();while(ds.length<darts)ds.unshift({n:0,m:0})}   // Pfeilanzahl wie angegeben (Fehlwürfe vorweg)
   else{if(S>180||NOPE.has(S))return toast(`${S} kann man mit drei Pfeilen nicht werfen.`);
-    if(S===rem)return checkModal(rem);
-    ds=split(S);if(!ds)return toast('Ungültige Summe.')}
+    if(S===rem&&[1,2,3].some(n=>finish(rem,n,out)))return checkModal(rem);
+    ds=split(S);if(!ds)return toast('Ungültige Summe.');
+    // Überworfen: zu viel, Rest 1 ohne Single Out, oder Rest genau getroffen, aber nicht checkbar.
+    // Reihenfolge so wählen, dass kein Zwischenstand versehentlich als Checkout zählt.
+    bust=S>=rem||(out!==1&&rem-S===1);
+    if(bust){const P=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]].map(p=>p.map(i=>ds[i]));ds=P.find(o=>!x01run(G,rem,o,out).win)||[{n:0,m:0},{n:0,m:0},{n:0,m:0}]}}
   const s=say;say=()=>{};
   try{for(const d of ds)throwDart({...d},'key')}finally{say=s}
-  const k=judge();if(k.win)say(`Game shot! ${cur().name}`);else if(k.bust)say('Überworfen');else callScore(k.sum);
+  const k=judge();if(k.win)say(`Game shot! ${cur().name}`);else if(k.bust||bust)say('Überworfen');else callScore(k.sum);
   pad='';const g0=G;setTimeout(()=>{if(G!==g0)return;if(G&&G.turn.length&&judge().done&&G.over===null)next();else if(G&&G.over!==null)updPlay()},450)}
 function checkModal(rem){const opts=[1,2,3].filter(n=>finish(rem,n,G.o.out));
   if(opts.length===1)return enter(rem,opts[0]);
