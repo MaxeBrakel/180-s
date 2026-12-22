@@ -414,6 +414,10 @@ const Vision={
         const l=[...D.lens].sort((a,b)=>a-b)[D.lens.length>>1];let s=last,free=0,end=last;while(free<3*pmm&&Math.abs(s-last)<60*pmm){s+=dir;if(at(s)){free=0;end=s}else free++}
         let q=last;while((end-q)*dir>0){const z=mm(L,q);if(Math.hypot(z[0]-tail[0],z[1]-tail[1])>=l)break;q+=dir}
         last=Math.abs(q-last)>Math.abs(end-last)/2?q:(last+end)/2;guess=true}}
+    // Zwei Barrel dicht aneinander: der frühere Pfeil liegt neben der Achse und verdeckt die Spitze, davor schaut aber noch ein Stück Nadel hervor. Dann dorthin gehen und als unsicher melden
+    if(occ&&!guess){const beside=s=>[-6,-4.5,-3,-1.5,0,1.5,3,4.5,6].some(o=>hid(L.mx+L.dx*s-L.dy*o*pmm,L.my+L.dy*s+L.dx*o*pmm));let c=0,n=0;for(let s=2*sk;s<=5*pmm;s++){n++;if(beside(last+dir*s))c++}
+      if(n&&c>n*.6){const Q=[];for(let s=Math.ceil(4*pmm);s<22*pmm;s++)for(let o=-Math.ceil(7*pmm);o<=7*pmm;o++){const x=Math.round(L.mx+L.dx*(last+dir*s)-L.dy*o),y=Math.round(L.my+L.dy*(last+dir*s)+L.dx*o);if(x>=0&&y>=0&&x<W&&y<Hh&&m[y*W+x]===2)Q.push([s,o])}
+        if(Q.length>3*pmm*pmm){Q.sort((a,b)=>b[0]-a[0]);const q=Q.slice(0,Math.ceil(2*pmm*pmm)),o=q.reduce((t,z)=>t+z[1],0)/q.length;last+=dir*q[q.length>>1][0];L={mx:L.mx-L.dy*o,my:L.my+L.dx*o,dx:L.dx,dy:L.dy};guess=true}}}
     const p=mm(L,last),img=[L.mx+L.dx*last+D.x0,L.my+L.dy*last+D.y0];
     // Sicherheit: geschätzte Ungenauigkeit (mm) aus Bildmaßstab an der Spitze und Güte der Spitzenfindung, verglichen mit dem Abstand zur nächsten Feldgrenze
     const pa=mm(L,last+dir),pp=this.map(cal.inv,img[0]-L.dy,img[1]+L.dx),sa=Math.hypot(pa[0]-p[0],pa[1]-p[1]),sp=Math.hypot(pp[0]-p[0],pp[1]-p[1]);
