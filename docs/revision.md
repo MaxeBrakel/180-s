@@ -56,6 +56,8 @@ Bewusst stehen gelassen: `editorHtml` und die anderen Erstfassungen in index.htm
 
 1. **Coach stürzt bei unvollständigen Daten ab** (niedrig). js/coach.js:45 `metrics`: Fehlt in `st.co.T20` das Feld `nb` (z. B. nach einem alten oder beschädigten Backup), wirft die Startseite einen Fehler und bleibt leer. Vorschlag: `t?.nb?.[1]` statt `t.nb[1]`, Einträge ohne `n`/`nb` überspringen.
 
+2. **Coach-Erfolge für „Verbesserung“ lassen sich erzeugen** (mittel). js/coach.js `checkFix` und `CACH` (`fixdbl`, `fix45`, `fixco`, `fixtr`, je 400 Münzen): Die Grundlinie wird aus den ersten getippten Pfeilen gebildet. Wer am Anfang absichtlich daneben tippt und später sauber, bekommt 1600 Münzen. Vorschlag: Grundlinie erst ab einer Mindestmenge (z. B. 100 Pfeile auf das Ziel) festschreiben und nur Kamera- oder gemischte Daten werten, oder die Belohnung klein halten.
+
 ### Design
 
 1. **Altes Stylesheet widerspricht dem Leitfaden** (mittel, gehört zur laufenden Design-Umstellung). css/app.css:11 `body::after` ist ein Rausch-Overlay, dazu Verläufe, Leuchten (`filter:drop-shadow(... rgba(47,224,139,.8))` in js/cheer.js), Lila (`--violet`), Neon-Farben in Katalog und Konfetti.
