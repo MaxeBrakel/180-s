@@ -370,3 +370,25 @@ canvas,video,img{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:n
 #cTools:not([hidden]){align-items:center;gap:8px}
 #cTools button{min-height:50px;height:auto;padding:6px 12px;line-height:1.05;text-align:center}
 #cTools [data-act=camReset]{flex:none;font-size:14px;max-width:38%}
+
+/* ---------- Browser-Fallen (js/nav.js) ---------- */
+/* Doppeltipp-Zoom aus, Pinch-Zoom bleibt; Kamera-Ansicht behält touch-action:none */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* Im Spiel und in der Kamera kein Pull-to-refresh und kein Gummiband-Ziehen der Seite */
+html.nav-playing,html.nav-playing body{overscroll-behavior-y:none}
+/* Dynamische Browserleiste: dvh statt vh, wo es zählt */
+@supports(height:100dvh){
+  #modal>div{max-height:92dvh}
+  #board{max-width:min(560px,62dvh)}
+  #modal .pv{max-height:46dvh}
+}
+@supports(height:100dvh){@media(min-width:820px) and (orientation:landscape){#board{max-width:min(620px,calc(100dvh - 100px))}}}
+#modal{overscroll-behavior:contain}
+#modal>div{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#board,#board *,#turn,.ctl,#scores{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* Anleitung „Als App auf den Startbildschirm“ */
+.nav-how{display:grid;gap:var(--s2)}
+.nav-how section{background:var(--b-surface);border:1px solid var(--b-wire);border-radius:var(--b-r);padding:var(--s3)}
+.nav-how section.on{border-color:var(--b-sisal-3)}
+.nav-how ol{margin:var(--s2) 0 0;padding-left:20px;color:var(--b-sisal-2)}
+.nav-how li+li{margin-top:var(--s1)}

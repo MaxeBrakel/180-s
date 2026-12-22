@@ -710,7 +710,7 @@ function next(){
 function undo(){if(!HIST.length)return;clearTimeout(botTimer);hush();const was=G;G=JSON.parse(HIST.pop());while(HIST.length&&cur().kind==='bot'&&G.over===null)G=JSON.parse(HIST.pop());
   sel=null;if(was.over!==null&&G.over===null){if(G.tag&&T)tourUndo(G)}
   if(was.rec&&!G.rec){unpay(was);if(was.cid)G.cid=was.cid}saveG();updPlay();botTick()}
-/* Belohnung zurücknehmen, wenn ein gewertetes Spiel per „Zurück“ wieder geöffnet wird – sonst gäbe es sie beim erneuten Beenden doppelt */
+/* Belohnung zurücknehmen, wenn ein gewertetes Spiel per „Rückgängig“ wieder geöffnet wird – sonst gäbe es sie beim erneuten Beenden doppelt */
 let PAY=null;
 function unpay(g){if(!PAY||PAY.t0!==g.t0)return;
   for(const id in PAY.before){const p=prof(id);if(!p)continue;const b=JSON.parse(PAY.before[id]),a=PAY.after[id],got=a.own.filter(x=>!b.own.includes(x));
@@ -1047,7 +1047,7 @@ function vGame(){if(!G)return vHome();return`<div id="play"><section class="col"
   <div id="scores"></div><div id="extra"></div>
   <div id="turn"><button data-act="sel" data-i="0"></button><button data-act="sel" data-i="1"></button><button data-act="sel" data-i="2"></button><div class="sum"><span class="num" id="sum"></span><small id="sumL">Summe</small></div></div>
   <div id="hint" role="status"></div>
-  <div class="ctl"><button data-act="undo" id="bUndo">Zurück</button><button data-act="miss" id="bMiss">Daneben</button><button class="btn-acc" data-act="next" id="bNext">Weiter</button></div>
+  <div class="ctl"><button data-act="undo" id="bUndo">Rückgängig</button><button data-act="miss" id="bMiss">Daneben</button><button class="btn-acc" data-act="next" id="bNext">Weiter</button></div>
   </section><section id="pRight"><svg id="board" viewBox="-226 -226 452 452" role="img" aria-label="Dartscheibe zum Antippen">${boardSvg(boardTheme())}</svg>
   <div id="camMini" hidden><canvas id="mini"></canvas><span class="chip acc">Kamera</span></div></section></div>`}
 const MK=['',ICON('mark-1',22),ICON('mark-2',22),ICON('mark-3',22)];
@@ -1234,7 +1234,7 @@ function recExport(){const b=new Blob([JSON.stringify({app:"180's",v:1,cal:store
 /* ---------- Bedienung ---------- */
 const ACT={
   tab:el=>{closeModal();go(el.dataset.v)},
-  resume:()=>go('game'),tour:()=>go('tour'),
+  resume:()=>go('game'),tour:()=>{closeModal();go('tour')},
   quick:()=>{if(SETUP?.parts?.length){SETUP=SETUP;startSetup()}else go('play')},
   botmatch:()=>botModal(),
   pickbot:el=>{const l=+el.dataset.l;closeModal();if(view==='play'){if(SETUP.parts.some(q=>q.kind==='bot'&&q.bot===l))return toast('Dieser Bot ist schon dabei.');SETUP.parts.push(botPart(l));go('play')}
@@ -1324,5 +1324,6 @@ go(P.length?'home':'onboard');
 <script src="js/playercard.js?v=261222125116"></script>
 <script src="js/online.js?v=261222125116"></script>
 <script src="js/camlink.js?v=261222125116"></script>
+<script src="js/nav.js?v=261222125116"></script>
 </body>
 </html>
