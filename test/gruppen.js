@@ -69,7 +69,7 @@ function imBrowser(){
   // Abstand der gemeldeten Spitze zum nächsten Bildpunkt eines früheren Pfeils (mm)
   function naehe(vor,t,c){let nah=99;if(vor&&t.img){const[x0,y0,x1]=c.roi,w=x1-x0,pm=Math.sqrt(c.area/90792),r=Math.ceil(16*pm),X=Math.round(t.img[0]-x0),Y=Math.round(t.img[1]-y0);
       for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++)if(X+a>=0&&X+a<w&&vor[(Y+b)*w+X+a]===2){const z=Math.hypot(a,b)/pm;if(z<nah)nah=z}}return nah}
-  window.echt=async(leer,L)=>{const B=await foto(leer),{w:W,h:Hh}=B,[,g]=leinwand(W,Hh),aus=[];let e=null,vor=null;const wa=new Watcher(B.cal,{state(){},takeout(){},blind(){},dart(t){e={ist:lab(hitAt(t.x,t.y)),conf:t.conf,guess:!!t.guess,nah:naehe(vor,t,wa.cal)}}});
+  window.echt=async(leer,L)=>{const B=await foto(leer),{w:W,h:Hh}=B,[,g]=leinwand(W,Hh),aus=[];let e=null,vor=null;const wa=new Watcher(B.cal,{state(){},takeout(){},blind(){},dart(t){e={ist:lab(hitAt(t.x,t.y)),conf:t.conf,guess:!!t.guess,nah:naehe(vor,t,wa.cal),kurz:t.kurz}}});
     wa.sure=true;const zeig=d=>{const b=d.map(v=>v+1);e=null;for(let i=0;i<14&&!(e&&wa.quiet>4);i++)wa.feed(i&1?b:d)};for(let i=0;i<7;i++)wa.feed(B.d);
     for(const f of L){g.drawImage((await foto(f)).c,0,0,W,Hh);const d=g.getImageData(0,0,W,Hh).data,h=new Uint8ClampedArray(d);for(let y=Hh*.3|0;y<Hh;y++)h.fill(70,(y*W+(W*.4|0))*4,(y*W+(W*.9|0))*4);vor=wa.em;wa.feed(h);zeig(d);aus.push(e||{ist:'-'})}return aus};
   window.gruppe=async(fall,PF,bild)=>{
@@ -117,16 +117,19 @@ function bericht(Z){
   // Nachfrage: nötig = Lesung falsch, unnötig = Lesung richtig. Nicht gelesene Pfeile kann keine Nachfrage retten, sie zählen als still falsch
   const regel=(n,f)=>{const q=Z.filter(z=>z.ist!=='-'&&f(z)),gut=q.filter(z=>!z.ok).length,falsch=Z.filter(z=>!z.ok).length;console.log('  '+n.padEnd(44)+'fragt '+String(q.length).padStart(3)+' von '+Z.length+' ('+proz(q.length,Z.length)+'), nötig '+String(gut).padStart(3)+', unnötig '+String(q.length-gut).padStart(3)+', bleibt still falsch '+String(falsch-gut).padStart(3))};
   console.log('\nNachfrage-Regeln:');for(const s of[.5,.65,.75,.8,.85,.9,.95])regel('Sicherheit unter '+s+(s===.65?' (heute)':''),z=>z.conf<s);
+  // So fragt die App (CamFrage in js/einwerfen.js), mit der gelernten Grenze am Start und an beiden Enden
+  for(const[n,g]of[['am wenigsten',1.2],['Start',1.5],['am meisten',4]])regel(`App, ${n}: näher als ${g} mm, feste Regel`,z=>z.conf<.65||z.nah<g||z.nah<5&&z.kurz<.8);
   regel('Spitze wirklich verdeckt (Wunschregel)',z=>z.conf<.65||z.deck>=.5);for(const m of[1,1.5,2,3,4,5,6,8])regel(`heute, oder früherer Pfeil näher als ${m} mm`,z=>z.conf<.65||z.nah<m);
-  for(const m of[2,3,4,6])for(const s of[.8,.9,.95])regel(`heute, oder näher als ${m} mm und unter ${s}`,z=>z.conf<.65||z.nah<m&&z.conf<s);
 }
 
 async function seite(br,code){const p=await(await br.newContext()).newPage();p.on('pageerror',e=>console.log('Seitenfehler:',e.message));
   await p.route('**/__foto/*',r=>r.fulfill({body:fs.readFileSync(path.join(REAL,path.basename(r.request().url()))),contentType:'image/jpeg'}));await p.route('**/__leer.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset=utf-8>'}));
   await p.goto(new URL('__leer.html',URL0).href);await p.addScriptTag({content:code+'\n;('+imBrowser+')()'});return p}
 async function echte(code){const br=await chromium.launch(),p=await seite(br,code);
-  for(const f of fs.readdirSync(REAL).filter(f=>/^runde\d+\.json$/.test(f)).sort()){const j=JSON.parse(fs.readFileSync(path.join(REAL,f),'utf8'));let r;try{r=await p.evaluate(([l,L])=>echt(l,L),[j.leer,j.pfeile.map(q=>q.bild)])}catch(x){console.log(f+': '+x.message.slice(0,120));continue}
-    r.forEach((z,i)=>console.log(`  ${f.replace('.json','')} Pfeil ${i+1}: ${j.pfeile[i].feld} gelesen ${z.ist}, Sicherheit ${z.conf?.toFixed(2)}, früherer Pfeil ${z.nah<99?z.nah.toFixed(1)+' mm':'nicht'} an der Spitze${z.guess?', geschätzt':''}`))}
+  for(const f of fs.readdirSync(REAL).filter(f=>/^(runde|abend)\d+\.json$/.test(f)).sort()){const j=JSON.parse(fs.readFileSync(path.join(REAL,f),'utf8'));let r;try{r=await p.evaluate(([l,L])=>echt(l,L),[j.leer,j.pfeile.map(q=>q.bild)])}catch(x){console.log(f+': '+x.message.slice(0,120));continue}
+    r.forEach((z,i)=>console.log(`  ${f.replace('.json','')} Pfeil ${i+1}: ${j.pfeile[i].feld} gelesen ${z.ist}, Sicherheit ${z.conf?.toFixed(2)}, früherer Pfeil ${z.nah<99?z.nah.toFixed(1)+' mm':'nicht'} an der Spitze${z.guess?', geschätzt':''}${z.conf<.65||z.nah<1.5||z.nah<5&&z.kurz<.8?', App fragt nach':''}`))}
+  // Runde 8 noch einmal mit dem echten Leerbild: erst zwei Pfeile auf einmal, dann der dritte, dessen Spitze hinter dem zweiten steckt
+  if(fs.existsSync(path.join(REAL,'r8p3.jpg'))){const r=(await p.evaluate(()=>echt('r8leer.jpg',['r8p2.jpg','r8p3.jpg'])))[1];console.log(`  Runde 8 mit echtem Leerbild: 1 gelesen ${r.ist}, Sicherheit ${r.conf?.toFixed(2)}, früherer Pfeil ${r.nah?.toFixed(1)} mm an der Spitze`)}
   await br.close()}
 
 (async()=>{const T=Date.now();
