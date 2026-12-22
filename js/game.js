@@ -9,8 +9,8 @@ const MARK=['',
 const markSvg=k=>k?`<svg viewBox="0 0 24 24" aria-hidden="true">${MARK[Math.min(3,k)]}</svg>`:'';
 
 function stripHtml(sub){
-  return sub.map(([k,v])=>{const bust=v==='Bust';
-    return`<span${bust?' class="bx"':''}><i>${esc(String(k))}</i><b>${bust?'0':v}</b></span>`}).join('')}
+  return sub.map(([k,v])=>{const bust=v==='Bust'||v==='Überworfen';
+    return`<span${bust?' class="bx"':''}><i>${esc(String(k))}</i><b>${v==='Bust'?'Überworfen':v}</b></span>`}).join('')}
 
 function scoresHtml(m,j,over){
   return G.ps.map((p,i)=>{const t=m.tile(G,p,i,j),now=!over&&i===G.cur,win=over&&i===G.over;

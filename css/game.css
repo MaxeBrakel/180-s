@@ -58,10 +58,20 @@
 /* Am Wurf: rotes Feld, Oche-Linie unter der ganzen Zeile */
 #play #scores .ps.now{min-height:calc(var(--t-score) * .9)}
 #play #scores .ps.now .stripe{display:block;position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--b-red);z-index:1}
-#play #scores .ps.now .who>b{color:var(--b-sisal);font-size:26px}
+#play #scores .ps.now .who>b{color:var(--b-sisal);font-size:clamp(21px,6.4vw,26px)}
 #play #scores .ps.now .pl>svg,#play #scores .ps.now .pl>img{width:36px;height:36px}
 #play #scores .ps.now .strip b{color:var(--b-sisal);font-size:20px}
 #play #scores .ps.now .sc{background:var(--b-red);color:var(--b-chalk);font-size:var(--t-score);padding-top:var(--s1)}
+/* Werte-Leiste läuft unter Namen und Legs durch, Legs bleiben neben dem Namen */
+#play #scores .ps.now .strip{grid-column:1/4}
+#play #scores .ps.now .lg{grid-row:1;align-self:end;padding-top:var(--s2)}
+#play #scores .ps .strip span{min-width:0}
+#play #scores .ps .strip b{overflow:hidden;text-overflow:ellipsis}
+@media (max-height:700px) and (orientation:portrait){
+  #play #turn button{min-height:56px}
+  #play #hint{min-height:44px}
+  #play .ctl button{min-height:50px}
+}
 /* Überworfen: Rest springt zurück, Feld wird stumpf */
 #play #scores .ps.now.bust .sc{background:var(--b-raise);color:var(--b-red)}
 /* Leg gecheckt */
@@ -201,8 +211,29 @@ body.playing:has(#play) #toast{bottom:calc(88px + env(safe-area-inset-bottom,0px
   #play #board,#play[data-mode="cricket"] #board{max-width:min(100%,calc(100vh - 80px))}
   @supports (height:100svh){#play #board,#play[data-mode="cricket"] #board{max-width:min(100%,calc(100svh - 80px))}}
 }
-@media (orientation:landscape) and (max-height:500px){
+@media (orientation:landscape) and (max-height:500px) and (min-width:560px){
+  #play #board,#play[data-mode="cricket"] #board{max-width:min(100%,calc(100vh - 24px))}
+  @supports (height:100svh){#play #board,#play[data-mode="cricket"] #board{max-width:min(100%,calc(100svh - 24px))}}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:560px){
+  /* Handy quer: die Spielanzeige bekommt den ganzen Bildschirm wie eine TV-Grafik.
+     Die Kopfzeile der App blendet sich nur hier aus, Menü bleibt oben links. */
+  body.playing:has(#play) #top{display:none}
+  /* linke Spalte passt in die Höhe, Knöpfe kleben unten */
+  #play{row-gap:6px}
+  #play>section.col{gap:6px}
   #play .pbar{min-height:36px}
+  #play .pbar .btn-sm{min-height:36px}
+  #play #scores .ps{--sb-row:40px}
+  #play #scores .ps .pl{padding-top:var(--s1)}
+  #play #scores .ps .strip{padding-bottom:var(--s1)}
+  #play #scores .ps .pl>svg,#play #scores .ps .pl>img{display:none}
+  #play #scores .ps.now .sc{font-size:min(var(--t-score),16vh)}
+  #play #scores .ps:not(.now) .sc{font-size:min(calc(var(--t-score) * .5),9vh)}
+  #play #scores .ps .lg b{font-size:24px}
+  #play #turn button{min-height:50px;font-size:min(44px,10vh)}
+  #play #turn .sum .num{font-size:min(44px,10vh)}
+  #play .ctl{position:sticky;bottom:0;margin:0;padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px));background:var(--b-night)}
   #play #hint{min-height:44px;padding-top:var(--s1);padding-bottom:var(--s1)}
   #play #hint.fin>b{font-size:30px}
   #play .ctl button{min-height:48px}
