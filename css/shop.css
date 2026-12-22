@@ -1,0 +1,146 @@
+/* 180's Shop und Figur-Editor. Nur Marken-Variablen aus css/brand.css. */
+
+/* ---------- Münze und Haken ---------- */
+.coin{width:1em;height:1em;flex:none;fill:none;stroke:var(--b-brass);stroke-width:1.9;vertical-align:-.12em}
+.ick{width:1em;height:1em;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- Seite ---------- */
+.shopv{gap:var(--s4);padding-bottom:var(--s3)}
+.shop-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s3)}
+.shop-head h1{font:800 var(--t-h1)/.9 var(--f-disp);color:var(--b-sisal);text-transform:none;margin:0;padding-bottom:var(--s2);border-bottom:var(--oche)}
+.purse{display:inline-flex;align-items:baseline;gap:6px;color:var(--b-sisal);padding-bottom:var(--s2)}
+.purse .coin{font-size:22px;align-self:center}
+.purse b{font:800 34px/1 var(--f-disp);font-variant-numeric:tabular-nums}
+.purse small{font:600 var(--t-small) var(--f-body);color:var(--b-sisal-2)}
+
+/* Bühne: ruhige Wand, Boden, eine Linie */
+.kit-stage{position:relative;height:clamp(260px,44vh,400px);border-radius:var(--b-r);overflow:hidden;background:var(--b-surface)}
+.kit-stage::before{content:'';position:absolute;left:0;right:0;bottom:0;height:16%;background:var(--b-night);border-top:1px solid var(--b-wire)}
+.kit-stage::after{content:'';position:absolute;left:50%;bottom:calc(16% - 7px);width:120px;height:14px;margin-left:-60px;border-radius:50%;background:var(--b-night);opacity:.9}
+.kit-fig{position:absolute;z-index:1;left:0;right:0;top:var(--s3);bottom:calc(16% - 4px);display:flex;align-items:flex-end;justify-content:center}
+.kit-fig img,.kit-fig svg{height:100%;width:auto;max-width:100%;object-fit:contain;object-position:50% 100%}
+.kit-plate{position:absolute;z-index:2;left:var(--s3);bottom:var(--s3);display:flex;flex-direction:column;gap:2px;max-width:55%}
+.kit-plate b{font:800 26px/1 var(--f-disp);color:var(--b-sisal);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kit-plate small{font:600 var(--t-small) var(--f-body);color:var(--b-brass)}
+.kit-edit{position:absolute;z-index:2;right:var(--s2);top:var(--s2);min-height:44px;padding:0 var(--s3);border-radius:var(--b-r-btn);border:1px solid var(--b-wire);background:var(--b-night);color:var(--b-sisal);font:600 var(--t-small) var(--f-body)}
+.kit-edit:active{background:var(--b-raise)}
+
+/* Kollektion: Stoffprobe statt Verlauf */
+.shopv .coll{display:grid;grid-template-columns:auto 1fr;column-gap:var(--s3);row-gap:var(--s1);align-items:center;padding:0;background:none;border-radius:0;color:var(--b-sisal);overflow:visible}
+.coll-sw{grid-row:1 / span 3;align-self:stretch;width:44px;min-height:72px;border-radius:var(--b-r);background:var(--c1);box-shadow:inset 0 -24px 0 var(--c2)}
+.coll-k{font:600 var(--t-small) var(--f-body);color:var(--b-sisal-2)}
+.shopv .coll h2{font:800 var(--t-h2)/1 var(--f-disp);font-size:28px;text-transform:none;text-shadow:none;color:var(--b-sisal);margin:0}
+.shopv .coll p{max-width:none;opacity:1;font:400 14px/1.4 var(--f-body);color:var(--b-sisal-2);margin:0}
+
+/* Reiter */
+.shopv .seg{border-bottom:1px solid var(--b-wire);gap:0;margin:0 calc(-1 * var(--s3));padding:0 var(--s3);scroll-padding:0 var(--s3)}
+.shopv .seg button{flex:0 0 auto;min-height:48px;padding:0 var(--s3) 0 0;margin-right:var(--s2);font:600 15px var(--f-body);color:var(--b-sisal-3);border-bottom:2px solid transparent}
+.shopv .seg button[aria-pressed=true]{color:var(--b-sisal);border-bottom-color:var(--b-sisal)}
+.shopv .seg button[data-v=cel]~button[data-v=cel]{display:none}
+
+/* Raster */
+.shop{display:grid;gap:var(--s2);grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}
+.item{position:relative;display:flex;flex-direction:column;gap:0;align-items:stretch;padding:0;border:0;border-radius:var(--b-r);background:var(--b-surface);box-shadow:none;text-align:left;min-height:0;overflow:hidden;color:var(--b-sisal)}
+.item.r1,.item.r2,.item.r3{box-shadow:none}
+.item:hover{border:0}
+.item:active{background:var(--b-raise);transform:none}
+.item .pv{aspect-ratio:1;background:var(--b-raise);border-bottom:0;position:relative;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.item .pv::after{content:'';position:absolute;left:0;right:0;bottom:12%;border-top:1px solid var(--b-wire);pointer-events:none}
+.item .pv>*{position:relative;z-index:1}
+.item.eq .pv{box-shadow:inset 0 -4px 0 var(--b-red)}
+.it-body{display:flex;flex-direction:column;gap:2px;padding:var(--s2) 12px 0}
+.item .it-body b{font:800 20px/1.05 var(--f-disp);text-transform:none;margin:0;color:var(--b-sisal);overflow-wrap:anywhere}
+.it-rar{font:600 var(--t-small) var(--f-body);color:var(--b-sisal-2)}
+.item.r3 .it-rar{color:var(--b-brass)}
+.item .price{display:flex;align-items:center;gap:6px;padding:var(--s1) 12px 12px;margin-top:auto;font:800 22px/1 var(--f-disp);color:var(--b-sisal);font-variant-numeric:tabular-nums}
+.item .price .coin{font-size:16px}
+.item .price.st-short{color:var(--b-sisal-3)}
+.item .price.st-own,.item .price.st-eq,.item .price.st-off{font:600 var(--t-small)/22px var(--f-body);color:var(--b-sisal-2)}
+.item .price.st-eq{color:var(--b-sisal)}
+.item .price .ick{font-size:16px;color:var(--b-green)}
+.item.own .price{color:var(--b-sisal-2)}
+.it-tag{position:absolute;z-index:2;left:var(--s2);top:var(--s2);padding:2px 8px;border-radius:99px;background:var(--b-night);color:var(--b-sisal-2);font:600 var(--t-small)/1.3 var(--f-body)}
+.it-tag.new{background:var(--b-red);color:var(--b-chalk)}
+.shop-note{font-size:14px;color:var(--b-sisal-2)}
+
+/* Vorschau Titel, Flights, Boards */
+.ti-prev{align-self:center;display:flex;flex-direction:column;align-items:center;gap:var(--s2);padding:0 var(--s2);margin-bottom:12%;text-align:center}
+.ti-prev b{font:800 24px/1 var(--f-disp);color:var(--b-sisal);padding-bottom:6px;border-bottom:var(--oche)}
+
+/* ---------- Artikelblatt ---------- */
+.kit-sheet{display:flex;flex-direction:column}
+#modal .kit-pv{aspect-ratio:4/5;max-height:46vh;width:100%;max-width:340px;margin:0 auto;border:0;border-radius:var(--b-r);background:var(--b-raise);position:relative;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+#modal .kit-pv::after{content:'';position:absolute;left:0;right:0;bottom:12%;border-top:1px solid var(--b-wire);pointer-events:none}
+#modal .kit-pv>*{position:relative;z-index:1}
+#modal .kit-pv img,#modal .kit-pv svg{max-width:100%;max-height:100%}
+#modal .kit-pv .ti-prev b{font-size:34px}
+.kit-meta{display:flex;gap:var(--s3);margin:var(--s3) 0 var(--s1);font:600 var(--t-small) var(--f-body);color:var(--b-sisal-2)}
+.kit-sheet.r3 .kit-rar{color:var(--b-brass)}
+.kit-sheet h2{font:800 32px/1 var(--f-disp);text-transform:none;color:var(--b-sisal);margin:0}
+.kit-why{margin:var(--s1) 0 0;color:var(--b-sisal-2)}
+.buybar{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:var(--s3);margin-top:var(--s3);padding:var(--s3) 0 var(--s1);background:var(--b-surface);border-top:1px solid var(--b-wire)}
+.bb-info{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.bb-p{display:flex;align-items:center;gap:6px;font:800 30px/1 var(--f-disp);color:var(--b-sisal);font-variant-numeric:tabular-nums}
+.bb-p .coin{font-size:20px}
+.bb-k{font:600 var(--t-small) var(--f-body);color:var(--b-sisal-2)}
+.buybar .btn-acc{flex:0 0 auto;min-width:148px;min-height:52px;width:auto;border-radius:var(--b-r-btn);background:var(--b-red);border-color:var(--b-red);color:var(--b-chalk);font:800 22px var(--f-disp);text-transform:none;letter-spacing:0}
+.buybar .btn-acc:disabled{background:var(--b-raise);border-color:var(--b-wire);color:var(--b-sisal-3);opacity:1}
+
+/* ---------- Figur-Editor ---------- */
+.editor{display:flex;flex-direction:column;gap:var(--s3)}
+.stage3d{position:relative;height:min(46vh,420px);border:0;border-radius:var(--b-r);overflow:hidden;background:var(--b-raise)}
+.stage3d::before{content:'';position:absolute;left:0;right:0;bottom:0;height:12%;background:var(--b-night);border-top:1px solid var(--b-wire);pointer-events:none}
+.stage3d::after{content:'';position:absolute;left:50%;right:auto;bottom:calc(12% - 6px);width:110px;height:12px;margin-left:-55px;border-radius:50%;background:var(--b-night);pointer-events:none}
+.stage3d canvas,.stage3d>svg{position:relative;z-index:1}
+.hint3d{position:absolute;z-index:2;left:var(--s3);right:auto;bottom:var(--s2);transform:none;padding:0;border-radius:0;background:none;font:600 var(--t-small)/1.6 var(--f-body);letter-spacing:0;text-transform:none;color:var(--b-sisal-2)}
+.editor #eName{font:800 28px var(--f-disp);min-height:52px;background:var(--b-night);border:1px solid var(--b-wire);border-radius:var(--b-r);color:var(--b-sisal);padding:0 var(--s3)}
+.editor #eName:focus{outline:none;border-color:var(--b-sisal-2);box-shadow:inset 0 -4px 0 var(--b-red)}
+.ed-tabs{border-bottom:1px solid var(--b-wire);gap:0}
+.ed-tabs button{flex:1 1 0;min-height:48px;padding:0 var(--s2);font:600 15px var(--f-body);color:var(--b-sisal-3);border-bottom:2px solid transparent}
+.ed-tabs button[aria-pressed=true]{color:var(--b-sisal);border-bottom-color:var(--b-sisal)}
+.ed-body{display:flex;flex-direction:column;gap:var(--s4);padding-top:var(--s3)}
+.ed-f{display:flex;flex-direction:column;gap:var(--s2)}
+.ed-l{font:600 var(--t-small) var(--f-body);color:var(--b-sisal-2)}
+.ed-note{font-size:14px;color:var(--b-sisal-2);margin:0}
+
+/* Auswahl: wenige Werte als Segment, viele als Kachelraster */
+.editor .opts{display:flex;gap:0;flex-wrap:nowrap;border:1px solid var(--b-wire);border-radius:var(--b-r-btn);overflow:hidden}
+.editor .opts button{flex:1 1 0;min-width:0;min-height:44px;padding:0 var(--s2);border:0;border-left:1px solid var(--b-wire);border-radius:0;background:transparent;color:var(--b-sisal-2);font:600 14px var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.editor .opts button:first-child{border-left:0}
+.editor .opts button[aria-pressed=true]{background:var(--b-sisal);color:var(--b-night)}
+.editor .opts:has(>button:nth-child(5)){display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:var(--s1);border:0;border-radius:0;overflow:visible}
+.editor .opts:has(>button:nth-child(5)) button{border:1px solid var(--b-wire);border-radius:var(--b-r-btn)}
+.editor .opts:has(>button:nth-child(5)) button[aria-pressed=true]{border-color:var(--b-sisal)}
+
+/* Farbfelder */
+.editor .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:var(--s2);justify-items:center}
+.editor .swatches button{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--b-wire);box-shadow:none}
+.editor .swatches button[aria-pressed=true]{border-color:var(--b-night);box-shadow:0 0 0 2px var(--b-sisal)}
+.editor .swpick{position:relative;width:36px;height:36px;border-radius:50%;overflow:hidden;border:1px dashed var(--b-sisal-3);background:var(--b-night)}
+.editor .swpick::before,.editor .swpick::after{content:'';position:absolute;left:50%;top:50%;width:14px;height:2px;margin:-1px 0 0 -7px;background:var(--b-sisal-2);border-radius:1px;pointer-events:none}
+.editor .swpick::after{transform:rotate(90deg)}
+
+/* Regler */
+.editor .sl{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;gap:var(--s2);font:400 var(--t-small) var(--f-body)}
+.editor .sl span{color:var(--b-sisal-2)}
+.editor .sl input[type=range]{-webkit-appearance:none;appearance:none;width:100%;min-height:44px;padding:0;margin:0;background:none;border:0;accent-color:var(--b-red)}
+.editor .sl input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--b-wire);border-radius:1px}
+.editor .sl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-11px;border-radius:50%;background:var(--b-sisal);border:0}
+.editor .sl input[type=range]::-moz-range-track{height:2px;background:var(--b-wire)}
+.editor .sl input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--b-sisal);border:0}
+
+.editor [data-act=esave]{border-radius:var(--b-r-btn);background:var(--b-red);border-color:var(--b-red);color:var(--b-chalk);font:800 22px var(--f-disp);text-transform:none;letter-spacing:0}
+
+/* ---------- Breite und quer gehaltene Geräte ---------- */
+@media(min-width:760px){
+  .editor{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+  .stage3d{height:560px;position:sticky;top:80px}
+}
+@media(min-width:700px){
+  .shopv{display:grid;grid-template-columns:minmax(260px,34%) 1fr;column-gap:var(--s4);align-items:start}
+  .shopv>*{grid-column:2}
+  .shopv>.kit-stage{grid-column:1;grid-row:1 / span 6;position:sticky;top:80px;height:min(560px,calc(100vh - 160px));min-height:280px}
+}
+@media(max-height:480px) and (orientation:landscape){
+  .stage3d{height:calc(100vh - 120px);min-height:220px}
+}

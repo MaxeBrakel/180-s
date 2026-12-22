@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="css/icons.css?v=261222082743">
 <link rel="stylesheet" href="css/game.css?v=261222082743">
 <link rel="stylesheet" href="css/caller.css?v=261222082743">
+<link rel="stylesheet" href="css/shop.css?v=261221205338">
 </head>
 <body>
 <header id="top">
@@ -408,7 +409,7 @@ function itemPreview(it,p){
   if(it.t==='shirt')return avatarSvg(p?.av,{...p?.eq,shirt:it.id});
   if(it.t==='flight')return flightSvg(it);
   if(it.t==='board')return`<svg viewBox="-226 -226 452 452" style="width:86%;height:86%;align-self:center">${boardSvg(it.th)}</svg>`;
-  return`<svg viewBox="0 0 200 120" style="align-self:center"><text x="100" y="70" text-anchor="middle" font-family="Barlow Condensed" font-style="italic" font-weight="800" font-size="30" fill="#ffc93c">${esc(it.n.toUpperCase())}</text></svg>`;
+  return`<span class="ti-prev"><b>${esc(it.n)}</b></span>`;
 }
 
 /* ---------- Gegner (Bots) ---------- */
@@ -946,24 +947,31 @@ function vTrain(){const p=me();return`<div class="wrap col"><h1 style="font-size
 function pracStart(id,v){closeModal();const p=me();if(G&&G.over===null&&!confirm('Das laufende Spiel wird ersetzt. Weiter?'))return;startGame(id,id==='atc'?{v:v||'any'}:{},[{kind:'p',pid:p.id,name:p.name}])}
 
 /* Shop */
+const COIN='<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.4"/></svg>';
+const ICK='<svg class="ick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
 function vShop(){
   const p=me(),fc=FEATURED[new Date().getMonth()],C=COLLS[fc],left=collLeft(fc);
   const list=ITEMS.filter(i=>i.t===shopCat&&(i.p!=null||p.own.includes(i.id))).sort((a,b)=>(b.c===fc)-(a.c===fc)||(a.p??9e9)-(b.p??9e9));
-  return`<div class="wrap col">
-  <div class="row"><h1 style="font-size:40px" class="grow">Shop</h1><span class="chip gold" style="font-size:15px;padding:6px 12px">${p.coins} Münzen</span></div>
-  <section class="coll" style="--c1:${C.c1};--c2:${C.c2}"><span class="chip" style="background:rgba(0,0,0,.35);color:#fff;border-color:rgba(255,255,255,.3)">Aktuelle Kollektion${left?` · noch ${left} ${left===1?'Tag':'Tage'}`:''}</span><h2 style="margin:10px 0 6px">${C.n}</h2><p>${C.d}</p></section>
+  const fig=window.avatarFull?avatarFull(p.av,p.eq):avatarSvg(p.av,p.eq),ti=titleOf(p);
+  return`<div class="wrap col shopv">
+  <header class="shop-head"><h1>Shop</h1><span class="purse" aria-label="${p.coins} Münzen">${COIN}<b>${p.coins}</b><small>Münzen</small></span></header>
+  <section class="kit-stage"><div class="kit-fig">${fig}</div><div class="kit-plate"><b>${esc(p.name)}</b>${ti?`<small>${esc(ti)}</small>`:''}</div><button class="kit-edit" data-act="edit">Figur anpassen</button></section>
+  <section class="coll" style="--c1:${C.c1};--c2:${C.c2}"><span class="coll-sw" aria-hidden="true"></span><span class="coll-k">Aktuelle Kollektion${left?` · noch ${left} ${left===1?'Tag':'Tage'}`:''}</span><h2>${C.n}</h2><p>${C.d}</p></section>
   <div class="seg">${[['shirt','Outfits'],['flight','Flights'],['board','Boards'],['title','Titel']].map(([v,n])=>`<button data-act="shopcat" data-v="${v}" aria-pressed="${shopCat===v}">${n}</button>`).join('')}</div>
   <div class="shop">${list.map(i=>itemCard(i,p,fc)).join('')}</div>
-  <p class="soft" style="font-size:14px">Münzen gibt es für jedes Spiel, für Tagesaufgaben, Erfolge, Level-Aufstiege und Siege gegen Bots.</p></div>`}
-function itemCard(i,p,fc){const own=p.own.includes(i.id),eq=Object.values(p.eq).includes(i.id),open=collOpen(i.c);
-  return`<button class="item r${i.r} ${own?'own':''}" data-act="item" data-id="${i.id}"><div class="pv">${itemPreview(i,p)}</div><b>${esc(i.n)}</b><div class="row" style="gap:6px;justify-content:space-between"><span class="price">${eq?'Angelegt':own?'Im Besitz':i.p===0?'Gratis':!open?'Vorbei':i.p}</span>${i.c===fc?'<span class="chip acc">Neu</span>':i.lv?`<span class="chip">LV ${i.lv}</span>`:''}</div></button>`}
+  <p class="soft shop-note">Münzen gibt es für jedes Spiel, für Tagesaufgaben, Erfolge, Level-Aufstiege und Siege gegen Bots.</p></div>`}
+function itemCard(i,p,fc){const own=p.own.includes(i.id),eq=Object.values(p.eq).includes(i.id),open=collOpen(i.c),short=!own&&i.p>0&&p.coins<i.p;
+  const st=eq?`<span class="price st-eq">${ICK}Angelegt</span>`:own?`<span class="price st-own">${ICK}Im Besitz</span>`:i.p===0?'<span class="price">Gratis</span>':!open?'<span class="price st-off">Vorbei</span>':`<span class="price${short?' st-short':''}">${COIN}${i.p}</span>`;
+  const tag=!own&&i.c===fc?'<span class="it-tag new">Neu</span>':!own&&i.lv?`<span class="it-tag">Level ${i.lv}</span>`:'';
+  return`<button class="item r${i.r}${own?' own':''}${eq?' eq':''}" data-act="item" data-id="${i.id}"><div class="pv">${itemPreview(i,p)}</div>${tag}<span class="it-body"><b>${esc(i.n)}</b>${i.r?`<small class="it-rar">${RAR[i.r]}</small>`:''}</span>${st}</button>`}
 const buyable=(i,p)=>!p.own.includes(i.id)&&i.p!=null&&collOpen(i.c)&&p.coins>=i.p&&(!i.lv||lvl(p.xp).l>=i.lv);
 function itemModal(id){const i=item(id),p=me(),own=p.own.includes(id),eq=Object.values(p.eq).includes(id),L=lvl(p.xp).l,open=collOpen(i.c),can=buyable(i,p);
   const why=own?'':i.p==null?'Nur über einen Erfolg zu bekommen.':!open?'Diese Kollektion ist gerade nicht erhältlich.':i.lv&&L<i.lv?`Ab Level ${i.lv}.`:p.coins<i.p?`Dir fehlen ${i.p-p.coins} Münzen.`:'';
-  openModal(`<div class="item r${i.r}" style="border:0;padding:0;background:none"><div class="pv" style="max-width:300px;width:100%;margin:0 auto">${itemPreview(i,p)}</div></div>
-  <div class="row" style="margin:14px 0 4px;gap:6px"><span class="chip ${['','acc','vio','gold'][i.r]}">${RAR[i.r]}</span><span class="chip">${COLLS[i.c].n}</span></div>
-  <h2 style="font-size:32px">${esc(i.n)}</h2><p class="soft" style="margin:4px 0 16px">${why||(own?'Gehört dir.':`Kostet ${i.p} Münzen.`)}</p>
-  ${own?`<button class="btn-acc" style="width:100%" data-act="equip" data-id="${id}" ${eq&&i.t!=='title'?'disabled':''}>${eq?(i.t==='title'?'Titel ablegen':'Angelegt'):'Anlegen'}</button>`:`<button class="btn-acc" style="width:100%" data-act="buy" data-id="${id}" ${can?'':'disabled'}>Kaufen für ${i.p??'–'}</button>`}`)}
+  openModal(`<div class="kit-sheet r${i.r}"><div class="pv kit-pv">${itemPreview(i,p)}</div>
+  <p class="kit-meta"><span class="kit-rar">${RAR[i.r]}</span><span>${COLLS[i.c].n}</span></p>
+  <h2>${esc(i.n)}</h2><p class="soft kit-why">${why||(own?'Gehört dir.':`Kostet ${i.p} Münzen.`)}</p>
+  <div class="buybar">${own?`<span class="bb-info"><span class="bb-k">${eq?'Trägst du gerade':'Im Besitz'}</span></span><button class="btn-acc" data-act="equip" data-id="${id}" ${eq&&i.t!=='title'?'disabled':''}>${eq?(i.t==='title'?'Titel ablegen':'Angelegt'):'Anlegen'}</button>`
+    :`<span class="bb-info">${i.p!=null?`<span class="bb-p">${COIN}${i.p}</span>`:''}<span class="bb-k">Du hast ${p.coins}</span></span><button class="btn-acc" data-act="buy" data-id="${id}" ${can?'':'disabled'}>Kaufen</button>`}</div></div>`)}
 
 /* Profil */
 function vProfile(){

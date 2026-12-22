@@ -62,7 +62,7 @@ const HAIR2=[['kurz','Kurz'],['buzz','Raspel'],['seite','Scheitel'],['locken','L
 const GEN=[['m','Mann'],['f','Frau']];
 const BEARD2=[['ohne','Ohne'],['stoppel','Stoppeln'],['schnauz','Schnauzer'],['kinn','Kinnbart'],['voll','Vollbart']];
 const GLS=[['ohne','Ohne'],['brille','Brille'],['sonne','Sonnenbrille']];
-let edTab='face',edLive=null;
+let edTab='body',edLive=null;
 const norm=av=>{av={...av};if(typeof av.skin==='number')av.skin=SKINS[[1,2,4,6,8,10][av.skin]??1];if(typeof av.hc==='number')av.hc=['#1d1a17','#4a2f1d','#8a5a2b','#c99a4b','#e8d6a0','#b33a2a','#9aa0a6','#ececec','#3b6cff','#2fe08b'][av.hc]??'#1d1a17';
   if(av.eyes&&!av.glasses)av.glasses=av.eyes;delete av.eyes;av.ec=av.ec||'#3a2a1e';av.w=av.w??.5;av.h=av.h??.5;av.eye=av.eye??.5;av.jaw=av.jaw??.5;av.g=av.g||'m';return av};window.avNorm=norm;
 const eqOf=()=>{const p=EDIT.id?prof(EDIT.id):null;return p?{...p.eq}:{shirt:EDIT.shirt||'sh_black',pants:EDIT.pants||'pa_dark',shoes:'sx_white'}};
@@ -70,15 +70,14 @@ const sw=(k,cols)=>`<div class="swatches">${cols.map(c=>`<button style="backgrou
 const op=(k,l)=>`<div class="opts">${l.map(([v,n])=>`<button data-act="ed" data-k="${k}" data-v="${v}" aria-pressed="${EDIT.av[k]===v}">${n}</button>`).join('')}</div>`;
 const sl=(k,a,b)=>`<div class="sl"><span class="soft">${a}</span><input type="range" min="0" max="100" value="${Math.round((EDIT.av[k]??.5)*100)}" data-ed="${k}"><span class="soft">${b}</span></div>`;
 function controls(isNew){
-  const f=(l,c)=>`<div class="col" style="gap:8px"><span class="label">${l}</span>${c}</div>`;
-  const tabs=[['face','Gesicht'],['hair','Haare'],['beard','Bart & Brille'],['body','Körper']].concat(isNew?[['fit','Outfit']]:[]);
+  const f=(l,c)=>`<div class="ed-f"><span class="ed-l">${l}</span>${c}</div>`;
+  const tabs=[['body','Körper'],['face','Gesicht'],['hair','Haare']].concat(isNew?[['fit','Outfit']]:[]);
   let body='';
-  if(edTab==='face')body=f('Typ',op('g',GEN))+f('Hautton',sw('skin',SKINS))+f('Augenfarbe',sw('ec',ECOL))+f('Augen',sl('eye','klein','groß'))+f('Gesicht',sl('jaw','schmal','breit'));
+  if(edTab==='body')body=f('Typ',op('g',GEN))+f('Hautton',sw('skin',SKINS))+f('Statur',sl('w','schlank','kräftig'))+f('Größe',sl('h','klein','groß'));
+  if(edTab==='face')body=f('Augenfarbe',sw('ec',ECOL))+f('Augen',sl('eye','klein','groß'))+f('Gesicht',sl('jaw','schmal','breit'))+f('Bart',op('beard',BEARD2))+f('Brille',op('glasses',GLS));
   if(edTab==='hair')body=f('Frisur',op('hair',HAIR2))+f('Haarfarbe',sw('hc',HCOL));
-  if(edTab==='beard')body=f('Bart',op('beard',BEARD2))+f('Brille',op('glasses',GLS));
-  if(edTab==='body')body=f('Statur',sl('w','schlank','kräftig'))+f('Größe',sl('h','klein','groß'));
-  if(edTab==='fit')body=f('Start-Shirt',`<div class="opts">${['sh_black','sh_white','sh_red'].map(id=>`<button data-act="edfit" data-k="shirt" data-v="${id}" aria-pressed="${EDIT.shirt===id}">${item(id).n}</button>`).join('')}</div>`)+f('Hose',`<div class="opts">${['pa_dark','pa_black'].map(id=>`<button data-act="edfit" data-k="pants" data-v="${id}" aria-pressed="${(EDIT.pants||'pa_dark')===id}">${item(id).n}</button>`).join('')}</div>`)+'<p class="soft" style="font-size:14px">Mehr Outfits, Schuhe, Mützen und Jubel gibt es im Shop.</p>';
-  return`<div class="seg">${tabs.map(([v,n])=>`<button data-act="edtab" data-v="${v}" aria-pressed="${edTab===v}">${n}</button>`).join('')}</div><div class="col" style="gap:16px;padding-top:6px">${body}</div>`;
+  if(edTab==='fit')body=f('Start-Shirt',`<div class="opts">${['sh_black','sh_white','sh_red'].map(id=>`<button data-act="edfit" data-k="shirt" data-v="${id}" aria-pressed="${EDIT.shirt===id}">${item(id).n}</button>`).join('')}</div>`)+f('Hose',`<div class="opts">${['pa_dark','pa_black'].map(id=>`<button data-act="edfit" data-k="pants" data-v="${id}" aria-pressed="${(EDIT.pants||'pa_dark')===id}">${item(id).n}</button>`).join('')}</div>`)+'<p class="soft ed-note">Mehr Outfits, Schuhe, Mützen und Jubel gibt es im Shop.</p>';
+  return`<div class="seg ed-tabs">${tabs.map(([v,n])=>`<button data-act="edtab" data-v="${v}" aria-pressed="${edTab===v}">${n}</button>`).join('')}</div><div class="ed-body">${body}</div>`;
 }
 editorHtml=function(isNew){EDIT.av=norm(EDIT.av);
   return`<div class="editor"><div class="stage3d">${window.A3D?'<canvas id="edCv"></canvas><span class="hint3d">Zum Drehen wischen</span>':_svg(EDIT.av,{shirt:EDIT.shirt})}</div>
@@ -87,7 +86,7 @@ editorHtml=function(isNew){EDIT.av=norm(EDIT.av);
   <button class="btn-acc" data-act="esave">${isNew?(view==='onboard'?'Los geht’s':'Spieler erstellen'):'Speichern'}</button></div></div>`};
 function mountEd(){const c=document.getElementById('edCv');if(c&&window.A3D&&!c.dataset.on){c.dataset.on=1;edLive=A3D.mount(c,{av:EDIT.av,eq:eqOf(),anim:'idle',orbit:true,mode:'full'})}}
 const _ref=refreshEditor;
-refreshEditor=function(){edTab='face';_ref();requestAnimationFrame(mountEd)};
+refreshEditor=function(){edTab='body';_ref();requestAnimationFrame(mountEd)};
 function redraw(){const n=$('eName')?.value;if(n!=null)EDIT.name=n;const c=document.getElementById('edCtl');if(c)c.innerHTML=controls(!EDIT.id);edLive?.update(EDIT.av,eqOf())}
 ACT.ed=el=>{const k=el.dataset.k,v=el.dataset.v;EDIT.av[k]=v;redraw();if(k==='hair'&&edLive)edLive.play('cel_nod'),setTimeout(()=>edLive?.play('idle'),900)};
 ACT.edtab=el=>{edTab=el.dataset.v;redraw()};
