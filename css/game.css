@@ -171,8 +171,8 @@
   font:600 var(--t-small)/1 var(--f-body);letter-spacing:0;text-transform:none;padding:5px 8px}
 
 /* Meldungen nicht über die Knöpfe legen */
-body.playing:has(#play) #toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
-@media (orientation:landscape) and (min-width:560px){body.playing:has(#play) #toast{bottom:var(--s3)}}
+/* oben einblenden: unten liegen Scheibe, Pfeil-Felder und Daumen-Knöpfe */
+body.playing:has(#play) #toast{top:calc(var(--s2) + env(safe-area-inset-top,0px));bottom:auto}
 
 /* Lupe beim Antippen (Element aus js/play.js) */
 #loupe{border:2px solid var(--b-sisal);background:var(--b-night);box-shadow:var(--b-shadow)}
@@ -222,8 +222,8 @@ body.playing:has(#play) #toast{bottom:calc(88px + env(safe-area-inset-bottom,0px
   /* linke Spalte passt in die Höhe, Knöpfe kleben unten */
   #play{row-gap:6px}
   #play>section.col{gap:6px}
-  #play .pbar{min-height:36px}
-  #play .pbar .btn-sm{min-height:36px}
+  #play .pbar{min-height:44px}
+  #play .pbar .btn-sm{min-height:44px}
   #play #scores .ps{--sb-row:40px}
   #play #scores .ps .pl{padding-top:var(--s1)}
   #play #scores .ps .strip{padding-bottom:var(--s1)}
@@ -240,4 +240,34 @@ body.playing:has(#play) #toast{bottom:calc(88px + env(safe-area-inset-bottom,0px
 }
 @media (prefers-reduced-motion:reduce){
   #play #scores .ps,#play #scores .ps .sc,#play #hint{transition:none}
+}
+
+/* ---------- Kleine Handys hochkant: Scheibe ohne Scrollen erreichbar ----------
+   Nebenzeilen ab drei Spielern einzeilig, Cricket-Tabelle flacher, Namen-Spalte breiter. */
+#play #extra .crk{grid-template-columns:minmax(64px,1.7fr) repeat(7,minmax(0,1fr))}
+@media (orientation:portrait) and (max-height:760px){
+  #play #scores.many .ps:not(.now){--sb-row:36px}
+  #play #scores.many .ps:not(.now) .strip{display:none}
+  #play #scores.many .ps:not(.now) .pl{padding-top:0;align-self:center;grid-row:1/3}
+  #play #extra .crk>span{min-height:30px}
+  #play #extra .crk .who{line-height:30px;font-size:16px}
+  #play #extra .crk .h{min-height:26px;font-size:18px}
+  #play #extra .crk svg{width:22px;height:22px}
+  #play #turn button{min-height:52px}
+  #play #board{max-width:clamp(200px,calc(100svh - 470px - (var(--n,2) - 2) * 36px),560px)}
+  #play[data-mode="cricket"] #board{max-width:clamp(200px,calc(100svh - 560px - (var(--n,2) - 2) * 30px),560px)}
+}
+@media (orientation:portrait) and (max-height:700px){
+  /* wie im Querformat: App-Kopfzeile im Spiel ausblenden, Menü bleibt oben links */
+  body.playing:has(#play) #top{display:none}
+  #play #board{max-width:clamp(200px,calc(100svh - 406px - (var(--n,2) - 2) * 36px),560px)}
+  #play[data-mode="cricket"] #board{max-width:clamp(200px,calc(100svh - 496px - (var(--n,2) - 2) * 30px),560px)}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:560px){
+  /* ab drei Spielern Nebenzeilen einzeilig, damit die Pfeil-Felder über den Knöpfen sichtbar bleiben */
+  #play #scores.many .ps:not(.now){--sb-row:34px}
+  #play #scores.many[data-n] .ps:not(.now) .sc{font-size:min(36px,9vh)}
+  #play #scores.many .ps:not(.now) .strip{display:none}
+  #play #scores.many .ps:not(.now) .pl{padding-top:0;align-self:center;grid-row:1/3}
+  #play:has(#scores.many) #turn button{min-height:44px}
 }
