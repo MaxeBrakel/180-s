@@ -341,25 +341,40 @@ function mkRenderer(canvas,w,h,keep){const r=new T.WebGLRenderer({canvas,antiali
 
 /* ---------- Momentaufnahmen ---------- */
 let snapR=null,snapS=null,snapC=null;const pendImg=new Map();let pendN=0;const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';const cache=new Map();
+// Fertige Momentaufnahmen überleben den Neustart (IndexedDB, je Version): Startseite ohne WebGL-Aufbau, Figur-Geometrie und Shader-Übersetzung
+const VER=document.querySelector('meta[name=build]')?.content||'',disk=new Map();let idb=null,diskOk=false;
+(function(){const done=()=>{if(diskOk)return;diskOk=true;swapPend()};setTimeout(done,1500);
+  try{const rq=indexedDB.open('180-a3d',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('s');rq.onerror=done;
+    rq.onsuccess=()=>{try{idb=rq.result;const tx=idb.transaction('s','readwrite'),c=tx.objectStore('s').openCursor();
+      c.onsuccess=()=>{const k=c.result;if(!k)return;if(k.value&&k.value.v===VER)disk.set(k.key,k.value.u);else k.delete();k.continue()};tx.oncomplete=tx.onerror=tx.onabort=done}catch(e){done()}}}catch(e){done()}})();
+function diskPut(key,url){if(!idb)return;try{disk.set(key,url);const st=idb.transaction('s','readwrite').objectStore('s');st.put({v:VER,u:url},key);if(disk.size>60){const k=disk.keys().next().value;disk.delete(k);st.delete(k)}}catch(e){}}
 function snap(av,eq,mode='bust',pose='idle'){
   const key=JSON.stringify([av,eq,mode,pose]);if(cache.has(key))return cache.get(key);
+  if(!diskOk)return BLANK;const du=disk.get(key);if(du){cache.set(key,du);return du}
   try{
     if(!snapR){const c=document.createElement('canvas');snapR=mkRenderer(c,256,256,true);snapR.setPixelRatio(1);snapS=scene();snapS.environment=envFor(snapR);snapC=new T.PerspectiveCamera(24,1,.1,100)}
     const W=mode==='full'?220:256,H=mode==='full'?320:256;snapR.setSize(W,H,false);
     const rig=build(av,eq);if(rig.pending){dispose(rig.root);return BLANK}reset(rig);POSE[pose]?.(rig,1.2);rig.sync&&rig.sync();if(rig.open)rig.open(pose&&pose.startsWith('cel_')?.7:0);if(mode!=='full')rig.shadow.visible=false;
     snapS.add(rig.root);frame(snapC,mode,W/H,rig);snapR.render(snapS,snapC);
     const url=snapR.domElement.toDataURL('image/png');snapS.remove(rig.root);dispose(rig.root);
-    if(!rig.pending)cache.set(key,url);if(cache.size>300)cache.delete(cache.keys().next().value);return url;
+    if(!rig.pending){cache.set(key,url);if(rig.human)diskPut(key,url)}if(cache.size>300)cache.delete(cache.keys().next().value);return url;
   }catch(e){console.warn('3D',e);return null}
 }
 // Nur Geometrie freigeben: Materialien bleiben, sonst verwirft three.js die kompilierten Shader (teures Neukompilieren je Figur)
-function dispose(o){o.traverse(n=>{if(n.geometry&&!n.isSkinnedMesh)n.geometry.dispose()})}
+function dispose(o){o.traverse(n=>{if(n.geometry&&!n.isSkinnedMesh)n.geometry.dispose();if(n.isSkinnedMesh)n.skeleton?.dispose()})}
 
 /* ---------- Live ---------- */
-const live=new Set();
+const live=new Set(),pool=[];
+// Freie Live-Renderer wiederverwenden: Kontext, Shader und Umgebung bleiben erhalten (Jubel, Editor, Vorschau starten ohne Neukompilieren)
+function liveR(canvas,w,h){
+  if(canvas.isConnected)for(let r;(r=pool.pop());){
+    if(r.getContext().isContextLost()){try{r.dispose()}catch{}continue}
+    const el=r.domElement;for(const a of[...el.attributes])el.removeAttribute(a.name);for(const a of canvas.attributes)el.setAttribute(a.name,a.value);
+    canvas.replaceWith(el);r.setSize(w,h,false);return r}
+  return mkRenderer(canvas,w,h)}
 function mount(canvas,o){
   const w=canvas.clientWidth||300,h=canvas.clientHeight||400;
-  const r=mkRenderer(canvas,w,h),s=scene();s.environment=envFor(r);const cam=new T.PerspectiveCamera(26,w/h,.1,100);let rig=build(o.av,o.eq);s.add(rig.root);frame(cam,o.mode||'full',w/h,rig);
+  const r=liveR(canvas,w,h),s=scene();canvas=r.domElement;s.environment=envFor(r);const cam=new T.PerspectiveCamera(26,w/h,.1,100);let rig=build(o.av,o.eq);s.add(rig.root);frame(cam,o.mode||'full',w/h,rig);
   const st={rig,anim:o.anim||'idle',rot:o.rot||0,drag:null,t0:performance.now(),on:true,o};
   const loop=(now)=>{if(!st.on)return;if(!canvas.isConnected){stop();return}
     // Akku schonen: max. 30 Bilder/s, Pause wenn unsichtbar
@@ -369,9 +384,11 @@ function mount(canvas,o){
     const t=(performance.now()-st.t0)/1000;reset(st.rig);(POSE[st.anim]||POSE.idle)(st.rig,t);life(st.rig,t,st.anim);st.rig.sync&&st.rig.sync();st.rig.root.rotation.y+=st.rot;
     const W=canvas.clientWidth,H=canvas.clientHeight;if(W&&H&&(W!==st.w||H!==st.h)){st.w=W;st.h=H;r.setSize(W,H,false);frame(cam,o.mode||'full',W/H,st.rig)}
     r.render(s,cam);requestAnimationFrame(loop)};
-  const stop=()=>{st.on=false;s.remove(st.rig.root);dispose(st.rig.root);r.dispose();try{r.forceContextLoss()}catch{}live.delete(st)};
-  if(o.orbit){canvas.style.touchAction='pan-y';canvas.addEventListener('pointerdown',e=>{st.drag=[e.clientX,st.rot];canvas.setPointerCapture(e.pointerId)});
-    canvas.addEventListener('pointermove',e=>{if(st.drag)st.rot=st.drag[1]+(e.clientX-st.drag[0])/80});canvas.addEventListener('pointerup',()=>st.drag=null)}
+  const ev=[];
+  const stop=()=>{st.on=false;window.removeEventListener('a3d-ready',onReady);for(const[k,f]of ev)canvas.removeEventListener(k,f);s.remove(st.rig.root);dispose(st.rig.root);live.delete(st);
+    if(!canvas.isConnected&&pool.length<2&&!r.getContext().isContextLost()){r.setSize(1,1,false);pool.push(r)}else{r.dispose();try{r.forceContextLoss()}catch{}}};
+  if(o.orbit){canvas.style.touchAction='pan-y';ev.push(['pointerdown',e=>{st.drag=[e.clientX,st.rot];canvas.setPointerCapture(e.pointerId)}],
+    ['pointermove',e=>{if(st.drag)st.rot=st.drag[1]+(e.clientX-st.drag[0])/80}],['pointerup',()=>st.drag=null]);for(const[k,f]of ev)canvas.addEventListener(k,f)}
   st.update=(av,eq)=>{o.av=av;o.eq=eq;const old=st.rig.root;s.remove(old);st.rig=build(av,eq);s.add(st.rig.root);r.compile(s,cam);dispose(old);frame(cam,o.mode||'full',(st.w||w)/(st.h||h),st.rig)};
   const onReady=()=>{if(!st.on){window.removeEventListener('a3d-ready',onReady);return}if(st.rig.pending)st.update(o.av,o.eq)};window.addEventListener('a3d-ready',onReady);
   st.play=(a)=>{st.anim=a;st.t0=performance.now()};st.stop=stop;
@@ -379,5 +396,6 @@ function mount(canvas,o){
 }
 window.A3D={ok:true,snap,mount,build,POSE,img:(av,eq,mode='bust',cls='',pose)=>{const u=snap(av,eq,mode,pose);if(!u)return null;let pa='';if(u===BLANK){const id=++pendN;pendImg.set(id,[av,eq,mode,pose]);pa=` data-a3p="${id}"`}return`<img class="av3 ${cls}" src="${u}"${pa} alt="" draggable="false">`}};
 // Platzhalter-Bilder tauschen sich selbst aus, sobald Figur und Texturen geladen sind
-window.addEventListener('a3d-ready',()=>{document.querySelectorAll('img[data-a3p]').forEach(im=>{const id=+im.dataset.a3p,a=pendImg.get(id);if(!a){im.removeAttribute('data-a3p');return}const u=snap(...a);if(u&&u!==BLANK){im.src=u;im.removeAttribute('data-a3p');pendImg.delete(id)}});if(pendImg.size>500)pendImg.clear()});
+function swapPend(){document.querySelectorAll('img[data-a3p]').forEach(im=>{const id=+im.dataset.a3p,a=pendImg.get(id);if(!a){im.removeAttribute('data-a3p');return}const u=snap(...a);if(u&&u!==BLANK){im.src=u;im.removeAttribute('data-a3p');pendImg.delete(id)}});if(pendImg.size>500)pendImg.clear()}
+window.addEventListener('a3d-ready',swapPend);
 })();
