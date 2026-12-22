@@ -67,7 +67,7 @@ const linkFor=c=>location.origin+location.pathname+'?cam='+c;
 const gateNow=()=>window.Einwerfen?.on()?'play':!G||G.over!==null?'idle':human()?'play':'bot';
 function hb(force){if(!M.link)return;const g=gateNow(),want=!!($('clModal')||view==='camera');
   if(!force&&g===M.gate&&Date.now()-M.hbT<HB)return;M.gate=g;M.hbT=Date.now();
-  M.link.send({k:'hb',gate:g,img:want,ack:M.cid?{cid:M.cid,seq:M.last}:null,...(M.fix&&Object.keys(M.fix).length?{fix:{cid:M.cid,l:M.fix}}:{})})}
+  M.link.send({k:'hb',gate:g,img:want,ack:M.cid?{cid:M.cid,seq:M.last}:null,...(M.fix&&Object.keys(M.fix).length?{fix:{cid:M.cid,l:M.fix}}:{}),dienst:window.Dienst?.key()||null})}
 function mainMsg(p){
   if(p.k==='ev'){M.peer=true;
     if(p.cid!==M.cid){M.cid=p.cid;M.last=0;M.buf={}}
@@ -150,7 +150,7 @@ function devInit(){
   go('camlink')}
 function devMsg(p){
   if(p.k==='ack'){if(p.cid===D.cid){if(p.seq>D.acked){D.acked=p.seq;D.out=D.out.filter(e=>e.seq>D.acked);devSave()}else if(p.seq<D.seq)resend(true,p.seq)}return}
-  if(p.k==='hb'){D.main=true;const g=p.gate||'idle';if(g!==D.gate){D.gate=g;devUi()}D.wantImg=!!p.img;
+  if(p.k==='hb'){D.main=true;const g=p.gate||'idle';if(g!==D.gate){D.gate=g;devUi()}D.wantImg=!!p.img;if(p.dienst){D.di=true;window.Dienst?.set(p.dienst.k,p.dienst.bis,true)}else if(D.di){D.di=false;window.Dienst?.set(null,0,true)}
     if(p.fix&&p.fix.cid===D.cid){for(const[k,l]of Object.entries(p.fix.l||{}))if(D.fixed[k]!==l){D.fixed[k]=l;window.CamLog?.markEv(+k,String(l))}D.link.send({k:'fixok',cid:D.cid,l:p.fix.l});devUi()}
     if(p.ack&&p.ack.cid===D.cid&&p.ack.seq>D.acked){D.acked=p.ack.seq;D.out=D.out.filter(e=>e.seq>D.acked);devSave()}return}
   if(p.k==='cmd'){if(p.c==='rearm')rearm(true);else if(p.c==='restart')restart(true);return}

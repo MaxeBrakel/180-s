@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>Empfang</title><script src="../vendor/supabase.js"></script><script>
+// Gegenstelle zum Servicemodus (js/dienst.js): nimmt verschlüsselte Stücke an, prüft, bestätigt und gibt sie an window.empfangen(kopf, base64) weiter
+const sha=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
+window.hoeren=async(K,url,key)=>{const h=await sha('kanal'+K),name='dienst:'+[...h.subarray(0,12)].map(v=>v.toString(16).padStart(2,'0')).join(''),aes=await crypto.subtle.importKey('raw',await sha('bild'+K),'AES-GCM',false,['decrypt']);
+  const sb=supabase.createClient(url,key,{auth:{persistSession:false}}),T={},fertig=new Set;let ch,no=0;
+  const auf=()=>{const c=ch=sb.channel(name,{config:{broadcast:{self:false},presence:{key:'claude'}}});c.on('broadcast',{event:'t'},async({payload:p})=>{
+      const ok=()=>c.send({type:'broadcast',event:'ok',payload:{o:p.o}});if(fertig.has(p.o))return p.i===p.n-1&&ok();
+      const t=T[p.o]=T[p.o]||[];t[p.i]=p.d;if(t.filter(Boolean).length<p.n)return;delete T[p.o];
+      try{const u=Uint8Array.from(atob(t.join('')),x=>x.charCodeAt(0)),d=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},aes,u.subarray(12))),l=new DataView(d.buffer).getUint32(0),kopf=JSON.parse(new TextDecoder().decode(d.subarray(4,4+l)));
+        let s='';const b=d.subarray(4+l);for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));await window.empfangen(kopf,btoa(s));fertig.add(p.o);ok()}catch(e){console.warn('Stück verworfen',String(e))}});
+    c.subscribe(s=>{if(c!==ch)return;window.stand=s;if(s==='SUBSCRIBED'){no=0;c.track({role:'claude'})}else{sb.removeChannel(c);setTimeout(auf,Math.min(20000,1000*2**no++))}})};auf()};
+</script>
