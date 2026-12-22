@@ -5,7 +5,7 @@ Dart-App für einen Abend mit Freunden: eine einzige `index.html`, kein Build-Sc
 ## Funktionen
 
 - **Spiele:** X01 (301/501/701, Single/Double/Master Out, First to 1–7 Legs), Cricket, K.-o.-Turnier, Jeder gegen jeden
-- **Gegner:** sechs Bots von „Kneipen-Kalle“ (Ø ~28) bis „Die Legende“ (Ø ~104), sie werfen mit echter Streuung
+- **Gegner:** 20 Bots von Manni (Ø ~25) bis Viktor (Ø ~105), sie werfen mit echter Streuung
 - **Training:** Rund um die Uhr (alle Felder/Doubles/Triples), Bob's 27, 121 Checkout, Finish-Training, Scoring 30, Halve-It, Bull-Training
 - **Charakter:** eigener Avatar (Haut, Frisur, Haarfarbe, Bart, Brille), Outfits, Flights, Board-Designs, Titel
 - **Motivation:** XP und Level mit Rängen (Kneipe bis Legende), Münzen, drei Tagesaufgaben, Tagesserie, 22 Erfolge, Bestwerte

@@ -721,7 +721,7 @@ const QPOOL=[
   {id:'dbl',t:'Triff 15 Doppel',g:15,k:'dbl',c:60},{id:'trip',t:'Triff 20 Triples',g:20,k:'trip',c:70},
   {id:'darts',t:'Wirf 150 Pfeile',g:150,k:'darts',c:50},{id:'prac',t:'Spiele 2 Trainings',g:2,k:'prac',c:60},
   {id:'win',t:'Gewinne ein Match',g:1,k:'win',c:70},{id:'bull',t:'Triff 5× das Bull',g:5,k:'bull',c:60},
-  {id:'bot3',t:'Schlage einen Bot ab Liga-Lutz (Stufe 9)',g:1,k:'bot3',c:100},{id:'t20',t:'Triff 10× Triple 20',g:10,k:'t20',c:80}];
+  {id:'bot3',t:'Schlage einen Bot ab Stufe 9',g:1,k:'bot3',c:100},{id:'t20',t:'Triff 10× Triple 20',g:10,k:'t20',c:80}];
 // Schwierigkeit passt sich an: Einsteiger (Ø unter 40 bzw. noch ohne Daten) bekommen keine 140+/10× T20/Finish über 60 und kleinere Ziele;
 // die Bot-Aufgabe zielt auf den eigenen Bot-Bestwert (sonst auf eine Stufe knapp unter dem eigenen Average). Ziel/Stufe stehen im Eintrag (alte Einträge ohne g/lv: Standardwerte).
 const QHARD=['t140','t20','co60'],QEASY={ton:1,dbl:8,trip:10,bull:3};
@@ -756,8 +756,8 @@ const ACH=[
   {id:'avg100',n:'Ton-Average',d:'X01-Match mit Average 100+.',c:1500,ok:(s,x)=>x.avg>=100},
   {id:'d1k',n:'Tausend Pfeile',d:'Wirf 1.000 Pfeile.',c:150,ok:s=>s.darts>=1000},
   {id:'d10k',n:'Dauerwerfer',d:'Wirf 10.000 Pfeile.',c:800,ok:s=>s.darts>=10000},
-  {id:'bot4',n:'Tour-Schreck',d:'Schlage Tour-Toni.',c:300,ok:(s,x,p)=>p.botMax>=13},
-  {id:'bot6',n:'Legendenbezwinger',d:'Schlage Die Legende.',c:1500,ok:(s,x,p)=>p.botMax>=20,ti:'ti_legend'},
+  {id:'bot4',n:'Tour-Schreck',d:'Schlage einen Bot ab Stufe 13.',c:300,ok:(s,x,p)=>p.botMax>=13},
+  {id:'bot6',n:'Legendenbezwinger',d:'Schlage den Bot der Stufe 20.',c:1500,ok:(s,x,p)=>p.botMax>=20,ti:'ti_legend'},
   {id:'atc',n:'Uhrwerk',d:'Rund um die Uhr in 40 Pfeilen.',c:200,ok:s=>s.prac.atc_any>0&&s.prac.atc_any<=40},
   {id:'bobs',n:'Doppel-Doktor',d:"Bob's 27 mit 300 Punkten.",c:400,ok:s=>(s.prac.bobs||0)>=300},
   {id:'streak7',n:'Eine Woche dran',d:'Sieben Tage am Stück gespielt.',c:350,ok:(s,x,p)=>p.streak.n>=7}];
@@ -936,7 +936,7 @@ function next(){
   else if(MODES[G.mode].multi)say(q.name,undefined,undefined,true);
   saveG();if(view==='game')updPlay();botTick();
 }
-function undo(){if(!HIST.length)return;clearTimeout(botTimer);hush();const was=G;G=JSON.parse(HIST.pop());while(HIST.length&&cur().kind==='bot'&&G.over===null)G=JSON.parse(HIST.pop());
+function undo(){if(!HIST.length)return;clearTimeout(botTimer);hush();const was=G;G=JSON.parse(HIST.pop());const solo=G.ps.every(q=>q.kind==='bot');while(HIST.length&&G.over===null&&(solo?G.turn.length>0:cur().kind==='bot'))G=JSON.parse(HIST.pop());
   sel=null;if(was.over!==null&&G.over===null){if(G.tag&&T)tourUndo(G)}
   if(was.rec&&!G.rec){unpay(was);if(was.cid)G.cid=was.cid}saveG();updPlay();botTick()}
 /* Belohnung zurücknehmen, wenn ein gewertetes Spiel per „Rückgängig“ wieder geöffnet wird – sonst gäbe es sie beim erneuten Beenden doppelt */
@@ -1127,7 +1127,7 @@ function vHome(){
     ${ql.map(q=>`<div class="hub-task${q.done?' done':''}"><span class="hub-ck"></span><span class="hub-rt"><b>${esc(q.t)}</b>${q.done?'':`<span class="hub-bar"><i style="width:${q.v/q.g*100}%"></i></span>`}</span><span class="hub-c">${q.done?'Erledigt':'+'+q.c}</span></div>`).join('')}</section>
   <nav class="hub-rows" aria-label="Weitere Wege">
     ${T?row('tour','trophy','Laufendes Turnier',`${T.mode==='ko'?'K.-o.-Turnier':'Jeder gegen jeden'} · ${T.players.length} Spieler`,' aria-current="true"'):''}
-    ${row('botmatch','bot','Gegen Bot','Von der Kneipe bis zur Legende')}
+    ${row('botmatch','bot','Gegen Bot','20 Stufen, von der Kneipe bis zur Weltklasse')}
     ${row('tab','train','Training','Übungen mit Bestwerten und Tagesplan',' data-v="train"')}
     ${row('tab','trophy','Turnier oder Mehrspieler','K.-o., Liga, mit Freunden',' data-v="play"')}
     ${row('camera','cam','Kamera',Cam.on?'Läuft und zählt mit':'Automatisch zählen lassen')}
@@ -1139,6 +1139,9 @@ const histRow=h=>`<div class="li"><div class="grow"><b>${esc(h.label)}</b><small
 const setupName=s=>s.mode==='x01'?`${s.start} ${s.fmt==='ko'?'K.-o.-Turnier':s.fmt==='rr'?'Liga':'Match'}`:`Cricket`;
 
 /* Spielen */
+/* Namen im Spiel müssen eindeutig sein (Turnierplan, Ergebnis und Vorgabe finden Spieler über den Namen): Bots bekommen „(Bot)“, alle anderen eine Nummer */
+function uniqParts(parts){const used=new Set(parts.filter(q=>q.kind!=='bot').map(q=>q.name)),seen=new Set();
+  return parts.map(q=>{let n=q.name,k=2;if(q.kind==='bot'?used.has(n):seen.has(n)){const b=n;n=q.kind==='bot'?b+' (Bot)':`${b} ${k++}`;while(used.has(n)||seen.has(n))n=`${b} ${k++}`}seen.add(n);return n===q.name?q:{...q,name:n}})}
 function defSetup(){const p=me();return{mode:'x01',start:501,out:2,legs:1,rounds:20,fmt:'single',parts:p?[{kind:'p',pid:p.id,name:p.name}]:[]}}
 function vPlay(){
   SETUP=SETUP||defSetup();const S=SETUP;S.parts=S.parts.filter(q=>q.kind!=='p'||prof(q.pid));S.parts.forEach(q=>{if(q.kind==='p')q.name=prof(q.pid).name});
@@ -1171,8 +1174,8 @@ function startSetup(){
   if(G&&G.over===null&&!confirm('Das laufende Spiel wird ersetzt. Weiter?'))return;
   store.set('setup',S);
   const o=S.mode==='x01'?{start:S.start,out:S.out,legs:S.legs}:{rounds:S.rounds};
-  if(fmt==='single')return startGame(S.mode,o,S.parts);
-  T={mode:fmt,o,players:S.parts.map(q=>q.name),pp:Object.fromEntries(S.parts.map(q=>[q.name,q]))};
+  const parts=uniqParts(S.parts);if(fmt==='single')return startGame(S.mode,o,parts);
+  T={mode:fmt,o,players:parts.map(q=>q.name),pp:Object.fromEntries(parts.map(q=>[q.name,q]))};
   if(fmt==='ko')T.rounds=koRounds(shuffled(T.players));else T.games=rrGames(T.players);G=null;saveG();go('tour');
 }
 
