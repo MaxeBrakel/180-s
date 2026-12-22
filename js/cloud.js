@@ -266,11 +266,11 @@ Object.assign(ACT,{
   cTab:el=>stationModal(el.dataset.v),
   cOutP:async el=>{const p=prof(el.dataset.id);if(!p)return;try{await rpc('checkout_player',{p_station:CL.station.id,p_player:p.cloud})}catch{}
     p.checked=0;P=P.filter(q=>q.id!==p.id);if(active===p.id)active=P[0]?.id??null;saveP();stationModal('pin');go(view==='game'?'game':view)},
-  backup:()=>{const o={app:"180's",v:1,t:Date.now(),data:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('180.')&&!['180.auth','180.tmp','180.cq','180.pendingCheckin'].includes(k))o.data[k]=localStorage.getItem(k)}
+  backup:()=>{const o={app:"180's",v:1,t:Date.now(),data:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('180.')&&!['180.auth','180.tmp','180.cq','180.pendingCheckin','180.dienst'].includes(k))o.data[k]=localStorage.getItem(k)}
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='180s-backup-'+dayKey()+'.json';a.click();toast('Backup gespeichert.')},
   restore:()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const f=i.files[0];if(!f||f.size>25e6)throw 0;const o=JSON.parse(await f.text());if(o?.app!=="180's"||!o.data||typeof o.data!=='object'||Array.isArray(o.data))throw 0;
     /* nur eigene App-Schlüssel, nur Text, nie die Anmeldung oder die Online-Warteschlange */
-    const ent=Object.entries(o.data).filter(([k,v])=>/^180\.[\w.-]{1,40}$/.test(k)&&!['180.auth','180.tmp','180.cq','180.station','180.pendingCheckin'].includes(k)&&typeof v==='string');if(!ent.length)throw 0;
+    const ent=Object.entries(o.data).filter(([k,v])=>/^180\.[\w.-]{1,40}$/.test(k)&&!['180.auth','180.tmp','180.cq','180.station','180.pendingCheckin','180.dienst'].includes(k)&&typeof v==='string');if(!ent.length)throw 0;
     if(!confirm('Backup einspielen? Die Daten auf diesem Gerät werden ersetzt.'))return;for(const[k,v]of ent)localStorage.setItem(k,v);location.reload()}catch{toast('Das ist keine gültige Backup-Datei.')}};i.click()}
 });
 /* Kaufen: Online-Profile kaufen über den Server – und nur auf dem eigenen Gerät */
