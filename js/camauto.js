@@ -18,22 +18,29 @@ async function find(manual){
   busy=false;if(view!=='camera')return;
   if(!manual&&edits!==e0){drawCam();return}// Während der Suche wurde von Hand geschoben
   if(r.ok){prev=manual&&Cam.pts?Cam.pts.map(p=>p.slice()):null;Cam.pts=r.pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]);if(Cam.on){Cam.on=false;drawPill()}sel=-1;located=true;edits=0;
-    const bw=Math.max(...r.pts.map(p=>p[0]))-Math.min(...r.pts.map(p=>p[0])),bh=Math.max(...r.pts.map(p=>p[1]))-Math.min(...r.pts.map(p=>p[1]));
-    drawCam(Math.max(bw,bh)<520?'Scheibe erkannt, aber sie ist klein im Bild. Geh mit dem Handy näher ran oder zoome, bis die Scheibe das Bild fast ausfüllt. Dann erkennt die Kamera die Pfeilspitzen deutlich genauer.':r.fine?'Scheibe erkannt. Liegt das gelbe Netz auf den Drähten und steht die 20 oben? Dann „Leere Scheibe übernehmen“ tippen.':'Scheibe grob erkannt. Bitte die vier Punkte prüfen und genau auf den äußeren Doppeldraht setzen.')}
-  else if(manual)drawCam(TIP[r.why]||TIP['Ellipse']);
-  else drawCam('Zieh die vier Punkte auf die Drähte oder tippe auf „Automatisch finden“.');
+    window.CamZoom?.found();const f=await(window.CamZoom?.fit(Cam.pts,manual)||{s:'ok'});if(view!=='camera')return;
+    if(f.s==='zoom'){located=false;drawCam('Scheibe gefunden. Ich stelle den Zoom ein …');return r}
+    drawCam(f.s==='mitte'?`Scheibe erkannt, aber sie sitzt zu weit ${Math.abs(f.dx)>Math.abs(f.dy)?f.dx<0?'links':'rechts':f.dy<0?'oben':'unten'} im Bild. Dreh das Handy ein Stück dorthin, dann kann ich näher heranzoomen und lese die Pfeile genauer.`
+      :f.s==='max'?'Scheibe erkannt, aber sie ist klein im Bild. Stell das Handy näher heran, bis die Scheibe das Bild fast ausfüllt. Dann liest die Kamera die Pfeilspitzen deutlich genauer.':r.fine?'Scheibe erkannt. Liegt das gelbe Netz auf den Drähten und steht die 20 oben? Dann „Leere Scheibe übernehmen“ tippen.':'Scheibe grob erkannt. Bitte die vier Punkte prüfen und genau auf den äußeren Doppeldraht setzen.');
+    if(f.s==='mitte'||f.s==='max')recheck()}
+  else if(await(window.CamZoom?.scan(manual)||false)){drawCam('Suche die Scheibe mit anderem Zoom …')}
+  else{if(manual)drawCam(TIP[r.why]||TIP['Ellipse']);
+  else drawCam('Ich finde die Scheibe noch nicht. Richte das Handy so aus, dass sie ganz im Bild ist, ich suche weiter. Du kannst die vier Punkte auch von Hand ziehen.');
+    recheck()}
   return r}
 // Nach Zoom/Linsenwechsel kurz warten, bis das Bild ruhig ist, dann neu suchen
 const soon=(ms=900)=>{clearTimeout(soonT);soonT=setTimeout(()=>find(false),ms)};
 window.CamAuto={find,soon};
+// Steht die Scheibe noch ungünstig im Bild, alle paar Sekunden nachsehen, bis das Handy richtig steht
+let reT=0;function recheck(){clearTimeout(reT);reT=setTimeout(()=>{if(view==='camera'&&Cam.stream&&!Cam.on&&!edits&&!busy&&sel<0&&drag<0&&!document.hidden)find(false)},3500)}
 
 // Beim Start automatisch suchen, wenn keine passende Einrichtung gespeichert ist
 const _start=Cam.start.bind(Cam);
 Cam.start=async function(){edits=0;sel=-1;prev=null;const r=await _start();const c=store.get('cal',null);located=!!(c&&c.w===work.width&&c.h===work.height);drawPill();if(!located)soon(1000);
   // Gespeicherte Einrichtung: passt sie noch zum Bild? Sonst neu suchen (Stativ steht heute woanders)
-  else setTimeout(()=>{if(!Cam.stream||Cam.on||edits||view!=='camera'||!Cam.pts)return;const k=Cam.check();if(k==='neu'||k==='schief'){if(k==='schief')located=false;drawCam(k==='neu'?'Die Kamera steht anders als beim letzten Mal. Scheibe neu gefunden. Steht die 20 oben?':'Die Scheibe ist nicht gut zu erkennen. Ganze Scheibe ins Bild bringen und „Automatisch finden“ tippen.')}},1000);
+  else setTimeout(()=>{if(!Cam.stream||Cam.on||edits||view!=='camera'||!Cam.pts)return;const k=Cam.check();if(k==='neu'||k==='schief'||window.CamZoom?.small(Cam.pts))soon(1200);if(k==='neu'||k==='schief'){if(k==='schief')located=false;drawCam(k==='neu'?'Die Kamera steht anders als beim letzten Mal. Scheibe neu gefunden. Steht die 20 oben?':'Die Scheibe ist nicht gut zu erkennen. Ganze Scheibe ins Bild bringen und „Automatisch finden“ tippen.')}},1000);
   return r};
-const _stop=Cam.stop.bind(Cam);Cam.stop=function(){clearTimeout(soonT);clearInterval(rep);sel=-1;located=false;prev=null;_stop()};
+const _stop=Cam.stop.bind(Cam);Cam.stop=function(){clearTimeout(soonT);clearTimeout(reT);clearInterval(rep);sel=-1;located=false;prev=null;_stop()};
 const _reset=ACT.camReset;ACT.camReset=function(){edits=0;sel=-1;prev=null;located=false;_reset.apply(this,arguments)};
 // Jede Handänderung merken: automatische Suche lässt sie dann in Ruhe
 function edit(){edits++;located=true;if(prev){prev=null;panel()}if(Cam.on){Cam.on=false;drawPill()}steps()}

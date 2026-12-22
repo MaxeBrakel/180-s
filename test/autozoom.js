@@ -1,0 +1,35 @@
+// Automatischer Zoom: nachgebaute Kamera mit Zoom 1 bis 8, Scheibe unterschiedlich weit weg. Aufruf: node test/autozoom.js http://localhost:8099/
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
+const src=fs.readFileSync(path.join(__dirname,'autocal.js'),'utf8'),a=src.indexOf('function camera('),b=src.indexOf('const cases=[]');
+const W=2880,H=2160,R={bull:6.35,outer:15.9,t1:99,t2:107,d1:162,d2:170};let seed=7;
+const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296},gauss=()=>(rnd()+rnd()+rnd()-1.5)*2;
+const {camera,render}=new Function('V','W','H','gauss',src.slice(a,b)+';return{camera,render}')({R},W,H,gauss);
+let bad=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FAIL ')+t);if(!c)bad++};
+const URL0=process.argv[2]||'http://localhost:8099/';
+// [Name, Abstand mm, Winkel, seitlicher Versatz in Bildpunkten, erwartete Meldung, Zoom möglich]
+const CASES=[['1,5 m',1500,20,0,/Liegt das gelbe Netz/,1],['0,8 m',800,25,0,/Liegt das gelbe Netz/,1],['2,4 m',2400,15,0,/Liegt das gelbe Netz/,1],['1,5 m, Scheibe weit links',1500,20,-900,/zu weit links/,1],['2,4 m ohne Zoom',2400,15,0,/klein im Bild|Ich finde/,0],['keine Scheibe',0,0,0,/Ich finde die Scheibe noch nicht/,1]];
+(async()=>{const br=await chromium.launch();
+ const run=async([name,dist,ang,off,want,zoom],i)=>{
+  const raw=dist?render(camera(ang,6,dist,0,.74),1,3,[],0):new Uint8ClampedArray(W*H*4).fill(120).map((v,i)=>i%4===3?255:v+gauss()*3);
+  const ctx=await br.newContext({viewport:{width:390,height:844},serviceWorkers:'block'}),p=await ctx.newPage(),err=[];p.on('pageerror',e=>err.push(e.message));
+  await p.route('**/__b',r=>r.fulfill({body:Buffer.from(raw.buffer),contentType:'application/octet-stream'}));
+  await p.addInitScript(({W,H,off,zoom})=>{const cv=document.createElement('canvas');cv.width=1440;cv.height=1080;const cx=cv.getContext('2d'),src=document.createElement('canvas');src.width=W;src.height=H;let z=1;window.__z=[];
+    const paint=()=>{cx.fillStyle='#969';cx.fillStyle='rgb(150,140,125)';cx.fillRect(0,0,1440,1080);const w=W/z,h=H/z;cx.drawImage(src,(W-w)/2-off,(H-h)/2,w,h,0,0,1440,1080)};
+    window.__load=async()=>{const b=new Uint8ClampedArray(await(await fetch('/__b')).arrayBuffer());src.getContext('2d').putImageData(new ImageData(b,W,H),0,0)};
+    setInterval(paint,60);const md={getUserMedia:async()=>{const s=cv.captureStream(15),t=s.getVideoTracks()[0];
+      t.getCapabilities=()=>zoom?{zoom:{min:1,max:8,step:.1}}:{};t.getSettings=()=>({width:1440,height:1080,...(zoom?{zoom:z}:{})});
+      t.applyConstraints=async c=>{const v=c.zoom??c.advanced?.[0]?.zoom;if(zoom&&v){z=v;window.__z.push(+v.toFixed(2));paint()}};return s},enumerateDevices:async()=>[]};
+    Object.defineProperty(navigator,'mediaDevices',{value:md})},{W,H,off,zoom});
+  await p.goto(URL0);await p.waitForFunction(()=>typeof Cam!=='undefined'&&window.CamAuto);await p.evaluate(()=>__load());
+  await p.evaluate(()=>{camFrom='home';go('camera')});await p.waitForTimeout(300);
+  await p.evaluate(()=>{ACT.camOn?.()});let msg='';const t0=Date.now();
+  while(Date.now()-t0<45000){await p.waitForTimeout(400);msg=await p.evaluate(()=>$('camMsg')?.textContent||'');if(want.test(msg))break}
+  const r=await p.evaluate(()=>{const x=Cam.pts.map(q=>q[1]);return{z:CamZoom.cur(),h:(Math.max(...x)-Math.min(...x))/work.height,zs:__z}});
+  ok(want.test(msg),`${name}: ${((Date.now()-t0)/1000).toFixed(1)} s, Zoom ${r.z.toFixed(1)}, Verlauf ${r.zs.join(' ')}, Meldung: ${msg.slice(0,70)}`);
+  if(/Liegt/.test(want.source))ok(r.h>.65&&r.h<.95,`${name}: Scheibe füllt ${Math.round(r.h*100)} % der Bildhöhe`);
+  if(i===0){await p.evaluate(()=>CamZoom.set(2));await p.waitForTimeout(6000);const z=await p.evaluate(()=>CamZoom.cur());ok(Math.abs(z-2)<.06,'von Hand gewählter Zoom bleibt: '+z);
+    await p.evaluate(()=>CamAuto.find(true));await p.waitForTimeout(7000);const y=await p.evaluate(()=>CamZoom.cur());ok(Math.abs(y-r.z)<.4,'„Automatisch finden“ stellt den Zoom wieder selbst: '+y.toFixed(1));
+    if(process.env.SHOT)await p.screenshot({path:process.env.SHOT})}
+  ok(!err.length,`${name}: keine Skriptfehler ${err[0]||''}`);await ctx.close()};
+ for(let i=0;i<CASES.length;i+=2)await Promise.all(CASES.slice(i,i+2).map((c,k)=>run(c,i+k)));
+ await br.close();console.log(bad?bad+' Fehler':'alles ok');process.exit(bad?1:0)})();
