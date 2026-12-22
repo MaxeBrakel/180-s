@@ -66,7 +66,29 @@ const CamLearn=window.CamLearn={
     store.set('camShift',b?{k:store.get('ewSetup',0),dx:b.dx,dy:b.dy,n:L.length,up:b.up}:null)},
   info(){const[a,b]=this.s,f=this.data().filter(r=>r.status==='korrigiert').length;
     return a||b?`Gelernt: Die App gleicht bei diesem Aufbau jetzt ${Math.hypot(a,b).toFixed(1).replace('.',',')} mm aus.`:f?'Deine Änderungen sind gespeichert. Sobald sie sich ähneln, gleicht die App das aus.':''}};
-const _mark=recMark;recMark=function(){_mark.apply(this,arguments);CamLearn.fit()};
+/* ---------- Nachfragen bei verdeckter Spitze ----------
+   Steckt ein früherer Pfeil ganz nah an der gefundenen Spitze (t.nah in mm, aus der Erkennung), kann er die echte verdecken. Dann gilt der Pfeil als unsicher:
+   Er zählt sofort als bester Tipp, bekommt das Fragezeichen und lässt sich ändern. Alle Grenzen kommen aus test/gruppen.js.
+   Fest: Ist ein früherer Pfeil in der Nähe und nur ein Stück des neuen zu sehen, wird immer gefragt, denn dann lag die Lesung oft weit daneben.
+   Gelernt: die Grenze für den Abstand, nur aus echten Antworten des Spielers. Meist bestätigt, dann seltener fragen, oft geändert, dann häufiger. Was schon einmal falsch war,
+   wird weiter gefragt. UNTEN ist so gewählt, dass in der Messung kein falscher Pfeil durchrutscht, den START noch gefragt hätte.
+   Entschieden und gelernt wird auf dem Handy mit der Kamera. Bleibt beim neuen Einrichten erhalten. */
+const CamFrage=window.CamFrage={START:1.5,UNTEN:1.2,OBEN:4,MIN:8,NAH:5,KURZ:.8,
+  get d(){const c=store.get('camFrage',null)||{};return{z:{pfeile:0,verdeckt:0,gefragt:0,bestaetigt:0,korrigiert:0,...c.z},l:Array.isArray(c.l)?c.l:[]}},
+  // l: Pfeile mit einem früheren in der Nähe. n Abstand, q wurde gefragt, f feste Regel, ok Antwort (null: keine)
+  grenze(l=this.d.l){const a=l.filter(q=>q.ok!=null).slice(-30),bad=a.filter(q=>!q.ok);if(a.length<this.MIN)return this.START;
+    const w=bad.length/a.length,g=w<.35?this.START-(this.START-this.UNTEN)*(1-w/.35):this.START+(this.OBEN-this.START)*Math.min(1,(w-.35)/.35);
+    return Math.min(this.OBEN,Math.max(this.UNTEN,this.START+(g-this.START)*Math.min(1,a.length/20),...bad.filter(q=>!q.f).map(q=>q.n+.1)))},
+  // Neuer Pfeil der Kamera: gibt die Sicherheit zurück, mit der er ins Spiel geht. id: Nummer, unter der später die Antwort kommt
+  lesen(t,id){const D=this.d,n=t.nah;D.z.pfeile++;let c=t.conf;
+    if(n!=null&&n<this.NAH){const f=t.kurz<this.KURZ,q=f||!!t.guess||n<this.grenze(D.l);if(q||n<this.START)D.z.verdeckt++;if(q){D.z.gefragt++;c=Math.min(c,.5)}
+      if(id!=null){D.l.push({i:id,n:+n.toFixed(1),q:+q,f:+f,ok:null});D.l=D.l.slice(-80)}}
+    store.set('camFrage',D);return c},
+  // Bestätigen zählt nur, wenn wirklich gefragt wurde. Ohne Antwort bleibt der Pfeil offen und lehrt nichts
+  antwort(id,ok){const D=this.d,q=id!=null&&D.l.find(q=>q.i===id);if(!q||q.ok===ok||ok&&!q.q&&q.ok==null)return;if(q.ok!=null)D.z[q.ok?'bestaetigt':'korrigiert']--;
+    if(ok&&!q.q)q.ok=null;else{q.ok=ok;D.z[ok?'bestaetigt':'korrigiert']++}store.set('camFrage',D)},
+  info(){const{z}=this.d;return z.verdeckt?`Spitze vielleicht verdeckt: bei ${z.verdeckt} von ${z.pfeile} Pfeilen. Nachgefragt ${z.gefragt}, bestätigt ${z.bestaetigt}, geändert ${z.korrigiert}.`:''}};
+const _mark=recMark;recMark=function(id){_mark.apply(this,arguments);CamLearn.fit();const r=id!=null&&REC.find(q=>q.id===id);if(r)CamFrage.antwort(id,r.status==='bestaetigt')};
 
 /* ---------- Zustand ---------- */
 // S: args (Spielstart), who (Spieler), i, phase intro|throw|end, len, n0 (schon geworfen beim Einlernen), D (Pfeile), foc, busy, stuck
@@ -156,7 +178,7 @@ function html(){if(!S)return vHome();
       ${nx?`<button data-act="ewNext">Weiter mit ${esc(nx.name)}</button>`:''}<button class="btn-ghost" data-act="ewOff">Nicht mehr anbieten</button></div>`}
   const fix=f?`<section class="ew-read"><span class="label">Pfeil ${S.n0+S.foc+1}${f.r?(f.st==='ok'&&unsure({...f.r,src:'cam'})?', unsicher gelesen':', gelesen'):''}</span><b class="ew-big">${f.r?name(f.r):'Nicht erkannt'}</b>
       ${f.r?'':'<p class="soft">Wo steckt der Pfeil?</p>'}<div id="ewFix"></div></section>`:'';
-  if(S.phase==='end'){const r=right(),ok=good(),L=CamLearn.info();
+  if(S.phase==='end'){const r=right(),ok=good(),L=[CamLearn.info(),CamFrage.info()].filter(Boolean).join('</p><p>');
     return`<div class="wrap col ew">${top}${slots()}${f?fix:`<section class="ew-sum${ok?' ok':''}"><b class="ew-big">${r} von ${D.length}</b><p>${D.length===1?'Pfeil':'Pfeilen'} richtig gelesen. Stimmt einer nicht, tippe ihn an.</p></section>
       ${L?`<p>${L}</p>`:''}${ok?'':'<p>Die Kamera liest noch nicht sicher. Meist hilft es, sie neu einzurichten: Netz genau auf die Drähte, helles Licht von vorn.</p>'}`}${st}
       ${ok?`<button class="btn-acc" data-act="ewNext">${go2}</button>`:`<button class="btn-acc" data-act="ewCam">Kamera neu einrichten</button><div class="fx-row"><button data-act="ewAgain">Nochmal einwerfen</button><button data-act="ewNext">${go2}</button></div>`}

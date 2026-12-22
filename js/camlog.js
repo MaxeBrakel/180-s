@@ -42,7 +42,7 @@ async function send(){
   await chain;let v=[];try{v=(await tx('readonly',s=>s.getAll())).sort((a,b)=>a.t-b.t)}catch{}
   const rd=b=>new Promise(r=>{const f=new FileReader;f.onload=()=>r(f.result);f.readAsDataURL(b)}),l=L.slice();
   if(!v.length&&!l.length)return toast('Noch keine Kamerabilder vorhanden.');
-  const o={art:'180s-kamera',build:BUILD,video:[video.videoWidth,video.videoHeight],bild:[work.width,work.height],aufnahmen:v,
+  const o={art:'180s-kamera',build:BUILD,video:[video.videoWidth,video.videoHeight],bild:[work.width,work.height],aufnahmen:v,frage:window.CamFrage?{...CamFrage.d,grenze:CamFrage.grenze()}:null,
     verlauf:l.map(e=>({...e,b:undefined,t:+((e.t-t0)/1000).toFixed(1)})),wuerfe:G?[...G.log,...G.turn].map(d=>lab(d)+'('+d.src+')'):[]};
   if(!v.length)o.bilder=await Promise.all(l.filter(e=>e.b).slice(-12).map(async e=>({no:e.no,k:e.k,feld:e.feld,url:await rd(e.b)})));
   const n=new Date,nm=`180s-kamera-${n.getMonth()+1}-${n.getDate()}-${n.getHours()}${String(n.getMinutes()).padStart(2,'0')}.json`,f=new File([JSON.stringify(o)],nm,{type:'application/json'});ready=f;sent=v.length;view2()}
