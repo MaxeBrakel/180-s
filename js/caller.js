@@ -6,9 +6,9 @@
 const ONES=['eins','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf','dreizehn','vierzehn','fünfzehn','sechzehn','siebzehn','achtzehn','neunzehn'];
 const TENS={20:'zwanzig',30:'dreißig',40:'vierzig',50:'fünfzig',60:'sechzig',70:'siebzig',80:'achtzig',90:'neunzig'};
 const GROUPS=[
-  ['Ansagen','Laut und mit Schwung – wie auf der großen Bühne.',[['gameon','Game on!'],['gameshot','Game shot!'],['bust','Überworfen!'],['noscore','No score!'],['s180','Hundertachtzig!'],['require','Du brauchst …'],['match','… und das Match!'],['set','Satz!']]],
+  ['Ansagen','Laut und mit Schwung, wie auf der großen Bühne.',[['gameon','Game on!'],['gameshot','Game shot!'],['bust','Überworfen!'],['noscore','No score!'],['s180','Hundertachtzig!'],['require','Du brauchst …'],['match','… und das Match!'],['set','Satz!']]],
   ['Zahl-Bausteine','Daraus wird jede Punktzahl zusammengesetzt. Kurz und deutlich sprechen.',[['hundert','hundert'],...ONES.map((w,i)=>['n'+(i+1),w]),['ein','ein (wie in einundvierzig)'],['und','und'],...Object.entries(TENS).map(([k,w])=>['t'+k,w])]],
-  ['Ganze Zahlen','Freiwillig – klingt natürlicher als zusammengesetzt.',[26,41,45,60,81,85,95,100,121,125,140,177].map(n=>['x'+n,String(n)])]];
+  ['Ganze Zahlen','Freiwillig. Klingt natürlicher als zusammengesetzt.',[26,41,45,60,81,85,95,100,121,125,140,177].map(n=>['x'+n,String(n)])]];
 const NEED=GROUPS[0][2].slice(0,6).map(x=>x[0]).concat(GROUPS[1][2].map(x=>x[0]));
 const LABEL=Object.fromEntries(GROUPS.flatMap(g=>g[2]));
 
@@ -167,9 +167,9 @@ async function record(id){
   const stopT=setTimeout(()=>mr.state==='recording'&&mr.stop(),3500);
   mr.onstop=async()=>{clearTimeout(stopT);stream.getTracks().forEach(t=>t.stop());rec=null;
     try{const ab=await new Blob(ch).arrayBuffer(),b=await actx().decodeAudioData(ab),sr=b.sampleRate,x=trim(b.getChannelData(0),sr);
-      if(!x){toast('Nichts gehört – bitte lauter sprechen.');return studio()}
+      if(!x){toast('Nichts gehört. Sprich bitte lauter.');return studio()}
       clips[id]={sr,data:x};playSeq([id]);
-      try{await tx('readwrite',s=>s.put(clips[id],id))}catch(e){toast(/quota/i.test(e&&e.name||'')?'Speicher voll – die Aufnahme gilt nur bis zum Neuladen.':'Speichern fehlgeschlagen – die Aufnahme gilt nur bis zum Neuladen.')}}catch(e){toast('Aufnahme fehlgeschlagen.')}
+      try{await tx('readwrite',s=>s.put(clips[id],id))}catch(e){toast(/quota/i.test(e&&e.name||'')?'Speicher voll. Die Aufnahme gilt nur bis zum Neuladen.':'Speichern fehlgeschlagen. Die Aufnahme gilt nur bis zum Neuladen.')}}catch(e){toast('Aufnahme fehlgeschlagen.')}
     studio()};
   try{mr.start()}catch(e){clearTimeout(stopT);stream.getTracks().forEach(t=>t.stop());rec=null;toast('Aufnahme fehlgeschlagen.');return}
   studio(id)}
@@ -190,7 +190,7 @@ Object.assign(ACT,{
   callerStudio:async()=>{await ready;studio()},
   cRec:el=>record(el.dataset.id),
   cPlay:el=>playSeq([el.dataset.id]),
-  cOwn:()=>{SET.own=!SET.own;saveS();if(SET.own&&done()<NEED.length)toast('Fehlende Clips bleiben stumm – nimm sie nach und nach auf.');studio()},
+  cOwn:()=>{SET.own=!SET.own;saveS();if(SET.own&&done()<NEED.length)toast('Fehlende Clips spricht die Computerstimme. Nimm sie nach und nach auf.');studio()},
   cTry:el=>{const v=el.dataset.n;const ids=v[0]==='r'?['require',...(numIds(+v.slice(1))||[])]:numIds(+v);if(!ids||!playSeq(ids))toast('Dafür fehlen noch Clips.')},
   cWipe:async()=>{if(!confirm('Alle Aufnahmen löschen?'))return;for(const k of Object.keys(clips))delete clips[k];try{await tx('readwrite',s=>s.clear())}catch{}studio()}});
 const done=()=>NEED.filter(k=>clips[k]).length;

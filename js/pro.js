@@ -44,7 +44,7 @@ function setupTip(rem,left){
     const sc=left>1?(r1?r1.c:r2?r2.c+5:r3?r3.c+20:200):(r1?r1.c-5:r2?r2.c:r3?r3.c+8:200+l/10);
     if(!best||sc<best.sc)best={d,l,sc,r:r1||r2||r3}}
   if(!best||best.sc>=200)return null;
-  return`Kein Finish – ${lab(best.d)} spielen, dann bleibt <b>${best.l}</b>${best.r?` (${best.r.r.map(lab).join(' · ')})`:''}`}
+  return`Kein Finish. ${lab(best.d)} spielen, dann bleibt <b>${best.l}</b>${best.r?` (${best.r.r.map(lab).join(' · ')})`:''}`}
 const _xh=MODES.x01.hint;
 MODES.x01.hint=function(G,j){const h=_xh.call(this,G,j);if(j.win||j.bust||j.done)return h;
   const left=3-G.turn.length;
@@ -84,7 +84,7 @@ statsHtml=function(p){let h=_stats(p);const db=p.st.dbl||{};const keys=[...DRANK
   const box=`<section class="card col" style="gap:10px"><div class="row"><h3 class="grow">Doppelquote</h3>${fav?`<span class="chip acc">Lieblingsdoppel ${fav[0]==='25'?'Bull':'D'+fav[0]} · ${Math.round(fav[1][1]/fav[1][0]*100)}%</span>`:''}</div>
     ${any?`<div class="dgrid">${keys.map(n=>{const e=db[n]||[0,0],r=e[0]?e[1]/e[0]:null;return`<div style="--q:${r??0}" class="${r==null?'na':''}"><b>${n===25?'Bull':'D'+n}</b><span>${r==null?'–':Math.round(r*100)+'%'}</span><small>${e[1]}/${e[0]}</small></div>`}).join('')}</div>
     <p class="soft" style="font-size:13px">Gezählt wird jeder Pfeil, wenn ein Doppel zum Checken übrig war. Der Finish-Assistent bevorzugt deine starken Doppel.</p>`
-    :'<p class="soft">Spiel ein X01 mit Double Out. Dann siehst du hier, welche Doppel dir liegen – und der Finish-Assistent rechnet damit.</p>'}</section>`;
+    :'<p class="soft">Spiel ein X01 mit Double Out. Dann siehst du hier, welche Doppel dir liegen, und der Finish-Assistent rechnet damit.</p>'}</section>`;
   return h+box};
 
 /* ---------- Zahleneingabe (Aufnahme-Summe) ---------- */
@@ -149,9 +149,9 @@ document.addEventListener('keydown',e=>{if(!padOn()||view!=='game'||!document.ge
 const TIPS={
   home:['Willkommen bei 180’s','Die große Karte startet sofort ein 501. Einen Gegner suchst du dir unter <b>Gegen Bot</b> oder <b>Spielen</b> aus. Mit der <b>Kamera</b> zählt 180’s deine Pfeile selbst. Gute Aufnahmen, Finishes und Siege bringen Münzen für den Shop.'],
   game:['So zählst du',()=>'Tippe auf die Scheibe, <b>wo dein Pfeil steckt</b>. Falsch getippt? Den Pfeil oben antippen und neu tippen.'+(G?.mode==='x01'?' Lieber nur die Summe eingeben? Oben auf <b>Zahlen</b>.':'')+' Mit der <b>Kamera</b> zählt 180’s von selbst.'],
-  pad:['Zahleneingabe','Summe der drei Pfeile eintippen und OK – oder eine Schnelltaste. Beim Finish auf <b>Gecheckt</b>. Die Doppelquote zählt nur, wenn du auf der Scheibe tippst.'],
+  pad:['Zahleneingabe','Summe der drei Pfeile eintippen und OK oder eine Schnelltaste. Beim Finish auf <b>Gecheckt</b>. Die Doppelquote zählt nur, wenn du auf der Scheibe tippst.'],
   play:['Spiel einrichten','Modus und Länge wählen, dann Mitspieler dazu: Gäste, Bots oder Freunde mit Konto über <b>Einchecken</b>. Ungleich stark? Mit <b>Vorgabe</b> startet der Schwächere mit weniger Punkten.'],
-  shop:['Der Shop','Neue Kollektionen kommen und gehen. Jedes Teil siehst du vorher in 3D an deiner Figur. Münzen verdienst du beim Spielen – unten auf „Wie verdiene ich Münzen?“.'],
+  shop:['Der Shop','Neue Kollektionen kommen und gehen. Jedes Teil siehst du vorher in 3D an deiner Figur. Münzen verdienst du beim Spielen. Mehr dazu unten unter „Wie verdiene ich Münzen?“.'],
   train:['Training','Jede Übung hat einen Bestwert. Ein neuer Bestwert bringt 100 Münzen extra.']};
 const seen=()=>store.get('tips')||{};
 function tip(k){const s=seen();if(s[k]||document.getElementById('coach')?.dataset.k===k||!TIPS[k]||!document.getElementById('modal')?.hidden)return;
@@ -167,8 +167,8 @@ const _go=go;go=function(v,a){_go(v,a);const c=document.getElementById('coach');
 /* ---------- Münz-Hilfe ---------- */
 ACT.coinhelp=()=>openModal(`<h2>Münzen verdienen</h2><p class="soft" style="margin:6px 0 14px">Alles, was im echten Spiel zählt, bringt Münzen. Mit Kamera gezählte Spiele bringen das 1,5-fache.</p>
 <div class="list">
-${[['Finish','5 bis 300 – je höher, desto mehr. 170 bringt 300.'],['Aufnahmen','100+: 5 · 140+: 15 · 180: 50 · drei 180er in einem Leg: +200'],['Legs & Siege','Jedes Leg 10, jeder Matchsieg 25'],['Bots','Einen Bot zum ersten Mal schlagen: 50 × Stufe'],['Training','Übung beenden 40, neuer Bestwert 100'],['Tagesaufgaben','Drei Aufgaben jeden Tag auf der Startseite'],['Serie','Jeden Tag spielen: +10 % pro Tag, bis +50 %'],['Level','Jedes Level-Up: +50 pro Level'],['Rekord-Darts','9-Darter 5000, 10-Darter 1000 (nur mit Kamera)']].map(([a,b])=>`<div class="li"><div class="grow"><b>${a}</b><small>${b}</small></div></div>`).join('')}
-</div><p class="soft" style="font-size:13px;margin-top:10px">Ab 2000 Münzen am Tag zählt alles nur noch halb – damit es spannend bleibt.</p>`);
+${[['Finish','5 bis 300, je höher das Finish, desto mehr. 170 bringt 300.'],['Aufnahmen','100+: 5 · 140+: 15 · 180: 50 · drei 180er in einem Leg: +200'],['Legs & Siege','Jedes Leg 10, jeder Matchsieg 25'],['Bots','Einen Bot zum ersten Mal schlagen: 50 × Stufe'],['Training','Übung beenden 40, neuer Bestwert 100'],['Tagesaufgaben','Drei Aufgaben jeden Tag auf der Startseite'],['Serie','Jeden Tag spielen: +10 % pro Tag, bis +50 %'],['Level','Jedes Level-Up: +50 pro Level'],['Rekord-Darts','9-Darter 5000, 10-Darter 1000 (nur mit Kamera)']].map(([a,b])=>`<div class="li"><div class="grow"><b>${a}</b><small>${b}</small></div></div>`).join('')}
+</div><p class="soft" style="font-size:13px;margin-top:10px">Ab 2000 Münzen am Tag zählt alles nur noch halb, damit es spannend bleibt.</p>`);
 const _vShop=vShop;
 vShop=function(){return _vShop()+`<div class="wrap" style="padding-top:0"><button class="btn-ghost" data-act="coinhelp" style="width:100%">Wie verdiene ich Münzen?</button></div>`};
 const _set=settingsModal;

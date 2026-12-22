@@ -23,7 +23,7 @@ function tick(){
   if(!paused&&left>0){left-=dt;const s=Math.ceil(left);
     if(s<=10&&s>0&&s!==beeped){beeped=s;beep(s<=3?990:740,.09,s<=3?.25:.15)}
     if(left<=0&&!expired){expired=true;beep(330,.5,.3);
-      if(SET.clockAct==='miss'){toast('Zeit abgelaufen – die restlichen Pfeile zählen als Daneben.');next()}
+      if(SET.clockAct==='miss'){toast('Zeit abgelaufen. Die restlichen Pfeile zählen als Daneben.');next()}
       else{toast('Zeit abgelaufen!');try{say('Zeit')}catch{}}}}
   show()}
 setInterval(tick,200);

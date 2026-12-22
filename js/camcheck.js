@@ -32,12 +32,12 @@ function measure(){
 // Ampel: 2 = gut, 1 = geht so, 0 = schlecht
 function rate(m){
   const r=[];
-  r.push(['Licht',m.light<45?0:m.light<70?1:m.light>215?0:m.light>195?1:2,m.light<70?'Zu dunkel – Licht an oder Lichtring über die Scheibe.':m.light>195?'Zu hell – direktes Licht oder Blitz-Reflexe vermeiden.':'Hell genug.']);
-  r.push(['Schatten',m.even<.45?0:m.even<.62?1:2,m.even<.62?'Eine Seite ist deutlich dunkler – Licht von vorn statt von der Seite.':'Gleichmäßig ausgeleuchtet.']);
-  r.push(['Schärfe',m.sharp<3.5?0:m.sharp<6?1:2,m.sharp<6?'Bild unscharf – Linse putzen, auf die Scheibe tippen zum Fokussieren.':'Drähte gut erkennbar.']);
-  r.push(['Größe',m.size<.35?0:m.size<.55?1:m.size>.98?1:2,m.size<.55?'Scheibe zu klein im Bild – näher ran oder zoomen.':m.size>.98?'Etwas weiter weg, die ganze Scheibe muss ins Bild.':'Scheibe füllt das Bild gut.']);
-  r.push(['Winkel',m.angle<.6?0:m.angle<.75?1:2,m.angle<.75?'Zu schräg – Handy weiter nach vorn, höchstens ca. 45° seitlich.':'Winkel passt.']);
-  if(m.move!=null)r.push(['Ruhe',m.move>9?0:m.move>4?1:2,m.move>4?'Das Bild wackelt – Stativ oder Halterung benutzen.':'Steht ruhig.']);
+  r.push(['Licht',m.light<45?0:m.light<70?1:m.light>215?0:m.light>195?1:2,m.light<70?'Zu dunkel. Licht an oder Lichtring über die Scheibe.':m.light>195?'Zu hell. Direktes Licht und Blitz-Reflexe vermeiden.':'Hell genug.']);
+  r.push(['Schatten',m.even<.45?0:m.even<.62?1:2,m.even<.62?'Eine Seite ist deutlich dunkler. Licht von vorn statt von der Seite.':'Gleichmäßig ausgeleuchtet.']);
+  r.push(['Schärfe',m.sharp<3.5?0:m.sharp<6?1:2,m.sharp<6?'Bild unscharf. Linse putzen und zum Fokussieren auf die Scheibe tippen.':'Drähte gut erkennbar.']);
+  r.push(['Größe',m.size<.35?0:m.size<.55?1:m.size>.98?1:2,m.size<.55?'Scheibe zu klein im Bild. Näher ran oder zoomen.':m.size>.98?'Etwas weiter weg, die ganze Scheibe muss ins Bild.':'Scheibe füllt das Bild gut.']);
+  r.push(['Winkel',m.angle<.6?0:m.angle<.75?1:2,m.angle<.75?'Zu schräg. Handy weiter nach vorn, höchstens ca. 45° seitlich.':'Winkel passt.']);
+  if(m.move!=null)r.push(['Ruhe',m.move>9?0:m.move>4?1:2,m.move>4?'Das Bild wackelt. Stativ oder Halterung benutzen.':'Steht ruhig.']);
   return r;
 }
 function render(){
@@ -77,7 +77,7 @@ ACT.recSend=async el=>{const sb=window.__sb;if(!sb){toast('Keine Verbindung zum 
   const row={user_id,device:(navigator.userAgent||'').slice(0,280),cal:(()=>{try{const c=JSON.parse(localStorage.getItem('180.cal')||'null');return c&&{...c,crop:JSON.parse(localStorage.getItem('180.camFrameBox')||'null')}}catch{return null}})(),
     frame:localStorage.getItem('180.camFrame'),shots,n:shots.length,nfix:shots.filter(r=>r.fix).length,note};
   const{error}=await sb.from('cam_uploads').insert(row);
-  if(error){el.disabled=false;el.textContent='Nochmal versuchen';toast(/Zu viele/.test(error.message)?'Zu viele Uploads – bitte später nochmal.':'Senden fehlgeschlagen. Internet da?');return}
+  if(error){el.disabled=false;el.textContent='Nochmal versuchen';toast(/Zu viele/.test(error.message)?'Zu viele Uploads. Versuch es später nochmal.':'Senden fehlgeschlagen. Internet da?');return}
   REC.length=0;recSave();closeModal();toast('Danke! '+shots.length+' Aufnahmen sind angekommen.');if(view==='camera')go('camera')};
 
 })();

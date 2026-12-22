@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="description" content="180's – Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
+<meta name="description" content="180's: Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
 <link rel="preload" href="css/fonts/SofiaSans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="css/fonts/SofiaSansExtraCondensed-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/brand.css?v=261222082743">
@@ -591,7 +591,7 @@ const MODES={
       if(j.win){G.over=G.cur;return}G.cur=(G.cur+1)%G.ps.length;
       if(G.cur===0&&G.ps[0].rounds>=G.o.rounds)G.over=crLimitWinner(G)},
     tile(G,p,i,j){const live=i===G.cur&&G.over===null;return{big:live?j.sc:p.sc,sub:[['MPR',p.rounds?dec(p.marks/p.rounds,2):'–'],['Runde',Math.min(G.o.rounds,p.rounds+(live?1:0))+'/'+G.o.rounds]]}},
-    hint(G,j){const open=CR.filter(n=>j.mk[n]<3);return j.win?{t:'Alles zu – Sieg!'}:{t:open.length?'Offen: '+open.map(n=>n===25?'Bull':n).join(' '):'Alles zu. Punkte sammeln!'}},
+    hint(G,j){const open=CR.filter(n=>j.mk[n]<3);return j.win?{t:'Alles zu. Sieg!'}:{t:open.length?'Offen: '+open.map(n=>n===25?'Bull':n).join(' '):'Alles zu. Punkte sammeln!'}},
     aim(G,p,j){const mk=j.mk;for(const n of CR)if(mk[n]<3)return{n,m:n===25?2:3};const o=CR.find(n=>G.ps.some((q,i)=>i!==G.cur&&q.mk[n]<3));return{n:o??20,m:o===25?2:3}},
     label:G=>`Cricket · ${G.o.rounds} Runden`},
   atc:{name:'Rund um die Uhr',
@@ -815,7 +815,7 @@ function say(t,rate=1.05,pitch=1,queue){if(!SET.voice||!TTS)return;t=String(t??'
     // Online-Stimmen (z. B. Google) fallen offline aus: einmal mit Standardstimme wiederholen und diese Stimme meiden
     u.onerror=e=>{if(v0&&/network|synthesis|voice|language/i.test(e.error||'')){voiceBad.add(v0.voiceURI);pickVoice();try{ss.speak(mk(voiceDe))}catch{}}};
     ss.speak(u);if(ss.paused)ss.resume()}catch{}}
-function voiceLabel(){const v=deVoices();if(!v.length)return'Keine deutsche Stimme auf dem Gerät – es spricht die Standardstimme';return(SET.vname&&voiceDe?.voiceURI===SET.vname?'':'Automatisch: ')+(voiceDe?voiceDe.name:'Standard')}
+function voiceLabel(){const v=deVoices();if(!v.length)return'Keine deutsche Stimme auf dem Gerät. Es spricht die Standardstimme.';return(SET.vname&&voiceDe?.voiceURI===SET.vname?'':'Automatisch: ')+(voiceDe?voiceDe.name:'Standard')}
 function nextVoice(){const v=deVoices().sort((a,b)=>voiceScore(b)-voiceScore(a)),ids=[null,...v.map(x=>x.voiceURI)];const i=ids.indexOf(SET.vname??null);SET.vname=ids[(i+1)%ids.length]||undefined;pickVoice();saveS();say('Hundert-achtzig!',.95,1.15)}
 function sayLater(t,ms,queue){const g=sayGen;setTimeout(()=>{if(g===sayGen)say(t,undefined,undefined,queue)},ms)}
 function hush(){sayGen++;try{TTS&&speechSynthesis.cancel()}catch{}}
@@ -996,7 +996,7 @@ function statsHtml(p){
   <section class="card"><h3>Average-Verlauf</h3><p class="soft" style="font-size:13px;margin:2px 0 10px">${st.avgs.length>1?`Letzte ${Math.min(30,st.avgs.length)} X01-Spiele`:''}</p>${avgChart(st.avgs.slice(-30))}</section>
   <section class="card"><h3>Trefferbild</h3><p class="soft" style="font-size:13px;margin:2px 0 10px">Wo deine Pfeile landen (getippt oder per Kamera)</p><svg viewBox="-226 -226 452 452" style="width:100%;max-width:420px;display:block;margin:auto">${boardSvg({dark:'#151a22',light:'#232b37',red:'#2b3442',green:'#1c232d',wire:'#3a4558',rim:'#0b0f15',num:'#5d677a'})}<g>${heatDots(st.heat)}</g></svg></section>
   <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
-    <section class="card"><h3 style="margin-bottom:10px">Aufnahmen</h3><div class="dist">${['0–39','40–59','60–79','80–99','100–139','140–179','180'].map((k,i)=>`<div><span class="soft">${k}</span><span><i style="width:${st.vb[i]/vbMax*100}%;${i>=4?'background:var(--acc)':''}"></i></span><b class="mono">${st.vb[i]}</b></div>`).join('')}</div></section>
+    <section class="card"><h3 style="margin-bottom:10px">Aufnahmen</h3><div class="dist">${['0 bis 39','40 bis 59','60 bis 79','80 bis 99','100 bis 139','140 bis 179','180'].map((k,i)=>`<div><span class="soft">${k}</span><span><i style="width:${st.vb[i]/vbMax*100}%;${i>=4?'background:var(--acc)':''}"></i></span><b class="mono">${st.vb[i]}</b></div>`).join('')}</div></section>
     <section class="card"><h3 style="margin-bottom:10px">Häufigste Felder</h3><div class="dist">${seg.map(([k,v])=>`<div><span class="soft">${k}</span><span><i style="width:${v/segMax*100}%;background:var(--violet)"></i></span><b class="mono">${v}</b></div>`).join('')||'<p class="soft">Noch keine Daten.</p>'}</div></section>
   </div>
   <section class="card"><h3 style="margin-bottom:10px">Trainings-Bestwerte</h3>${(r=>r.length?`<div class="kv">${r.map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join('')}</div>`:'<p class="soft">Noch keine Bestwerte. Jede Übung unter <b>Training</b> trägt sich hier ein.</p>')(PRAC.flatMap(x=>x.vars?x.vars.map(([v,n])=>[MODES[x.id].name+' · '+n,pracBest(p,x.id,v)]):[[MODES[x.id].name,pracBest(p,x.id)]]).filter(r=>r[1]!=null))}</section>`}
@@ -1082,7 +1082,7 @@ function vSummary(){
   ${res.filter(r=>r.p).map(r=>{const p=prof(r.p);if(!p)return'';const L=lvl(p.xp);return`<section class="card col" style="gap:10px"><div class="row"><span style="width:44px;height:44px">${avatarSvg(p.av,p.eq)}</span><b class="grow" style="font-size:18px">${esc(p.name)}</b><span class="chip acc">+${r.xp} XP</span><span class="chip gold">+${r.coins}</span></div>
     <div class="lvl"><span class="num">LV ${L.l}</span>${r.lv1>r.lv0?'<b class="acc cond" style="font-size:20px">LEVEL UP!</b>':`<span class="soft">${L.rank}</span>`}</div><div class="bar"><i class="xpbar" data-w="${(L.cur/L.need*100).toFixed(1)}" style="width:0"></i></div>
     ${r.streak>1?`<small class="soft">Serie: ${r.streak} Tage am Stück</small>`:''}
-    ${r.played===false?'<small class="soft">Kein Treffer eingetragen – dafür gibt es keine XP und Münzen.</small>':r.win&&r.fair===false?`<small class="soft">Kein Siegbonus: ${G.ps.some(q=>q.kind==='bot'&&(r.pt.hc||0)>(q.hc||0))?'Mit eigener Vorgabe gegen einen Bot zählt der Sieg nicht für Belohnungen.':'Der Gegner hat keinen Treffer eingetragen.'}</small>`:''}
+    ${r.played===false?'<small class="soft">Kein Treffer eingetragen, dafür gibt es keine XP und Münzen.</small>':r.win&&r.fair===false?`<small class="soft">Kein Siegbonus: ${G.ps.some(q=>q.kind==='bot'&&(r.pt.hc||0)>(q.hc||0))?'Mit eigener Vorgabe gegen einen Bot zählt der Sieg nicht für Belohnungen.':'Der Gegner hat keinen Treffer eingetragen.'}</small>`:''}
     ${r.newA.map(a=>`<div class="li" style="border-color:rgba(255,201,60,.5)"><div class="grow"><b class="gold">Erfolg: ${a.n}</b><small>${a.d}${a.ti?' · Titel freigeschaltet':''}</small></div><span class="chip gold">+${a.c}</span></div>`).join('')}
     ${r.qDone.map(q=>`<div class="li"><div class="grow"><b>Aufgabe erledigt</b><small>${esc(q.t)}</small></div><span class="chip gold">+${q.c}</span></div>`).join('')}</section>`}).join('')}
   <div class="grid2">${G.tag&&T?`<button class="btn-acc" data-act="tour" style="grid-column:1/-1">Zum Turnier</button>`:`<button class="btn-acc" data-act="again" style="grid-column:1/-1">${multi&&G.ps.length>1?'Revanche':'Nochmal'}</button>`}<button data-act="tab" data-v="home">Startseite</button><button data-act="tab" data-v="profile">Statistik</button></div></div>`}
@@ -1138,8 +1138,8 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
   // Gespeicherte Punkte für eine Bildgröße (Hoch- und Querformat getrennt)
   calFor(w,h){const c=store.get('cal',null);if(c&&c.w===w&&c.h===h)return c.pts;return store.get('calBy',{})[w+'x'+h]||null},
   // Kamera ist während eines Spiels weggebrochen (Spur beendet, z. B. App im Hintergrund): mit den alten Punkten neu starten
-  lostStream(){const was=this.on;this.stop();if(!was)return;this.lost=true;drawPill();if(view==='game')toast('Kamera unterbrochen – tippe oben auf „Kamera neu starten“.',5000)},
-  async revive(){if(!this.lost||this.stream||this.reviving)return false;this.reviving=true;try{await this.start();this.arm();drawPill();toast('Kamera läuft wieder – Scheibe frei lassen, bis „Bereit“ erscheint.');return true}catch{toast('Kamera ließ sich nicht starten');return false}finally{this.reviving=false}},
+  lostStream(){const was=this.on;this.stop();if(!was)return;this.lost=true;drawPill();if(view==='game')toast('Kamera unterbrochen. Tippe oben auf „Kamera neu starten“.',5000)},
+  async revive(){if(!this.lost||this.stream||this.reviving)return false;this.reviving=true;try{await this.start();this.arm();drawPill();toast('Kamera läuft wieder. Lass die Scheibe frei, bis „Bereit“ erscheint.');return true}catch{toast('Kamera ließ sich nicht starten');return false}finally{this.reviving=false}},
   stop(){this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.on=false;this.w=null;this.wasOn=false;this.lost=null;this.lock?.release?.().catch(()=>{});drawPill();if(view==='camera')drawCam()},
   loop(g=this.gen){
     if(!this.stream||g!==this.gen)return;const D=this.dbg||(this.dbg={fr:0,fd:0,stall:0,err:'',ct:-1,kick:0});
@@ -1155,7 +1155,7 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
           if(was&&c)re=true;else if(was){this.wasOn=true;if(view==='game')toast('Bildformat hat sich geändert (Handy gedreht?). Zurückdrehen oder die Kamera neu einrichten.',5000)}
           drawPill();if(view==='camera')drawCam()}
         wx.drawImage(video,0,0,work.width,work.height);D.fr++;
-        if(re){this.arm();drawPill();if(view==='game')toast('Bildformat erkannt – Kamera zählt weiter.')}
+        if(re){this.arm();drawPill();if(view==='game')toast('Bildformat erkannt. Die Kamera zählt weiter.')}
         if(view==='camera')overlay();
         else if(this.on&&view==='game'){if(human()&&this.w){D.fd++;this.w.feed(wx.getImageData(0,0,work.width,work.height).data)}if(SET.mini)drawMini()}
       }
@@ -1165,7 +1165,7 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
 function recShot(t,h){try{const c=document.createElement('canvas');c.width=c.height=128;const s=Math.max(60,Math.sqrt(Cam.cal.area)*.35);c.getContext('2d').drawImage(work,t.img[0]-s/2,t.img[1]-s/2,s,s,0,0,128,128);
   const id=uid();REC.push({id,t:Date.now(),x:+t.x.toFixed(1),y:+t.y.toFixed(1),lab:lab(h),img:c.toDataURL('image/jpeg',.7)});recSave();return id}catch{return null}}
 function camDiag(){const D=Cam.dbg||{},t=Cam.stream?.getVideoTracks?.()[0];
-  openModal(`<h2>Kamera wartet</h2><p class="soft" style="margin:6px 0 4px">Normalerweise springt sie nach einer Sekunde auf „Bereit“. Mach bitte einen Screenshot davon und schick ihn mir, dann tippe auf „Neu starten“.</p>
+  openModal(`<h2>Kamera wartet</h2><p class="soft" style="margin:6px 0 4px">Normalerweise springt sie nach einer Sekunde auf „Bereit“. Tippe auf „Neu starten“. Wenn sie wieder hängt, hilft ein Screenshot dieser Seite bei der Fehlersuche.</p>
   <div class="camdiag">Video ${video.videoWidth}×${video.videoHeight} · Status ${video.readyState} · ${video.paused?'angehalten':'läuft'}
 Spur ${t?t.readyState+(t.muted?' stumm':'')+(t.enabled?'':' aus'):'keine'}
 Bild ${work.width}×${work.height} · Bilder ${D.fr||0} · ausgewertet ${D.fd||0}
@@ -1177,7 +1177,7 @@ function drawMini(){const c=$('mini');if(!c)return;const w=Math.min(480,work.wid
 /* Neue Version da? Handy-Browser halten die Seite sonst bis zu 10 Minuten im Cache */
 const BUILD=document.querySelector('meta[name=build]')?.content||'';let updWait=null;
 async function checkUpdate(){try{if(!BUILD||!navigator.onLine)return;const t=await(await fetch('./?nc='+Date.now(),{cache:'no-store'})).text(),b=(t.match(/<meta name="build" content="(\w+)">/)||[])[1];
-  if(!b||b===BUILD)return;if(view==='camera'||Cam.stream&&!Cam.on||window.CamLink?.hold?.()){updWait=b;return}if(view==='game'&&G&&G.over===null){if(updWait!==b){updWait=b;toast('Neue Version da – lädt nach dem Spiel.')}return}
+  if(!b||b===BUILD)return;if(view==='camera'||Cam.stream&&!Cam.on||window.CamLink?.hold?.()){updWait=b;return}if(view==='game'&&G&&G.over===null){if(updWait!==b){updWait=b;toast('Neue Version da. Lädt nach dem Spiel.')}return}
   if(sessionStorage.getItem('180.upd')===b)return;sessionStorage.setItem('180.upd',b);location.replace(location.pathname+'?b='+b)}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setTimeout(checkUpdate,4000);setInterval(checkUpdate,120000);
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&Cam.lost&&!Cam.stream&&view==='game')Cam.revive();if(!document.hidden&&Cam.stream){video.play().catch(()=>{});try{Cam.lock=await navigator.wakeLock?.request('screen')}catch{}}});
@@ -1195,7 +1195,7 @@ function vCam(){return`<div class="wrap col" style="max-width:900px">
     <li>Das gelbe Netz muss überall auf den Drähten liegen. Danach das Handy nicht mehr bewegen.</li>
     <li>Nach jeder Aufnahme die Pfeile ziehen. Ist die Scheibe leer, geht es automatisch weiter.</li>
     <li>Falsch erkannt? Den Pfeil oben antippen und das richtige Feld auf der Scheibe wählen. Die Korrektur wird als Lernaufnahme gespeichert.</li></ol></section>
-  <section class="card col" style="gap:10px"><h3>Lernaufnahmen</h3><p class="soft">${REC.length} Pfeile aus dieser Sitzung, davon ${REC.filter(r=>r.fix).length} korrigiert. Damit lässt sich die Erkennung an deiner Scheibe verbessern – am besten direkt an 180's senden.</p>
+  <section class="card col" style="gap:10px"><h3>Lernaufnahmen</h3><p class="soft">${REC.length} Pfeile aus dieser Sitzung, davon ${REC.filter(r=>r.fix).length} korrigiert. Damit lässt sich die Erkennung an deiner Scheibe verbessern. Am besten schickst du sie direkt an 180's.</p>
     <div class="row" style="gap:8px"><button class="grow btn-acc" data-act="recUpload" ${REC.length?'':'disabled'}>An 180's senden</button><button class="grow" data-act="recExport" ${REC.length?'':'disabled'}>Als Datei</button></div></section></div>`}
 function drawCam(msg){
   const s=!!Cam.stream;$('cOn').hidden=s;$('camBox').hidden=$('cTools').hidden=$('cOff').hidden=!s;
@@ -1235,7 +1235,7 @@ const ACT={
   setopt:el=>{const k=el.dataset.k,v=el.dataset.v;SETUP[k]=isNaN(+v)?v:+v;go('play')},
   shuffle:()=>{SETUP.parts=shuffled(SETUP.parts);go('play')},
   rmpart:el=>{SETUP.parts.splice(+el.dataset.i,1);go('play')},
-  hcp:el=>{const q=SETUP.parts[+el.dataset.i],L=[0,50,100,150,200];q.hc=L[(L.indexOf(q.hc||0)+1)%L.length];if(q.hc&&!store.get('hcTip',0)){store.set('hcTip',1);toast('Vorgabe: '+esc(q.name)+' startet mit weniger Punkten – so wird es gegen Stärkere spannend.')}go('play')},
+  hcp:el=>{const q=SETUP.parts[+el.dataset.i],L=[0,50,100,150,200];q.hc=L[(L.indexOf(q.hc||0)+1)%L.length];if(q.hc&&!store.get('hcTip',0)){store.set('hcTip',1);toast('Vorgabe: '+esc(q.name)+' startet mit weniger Punkten, so wird es gegen Stärkere spannend.')}go('play')},
   addprof:el=>{const p=prof(el.dataset.id);SETUP.parts.push({kind:'p',pid:p.id,name:p.name});go('play')},
   addbot:()=>botModal(),
   newprof:()=>{EDIT={name:'',av:{skin:Math.floor(Math.random()*6),hair:'kurz',hc:Math.floor(Math.random()*4),beard:'ohne',eyes:'ohne'},shirt:'sh_red'};refreshEditor()},
@@ -1264,7 +1264,7 @@ const ACT={
   camBack:()=>go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom),
   camOn:()=>camOn(),camOff:()=>Cam.stop(),
   camReset:()=>{Cam.pts=Cam.guess();Cam.on=false;drawCam()},
-  camOk:()=>{if(!Cam.stream||!Cam.pts){toast('Erst die Kamera starten.');return}Cam.arm();if(camFrom==='game'&&G&&G.over===null&&G.turn.some(d=>d.src!=='auto'))toast('Wichtig: Die Scheibe muss beim Übernehmen leer sein. Stecken noch Pfeile, erst ziehen und dann nochmal „Leere Scheibe übernehmen“.',6000);toast(Cam.fineOk?'Kalibrierung automatisch verfeinert. Scheibe frei lassen, bis „Bereit“ erscheint.':'Kamera eingerichtet. Feinabgleich nicht möglich – Punkte genau auf den äußeren Doppeldraht setzen und für gutes Licht sorgen.');go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom)},
+  camOk:()=>{if(!Cam.stream||!Cam.pts){toast('Erst die Kamera starten.');return}Cam.arm();if(camFrom==='game'&&G&&G.over===null&&G.turn.some(d=>d.src!=='auto'))toast('Wichtig: Die Scheibe muss beim Übernehmen leer sein. Stecken noch Pfeile, erst ziehen und dann nochmal „Leere Scheibe übernehmen“.',6000);toast(Cam.fineOk?'Kalibrierung automatisch verfeinert. Scheibe frei lassen, bis „Bereit“ erscheint.':'Kamera eingerichtet. Feinabgleich nicht möglich. Punkte genau auf den äußeren Doppeldraht setzen und für gutes Licht sorgen.');go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom)},
   recExport:()=>recExport(),
   quitGame:()=>openModal(`<h2>Spiel pausieren</h2><p class="soft" style="margin:6px 0 16px">Das Spiel bleibt gespeichert. Du kannst es auf der Startseite fortsetzen.</p><div class="list"><button class="btn-acc" data-act="closeM">Weiterspielen</button><button data-act="${G?.tag?'tour':'tab'}" data-v="home">${G?.tag?'Zum Turnier':'Zur Startseite'}</button><button class="btn-hot" data-act="abort">Spiel abbrechen</button></div>`),
   closeM:()=>closeModal(),

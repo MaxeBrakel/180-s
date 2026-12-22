@@ -172,7 +172,7 @@ function planHtml(p,compact){const pl=plan(p),done=pl.items.filter(i=>i.done).le
 function coachView(){const p=me(),a=analyse(p),m=a.m,pr=progress(p),n=Object.values(p.st.co||{}).reduce((s,e)=>s+e.n,0);
   const top=a.list[0];
   openModal(`<div class="coach"><span class="label">Dein Coach</span><h2 style="margin:2px 0 4px">${top?esc(top.title):n<30?'Ich lerne dich kennen':'Läuft richtig gut'}</h2>
-  <p class="soft" style="margin-bottom:12px">${top?esc(top.why):n<30?`Ich habe erst ${Math.round(n)} Pfeile von dir gesehen. Tippe deine Pfeile auf der Scheibe ein (oder nutz die Kamera). Nach ein paar Spielen erkenne ich deine Muster.`:'Keine klare Schwäche gefunden. Halte die Routine, dein Plan hält dich in Form.'}</p>
+  <p class="soft" style="margin-bottom:12px">${top?esc(top.why):n<30?`Ich habe erst ${Math.round(n)} Pfeile von dir gesehen. Tippe deine Pfeile auf der Scheibe ein (oder nutz die Kamera). Nach ein paar Spielen erkennt der Coach deine Muster.`:'Keine klare Schwäche gefunden. Halte die Routine, dein Plan hält dich in Form.'}</p>
   ${top?`<div class="ctip"><b>Tipp</b><p>${esc(top.tip)}</p></div>`:''}
   ${planHtml(p)}
   ${m.t20n>=10?`<section class="card col" style="gap:8px"><div class="row"><h3 class="grow">Streubild T20</h3><small class="soft">${Math.round(m.t20n)} Pfeile</small></div><div class="scatwrap">${scatter(p)}<div class="col" style="gap:6px">

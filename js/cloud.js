@@ -99,7 +99,7 @@ vSummary=function(){
   let h;try{h=_vSummary()}finally{lastRes=keep}if(!G?.cid)return h;const r=CL.res[G.cid];
   const queued=CL.queue.some(j=>j.client_id===G.cid);
   let box='';
-  if(queued||r?.pending)box=`<section class="card row" style="gap:10px"><span class="chip">Online</span><span class="soft grow">${CL.user?'Wird übertragen…':'Gespeichert – wird übertragen, sobald du angemeldet bist.'}</span></section>`;
+  if(queued||r?.pending)box=`<section class="card row" style="gap:10px"><span class="chip">Online</span><span class="soft grow">${CL.user?'Wird übertragen…':'Gespeichert. Wird übertragen, sobald du angemeldet bist.'}</span></section>`;
   else if(r?.err)box=`<section class="card"><b class="hot">Nicht übertragen</b><p class="soft">${esc(r.err)}</p></section>`;
   else if(r?.players){
     box=`<section class="card col" style="gap:12px"><div class="row"><h3 class="grow">Abrechnung</h3>${r.verified?'<span class="chip acc">Kamera-bestätigt</span>':`<span class="chip">Kamera ${Math.round((r.cam_ratio||0)*100)} %</span>`}</div>`+
@@ -117,7 +117,7 @@ vSummary=function(){
 function drawSync(){const b=document.getElementById('cloudDot');if(!b)return;b.className='cdot '+(!CL.user?'off':CL.queue.length?'wait':'ok');b.title=!CL.user?'Nicht angemeldet':CL.queue.length?CL.queue.length+' Ergebnis(se) warten':'Online'}
 
 let authTab='in';
-const pinF=(id='uPin')=>`<input id="${id}" type="password" inputmode="numeric" pattern="\\d{4}" maxlength="4" placeholder="PIN – 4 Ziffern zum Einchecken" required aria-label="PIN" autocomplete="off">`;
+const pinF=(id='uPin')=>`<input id="${id}" type="password" inputmode="numeric" pattern="\\d{4}" maxlength="4" placeholder="PIN: 4 Ziffern zum Einchecken" required aria-label="PIN" autocomplete="off">`;
 function authModal(note){
   const p=me(),imp=p&&!p.cloud;
   const tabs=`<div class="seg"><button data-act="cAuth" data-v="in" aria-pressed="${authTab==='in'}">Anmelden</button><button data-act="cAuth" data-v="up" aria-pressed="${authTab==='up'}">Neues Konto</button></div>`;
@@ -130,7 +130,7 @@ function authModal(note){
     ${imp?`<label class="soft" style="display:flex;align-items:center;gap:10px;font-size:14px"><input type="checkbox" id="uImp" checked style="width:20px;height:20px;min-height:0;flex:none;margin:0"><span>Fortschritt von „${esc(p.name)}“ übernehmen (bis 3.000 Münzen)</span></label>`:''}
     <button class="btn-acc">Konto erstellen</button></form><p class="soft" style="font-size:13px;margin-top:8px">Das Konto ist dauerhaft: Du meldest dich auf jedem Handy mit Name und Passwort an. Mit E-Mail kannst du ein vergessenes Passwort zurücksetzen.</p>`;
   if(authTab==='reset')body=`<form class="col" data-form="reset" style="gap:10px"><input id="rMail" type="email" placeholder="Hinterlegte E-Mail" required aria-label="E-Mail"><button class="btn-acc">Link schicken</button></form><p class="soft" style="font-size:13px;margin-top:8px">Klappt nur, wenn beim Konto eine E-Mail hinterlegt ist. Sonst hilft der Besitzer der App weiter.</p><button class="btn-ghost btn-sm" data-act="cAuth" data-v="in" style="margin-top:6px">Zurück</button>`;
-  openModal(`<h2>Dein Konto</h2><p class="soft" style="margin:6px 0 12px">Münzen, Level, Outfits und Statistiken – gespeichert auf dem Server, auf jedem Gerät.</p>${authTab==='reset'?'':tabs}<div style="margin-top:12px">${body}</div><p id="aMsg" class="hot" role="status" style="margin-top:10px">${esc(note||'')}</p>`);
+  openModal(`<h2>Dein Konto</h2><p class="soft" style="margin:6px 0 12px">Münzen, Level, Outfits und Statistiken liegen auf dem Server und sind auf jedem Gerät da.</p>${authTab==='reset'?'':tabs}<div style="margin-top:12px">${body}</div><p id="aMsg" class="hot" role="status" style="margin-top:10px">${esc(note||'')}</p>`);
 }
 /* Konto anlegen (auch mit zweitem Client an der Station) */
 async function createAccount(client,{name,pw,pin,email,av,shirt}){
@@ -185,7 +185,7 @@ async function qrToken(){
     const link=location.origin+location.pathname+'?checkin='+code;
     let svg='';try{const q=qrcode(0,'M');q.addData(link);q.make();svg=q.createSvgTag({cellSize:6,margin:2,scalable:true})}catch{}
     const b=document.getElementById('stBody');if(!b)return;
-    b.innerHTML=`<div class="col" style="align-items:center;gap:10px"><div class="qr">${svg}</div><b class="cond" style="font-size:34px;letter-spacing:.12em">${esc(code)}</b><small class="soft" style="text-align:center">Mit dem eigenen Handy scannen und anmelden – oder in der App unter Konto ${ICON('chevron-right',16)} „Code eingeben“. Gültig 10 Minuten.</small></div>`;
+    b.innerHTML=`<div class="col" style="align-items:center;gap:10px"><div class="qr">${svg}</div><b class="cond" style="font-size:34px;letter-spacing:.12em">${esc(code)}</b><small class="soft" style="text-align:center">Mit dem eigenen Handy scannen und anmelden. Oder in der App unter Konto ${ICON('chevron-right',16)} „Code eingeben“. Gültig 10 Minuten.</small></div>`;
     const before=new Set(P.filter(p=>p.checked>Date.now()).map(p=>p.cloud));
     CL.poll=setInterval(async()=>{if($('modal').hidden)return stopPoll();try{const l=await rpc('station_players',{p_station:CL.station.id});
       for(const cp of l||[]){if(CL.user&&cp.id===CL.user.id)continue;const p=mirror(cp);p.checked=Date.parse(cp.expires)||Date.now()+432e5;if(!before.has(cp.id)){before.add(cp.id);toast(`<b>${esc(cp.username)}</b> ist eingecheckt.`);sfx('hit')}}
@@ -253,7 +253,7 @@ Object.assign(ACT,{
   cMail:()=>openModal(`<h2>E-Mail</h2><p class="soft" style="margin:6px 0 12px">Damit du ein vergessenes Passwort zurücksetzen kannst. Du bekommst einen Bestätigungs-Link.</p><form class="col" data-form="cmail" style="gap:10px"><input id="nMail" type="email" required placeholder="E-Mail" aria-label="E-Mail"><button class="btn-acc">Speichern</button></form><p id="aMsg" class="hot" role="status"></p>`),
   cPw:()=>openModal(`<h2>Passwort ändern</h2><form class="col" data-form="cpw" style="gap:10px;margin-top:12px"><input id="nPw" type="password" minlength="6" required placeholder="Neues Passwort" autocomplete="new-password" aria-label="Neues Passwort"><button class="btn-acc">Speichern</button></form><p id="aMsg" class="hot" role="status"></p>`),
   cOut:async()=>{await sb.auth.signOut();CL.user=null;CL.me=null;closeModal();toast('Abgemeldet.');go(view)},
-  cSync:async()=>{await flush();await syncPlayers();accountModal(CL.queue.length?'Server nicht erreichbar – später nochmal.':'Abgeglichen.')},
+  cSync:async()=>{await flush();await syncPlayers();accountModal(CL.queue.length?'Server nicht erreichbar. Versuch es später nochmal.':'Abgeglichen.')},
   cPin:()=>openModal(`<h2>PIN</h2><form class="col" data-form="cpinset" style="gap:10px;margin-top:12px"><input id="nPin" type="password" inputmode="numeric" maxlength="4" placeholder="Neue PIN (4 Ziffern)" required aria-label="Neue PIN"><button class="btn-acc">Speichern</button></form><p id="aMsg" class="hot" role="status"></p>`),
   cCode:()=>openModal(`<h2>An Station einchecken</h2><p class="soft" style="margin:6px 0 12px">Code von der Spielstation eingeben.</p><form class="col" data-form="ccode" style="gap:10px"><input id="cCode" maxlength="8" placeholder="CODE" autocapitalize="characters" required aria-label="Code" style="text-transform:uppercase;letter-spacing:.15em"><button class="btn-acc">Einchecken</button></form>`),
   cLedger:()=>{const l=CL.me?.ledger||[];openModal(`<h2>Münz-Verlauf</h2><div class="list" style="margin-top:12px">${l.map(x=>`<div class="li"><div class="grow"><b>${esc(x.r)}</b><small>${new Date(x.t).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}</small></div><b class="${x.a<0?'hot':'gold'}">${x.a>0?'+':''}${x.a}</b></div>`).join('')||'<p class="soft">Noch nichts.</p>'}</div>`)},

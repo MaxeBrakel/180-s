@@ -8,7 +8,7 @@ const sFor=a=>{let i=0;while(i<CAL.length-2&&a>CAL[i+1][0])i++;const[a0,s0]=CAL[
 // Name, Geschlecht, Haut, Frisur, Haarfarbe, Bart, Brille, Trikot, Eigenart, Persönlichkeits-Anpassung
 const L=[
  ['Kneipen-Kalle','m','#efc19e','glatze','#4a2f1d','voll','ohne','sh_check','Wirft nach dem dritten Bier am besten.',{hs:.1}],
- ['Tresen-Trude','f','#e2a97f','bob','#8a5a2b','ohne','ohne','sh_red','Plaudert gern – und trifft dabei zufällig.',{}],
+ ['Tresen-Trude','f','#e2a97f','bob','#8a5a2b','ohne','ohne','sh_red','Plaudert gern und trifft dabei zufällig.',{}],
  ['Stammtisch-Sepp','m','#d39a70','kurz','#9aa0a6','schnauz','ohne','sh_dots','Seit 30 Jahren dabei, nie trainiert.',{sl:.02}],
  ['Dosen-Doris','f','#fbe3d0','zopf','#c99a4b','ohne','brille','sh_white','Zielt ewig. Am Doppel wird sie nervös.',{nv:.25}],
  ['Vereins-Vera','f','#f6d5bc','dutt','#b33a2a','ohne','brille','sh_blue','Solide, aber ohne Risiko.',{hs:-.04}],
