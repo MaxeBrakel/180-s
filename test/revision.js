@@ -147,7 +147,7 @@ async function fresh(b,ls){
       startGame('scoring',{},[me_]);const d0=p.st.darts;throwDart(D(20,1),'tap');next();for(let k=0;k<9;k++)next();o.farm=[p.st.darts-d0,lastRes[0].xp];
       startGame('scoring',{},[me_]);for(let k=0;k<10;k++){throwDart(D(20,1),'tap');next()}o.fair=[lastRes[0].s.thrown,lastRes[0].xp>=70];
       // Erfolg mit gekürzter Auszahlung zeigt den gezahlten Betrag
-      const big=ACH.find(a=>a.id==='nine');lastRes=[{pt:me_,p:p.id,s:{},xp:0,coins:0,lv0:1,lv1:1,newA:[{...big,paid:50}],qDone:[]}];o.ach=/class="chip gold">\+50</.test(vSummary())&&!/class="chip gold">\+3000</.test(vSummary());
+      const big=ACH.find(a=>a.id==='nine');lastRes=[{pt:me_,p:p.id,s:{},xp:0,coins:0,lv0:1,lv1:1,newA:[{...big,paid:50}],qDone:[]}];o.ach=/class="chip gold">\+50</.test(vSummary())&&!/class="chip gold">\+10000</.test(vSummary());
       G=null;
       SETUP={...defSetup(),fmt:'ko',parts:Array.from({length:17},(_,i)=>({kind:'g',name:'G'+i}))};startSetup();o.ko=[T.rounds.length,/undefined/.test(vTour()),/Runde 1/.test(vTour())];T=null;
       SETUP={...defSetup(),lm:'bo',ln:5,parts:['A','B','C'].map(name=>({kind:'g',name}))};const h=vPlay();o.bo=[SETUP.lm,SETUP.ln,/data-v="bo"/.test(h)];

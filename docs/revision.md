@@ -48,13 +48,17 @@ Behoben, wo nicht anders genannt mit Test in `test/revision.js` (Abschnitte 7 bi
 
 Schon vorher erledigt, Befund gestrichen: Neun-Darter und andere große Erfolge zahlen eingetippt nur 50 Münzen (`achPay`), Dialoge führen den Fokus, Coach-Daten ohne `nb` werden beim Laden repariert (`fixStats`), Spielstand und Turnier werden beim Start auf Grundform geprüft, fast alle Textzeichen sind Icons.
 
+## Münz-Regeln (Dezember 2026)
+
+Eine Regelquelle ohne Konto (`js/coins.js`) mit den Beträgen des Servers, Shop-Preise wie im Server-Katalog, Coach-Erfolge für Verbesserung nicht mehr mit ein paar absichtlichen Fehlwürfen erreichbar, Scoring-Bonus ab Ø 10. Regeln, Vergleich und Simulation: docs/muenzen.md. Tests in `test/economy.js`.
+
 ## Offene Befunde
 
 ### Shop und Ökonomie
 
-1. **Zwei Münz-Regelwerke** (mittel). Mit Konto rechnet der Server, ohne Konto `recordGame`. Die Hilfe trennt das jetzt, die Beträge unterscheiden sich aber weiter. Offen, weil eine gemeinsame Regel eine Produktentscheidung ist und die Datenbank betrifft.
-2. **Training-Bonus bei Scoring schon mit Ø 2** (niedrig). Leere Aufnahmen zählen nicht mehr, einen Mindestwert je Übung gibt es weiter nicht. Offen, weil ein Mindestwert Einsteiger treffen kann.
-3. **Coach-Erfolge für „Verbesserung“ lassen sich erzeugen** (mittel). js/coach.js `checkFix` und `CACH`: Wer am Anfang absichtlich daneben tippt und später sauber, bekommt bis zu 1600 Münzen. Offen, weil Mindestmenge und Belohnung festgelegt werden müssen und der Server dieselben Erfolge über `claim_bonus` auszahlt.
+1. **Server zahlt noch nach eigenen Bedingungen** (mittel). Beträge ohne Konto entsprechen jetzt denen des Servers (docs/muenzen.md). Mindestwert beim Scoring, Grenzen für Bestwerte, Tagesgrenze und halbe Auszahlung getippter Erfolge gelten bisher nur ohne Konto. Offen, weil `submit_match` geändert werden muss (`supabase/proposals/muenzen_regeln.sql`).
+2. **`claim_bonus` ohne Nachweis** (hoch). Der Client fordert Coach-Erfolge erst nach den neuen Bedingungen an, direkte Aufrufe prüft der Server nicht. Vorschlag liegt in `supabase/proposals/muenzen_regeln.sql`, nicht eingespielt.
+3. **Quelle von `submit_match` liegt nicht im Projekt** (mittel). Die Serverbeträge stammen aus Münz-Hilfe, Katalog und Planung. Die offenen Einzelfragen stehen in docs/muenzen.md.
 
 ### Statistik
 

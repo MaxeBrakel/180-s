@@ -165,13 +165,24 @@ ACT.tipreset=()=>{store.set('tips',{});toast('Tipps werden wieder angezeigt.')};
 const _go=go;go=function(v,a){_go(v,a);const c=document.getElementById('coach');if(c&&c.dataset.k!==view&&!(c.dataset.k==='pad'&&view==='game'))c.remove();if(['home','game','play','shop','train'].includes(view))setTimeout(()=>{if(['home','game','play','shop','train'].includes(view))tip(view)},700)};
 
 /* ---------- Münz-Hilfe ---------- */
-/* Mit Online-Konto rechnet der Server ab, ohne Konto recordGame in index.html. Beide Regeln stehen hier getrennt. */
-const COIN_ON=[['Finish','5 bis 300, je höher das Finish, desto mehr. 170 bringt 300.'],['Aufnahmen','100+: 5 · 140+: 15 · 180: 50 · drei 180er in einem Leg: +200'],['Legs & Siege','Jedes Leg 10, jeder Matchsieg 25'],['Bots','Einen Bot zum ersten Mal schlagen: 50 × Stufe'],['Training','Übung beenden 40, neuer Bestwert 100'],['Tagesaufgaben','Drei Aufgaben jeden Tag auf der Startseite'],['Serie','Jeden Tag spielen: +10 % pro Tag, bis +50 %'],['Level','Jedes Level-Up: +50 pro Level'],['Rekord-Darts','9-Darter 5000, 10-Darter 1000 (nur mit Kamera)']];
-const coinLocal=()=>[['Spielen','Je 5 XP eine Münze. XP gibt es für jeden eingetragenen Pfeil, für Aufnahmen ab 100, Finishes und gewonnene Legs.'],['Siege','Jeder Matchsieg 25 extra'],['Bots','Sieg gegen einen Bot: 3 × Stufe extra'],['Training','Übung beenden 40 XP, neuer Bestwert 60 XP extra'],['Tagesaufgaben','Drei Aufgaben jeden Tag auf der Startseite'],['Serie','Jeden Tag spielen: 10 pro Tag der Serie, bis 70'],['Level','Jedes Level-Up 50'],['Erfolge',`Einmalig bis ${Math.max(...ACH.map(a=>a.c))}. Große Leistungen zahlen nur mit Kamera voll, eingetippt gibt es ${ACH_TYPED}.`]];
-ACT.coinhelp=()=>{const on=!!me()?.cloud;openModal(`<h2>Münzen verdienen</h2><p class="soft" style="margin:6px 0 14px">Alles, was im echten Spiel zählt, bringt Münzen.${on?' Mit Kamera gezählte Spiele bringen das 1,5-fache.':''}</p>
+/* Mit Online-Konto rechnet der Server ab, ohne Konto recordGame mit denselben Beträgen aus js/coins.js.
+   Was nur ohne Konto gilt (Tagesgrenze, Mindestwert, getippte Erfolge), steht auch nur dort. */
+const coinRules=on=>{const C=COINR,F=[...C.fin].reverse();return[
+  ['Finish',on?`${F[0][1]} bis ${C.fin[0][1]}, je höher das Finish, desto mehr`:F.map(([v,c],k)=>`${k===F.length-1?v:v+' bis '+(F[k+1][0]-1)}: ${c}`).join(' · ')],
+  ['Aufnahmen',`100+: ${C.v100} · 140+: ${C.v140} · 180: ${C.v180} · drei 180er in einem Leg: +${C.trio}`],
+  ['Legs und Siege',`Jedes Leg ${C.leg}, jeder Matchsieg ${C.win}`],
+  ['Bots',`Eine Stufe zum ersten Mal schlagen: ${C.bot} × Stufe`],
+  ['Training',`Übung beenden ${C.prac}, neuer Bestwert ${C.best}${on?'':`. Scoring zählt ab Ø ${C.minRes.scoring}, der Bestwert einmal am Tag je Übung und höchstens ${C.bestDay}-mal am Tag.`}`],
+  ['Tagesaufgaben','Drei Aufgaben jeden Tag auf der Startseite, je 50 bis 100'],
+  ['Coach','Ganzer Tagesplan 100'],
+  ['Serie',`Jeden Tag spielen: +${C.streak} % pro Tag auf deine Spiel-Münzen, bis +${C.streakMax} %`],
+  ['Level',`Jeder Aufstieg ${C.level}`],
+  ['Rekord-Darts',`9-Darter ${C.nine}, 10-Darter ${C.ten} (nur mit Kamera)`],
+  ['Erfolge',on?'Einmalig, die Beträge stehen im Profil':`Einmalig, die Beträge stehen im Profil. Große Leistungen zahlen nur mit Kamera voll, eingetippt gibt es ${ACH_TYPED}.`]]};
+ACT.coinhelp=()=>{const on=!!me()?.cloud;openModal(`<h2>Münzen verdienen</h2><p class="soft" style="margin:6px 0 14px">Alles, was im echten Spiel zählt, bringt Münzen. Mit Kamera gezählte Spiele bringen das 1,5-fache.</p>
 <div class="list">
-${(on?COIN_ON:coinLocal()).map(([a,b])=>`<div class="li"><div class="grow"><b>${a}</b><small>${b}</small></div></div>`).join('')}
-</div>${on?'<p class="soft" style="font-size:13px;margin-top:10px">Ab 2000 Münzen am Tag zählt alles nur noch halb, damit es spannend bleibt.</p>':''}`)};
+${coinRules(on).map(([a,b])=>`<div class="li"><div class="grow"><b>${a}</b><small>${b}</small></div></div>`).join('')}
+</div><p class="soft" style="font-size:13px;margin-top:10px">Ab ${COINR.half} Münzen aus Spielen am Tag zählen weitere Spiele nur noch halb${on?'':`, bei ${COINR.cap} ist für den Tag Schluss`}.</p>`)};
 const _vShop=vShop;
 vShop=function(){return _vShop()+`<div class="wrap" style="padding-top:0"><button class="btn-ghost" data-act="coinhelp" style="width:100%">Wie verdiene ich Münzen?</button></div>`};
 const _set=settingsModal;

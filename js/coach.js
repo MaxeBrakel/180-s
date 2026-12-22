@@ -89,9 +89,10 @@ function plan(p){const c=cs(p),today=dayKey();if(c.plan?.d===today)return c.plan
   const a=analyse(p),items=[],seen=new Set();
   for(const w of a.list){if(items.length>=2)break;if(seen.has(w.drill.id))continue;seen.add(w.drill.id);items.push({...w.drill,why:w.title})}
   const day=Math.round(Date.UTC(+today.slice(0,4),+today.slice(5,7)-1,+today.slice(8,10))/864e5);for(let k=0;items.length<3&&k<DEF.length;k++){const d=DEF[(day+k)%DEF.length];if(!seen.has(d.id)){seen.add(d.id);items.push({...d,why:'Grundlagen'})}}
-  for(const w of a.list)if(w.metric&&c.base[w.metric]==null)c.base[w.metric]=a.m[w.metric];
+  for(const w of a.list)if(w.metric&&c.base[w.metric]==null&&sample(a.m,w.metric)>=(FIX[w.metric]?.b||0))c.base[w.metric]=a.m[w.metric];
   c.plan={d:today,items:items.map(i=>({...i,done:false})),paid:false};saveP();return c.plan}
 window.coachPlan=plan;
+/* Eine Übung zählt für den Plan mit einem Treffer und eigenen Pfeilen in mindestens der Hälfte der Aufnahmen */
 function markDone(p,mode,o){const c=cs(p),pl=plan(p);let hit=false;
   for(const i of pl.items)if(!i.done&&i.mode===mode&&(mode!=='seg'&&mode!=='dfocus'&&mode!=='atc'||i.o.n===o.n&&(mode!=='atc'||i.o.v===o.v))){i.done=true;hit=true;break}
   if(hit&&!pl.paid&&pl.items.every(i=>i.done)){pl.paid=true;c.days=(c.days||0)+1;p.coins+=100;
@@ -103,9 +104,23 @@ function progress(p){const c=cs(p),m=metrics(p),r=[];
   const L={nb20:['1/5-Anteil auf T20',false],tr20:['Triple-Quote T20',true],db:['Doppelquote',true],co:['Checkout-Quote',true],bull:['Bull-Quote',true]};
   for(const k in c.base){const b=c.base[k],v=m[k];if(b==null||v==null)continue;const[n,up]=L[k]||[k,true];r.push({k,n,b,v,d:(v-b)*(up?1:-1)})}
   return r}
-function checkFix(p){const c=cs(p),m=metrics(p);const th={db:.1,co:.1,tr20:.05,nb20:.1};
-  for(const k in th){const b=c.base[k],v=m[k];if(b==null||v==null||c.fixed[k])continue;const d=k==='nb20'?b-v:v-b;if(d>=th[k])c.fixed[k]=Date.now()}
-  if(m.avgN>=20&&m.avg-m.avg0>=5)c.fixed.form=c.fixed.form||Date.now()}
+/* Erfolge für Verbesserung: Startwert erst ab b Würfen, danach zählen nur neue Würfe (mindestens n an mindestens drei Tagen).
+   So zahlt absichtliches Danebenwerfen am Anfang nicht, und wer ehrlich besser wird, wird nicht von alten Würfen gebremst.
+   Höchstens ein solcher Erfolg pro Woche, der nächste kommt danach. */
+const FIX={db:{th:.1,b:40,n:80},co:{th:.1,b:40,n:60},tr20:{th:.05,b:60,n:150},nb20:{th:.1,b:60,n:150}},FIXDAYS=3,FIXGAP=7*864e5,FORMGAP=14*864e5;
+function sample(m,k){return{db:m.dbA,co:m.coA,tr20:m.t20n,nb20:m.t20n,bull:m.bullN}[k]||0}
+const totals=p=>{const m=metrics(p);return{db:[m.dbA,m.dbA?m.db*m.dbA:0],co:[p.st.coA||0,p.st.coH||0]}};
+function addFix(p,t0,arr){const c=cs(p),t1=totals(p),fx=c.fx=isObj(c.fx)?c.fx:{},day=dayKey(),t20=(arr||[]).filter(e=>e[0]==='T20');
+  const got={db:[t1.db[0]-t0.db[0],t1.db[1]-t0.db[1]],co:[t1.co[0]-t0.co[0],t1.co[1]-t0.co[1]],tr20:[t20.length,t20.filter(e=>e[3]).length],nb20:[t20.length,t20.filter(e=>e[5]===1||e[5]===5).length]};
+  for(const k in FIX){const[n,h]=got[k];if(c.base[k]==null||c.fixed[k]||!(n>0))continue;
+    const f=fx[k]=isObj(fx[k])?fx[k]:{n:0,h:0,dn:0,d:null};f.n+=n;f.h+=h;if(f.d!==day){f.d=day;f.dn++}
+    const cap=FIX[k].n*2;if(f.n>cap){f.h*=cap/f.n;f.n=cap}}}
+function checkFix(p){const c=cs(p),now=Date.now(),free=()=>!Object.values(c.fixed).some(t=>now-t<FIXGAP&&now>=t);
+  for(const k in FIX){const b=c.base[k],f=c.fx?.[k];if(b==null||c.fixed[k]||!f||f.n<FIX[k].n||f.dn<FIXDAYS||!free())continue;
+    const v=f.h/f.n;if((k==='nb20'?b-v:v-b)>=FIX[k].th)c.fixed[k]=now}
+  // Formkurve: Schnitt der ersten zehn Matches festhalten, Vergleich frühestens zwei Wochen später
+  const av=p.st.avgs||[],m=metrics(p);if(!c.f0&&av.length>=10)c.f0={v:m.avg0,t:now};
+  if(c.f0&&!c.fixed.form&&m.avgN>=20&&now-c.f0.t>=FORMGAP&&m.avg-c.f0.v>=5&&free())c.fixed.form=now}
 /* ---------- Erfolge ---------- */
 const CACH=[
   {id:'plan1',n:'Auf Kurs',d:'Erledige einen Tagesplan deines Coaches.',c:150,ok:s=>(s.coach?.days||0)>=1},
@@ -128,11 +143,11 @@ async function claim(k){try{await window.__sb?.rpc('claim_bonus',{p_key:k})}catc
 /* ---------- Spielende ---------- */
 const _rec=recordGame;
 recordGame=function(G){
+  const t0=G.ps.map(pt=>{const p=pt.kind==='p'&&prof(pt.pid);return p?totals(p):null});
   try{G.ps.forEach((pt,i)=>{const p=pt.kind==='p'&&prof(pt.pid);if(!p)return;if(G.co?.[i])merge(p,G.co[i]);
-    if(G.over!==null&&!MODES[G.mode].multi&&G.log.some(d=>d.p===i&&d.m>0))markDone(p,G.mode,G.o);
-    checkFix(p)})}catch(e){console.warn(e)}
+    if(G.over!==null&&!MODES[G.mode].multi&&G.log.some(d=>d.p===i&&d.m>0)&&ownHalf(gameStats(G,i)))markDone(p,G.mode,G.o)})}catch(e){console.warn(e)}
   const r=_rec.apply(this,arguments);
-  try{G.ps.forEach(pt=>{const p=pt.kind==='p'&&prof(pt.pid);if(p){checkFix(p);award(p)}})}catch(e){console.warn(e)}
+  try{G.ps.forEach((pt,i)=>{const p=pt.kind==='p'&&prof(pt.pid);if(p){addFix(p,t0[i],G.co?.[i]);checkFix(p);award(p)}})}catch(e){console.warn(e)}
   return r};
 
 /* ---------- Checkout-Quiz ---------- */
@@ -152,10 +167,9 @@ ACT.qans=el=>{const q=Q.q,pick=q.opts[+el.dataset.i],right=valOf(pick)===q.rem;
   if(right){Q.ok++;sfx('hit')}else sfx('miss');
   setTimeout(()=>{Q.k++;if(Q.k<10){Q.q=qNew();qShow();return}
     const p=me(),best=p.st.prac.quiz,rec=best==null||Q.ok>best;if(rec)p.st.prac.quiz=Q.ok;
-    // Belohnt werden die ersten drei Quiz-Runden pro Tag – sonst ließen sich Münzen mit ein paar Fingertipps beliebig abholen
-    const qd=p.st.quizDay=p.st.quizDay?.d===dayKey()?p.st.quizDay:{d:dayKey(),n:0},paid=qd.n<3;qd.n++;
-    const gain=paid?Math.round(Q.ok*4):0,lv0=lvl(p.xp).l;if(paid){p.xp+=Q.ok*5;p.coins+=gain+(lvl(p.xp).l-lv0)*50}if(Q.ok>0)markDone(p,'quiz',{});saveP();award(p);
-    openModal(`<h2>${Q.ok}/10 richtig</h2><p class="soft" style="margin:6px 0 14px">${Q.ok===10?'Perfekt, du kennst die Wege.':Q.ok>=7?'Stark! Noch ein paar Wege üben.':'Übung macht den Meister. Der Finish-Assistent im Spiel zeigt dir die Wege.'}${rec&&best!=null?' Neuer Bestwert!':''}</p><p class="gold" style="margin-bottom:14px">${paid?`+${gain} Münzen`:'Für heute gibt es keine Quiz-Münzen mehr, morgen wieder. Üben lohnt sich trotzdem.'}</p><div class="grid2"><button data-act="quiz">Nochmal</button><button class="btn-acc" data-act="coach">Zum Coach</button></div>`);drawTop()},right?650:1300)};
+    // Das Quiz selbst bringt keine Münzen (der Server kennt es nicht, mit Konto wären sie beim Abgleich wieder weg). Es zählt für Tagesplan und Erfolg.
+    const hadPlan=plan(p).items.some(i=>i.mode==='quiz'&&!i.done);if(Q.ok>0)markDone(p,'quiz',{});saveP();award(p);
+    openModal(`<h2>${Q.ok}/10 richtig</h2><p class="soft" style="margin:6px 0 14px">${Q.ok===10?'Perfekt, du kennst die Wege.':Q.ok>=7?'Stark! Noch ein paar Wege üben.':'Übung macht den Meister. Der Finish-Assistent im Spiel zeigt dir die Wege.'}${rec&&best!=null?' Neuer Bestwert!':''}</p><p class="${hadPlan&&Q.ok>0?'gold':'soft'}" style="margin-bottom:14px">${hadPlan&&Q.ok>0?'Zählt für deinen Tagesplan.':'Das Quiz bringt keine Münzen, zählt aber für den Tagesplan, wenn es dort steht.'}</p><div class="grid2"><button data-act="quiz">Nochmal</button><button class="btn-acc" data-act="coach">Zum Coach</button></div>`);drawTop()},right?650:1300)};
 function valOf(s){return s.split(' · ').reduce((a,t)=>a+(t==='Bull'?50:t==='25'?25:t[0]==='T'?3*t.slice(1):t[0]==='D'?2*t.slice(1):+t),0)}
 
 /* ---------- Ansichten ---------- */
@@ -181,7 +195,7 @@ function coachView(){const p=me(),a=analyse(p),m=a.m,pr=progress(p),n=Object.val
     <div class="kvr"><span>Tendenz</span><b>${Math.abs(m.mt)<4&&Math.abs(m.mr)<5?'mittig':[m.mt<-4?'links':m.mt>4?'rechts':'',m.mr>5?'hoch':m.mr<-5?'tief':''].filter(Boolean).join(' · ')}</b></div></div></div></section>`:''}
   ${a.list.length>1?`<section class="col" style="gap:8px"><h3>Weitere Baustellen</h3>${a.list.slice(1).map(w=>`<div class="card col" style="gap:4px;padding:12px"><div class="row"><b class="grow">${esc(w.title)}</b><span class="sev" style="--s:${w.sev}"></span></div><small class="soft">${esc(w.why)}</small><small>${esc(w.tip)}</small></div>`).join('')}</section>`:''}
   ${a.pros.length?`<section class="col" style="gap:6px"><h3>Deine Stärken</h3><div class="row" style="flex-wrap:wrap;gap:6px">${a.pros.map(s=>`<span class="chip acc">${esc(s)}</span>`).join('')}</div></section>`:''}
-  ${pr.length?`<section class="col" style="gap:8px"><h3>Fortschritt seit Start</h3>${pr.map(x=>`<div class="kvr"><span>${x.n}</span><b>${pct(x.b)} ${ICON('arrow-right',18)} ${pct(x.v)} <span class="${Math.abs(x.d)<.01?'soft':x.d>0?'acc':'hot'}">${Math.abs(x.d)<.01?'=':ICON(x.d>0?'trend-up':'trend-down',18)}</span></b></div>`).join('')}</section>`:''}
+  ${pr.length?`<section class="col" style="gap:8px"><h3>Fortschritt seit Start</h3>${pr.map(x=>`<div class="kvr"><span>${x.n}</span><b>${pct(x.b)} ${ICON('arrow-right',18)} ${pct(x.v)} <span class="${Math.abs(x.d)<.01?'soft':x.d>0?'acc':'hot'}">${Math.abs(x.d)<.01?'=':ICON(x.d>0?'trend-up':'trend-down',18)}</span></b></div>`).join('')}<small class="soft">Erfolge für Verbesserung zählen neue Würfe an mindestens drei Tagen, höchstens einer pro Woche.</small></section>`:''}
   <p class="soft" style="font-size:12px;margin-top:8px">Der Coach wertet nur Pfeile aus, die du auf der Scheibe tippst oder die die Kamera erkennt. Bei der Zahleneingabe fehlt die Position.</p></div>`)}
 Object.assign(ACT,{
   coach:()=>coachView(),

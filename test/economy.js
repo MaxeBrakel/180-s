@@ -63,9 +63,11 @@ async function fresh(b){
     ok(r.r3.xp===0&&r.r3.coins===0,'Scoring 30 nur mit „Weiter“: nichts',r.r3);
     const c=await pg.evaluate(()=>{const p=me();p.st.coach=p.st.coach||{base:{},fixed:{},days:0};p.st.coach.plan={d:dayKey(),items:[{id:'bobs',mode:'bobs',o:{},done:false}],paid:false};
       startGame('bobs',{},[{kind:'p',pid:p.id,name:p.name}]);let n=0;while(G.over===null&&n++<30)next();const a=[p.st.coach.plan.items[0].done,p.st.coach.days];
-      startGame('bobs',{},[{kind:'p',pid:p.id,name:p.name}]);throwDart({n:1,m:2},'tap');n=0;while(G.over===null&&n++<30)next();return{a,b:[p.st.coach.plan.items[0].done,p.st.coach.days]}});
+      startGame('bobs',{},[{kind:'p',pid:p.id,name:p.name}]);throwDart({n:1,m:2},'tap');n=0;while(G.over===null&&n++<30)next();const h=p.st.coach.plan.items[0].done;
+      startGame('bobs',{},[{kind:'p',pid:p.id,name:p.name}]);n=0;while(G.over===null&&n++<30){for(let k=0;k<3;k++)throwDart(n===1?{n:1,m:2}:{n:5,m:1},'tap');next()}return{a,h,b:[p.st.coach.plan.items[0].done,p.st.coach.days]}});
     ok(!c.a[0]&&c.a[1]===0,'Coach-Tagesplan: leeres Training hakt nichts ab',c.a);
-    ok(c.b[0]&&c.b[1]===1,'Coach-Tagesplan: Training mit Treffern zählt',c.b);
+    ok(!c.h,'Coach-Tagesplan: ein Pfeil und dann nur „Weiter“ hakt nichts ab');
+    ok(c.b[0]&&c.b[1]===1,'Coach-Tagesplan: schwaches, aber geworfenes Training zählt',c.b);
     await pg.close()}
 
   console.log('Siegbonus nur bei echtem Spiel');
@@ -142,10 +144,86 @@ async function fresh(b){
     ok(r.st2[0]===5&&r.st2[1]===0,'Serie: zweites Spiel am selben Tag ohne Bonus',r.st2);
     ok(r.st3===1,'Serie: Lücke setzt auf 1 zurück',r.st3);
     ok(r.home==='0','Startseite zeigt abgerissene Serie als 0',r.home);
-    const q=await pg.evaluate(()=>{const valOf=s=>s.trim().split(' · ').reduce((a,t)=>a+(t==='Bull'?50:t==='25'?25:t[0]==='T'?3*t.slice(1):t[0]==='D'?2*t.slice(1):+t),0);const p=me(),st=window.setTimeout,res=[];window.setTimeout=(f,t,...a)=>t===650||t===1300?(f(),0):st(f,t,...a);
+    const q=await pg.evaluate(()=>{const valOf=s=>s.trim().split(' · ').reduce((a,t)=>a+(t==='Bull'?50:t==='25'?25:t[0]==='T'?3*t.slice(1):t[0]==='D'?2*t.slice(1):+t),0);const p=me(),st=window.setTimeout,res=[];p.ach.quiz10=1;p.st.coach.plan={d:dayKey(),items:[{id:'quiz',mode:'quiz',o:{},done:false}],paid:false};p.ach.plan1=1;window.setTimeout=(f,t,...a)=>t===650||t===1300?(f(),0):st(f,t,...a);
       try{for(let k=0;k<4;k++){const c0=p.coins,x0=p.xp;ACT.quiz();for(let i=0;i<10;i++){const b=[...document.querySelectorAll('.qopt')].find(b=>valOf(b.textContent)===+document.querySelector('.qrem').textContent)||document.querySelector('.qopt');ACT.qans(b)}
-        res.push([p.coins-c0,p.xp-x0])}}finally{window.setTimeout=st;closeModal()}return res});
-    ok(q[0][0]>0&&q[2][0]>0&&q[3][0]===0&&q[3][1]===0,'Quiz: drei bezahlte Runden pro Tag, danach keine Münzen/XP',q);
+        res.push([p.coins-c0,p.xp-x0]);p.ach.quiz10=1}}finally{window.setTimeout=st;closeModal()}return res});
+    ok(q[0][0]===100&&q.slice(1).every(x=>x[0]===0)&&q.every(x=>x[1]===0),'Quiz: zählt einmal für den Tagesplan, sonst keine Münzen und XP',q);
+    await pg.close()}
+
+  console.log('Münz-Regeln: Beträge, Kamera, Serie, Tageslimit');
+  {const pg=await fresh(b);
+    const r=await pg.evaluate(()=>{const o={},p=me(),clean=()=>{p.ach=Object.fromEntries(ACH.map(a=>[a.id,1]));quests(p);p.q.l.forEach(q=>q.done=true);p.streak={d:dayKey(),n:0};p.xp=1e6;p.cday=null;p.botMax=20;p.st.recDay=null};
+      const L=()=>Object.fromEntries(lastRes[0].brk),paid=f=>{const c=p.coins;f();return p.coins-c};
+      o.fin=[2,40,41,80,81,100,101,130,131,160,161,170].map(coinFin);
+      // 301: 180, 81, 40 aus: 50 + Finish 5 + Leg 10 + Sieg 25
+      clean();o.win=paid(()=>{vsBot(1);win301()});o.winL=L();
+      clean();p.streak.n=3;o.st3=paid(()=>{vsBot(1);win301()});clean();p.streak.n=20;o.st20=paid(()=>{vsBot(1);win301()});
+      const vt=window.visit;clean();window.visit=ds=>{for(const d of ds)throwDart(d,'cam');next();clearTimeout(botTimer)};o.cam=paid(()=>{vsBot(1);win301()});o.camS=lastRes[0].s.cam;o.camM=p.st.camM;window.visit=vt;
+      clean();p.botMax=4;o.bot6=paid(()=>{vsBot(6);win301()});o.bot6b=paid(()=>{vsBot(6);win301()});o.bot5=paid(()=>{vsBot(5);win301()});
+      // Neun-Darter: nur mit Kamera
+      const nine=src=>{startGame('x01',{start:501,out:2,legs:1},[{kind:'p',pid:p.id,name:p.name}]);for(const v of[[T3,T3,T3],[T3,T3,T3],[T3,{n:19,m:3},{n:12,m:2}]]){v.forEach(d=>throwDart(d,src));next()}};
+      clean();o.nineTap=paid(()=>nine('tap'));clean();o.nineCam=paid(()=>nine('cam'));
+      // Tageslimit
+      clean();o.day=[dayCoins(p,1900),dayCoins(p,300),dayCoins(p,1000),dayCoins(p,99999),dayCoins(p,50)];const t=p.cday.d;p.cday.d='2020-01-01';o.nextDay=dayCoins(p,100);o.t=t===dayKey();
+      // Summe der Aufstellung = gutgeschrieben (ohne Aufgaben und Erfolge)
+      clean();p.xp=need(1)-5;p.streak.n=2;p.botMax=0;const c=paid(()=>{vsBot(3);win301()});o.sum=[c,lastRes[0].brk.reduce((a,x)=>a+x[1],0),lastRes[0].coins];
+      go('summary');o.sumTxt=/Bot Stufe 3 zum ersten Mal/.test(document.body.textContent);
+      return o});
+    ok(r.fin.join()==='5,5,10,10,20,20,40,40,80,80,150,300','Finish-Staffel 5 bis 300',r.fin);
+    ok(r.win===90,'Sieg mit 180 und Finish 40: 50 + 5 + 10 + 25',[r.win,r.winL]);
+    ok(r.st3===117&&r.st20===135,'Serie: +30 % am dritten Tag, höchstens +50 %',[r.st3,r.st20]);
+    ok(r.cam===135&&r.camS&&r.camM===1,'Kamera: 1,5-fach',[r.cam,r.camM]);
+    ok(r.bot6===390&&r.bot6b===90&&r.bot5===90,'Bot-Stufe zahlt nur beim ersten Mal (6 × 50)',[r.bot6,r.bot6b,r.bot5]);
+    ok(r.nineTap===205&&r.nineCam===5308,'Neun-Darter: 5000 nur mit Kamera',[r.nineTap,r.nineCam]);
+    ok(r.day.join()==='1900,200,500,3400,0'&&r.nextDay===100,'Ab 2000 am Tag die Hälfte, bei 6000 Schluss, am nächsten Tag von vorn',[r.day,r.nextDay]);
+    ok(r.sum[0]===r.sum[1]&&r.sum[1]===r.sum[2]&&r.sumTxt,'Aufstellung auf der Ergebnisseite passt zur Gutschrift',r.sum);
+    await pg.close()}
+
+  console.log('Training: Mindestwert, Bestwert-Bonus');
+  {const pg=await fresh(b);
+    const r=await pg.evaluate(()=>{const o={},p=me();p.ach=Object.fromEntries(ACH.map(a=>[a.id,1]));quests(p);p.q.l.forEach(q=>q.done=true);p.xp=1e6;p.streak={d:dayKey(),n:0};
+      const sc=ds=>{const c=p.coins;startGame('scoring',{},[{kind:'p',pid:p.id,name:p.name}]);for(let k=0;k<10;k++){ds.forEach(d=>throwDart(d,'tap'));next()}return p.coins-c};
+      const S=(a,b,c)=>[a,b,c].map(n=>({n,m:n?1:0}));
+      o.tiny=sc(S(1,1,0));go('summary');o.txt=/ab Ø 10/.test(document.body.textContent);o.beginner=sc(S(5,1,5));
+      o.best1=sc(S(5,5,5));o.best2=sc(S(6,5,5));o.saved=p.st.prac.scoring;
+      const seg=(n,m)=>{const c=p.coins;startGame('seg',{n},[{kind:'p',pid:p.id,name:p.name}]);for(let k=0;k<10;k++){for(let q=0;q<3;q++)throwDart({n,m},'tap');next()}return p.coins-c};
+      o.more=[20,19,18].map(n=>{seg(n,1);return seg(n,2)});return o});
+    ok(r.tiny===0&&r.txt,'Scoring mit Ø 2: kein Bonus, Hinweis auf der Ergebnisseite',[r.tiny,r.txt]);
+    ok(r.beginner===140,'Scoring mit Ø 11 zählt für Einsteiger voll: 40 + 100',r.beginner);
+    ok(r.best1===40&&r.best2===40&&r.saved===16,'Zweiter Bestwert derselben Übung am Tag: gespeichert, aber ohne Bonus',[r.best1,r.best2,r.saved]);
+    ok(r.more.join()==='140,140,40','Höchstens drei bezahlte Bestwerte am Tag',r.more);
+    await pg.close()}
+
+  console.log('Coach: Verbesserung nicht erzeugbar, ehrlich erreichbar');
+  {const pg=await fresh(b);
+    const r=await pg.evaluate(()=>{const o={},p=me(),RD=Date;let off=0;window.Date=class extends RD{constructor(...a){if(a.length)super(...a);else super(RD.now()+off)}static now(){return RD.now()+off}};
+      const solo=(m,x)=>startGame(m,x,[{kind:'p',pid:p.id,name:p.name}]);
+      // n Aufnahmen auf die T20, hit von 10 Pfeilen ins Triple, der Rest in die 5
+      let q=0;const t20=(rounds,hit)=>{for(let i=0;i<rounds;i++){solo('scoring',{});for(let k=0;k<10;k++){for(let z=0;z<3;z++)throwDart(q++%10<hit?{n:20,m:3,x:0,y:103}:{n:5,m:1,x:-40,y:95},'tap');next()}}};
+      const day=()=>{off+=864e5;coachPlan(p)},fx=()=>Object.keys(p.st.coach.fixed).sort().join();
+      coachPlan(p);t20(1,0);day();o.early=p.st.coach.base.tr20==null;t20(2,0);day();o.base=p.st.coach.base.tr20;
+      t20(6,9);o.sameDay=fx();day();t20(1,9);day();o.two=fx();t20(1,9);o.three=fx();
+      const c0=p.st.coach;for(let i=0;i<5;i++){day();t20(1,9)}o.week=fx();for(let i=0;i<4;i++){day();t20(1,9)}o.next=fx();
+      o.ach=[!!p.ach.fixtr,!!p.ach.fix45];
+      // Schon erreichte Erfolge bleiben, alter Speicherstand ohne neue Felder läuft
+      p.st.coach={base:{db:.1,co:.1},fixed:{db:5},days:3,plan:null};t20(1,3);o.old=fx();
+      return o});
+    ok(r.early&&r.base===0,'Startwert erst ab genug Würfen',[r.early,r.base]);
+    ok(r.sameDay===''&&r.two==='','Erst daneben, dann sauber am selben Tag: nichts',[r.sameDay,r.two]);
+    ok(r.three.split(',').length===1&&r.three!=='','Verbesserung über drei Tage: ein Erfolg',r.three);
+    ok(r.week===r.three,'In derselben Woche kein zweiter',r.week);
+    ok(r.next==='nb20,tr20'&&r.ach.every(Boolean),'Eine Woche später zählt der nächste',[r.next,r.ach]);
+    ok(r.old==='db','Alter Speicherstand: Erreichtes bleibt',r.old);
+    await pg.close()}
+
+  console.log('Client und Server-Katalog: gleiche Beträge und Preise');
+  {const pg=await fresh(b),src=require('fs').readFileSync(require('path').join(__dirname,'..','js','catalog.js'),'utf8'),C=new Function(src+';return{ITEMS,ACH,QUESTS}')();
+    const r=await pg.evaluate(()=>({I:ITEMS.map(i=>[i.id,i.p]),A:ACH.map(a=>[a.id,a.c]),S:ACH_SRV,Q:QPOOL.map(q=>[q.id,q.c]),h:[0,1].map(k=>{const p=me();p.cloud=k?'x':undefined;ACT.coinhelp();const t=document.getElementById('modal').textContent;closeModal();delete p.cloud;return t})}));
+    const I=Object.fromEntries(r.I),A=Object.fromEntries(r.A),Q=Object.fromEntries(r.Q);
+    ok(C.ITEMS.every(i=>I[i.id]===undefined||I[i.id]===i.p),'Shop-Preise gleich',C.ITEMS.filter(i=>I[i.id]!==undefined&&I[i.id]!==i.p).map(i=>i.id));
+    ok(C.ACH.every(a=>a.id==='wm'||A[r.S[a.id]||a.id]===a.c),'Erfolge vollständig und gleich hoch',C.ACH.filter(a=>A[r.S[a.id]||a.id]!==a.c).map(a=>a.id));
+    ok(C.QUESTS.every(q=>Q[q.id]===undefined||Q[q.id]===q.c),'Tagesaufgaben gleich hoch');
+    ok(r.h.every(t=>/2000/.test(t)&&!/undefined|NaN|[–—]/.test(t))&&/161 bis 169: 150/.test(r.h[0])&&/6000/.test(r.h[0])&&!/6000/.test(r.h[1]),'Münz-Hilfe nennt die echten Beträge',r.h);
     await pg.close()}
 
   await b.close();
