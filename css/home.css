@@ -55,7 +55,7 @@
 .hub .coachcard{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) 0;background:none;border:0;border-top:1px solid var(--b-wire);border-bottom:1px solid var(--b-wire);border-radius:0;color:var(--b-sisal)}
 .hub .coachcard .label{font:600 var(--t-small)/1.2 var(--f-body);text-transform:none;letter-spacing:0;color:var(--b-sisal-3)}
 .hub .coachcard b{font:600 17px/1.3 var(--f-body);text-transform:none;letter-spacing:0;margin:2px 0;color:var(--b-sisal)}
-.hub .coachcard small{font:400 var(--t-small)/1.35 var(--f-body);color:var(--b-sisal-2)}
+.hub .coachcard small{display:block;font:400 var(--t-small)/1.35 var(--f-body);color:var(--b-sisal-2)}
 .hub .coachcard .cring{width:48px;height:48px;background:none;border:1px solid var(--b-wire)}
 .hub .coachcard .cring b{width:auto;height:auto;background:none;font:800 18px/1 var(--f-disp);font-variant-numeric:tabular-nums}
 
