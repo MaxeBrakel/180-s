@@ -54,20 +54,21 @@ async function setLens(id){
   drawCam();window.CamAuto?.soon(1200);
 }
 /* Zoom selbst wählen: der Doppelring samt etwas Platz für Pfeile soll das Bild fast ausfüllen. pts: gefundene Punkte.
-   Liefert 'ok' (passt), 'zoom' (wird gerade geändert, danach neu suchen), 'mitte' (Scheibe zu weit am Rand), 'max' (näher geht nicht) */
+   Liefert 'raus' (Scheibe abgeschnitten, Zoom hilft nicht mehr; ab: Vision.cut), 'ok' (passt), 'zoom' (wird gerade geändert, danach neu suchen), 'mitte' (Scheibe zu weit am Rand), 'max' (näher geht nicht) */
 const FILL=.92,AIM=200;let tries=0;
 function best(pts){const H=Vision.homog(Vision.ref,pts),W=work.width,h=work.height;let k=9,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(let i=0;i<36;i++){const a=i*Math.PI/18,[x,y]=Vision.map(H,AIM*Math.sin(a),AIM*Math.cos(a));k=Math.min(k,W/2*FILL/Math.max(1,Math.abs(x-W/2)),h/2*FILL/Math.max(1,Math.abs(y-h/2)));x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
   return{k,mid:Math.min(W*FILL/(x1-x0),h*FILL/(y1-y0)),dx:(x0+x1)/2/W-.5,dy:(y0+y1)/2/h-.5}}
 async function fitZoom(pts,manual){
-  if(manual){own=false;tries=0}const b=best(pts),c=zcap();if(own)return{s:'ok',...b};
+  if(manual){own=false;tries=0}const b=best(pts),c=zcap(),ab=Vision.cut(pts,work.width,work.height);if(own)return{s:ab.n?'raus':'ok',ab,own:!!c&&zcur()>c.min+.05,...b};
   const z=zcur(),top=c?Math.min(c.max,Math.max(c.min,5)):z,want=c?Math.min(top,Math.max(c.min,z*b.k)):z;
   if(c&&tries<4&&(want/z>1.12||want/z<.97)){tries++;const old=z;await setZoom(want,true);if(Math.abs(zcur()-old)>.02)return{s:'zoom',...b}}
-  tries=0;return{s:b.mid/b.k>1.3&&b.mid>1.3?'mitte':b.k>1.35?'max':'ok',...b}}
+  tries=0;if(ab.n)return{s:'raus',ab,...b};return{s:b.mid/b.k>1.3&&b.mid>1.3?'mitte':b.k>1.35?'max':'ok',...b}}
 // Scheibe nicht gefunden: andere Zoomstufen durchprobieren. Liefert false, wenn alles versucht ist, dann wieder ganz weit, damit man das Handy leicht ausrichten kann
 let scan=null,all=false;
-async function scanZoom(manual){const c=zcap();if(manual){scan=null;all=false;own=false}if(!c||own||all)return false;
-  if(!scan)scan=[2.7,1.7,4,1].filter(v=>v>=c.min&&v<=c.max&&Math.abs(v-zcur())>.25);
+async function scanZoom(manual,raus){const c=zcap();if(manual){scan=null;all=false;own=false}if(!c||own||all)return false;
+  // Ragt die Scheibe aus dem Bild, zuerst herauszoomen
+  if(!scan){const z=zcur(),l=[2.7,1.7,4,1].filter(v=>v>=c.min&&v<=c.max&&Math.abs(v-z)>.25);scan=raus?[...l.filter(v=>v<z).sort((a,b)=>b-a),...l.filter(v=>v>z)]:l}
   const z=scan.shift();if(z===undefined){scan=null;all=true;await setZoom(Math.max(c.min,1),true);return false}await setZoom(z,true);return true}
 window.CamZoom={fit:fitZoom,small:p=>{const c=zcap();return!!c&&zcur()<c.max-.05&&best(p).k>1.4},big:p=>{const c=zcap();return!!c&&!own&&zcur()>c.min+.05&&best(p).k<.95},scan:scanZoom,found(){scan=null;all=false},set:setZoom,lens:setLens,cap:zcap,cur:zcur};
 
