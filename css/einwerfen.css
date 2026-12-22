@@ -1,0 +1,30 @@
+/* Einwerfen und Korrektur-Auswahl (js/einwerfen.js). Tippflächen mindestens 56 px hoch. */
+.fx{display:grid;gap:var(--s2);width:100%}
+.fx button,.fx-row button{min-height:56px;min-width:0}
+.fx-row{display:flex;gap:var(--s2)}.fx-row>button{flex:1 1 0;padding-inline:var(--s2)}
+.fx .fx-f{font:800 26px/1 var(--f-disp);background:var(--b-raise)}
+.fx .fx-f[data-m="0"]{font-size:20px}
+.fx-row .fx-f{min-height:64px}
+.fx-num{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s1)}.fx-num button{padding:0}
+.fx-ring{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2)}.fx-ring button{min-height:88px;display:grid;align-content:center;justify-items:center;gap:var(--s1)}
+.fx-ring b{font:800 34px/1 var(--f-disp)}.fx-ring small{font:600 var(--t-small)/1 var(--f-body);color:var(--b-sisal-2)}
+#play #pRight.fx-on>*:not(#fixSheet){display:none!important}
+.ew{max-width:560px;gap:12px}
+.ew h1{font-size:var(--t-h1);margin:0;overflow-wrap:anywhere}
+.ew-top{display:flex;align-items:center;justify-content:space-between}
+.ew-learn{gap:var(--s2)}
+#ewSt{font-weight:600}
+.ew-who{display:flex;align-items:end;justify-content:space-between;gap:var(--s3)}.ew-who h1{min-width:0}
+.ew-who .num{font:800 56px/.9 var(--f-disp);font-variant-numeric:tabular-nums;white-space:nowrap}.ew-who small{font-size:26px;color:var(--b-sisal-2)}
+/* Zahlenauswahl offen: Platz schaffen, damit alles ohne Scrollen passt */
+.ew.pick{gap:var(--s2)}.ew.pick>:is(.bar,.ew-slots,#ewSt),.ew.pick .ew-who .num{display:none}.ew.pick .ew-big{font-size:44px}
+.ew-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.ew-slots button{min-height:64px;padding:6px 2px;display:grid;align-content:center;justify-items:center;gap:3px;border-radius:0;border-color:transparent}
+.ew-slots b{font:800 28px/1 var(--f-disp)}.ew-slots small{font:600 11px/1.1 var(--f-body);color:var(--b-sisal-2)}
+.ew-slots .ok{box-shadow:inset 0 -3px 0 var(--b-green)}.ew-slots .fix{box-shadow:inset 0 -3px 0 var(--b-red)}.ew-slots .none{box-shadow:inset 0 -3px 0 var(--b-sisal-3)}
+.ew-slots .on{border-color:var(--b-sisal)}
+.ew-read{display:grid;gap:var(--s2)}
+.ew-big{font:800 clamp(56px,20vw,96px)/.95 var(--f-disp);color:var(--b-chalk);font-variant-numeric:tabular-nums}
+.ew-bar{display:block;height:3px;background:var(--b-sisal-3);transform-origin:left;animation:ewbar linear forwards}
+@keyframes ewbar{to{transform:scaleX(0)}}
+.ew-sum{padding:var(--s3);background:var(--b-surface);border-bottom:4px solid var(--b-red)}.ew-sum.ok{border-color:var(--b-green)}

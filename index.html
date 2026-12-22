@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="css/shop.css?v=261222182628">
 <link rel="stylesheet" href="css/online.css?v=261222182628">
 <link rel="stylesheet" href="css/camlink.css?v=261222182628">
+<link rel="stylesheet" href="css/einwerfen.css?v=261222182628">
 </head>
 <body>
 <header id="top">
@@ -909,7 +910,7 @@ function startGame(mode,o,parts,tag){G=newGame(mode,o,parts,tag);MODES[mode].ini
 function aimPoint(d){if(d.n===25)return d.m===2?[0,0]:[0,11];const a=ORDER.indexOf(d.n)*18*Math.PI/180,r=d.m===3?103:d.m===2?166:136;return[r*Math.sin(a),r*Math.cos(a)]}
 function throwDart(d,src){
   if(!G||G.over!==null)return;
-  if(sel!==null&&src!=='bot'&&src!=='cam'){snap();const old=G.turn[sel],shot=old?.rec!=null&&REC.find(r=>r.id===old.rec);if(shot){shot.fix=lab(d);recSave()}G.turn[sel]={...d,src:'fix'};sel=null;const j=judge();G.turn.length=Math.min(G.turn.length,j.used);sfx('hit');saveG();return updPlay()}
+  if(sel!==null&&src!=='bot'&&src!=='cam'){snap();const old=G.turn[sel],keep=old?.rec!=null?{rec:old.rec}:{};recMark(old?.rec,d);G.turn[sel]={...d,...keep,src:'fix'};sel=null;const j=judge();G.turn.length=Math.min(G.turn.length,j.used);sfx('hit');saveG();return updPlay()}
   if(judge().done)return;
   if(src!=='bot'&&cur().kind==='bot')return;
   snap();G.turn.push({...d,src});const j=judge();
@@ -1082,8 +1083,8 @@ const boardTheme=()=>item(me()?.eq.board)?.th||null;
 function go(v,arg){
   view=v;if(TABS.some(t=>t[0]===v))tab=v;clearTimeout(botTimer);
   if(!P.length&&v!=='camera'){view='onboard';EDIT=EDIT||{name:'',av:{skin:1,hair:'kurz',hc:0,beard:'ohne',eyes:'ohne'},shirt:'sh_black'}}
-  document.body.classList.toggle('playing',['game','camera','onboard'].includes(view));
-  $('app').innerHTML=({home:vHome,play:vPlay,train:vTrain,shop:vShop,profile:vProfile,game:vGame,summary:vSummary,camera:vCam,tour:vTour,onboard:vOnboard})[view](arg);
+  document.body.classList.toggle('playing',['game','camera','onboard','einwerfen'].includes(view));
+  $('app').innerHTML=({home:vHome,play:vPlay,train:vTrain,shop:vShop,profile:vProfile,game:vGame,summary:vSummary,camera:vCam,tour:vTour,onboard:vOnboard,einwerfen:()=>window.Einwerfen.html()})[view](arg);
   $('nav').innerHTML=TABS.map(([k,n])=>`<button data-act="tab" data-v="${k}" ${tab===k&&!['game','camera','tour','summary'].includes(view)?'aria-current="page"':''}>${icon(k)}${n}</button>`).join('');
   drawTop();scrollTo(0,0);
   if(view==='game'){updPlay();botTick()}
@@ -1382,10 +1383,10 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
     this.w=new Watcher(this.cal,{state:s=>{if(s==='move'){this.mvT=this.mvT||Date.now();if(Date.now()-this.mvT>8000&&!this.mvWarn&&view==='game'){this.mvWarn=1;toast('Die Kamera sieht dauernd Bewegung: Handy fest hinstellen und für mehr Licht sorgen.')}}else this.mvT=0;
         if(s==='shift'&&!this.shWarn&&view==='game'){this.shWarn=1;toast('Die Kamera hat sich stark bewegt und findet die Scheibe nicht mehr. Tippe oben auf „Kamera verrutscht“ und richte sie neu ein.',6000)}
         if(s!==this.st){this.st=s;drawPill()}},
-      dart:t=>{if(!human())return;const h=hitAt(t.x,t.y);if(this.dupe(h))return;const id=recShot(t,h);throwDart({...h,rec:id,edge:edgeDist(t.x,t.y),conf:t.field?(t.unsure?.5:Math.max(UNSURE,t.conf)):t.conf},'cam')},
-      blind:()=>{if(human()){this.turnSync();this.blindN++}},
+      dart:t=>{const ew=window.Einwerfen?.on();if(!ew&&!human())return;const h=hitAt(t.x,t.y);if(!ew&&this.dupe(h))return;const d={...h,rec:recShot(t,h),edge:edgeDist(t.x,t.y),conf:t.field?(t.unsure?.5:Math.max(UNSURE,t.conf)):t.conf};if(ew)ew.dart({...d,plen:t.plen});else throwDart(d,'cam')},
+      blind:()=>{const ew=window.Einwerfen?.on();if(ew)return ew.blind();if(human()){this.turnSync();this.blindN++}},
       // Beim Ziehen weiter – außer die Kamera hat einen Wurf gesehen, aber nicht verorten können und er fehlt noch: der würde sonst still als Daneben zählen
-      takeout:()=>{if(!human()||!G.turn.length)return;this.turnSync();const open=this.blindN-G.turn.filter(d=>d.src==='tap'&&d.x!=null&&!d.cc).length;
+      takeout:()=>{const ew=window.Einwerfen?.on();if(ew)return ew.pull();if(!human()||!G.turn.length)return;this.turnSync();const open=this.blindN-G.turn.filter(d=>d.src==='tap'&&d.x!=null&&!d.cc).length;
         if(open>0&&!judge().done){toast('Ein Pfeil wurde nicht erkannt: bitte aufs Brett tippen (oder „Daneben“) und dann „Weiter“.',6000);return}next()}})},
   // Doppelzählung vermeiden: Pfeil schon von Hand aufs Brett getippt, bevor die Kamera ihn meldet?
   // Ein Kamera-Pfeil gilt als derselbe, wenn ein noch unbestätigter getippter Pfeil in der Nähe liegt (gleiches Feld oder < 30 mm)
@@ -1417,14 +1418,17 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
         wx.drawImage(video,0,0,work.width,work.height);D.fr++;
         if(re){this.arm();drawPill();if(view==='game')toast('Bildformat erkannt. Die Kamera zählt weiter.')}
         if(view==='camera')overlay();
-        else if(this.on&&view==='game'){if(human()&&this.w){D.fd++;this.w.feed(wx.getImageData(...this.w.stab.box()).data,()=>wx.getImageData(0,0,work.width,work.height).data);
+        else if(this.on&&(view==='game'||view==='einwerfen')){if((view==='einwerfen'||human())&&this.w){D.fd++;this.w.feed(wx.getImageData(...this.w.stab.box()).data,()=>wx.getImageData(0,0,work.width,work.height).data);
             if(this.st==='init'){this.inT=this.inT||Date.now();if(Date.now()-this.inT>6000&&!this.inWarn){this.inWarn=1;toast('Lass die Scheibe kurz frei und das Handy ruhig stehen. Sobald das Bild still ist, geht es los.',5000)}}else this.inT=0}if(SET.mini)drawMini()}
       }
     }catch(e){D.err=String(e&&e.message||e).slice(0,140)}
     setTimeout(()=>this.loop(g),80);
   }};
-function recShot(t,h){try{const c=document.createElement('canvas');c.width=c.height=128;const s=Math.max(60,Math.sqrt(Cam.cal.area)*.35);c.getContext('2d').drawImage(work,t.img[0]-s/2,t.img[1]-s/2,s,s,0,0,128,128);
-  const id=uid();REC.push({id,t:Date.now(),x:+t.x.toFixed(1),y:+t.y.toFixed(1),lab:lab(h),img:c.toDataURL('image/jpeg',.7)});recSave();return id}catch{return null}}
+function recShot(t,h){let img=null;try{const c=document.createElement('canvas');c.width=c.height=128;const s=Math.max(60,Math.sqrt(Cam.cal.area)*.35);c.getContext('2d').drawImage(work,t.img[0]-s/2,t.img[1]-s/2,s,s,0,0,128,128);img=c.toDataURL('image/jpeg',.7)}catch{}// vom Kamera-Handy kommt kein Bild mit
+  if(!Number.isFinite(t.x)||!Number.isFinite(t.y))return null;const id=uid();
+  REC.push({id,t:Date.now(),x:+t.x.toFixed(1),y:+t.y.toFixed(1),lab:lab(h),read:lab(h),true:null,status:'ohne',...(t.plen>0?{plen:+(+t.plen).toFixed(1)}:{}),img});recSave();return id}
+// Rückmeldung zum Pfeil: read gelesen, true wahr laut Spieler, status 'ohne' (keine Rückmeldung), 'bestaetigt' oder 'korrigiert'
+function recMark(id,w){const r=id!=null&&REC.find(q=>q.id===id);if(!r)return;const l=lab(w);r.true=l;if(l===r.lab){r.status='bestaetigt';delete r.fix}else{r.status='korrigiert';r.fix=l}recSave()}
 function camDiag(){const D=Cam.dbg||{},t=Cam.stream?.getVideoTracks?.()[0];
   if(Cam.st==='shift')return openModal(`<h2>Kamera verrutscht</h2><p class="soft" style="margin:6px 0 12px">Das Handy hat sich so stark bewegt, dass 180's die Scheibe nicht mehr findet. Stell es wieder fest hin und richte die Kamera kurz neu ein.</p>
   <div class="row" style="gap:8px"><button class="btn-acc grow" data-act="camGo">Neu einrichten</button><button class="btn-sm btn-ghost" data-act="camRestart">Neu starten</button></div>`);
@@ -1440,7 +1444,7 @@ function drawMini(){const c=$('mini');if(!c)return;const w=Math.min(480,work.wid
 /* Neue Version da? Handy-Browser halten die Seite sonst bis zu 10 Minuten im Cache */
 const BUILD=document.querySelector('meta[name=build]')?.content||'';let updWait=null;
 async function checkUpdate(){try{if(!BUILD||!navigator.onLine)return;const t=await(await fetch('./?nc='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-2047'}})).text(),b=(t.match(/<meta name="build" content="(\w+)">/)||[])[1];
-  if(!b||b===BUILD)return;if(view==='camera'||Cam.stream&&!Cam.on||window.CamLink?.hold?.()){updWait=b;return}if(view==='game'&&G&&G.over===null){if(updWait!==b){updWait=b;toast('Neue Version da. Lädt nach dem Spiel.')}return}
+  if(!b||b===BUILD)return;if(view==='camera'||view==='einwerfen'||Cam.stream&&!Cam.on||window.CamLink?.hold?.()){updWait=b;return}if(view==='game'&&G&&G.over===null){if(updWait!==b){updWait=b;toast('Neue Version da. Lädt nach dem Spiel.')}return}
   if(sessionStorage.getItem('180.upd')===b)return;sessionStorage.setItem('180.upd',b);location.replace(location.pathname+'?b='+b)}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setTimeout(checkUpdate,4000);setInterval(checkUpdate,120000);
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&Cam.lost&&!Cam.stream&&view==='game')Cam.revive();if(!document.hidden&&Cam.stream){video.play().catch(()=>{});try{Cam.lock=await navigator.wakeLock?.request('screen')}catch{}}});
@@ -1536,7 +1540,7 @@ const ACT={
   abort:()=>{closeModal();const t=G?.tag;G=null;HIST=[];saveG();go(t&&T?'tour':'home')},
   voice:()=>{SET.voice=!SET.voice;saveS();if(SET.voice)say('Ton an');else hush();updPlay()},
   sel:el=>{const i=+el.dataset.i;sel=sel===i?null:i;updPlay()},
-  okDart:()=>{const d=sel!==null&&G?.turn[sel];if(d){d.conf=1;saveG()}sel=null;updPlay()},
+  okDart:()=>{const d=sel!==null&&G?.turn[sel];if(d){d.conf=1;recMark(d.rec,d);saveG()}sel=null;updPlay()},
   altDart:()=>{const d=sel!==null&&G?.turn[sel];const a=d&&altHit(d.x,d.y);if(a)throwDart({...a,x:d.x,y:d.y},'tap');else{sel=null;updPlay()}},
   undo:()=>undo(),miss:()=>throwDart({n:0,m:0},'tap'),next:()=>next(),
   again:()=>again(),
@@ -1585,6 +1589,7 @@ go(P.length?'home':'onboard');
 <script src="js/online.js?v=261222182628"></script>
 <script src="js/camlink.js?v=261222182628"></script>
 <script src="js/camlog.js?v=261222182628"></script>
+<script src="js/einwerfen.js?v=261222182628"></script>
 <script src="js/nav.js?v=261222182628"></script>
 </body>
 </html>
