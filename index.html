@@ -524,14 +524,14 @@ function finHint(rem,left,out){if(rem>170)return'';const f=finish(rem,left,out);
 
 const MODES={
   x01:{name:'X01',multi:true,
-    init(G){for(const p of G.ps)Object.assign(p,{rem:Math.max(101,G.o.start-(p.hc||0)),legs:0,pts:0,darts:0,ld:0,lv:0,last:null})},
+    init(G){for(const p of G.ps)Object.assign(p,{rem:(p.hc?Math.max(101,G.o.start-p.hc):G.o.start),legs:0,pts:0,darts:0,ld:0,lv:0,last:null})},
     run:(G,p,ds)=>x01run(G,p.rem,ds,G.o.out),
     apply(G,p,j){
       const ds=G.turn.slice(0,j.used);let rem=p.rem,coA=0;for(const d of ds){if(oneOut(rem,G.o.out))coA++;rem-=val(d)}
       const n=j.win?j.used:3;p.darts+=n;p.ld+=n;p.lv++;p.pts+=j.sum;p.last=j.bust?'Überworfen':j.sum;
       G.visits.push({p:G.cur,sum:j.sum,n,leg:G.leg,f9:p.lv<=3,coA,coH:j.win?1:0,co:j.win?j.sum:0,bust:!!j.bust});
-      if(j.win){p.legs++;G.legLog.push({p:G.cur,darts:p.ld,start:Math.max(101,G.o.start-(p.hc||0))});if(p.legs>=G.o.legs){p.rem=0;G.over=G.cur;return}
-        G.leg++;G.ps.forEach(q=>{q.rem=Math.max(101,G.o.start-(q.hc||0));q.ld=0;q.lv=0});G.cur=G.leg%G.ps.length;return}
+      if(j.win){p.legs++;G.legLog.push({p:G.cur,darts:p.ld,start:(p.hc?Math.max(101,G.o.start-p.hc):G.o.start)});if(p.legs>=G.o.legs){p.rem=0;G.over=G.cur;return}
+        G.leg++;G.ps.forEach(q=>{q.rem=(q.hc?Math.max(101,G.o.start-q.hc):G.o.start);q.ld=0;q.lv=0});G.cur=G.leg%G.ps.length;return}
       p.rem=j.rem;G.cur=(G.cur+1)%G.ps.length},
     tile(G,p,i,j){const live=i===G.cur&&G.over===null;return{big:live?j.rem:p.rem,sub:[['Ø',avgOf(p)],['Pfeile',p.ld+(live?G.turn.length:0)],['Letzte',p.last??'–']]}},
     hint(G,j){const p=G.ps[G.cur];if(j.win)return{t:`Leg für ${p.name}!`};if(j.bust)return{t:'Überworfen.'};
