@@ -137,7 +137,7 @@ async function fresh(b){
       const d=new Date();d.setDate(d.getDate()-1);p.streak={d:dayKey(d),n:4};vsBot(1);win301();o.st1=[p.streak.n,lastRes[0].streak];
       vsBot(1);win301();o.st2=[p.streak.n,lastRes[0].streak];
       d.setDate(d.getDate()-2);p.streak={d:dayKey(d),n:9};vsBot(1);win301();o.st3=p.streak.n;
-      p.streak={d:dayKey(d),n:9};go('home');o.home=[...document.querySelectorAll('.ticker div')].find(e=>e.textContent.includes('Serie'))?.querySelector('b').textContent;
+      p.streak={d:dayKey(d),n:9};go('home');o.home=[...document.querySelectorAll('.ticker div, .hub-stats > div')].find(e=>e.textContent.includes('Serie'))?.querySelector('b').textContent;
       return o});
     ok(r.mono,'Levelkurve monoton und konsistent');ok(r.l1,'Level 2 ab 150 XP');
     ok(r.to60>30000&&r.to60<60000,'Level 60 braucht '+r.to60+' XP (rund 250+ Spiele)');

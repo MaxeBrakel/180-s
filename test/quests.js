@@ -127,7 +127,7 @@ const close=pg=>pg.ctx.close();
       for(const[k,setup]of[['beg',()=>{p.st.avgs=[];p.botMax=0}],['pro',()=>{p.st.avgs=Array.from({length:10},()=>[0,82]);p.botMax=14}]]){setup();const dd=new Date(+d);
         for(let i=0;i<200;i++){__setNow(+dd);delete p.q;for(const q of quests(p)){o[k][q.id]=o[k][q.id]||{n:0,g:q.g,t:q.t,lv:q.lv};o[k][q.id].n++;o.texts.add(q.t)}dd.setDate(dd.getDate()+1)}}
       o.texts=[...o.texts];__setNow(Date.UTC(2026,11,21,12));
-      p.st.avgs=[];p.botMax=0;delete p.q;quests(p);go('home');o.home=[...document.querySelectorAll('.quest b')].map(e=>e.textContent);o.qt=quests(p).map(q=>q.t);return o});
+      p.st.avgs=[];p.botMax=0;delete p.q;quests(p);go('home');o.home=[...document.querySelectorAll('.quest b, .hub-task b')].map(e=>e.textContent);o.qt=quests(p).map(q=>q.t);return o});
     ok(['t140','t20','co60'].every(id=>!r.beg[id]),'Einsteiger: keine 140+, kein 10× T20, kein Finish über 60',Object.keys(r.beg));
     ok(r.beg.ton.g===1&&r.beg.ton.t==='Wirf eine 100+'&&r.beg.dbl.g===8&&r.beg.trip.g===10&&r.beg.bull.g===3,'Einsteiger: kleinere Ziele mit passendem Text',r.beg);
     ok(r.beg.bot3.lv===1,'Einsteiger: Bot-Aufgabe ab Stufe 1',r.beg.bot3);

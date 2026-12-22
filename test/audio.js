@@ -40,7 +40,7 @@ const VOICES=[V('Samantha','en-US',{local:1}),V('Anna','de-DE',{local:1}),V('Gra
 let state=null;// Profil aus der ersten Einrichtung wiederverwenden (Einrichtung ist langsam)
 async function page(browser,voices){
   const ctx=await browser.newContext({viewport:{width:420,height:860},...(state?{storageState:state}:{})});
-  await ctx.addInitScript(()=>{localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,shop:1,train:1,pad:1,prof:1}))});
+  await ctx.addInitScript(()=>{localStorage.setItem('180.settings',JSON.stringify({voice:true,sfx:true,mini:true,cv:'system'}));localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,shop:1,train:1,pad:1,prof:1}))});
   await ctx.addInitScript(stub,voices);
   const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(String(e)));p.errs=errs;
   p.setDefaultTimeout(120000);await p.goto(URL,{waitUntil:'domcontentloaded',timeout:120000});await p.waitForFunction(()=>window.Caller&&window.ShotClock,null,{timeout:120000});

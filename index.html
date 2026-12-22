@@ -883,7 +883,7 @@ function vHome(){
     <button class="hub-av" data-act="tab" data-v="profile" aria-label="Profil">${avatarSvg(p.av,p.eq)}</button>
     <div class="hub-id"><b class="hub-name">${esc(p.name)}</b><span class="hub-rank">${esc(L.rank)}${titleOf(p)?` · <em>${esc(titleOf(p))}</em>`:''}</span>
       <div class="hub-xp" role="img" aria-label="${L.cur} von ${L.need} XP"><i style="width:${pct}%"></i></div><small class="hub-xpt">${fmt(L.cur)} von ${fmt(L.need)} XP bis Level ${L.l+1}</small></div>
-    <div class="hub-stats">${stat(L.l,'Level')}${stat(last?dec(last.avg):'<i>offen</i>','Schnitt')}${stat(co!=null?co+' %':'<i>offen</i>','Checkout')}${stat(fmt(p.coins),'Münzen','coin')}</div>
+    <div class="hub-stats">${stat(L.l,'Level')}${stat(last?dec(last.avg):'<i>offen</i>','Schnitt')}${stat(co!=null?co+' %':'<i>offen</i>','Checkout')}${stat([dayKey(),yday()].includes(p.streak.d)?p.streak.n||0:0,'Tage Serie','streak')}</div>
   </section>
   <section class="quests hub-tasks"><div class="hub-sh"><h2>Heute</h2><small>${done} von ${ql.length} erledigt</small></div>
     ${ql.map(q=>`<div class="hub-task${q.done?' done':''}"><span class="hub-ck"></span><span class="hub-rt"><b>${esc(q.t)}</b>${q.done?'':`<span class="hub-bar"><i style="width:${q.v/q.g*100}%"></i></span>`}</span><span class="hub-c">${q.done?'Erledigt':'+'+q.c}</span></div>`).join('')}</section>
