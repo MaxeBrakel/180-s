@@ -1,0 +1,9 @@
+/* 180's Icon-Set: Ausrichtung der Inline-Icons aus js/icons.js. Nur Größe und Lage, keine Gestaltung. */
+.icn{display:inline-block;flex:none;vertical-align:-.22em;overflow:visible}
+button>.icn:first-child:not(:only-child){margin-right:6px}
+button>.icn:last-child:not(:only-child){margin-left:6px}
+button>.icn:only-child{vertical-align:middle}
+.chev .icn{display:block}
+.cric .icn{vertical-align:middle}
+#me .coins::before{display:none}
+#me .coins .icn{color:var(--b-brass)}

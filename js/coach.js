@@ -167,7 +167,7 @@ function scatter(p){const e=p.st.co?.T20;if(!e||!e.pts.length)return'';
     <circle cx="${(e.st/e.n*S).toFixed(1)}" cy="${(-e.sr/e.n*S).toFixed(1)}" r="5" fill="none" stroke="#f5b93d" stroke-width="2"/></svg>`}
 function planHtml(p,compact){const pl=plan(p),done=pl.items.filter(i=>i.done).length;
   return`<section class="card col coachplan" style="gap:10px"><div class="row"><span class="label grow">Dein Plan heute</span><span class="chip ${done===pl.items.length?'acc':''}">${done}/${pl.items.length}</span>${done<pl.items.length?'<span class="chip gold">+100</span>':''}</div>
-  ${pl.items.map((i,k)=>`<button class="li ${i.done?'on':''}" data-act="cgo" data-k="${k}" ${i.done?'disabled':''}><span class="ck">${i.done?'✓':k+1}</span><div class="grow"><b>${esc(i.name)}</b><small>${esc(i.why)}</small></div>${i.done?'':'<span class="soft">›</span>'}</button>`).join('')}
+  ${pl.items.map((i,k)=>`<button class="li ${i.done?'on':''}" data-act="cgo" data-k="${k}" ${i.done?'disabled':''}><span class="ck">${i.done?ICON('check',20):k+1}</span><div class="grow"><b>${esc(i.name)}</b><small>${esc(i.why)}</small></div>${i.done?'':'<span class="soft chev">'+ICON('chevron-right',20)+'</span>'}</button>`).join('')}
   ${compact?'<button class="btn-ghost btn-sm" data-act="coach">Analyse ansehen</button>':''}</section>`}
 function coachView(){const p=me(),a=analyse(p),m=a.m,pr=progress(p),n=Object.values(p.st.co||{}).reduce((s,e)=>s+e.n,0);
   const top=a.list[0];
@@ -180,7 +180,7 @@ function coachView(){const p=me(),a=analyse(p),m=a.m,pr=progress(p),n=Object.val
     <div class="kvr"><span>Tendenz</span><b>${Math.abs(m.mt)<4&&Math.abs(m.mr)<5?'mittig':[m.mt<-4?'links':m.mt>4?'rechts':'',m.mr>5?'hoch':m.mr<-5?'tief':''].filter(Boolean).join(' · ')}</b></div></div></div></section>`:''}
   ${a.list.length>1?`<section class="col" style="gap:8px"><h3>Weitere Baustellen</h3>${a.list.slice(1).map(w=>`<div class="card col" style="gap:4px;padding:12px"><div class="row"><b class="grow">${esc(w.title)}</b><span class="sev" style="--s:${w.sev}"></span></div><small class="soft">${esc(w.why)}</small><small>${esc(w.tip)}</small></div>`).join('')}</section>`:''}
   ${a.pros.length?`<section class="col" style="gap:6px"><h3>Deine Stärken</h3><div class="row" style="flex-wrap:wrap;gap:6px">${a.pros.map(s=>`<span class="chip acc">${esc(s)}</span>`).join('')}</div></section>`:''}
-  ${pr.length?`<section class="col" style="gap:8px"><h3>Fortschritt seit Start</h3>${pr.map(x=>`<div class="kvr"><span>${x.n}</span><b>${pct(x.b)} → ${pct(x.v)} <span class="${Math.abs(x.d)<.01?'soft':x.d>0?'acc':'hot'}">${Math.abs(x.d)<.01?'=':x.d>0?'▲':'▼'}</span></b></div>`).join('')}</section>`:''}
+  ${pr.length?`<section class="col" style="gap:8px"><h3>Fortschritt seit Start</h3>${pr.map(x=>`<div class="kvr"><span>${x.n}</span><b>${pct(x.b)} ${ICON('arrow-right',18)} ${pct(x.v)} <span class="${Math.abs(x.d)<.01?'soft':x.d>0?'acc':'hot'}">${Math.abs(x.d)<.01?'=':ICON(x.d>0?'trend-up':'trend-down',18)}</span></b></div>`).join('')}</section>`:''}
   <p class="soft" style="font-size:12px;margin-top:8px">Der Coach wertet nur Pfeile aus, die du auf der Scheibe tippst oder die die Kamera erkennt. Bei der Zahleneingabe fehlt die Position.</p></div>`)}
 Object.assign(ACT,{
   coach:()=>coachView(),

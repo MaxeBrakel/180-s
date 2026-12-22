@@ -18,7 +18,7 @@ async function find(manual){
   busy=false;if(view!=='camera')return;
   if(!manual&&edits!==e0){drawCam();return}// Während der Suche wurde von Hand geschoben
   if(r.ok){prev=manual&&Cam.pts?Cam.pts.map(p=>p.slice()):null;Cam.pts=r.pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]);if(Cam.on){Cam.on=false;drawPill()}sel=-1;located=true;edits=0;
-    drawCam(r.fine?'Scheibe erkannt ✓ Liegt das gelbe Netz auf den Drähten und steht die 20 oben? Dann „Leere Scheibe übernehmen“ tippen.':'Scheibe grob erkannt. Bitte die vier Punkte prüfen und genau auf den äußeren Doppeldraht setzen.')}
+    drawCam(r.fine?'Scheibe erkannt. Liegt das gelbe Netz auf den Drähten und steht die 20 oben? Dann „Leere Scheibe übernehmen“ tippen.':'Scheibe grob erkannt. Bitte die vier Punkte prüfen und genau auf den äußeren Doppeldraht setzen.')}
   else if(manual)drawCam(TIP[r.why]||TIP['Ellipse']);
   else drawCam('Zieh die vier Punkte auf die Drähte – oder tippe „Automatisch finden“.');
   return r}
@@ -38,16 +38,16 @@ function move(dx,dy){if(sel<0||!Cam.pts)return;const p=Cam.pts[sel];Cam.pts[sel]
 function rotate(dir){const H=Vision.homog(Vision.ref,Cam.pts),a=dir*18*Math.PI/180;
   Cam.pts=Vision.ref.map(([x,y])=>Vision.map(H,x*Math.cos(a)+y*Math.sin(a),-x*Math.sin(a)+y*Math.cos(a)));edit();
   Cam.fine();drawCam('Zahlen gedreht. Steht die 20 jetzt oben?')}
-function snapIn(){const r=Cam.fine();if(r){located=true;if(Cam.on){Cam.on=false;drawPill()}}drawCam(r?'Eingerastet ✓ Das Netz sitzt jetzt genau auf den Drähten.':'Einrasten nicht möglich – Punkte näher an die Drähte setzen oder für mehr Licht sorgen.')}
+function snapIn(){const r=Cam.fine();if(r){located=true;if(Cam.on){Cam.on=false;drawPill()}}drawCam(r?'Eingerastet. Das Netz sitzt jetzt genau auf den Drähten.':'Einrasten nicht möglich – Punkte näher an die Drähte setzen oder für mehr Licht sorgen.')}
 
 function panel(){const box=$('camBox');if(!box)return;let el=$('camFine');
   if(!el){el=document.createElement('section');el.id='camFine';el.className='card camfine';($('camZoom')||box).after(el)}
   el.hidden=!Cam.stream;if(!Cam.stream)return;
-  el.innerHTML=`<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0;white-space:nowrap;flex:1 0 auto">Einrichten</h3>${prev?'<button class="btn-sm" data-cf="back" title="Punkte von vorher wiederherstellen">↶ Vorher</button>':''}<button class="btn-acc btn-sm" data-cf="auto">Automatisch finden</button></div>
+  el.innerHTML=`<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0;white-space:nowrap;flex:1 0 auto">Einrichten</h3>${prev?'<button class="btn-sm" data-cf="back" title="Punkte von vorher wiederherstellen">'+ICON('undo',20)+'Vorher</button>':''}<button class="btn-acc btn-sm" data-cf="auto">Automatisch finden</button></div>
     <p class="soft" style="font-size:13px;margin:6px 0 10px">Punkt antippen (im Bild oder hier) und mit den Pfeilen pixelgenau schieben – gedrückt halten schiebt weiter. „Einrasten“ legt das Netz exakt auf die Drähte.</p>
     <div class="cf-pts">${NAMES.map((n,i)=>`<button class="btn-sm${sel===i?' on':''}" data-cf="sel" data-i="${i}">${n}</button>`).join('')}</div>
-    <div class="cf-row"><div class="cf-pad">${[['','u',''],['l','','r'],['','d','']].map(r=>r.map(k=>k?`<button class="btn-sm" data-cf="mv" data-k="${k}" ${sel<0?'disabled':''} aria-label="${{l:'links',r:'rechts',u:'hoch',d:'runter'}[k]}">${{l:'◀',r:'▶',u:'▲',d:'▼'}[k]}</button>`:'<span></span>').join('')).join('')}</div>
-      <div class="col" style="gap:6px;flex:1"><button class="btn-sm" data-cf="snap">Einrasten</button><span class="soft" style="font-size:12px;text-align:center">20 nicht oben? Zahlen drehen:</span><div class="row" style="gap:6px"><button class="btn-sm grow" data-cf="rot" data-d="-1" aria-label="Zahlen nach links drehen">⟲</button><button class="btn-sm grow" data-cf="rot" data-d="1" aria-label="Zahlen nach rechts drehen">⟳</button></div></div></div>`;
+    <div class="cf-row"><div class="cf-pad">${[['','u',''],['l','','r'],['','d','']].map(r=>r.map(k=>k?`<button class="btn-sm" data-cf="mv" data-k="${k}" ${sel<0?'disabled':''} aria-label="${{l:'links',r:'rechts',u:'hoch',d:'runter'}[k]}">${ICON({l:'chevron-left',r:'chevron-right',u:'chevron-up',d:'chevron-down'}[k],20)}</button>`:'<span></span>').join('')).join('')}</div>
+      <div class="col" style="gap:6px;flex:1"><button class="btn-sm" data-cf="snap">Einrasten</button><span class="soft" style="font-size:12px;text-align:center">20 nicht oben? Zahlen drehen:</span><div class="row" style="gap:6px"><button class="btn-sm grow" data-cf="rot" data-d="-1" aria-label="Zahlen nach links drehen">${ICON('rotate-left',20)}</button><button class="btn-sm grow" data-cf="rot" data-d="1" aria-label="Zahlen nach rechts drehen">${ICON('rotate-right',20)}</button></div></div></div>`;
   el.querySelectorAll('[data-cf]').forEach(b=>{const k=b.dataset.cf;
     if(k==='mv'){const go=s=>move({l:-s,r:s,u:0,d:0}[b.dataset.k],{u:-s,d:s,l:0,r:0}[b.dataset.k]);
       // Gedrückt halten: nach kurzer Pause wiederholen, nach 1,5 s schneller
@@ -66,7 +66,7 @@ const STEPS=['Kamera starten','Scheibe finden','Netz prüfen','Übernehmen'];
 function steps(){const msg=$('camMsg');if(!msg||view!=='camera')return;let el=$('camSteps');
   if(!el){el=document.createElement('ol');el.id='camSteps';el.className='camsteps';el.setAttribute('aria-label','Einrichtung');msg.before(el)}
   const now=!Cam.stream?0:!located?1:!Cam.on?2:4;
-  el.innerHTML=STEPS.map((t,i)=>`<li class="${i<now?'done':i===now||(now===2&&i===3)?'now':''}"${i===now?' aria-current="step"':''}><b>${i<now?'✓':i+1}</b><span>${t}</span></li>`).join('');
+  el.innerHTML=STEPS.map((t,i)=>`<li class="${i<now?'done':i===now||(now===2&&i===3)?'now':''}"${i===now?' aria-current="step"':''}><b>${i<now?ICON('check',18):i+1}</b><span>${t}</span></li>`).join('');
   const ok=$('cTools')?.querySelector('[data-act=camOk]');if(ok)ok.classList.toggle('go',now===2)}
 const _pill=drawPill;drawPill=function(){_pill();steps()};
 

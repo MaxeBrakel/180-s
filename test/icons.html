@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>180's Icon-Set</title>
+<link rel="stylesheet" href="../css/brand.css">
+<style>
+body{margin:0;background:var(--b-night);color:var(--b-sisal);font:400 var(--t-body)/1.4 var(--f-body);padding:var(--s5) var(--s4)}
+h1{font:800 var(--t-h1)/1 var(--f-disp);margin:0 0 var(--s2);padding-bottom:var(--s2);border-bottom:var(--oche);display:inline-block}
+p{color:var(--b-sisal-2);margin:0 0 var(--s4);font-size:var(--t-small)}
+h2{font:800 var(--t-h2)/1 var(--f-disp);margin:var(--s5) 0 var(--s3);color:var(--b-sisal)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:var(--s2)}
+.tile{background:var(--b-surface);border-radius:var(--b-r);padding:var(--s3) var(--s2) var(--s2);display:flex;flex-direction:column;align-items:center;gap:var(--s2)}
+.big{width:72px;height:72px;position:relative;color:var(--b-sisal);
+  background-image:linear-gradient(var(--b-wire) 1px,transparent 1px),linear-gradient(90deg,var(--b-wire) 1px,transparent 1px);
+  background-size:6px 6px;background-position:-.5px -.5px;outline:1px solid var(--b-wire)}
+.big svg{width:72px;height:72px;display:block}
+.sizes{display:flex;gap:var(--s2);align-items:center;color:var(--b-sisal-2)}
+.sizes .r{color:var(--b-red)}
+.sizes .g{color:var(--b-green)}
+.sizes .b{color:var(--b-brass)}
+.name{font-size:var(--t-small);color:var(--b-sisal-2)}
+</style>
+</head>
+<body>
+<h1>Icon-Set</h1>
+<p>24er Raster, Strich 1,75, runde Enden. Jede Kachel: Raster in dreifacher Größe, darunter 24, 20 und die Markenfarben.</p>
+<div id="out"></div>
+<script src="../js/icons.js"></script>
+<script>
+document.getElementById('out').innerHTML=ICON_GROUPS.map(([t,list])=>`<h2>${t}</h2><div class="grid">${list.map(n=>`<div class="tile"><div class="big">${ICON(n,72)}</div><div class="sizes">${ICON(n,24)}${ICON(n,20)}<span class="r">${ICON(n,20)}</span><span class="g">${ICON(n,20)}</span><span class="b">${ICON(n,20)}</span></div><span class="name">${n}</span></div>`).join('')}</div>`).join('');
+const all=Object.keys(ICONS),shown=new Set(ICON_GROUPS.flatMap(g=>g[1]));
+const miss=all.filter(n=>!shown.has(n));if(miss.length)console.warn('nicht im Bogen:',miss);
+</script>
+</body>
+</html>

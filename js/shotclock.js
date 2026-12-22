@@ -10,7 +10,7 @@ const turnKey=()=>`${G.t0||0}|${G.leg||0}|${G.set||0}|${G.cur}|${(G.visits&&G.vi
 function el(){let c=$('clock');if(!c&&$('turn')){c=document.createElement('div');c.id='clock';c.innerHTML='<div class="clock-bar"><i></i></div><b></b>';$('turn').before(c)}return c}
 function show(){const c=el();if(!c)return;const on=active();c.hidden=!on;if(!on)return;
   const s=Math.max(0,Math.ceil(left)),done=G.turn.length&&judge().done;
-  c.querySelector('b').textContent=done?'✓':`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+  c.querySelector('b').innerHTML=done?ICON('check',20):`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
   c.querySelector('i').style.width=(done?0:Math.max(0,left/SET.clock*100))+'%';
   c.className=done?'done':left<=0?'out':left<=10?'warn':''}
 function tick(){

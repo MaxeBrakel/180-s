@@ -115,7 +115,7 @@ function enter(S,darts){
   pad='';const g0=G;setTimeout(()=>{if(G!==g0)return;if(G&&G.turn.length&&judge().done&&G.over===null)next();else if(G&&G.over!==null)updPlay()},450)}
 function checkModal(rem){const opts=[1,2,3].filter(n=>finish(rem,n,G.o.out));
   if(opts.length===1)return enter(rem,opts[0]);
-  openModal(`<h2>Gecheckt! 🎯</h2><p class="soft" style="margin:6px 0 14px">Mit wie vielen Pfeilen hast du ${rem} gecheckt?</p><div class="grid3">${opts.map(n=>`<button class="btn-acc" data-act="padco" data-n="${n}">${n}</button>`).join('')}</div>`)}
+  openModal(`<h2>Gecheckt! ${ICON('dart',24)}</h2><p class="soft" style="margin:6px 0 14px">Mit wie vielen Pfeilen hast du ${rem} gecheckt?</p><div class="grid3">${opts.map(n=>`<button class="btn-acc" data-act="padco" data-n="${n}">${n}</button>`).join('')}</div>`)}
 function drawPad(){
   let el=document.getElementById('pad');const brd=$('board');
   if(!padOn()){if(el)el.remove();if(brd)brd.style.display='';return}
@@ -126,8 +126,8 @@ function drawPad(){
   el.innerHTML=`<div class="pdisp ${bad?'bad':''}"><span class="label">${can?'Aufnahme eingeben':'Erst die Pfeile oben fertig'}</span><b class="num">${pad||'0'}</b>${pad&&!bad&&n<=rem?`<small>Rest ${rem-n}</small>`:''}</div>
   <div class="quick">${[26,41,45,60,81,85,100,140,180].map(v=>`<button data-act="padq" data-v="${v}" ${can&&v<=rem?'':'disabled'}>${v}</button>`).join('')}</div>
   <div class="keys">${[1,2,3,4,5,6,7,8,9].map(v=>`<button data-act="padk" data-v="${v}" ${can?'':'disabled'}>${v}</button>`).join('')}
-  <button data-act="padx" ${can?'':'disabled'} aria-label="Löschen">⌫</button><button data-act="padk" data-v="0" ${can?'':'disabled'}>0</button><button class="btn-acc" data-act="padok" ${can?'':'disabled'}>OK</button></div>
-  <div class="padrow"><button class="bustbtn" data-act="padq" data-v="0" ${can?'':'disabled'}>Überworfen / 0</button>${fin?`<button class="checkbtn" data-act="padcheck" ${can?'':'disabled'}>✓ Gecheckt (${rem})</button>`:''}</div>`}
+  <button data-act="padx" ${can?'':'disabled'} aria-label="Löschen">${ICON('backspace',24)}</button><button data-act="padk" data-v="0" ${can?'':'disabled'}>0</button><button class="btn-acc" data-act="padok" ${can?'':'disabled'}>OK</button></div>
+  <div class="padrow"><button class="bustbtn" data-act="padq" data-v="0" ${can?'':'disabled'}>Überworfen / 0</button>${fin?`<button class="checkbtn" data-act="padcheck" ${can?'':'disabled'}>${ICON('check',20)}Gecheckt (${rem})</button>`:''}</div>`}
 Object.assign(ACT,{
   padk:el=>{if(pad.length<3)pad=(pad==='0'?'':pad)+el.dataset.v;drawPad()},
   padx:()=>{pad=pad.slice(0,-1);drawPad()},

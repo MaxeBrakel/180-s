@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="css/play.css?v=261221205338">
 <link rel="stylesheet" href="css/playercard.css">
 <link rel="stylesheet" href="css/home.css">
+<link rel="stylesheet" href="css/icons.css?v=261221205338">
 </head>
 <body>
 <header id="top">
@@ -35,6 +36,7 @@
 <div id="toast" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 <video id="video" playsinline muted autoplay disablepictureinpicture style="position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none"></video>
+<script src="js/icons.js?v=261221205338"></script>
 <script>
 /* ---------- Scheibe ---------- */
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -587,7 +589,7 @@ const MODES={
     hit(G,d,t){const n=SEQ[t];if(d.n!==n)return false;const v=G.o.v;return v==='any'?d.m>0:v==='dbl'?d.m===2:n===25?d.m>0:d.m===3},
     run(G,p,ds){let t=p.t,h=0;for(let i=0;i<ds.length;i++){if(this.hit(G,ds[i],t)){t++;h++}if(t>=SEQ.length)return{t,win:true,done:true,used:i+1,sum:h}}return{t,done:ds.length>=3,used:ds.length,sum:h}},
     apply(G,p,j){p.t=j.t;p.darts+=j.used;G.visits.push({p:0,hits:j.sum,n:j.used});if(j.win){G.over=0;G.score=p.darts}},
-    tile(G,p,i,j){const n=SEQ[Math.min(j.t,20)],pre=G.o.v==='dbl'?'D':G.o.v==='trp'&&n!==25?'T':'';return{big:j.t>=21?'✓':pre+(n===25?'Bull':n),sub:[['Pfeile',p.darts+G.turn.length],['Fortschritt',j.t+'/21']]}},
+    tile(G,p,i,j){const n=SEQ[Math.min(j.t,20)],pre=G.o.v==='dbl'?'D':G.o.v==='trp'&&n!==25?'T':'';return{big:j.t>=21?ICON('check','.8em'):pre+(n===25?'Bull':n),sub:[['Pfeile',p.darts+G.turn.length],['Fortschritt',j.t+'/21']]}},
     hint:(G,j)=>({t:j.win?'Geschafft!':'Triff das angezeigte Feld.'}),
     res:G=>({key:'atc_'+G.o.v,v:G.score??null,lo:true,txt:G.score?G.score+' Pfeile':'nicht beendet'}),
     label:G=>'Rund um die Uhr · '+{any:'Alle Felder',dbl:'Nur Doppel',trp:'Nur Triples'}[G.o.v]},
@@ -835,10 +837,8 @@ function toast(t,ms=3200){const d=document.createElement('div');d.innerHTML=t;$(
 
 /* ---------- Oberfläche ---------- */
 let view='home',tab='home',SETUP=store.get('setup',null),EDIT=null,shopCat='shirt',profTab='stats';
-const ICO={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',play:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>',
-  train:'<path d="M6.5 6v12M17.5 6v12M3 9.5v5M21 9.5v5M6.5 12h11"/>',shop:'<path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8zM9 8V7a3 3 0 0 1 6 0v1"/>',profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4-6.3 8-6.3s7 2.1 8 6.3"/>',
-  bot:'<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13v1M15 13v1M9 17h6"/>',trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'};
-const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
+/* Icons kommen aus js/icons.js. icon() bleibt als Kurzform für die alten Schlüssel. */
+const icon=k=>Icons.svg(k);
 const TABS=[['home','Start'],['play','Spielen'],['train','Training'],['shop','Shop'],['profile','Profil']];
 const boardTheme=()=>item(me()?.eq.board)?.th||null;
 function go(v,arg){
@@ -852,7 +852,7 @@ function go(v,arg){
   if(view==='camera')drawCam();
   if(view==='summary')animSummary();
 }
-function drawTop(){const p=me();$('me').innerHTML=p?`<span class="coins">${p.coins}</span>${avatarSvg(p.av,p.eq)}`:'';drawPill()}
+function drawTop(){const p=me();$('me').innerHTML=p?`<span class="coins">${ICON('coin',20)}${p.coins}</span>${avatarSvg(p.av,p.eq)}`:'';drawPill()}
 function openModal(h){$('modal').innerHTML=`<div role="dialog" aria-modal="true">${h}</div>`;$('modal').hidden=false}
 function closeModal(){$('modal').hidden=true;$('modal').innerHTML=''}
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
@@ -914,9 +914,9 @@ function vPlay(){
   </section>
   <section class="card col">
     <div class="row"><h3 class="grow">Teilnehmer</h3><button class="btn-sm" data-act="shuffle">Auslosen</button></div>
-    <div class="list">${S.parts.map((q,i)=>`<div class="li"><span style="width:44px;height:44px;flex:none">${partAv(q)}</span><div class="grow"><b>${esc(q.name)}</b><small>${q.kind==='bot'?'Bot · Average '+BOTS[q.bot].a:q.kind==='p'?'LV '+lvl(prof(q.pid).xp).l+' · '+lvl(prof(q.pid).xp).rank:'Gast'}${S.mode==='x01'&&q.hc?` · <b style="color:var(--acc)">startet bei ${Math.max(101,S.start-q.hc)}</b>`:''}</small></div>${S.mode==='x01'&&S.parts.length>1?`<button class="btn-sm btn-ghost" data-act="hcp" data-i="${i}" title="Vorgabe: schwächere Spieler starten mit weniger Punkten" style="padding:0 10px;font-size:12px;white-space:nowrap">${q.hc?'−'+q.hc:'Vorgabe'}</button>`:''}<button class="btn-sm btn-ghost" data-act="rmpart" data-i="${i}" aria-label="${esc(q.name)} entfernen" style="width:40px;padding:0;font-size:18px">✕</button></div>`).join('')||'<p class="soft">Noch niemand dabei.</p>'}</div>
-    ${free.length?`<div class="opts">${free.map(p=>`<button data-act="addprof" data-id="${p.id}">+ ${esc(p.name)}</button>`).join('')}</div>`:''}
-    <div class="row"><button class="grow" data-act="addbot">+ Bot</button><button class="grow" data-act="newprof">+ Neuer Spieler</button></div>
+    <div class="list">${S.parts.map((q,i)=>`<div class="li"><span style="width:44px;height:44px;flex:none">${partAv(q)}</span><div class="grow"><b>${esc(q.name)}</b><small>${q.kind==='bot'?'Bot · Average '+BOTS[q.bot].a:q.kind==='p'?'LV '+lvl(prof(q.pid).xp).l+' · '+lvl(prof(q.pid).xp).rank:'Gast'}${S.mode==='x01'&&q.hc?` · <b style="color:var(--acc)">startet bei ${Math.max(101,S.start-q.hc)}</b>`:''}</small></div>${S.mode==='x01'&&S.parts.length>1?`<button class="btn-sm btn-ghost" data-act="hcp" data-i="${i}" title="Vorgabe: schwächere Spieler starten mit weniger Punkten" style="padding:0 10px;font-size:12px;white-space:nowrap">${q.hc?'−'+q.hc:'Vorgabe'}</button>`:''}<button class="btn-sm btn-ghost" data-act="rmpart" data-i="${i}" aria-label="${esc(q.name)} entfernen" style="width:40px;padding:0">${ICON('close',20)}</button></div>`).join('')||'<p class="soft">Noch niemand dabei.</p>'}</div>
+    ${free.length?`<div class="opts">${free.map(p=>`<button data-act="addprof" data-id="${p.id}">${ICON('add',20)}${esc(p.name)}</button>`).join('')}</div>`:''}
+    <div class="row"><button class="grow" data-act="addbot">${ICON('add',20)}Bot</button><button class="grow" data-act="newprof">${ICON('add',20)}Neuer Spieler</button></div>
     <form class="row" data-form="guest"><input id="guest" class="grow" placeholder="Gast ohne Profil" maxlength="16" autocomplete="off" aria-label="Gastname" style="width:auto"><button>Hinzufügen</button></form>
   </section>
   <p id="setMsg" class="hot" role="status"></p>
@@ -1034,7 +1034,7 @@ function vGame(){if(!G)return vHome();return`<div id="play"><section class="col"
   <div class="ctl"><button data-act="undo" id="bUndo">Zurück</button><button data-act="miss" id="bMiss">Daneben</button><button class="btn-acc" data-act="next" id="bNext">Weiter</button></div>
   </section><section id="pRight"><svg id="board" viewBox="-226 -226 452 452" role="img" aria-label="Dartscheibe zum Antippen">${boardSvg(boardTheme())}</svg>
   <div id="camMini" hidden><canvas id="mini"></canvas><span class="chip acc">Kamera</span></div></section></div>`}
-const MK=['','/','X','Ⓧ'];
+const MK=['',ICON('mark-1',22),ICON('mark-2',22),ICON('mark-3',22)];
 function updPlay(){
   if(!G||view!=='game')return;const m=MODES[G.mode],j=judge(),over=G.over!==null,bot=!over&&cur().kind==='bot';
   $('pInfo').textContent=m.label(G);$('vBtn').textContent=SET.voice?'Ton an':'Ton aus';
@@ -1063,8 +1063,8 @@ function boardTap(e){const b=$('board'),r=b.getBoundingClientRect();if(!G||G.ove
 function vSummary(){
   if(!G)return vHome();const m=MODES[G.mode],multi=m.multi,res=lastRes||[];const w=G.over!=null?G.ps[G.over]:null;
   const rows=G.ps.map((p,i)=>({p,s:gameStats(G,i)}));
-  const tbl=G.mode==='x01'?`<table class="t"><tr><th></th><th>Spieler</th><th>Ø</th><th>F9</th><th>100+</th><th>180</th><th>CO%</th></tr>${rows.map(({p,s},i)=>`<tr><td>${i===G.over?'<span class="acc">★</span>':''}</td><td>${esc(p.name)}</td><td>${dec(s.avg)}</td><td>${dec(s.f9)}</td><td>${s.v100}</td><td>${s.v180}</td><td>${s.coA?Math.round(s.coH/s.coA*100)+'%':'–'}</td></tr>`).join('')}</table>`
-    :G.mode==='cricket'?`<table class="t"><tr><th></th><th>Spieler</th><th>Punkte</th><th>MPR</th></tr>${rows.map(({p,s},i)=>`<tr><td>${i===G.over?'<span class="acc">★</span>':''}</td><td>${esc(p.name)}</td><td>${p.sc}</td><td>${s.rounds?dec(s.marks/s.rounds,2):'–'}</td></tr>`).join('')}</table>`:'';
+  const tbl=G.mode==='x01'?`<table class="t"><tr><th></th><th>Spieler</th><th>Ø</th><th>F9</th><th>100+</th><th>180</th><th>CO%</th></tr>${rows.map(({p,s},i)=>`<tr><td>${i===G.over?'<span class="acc">'+ICON('star',20)+'</span>':''}</td><td>${esc(p.name)}</td><td>${dec(s.avg)}</td><td>${dec(s.f9)}</td><td>${s.v100}</td><td>${s.v180}</td><td>${s.coA?Math.round(s.coH/s.coA*100)+'%':'–'}</td></tr>`).join('')}</table>`
+    :G.mode==='cricket'?`<table class="t"><tr><th></th><th>Spieler</th><th>Punkte</th><th>MPR</th></tr>${rows.map(({p,s},i)=>`<tr><td>${i===G.over?'<span class="acc">'+ICON('star',20)+'</span>':''}</td><td>${esc(p.name)}</td><td>${p.sc}</td><td>${s.rounds?dec(s.marks/s.rounds,2):'–'}</td></tr>`).join('')}</table>`:'';
   const pr=!multi&&m.res?m.res(G):null;
   return`<div class="wrap col" style="max-width:720px">
   <section class="hero" style="text-align:center;padding:26px 18px">${w?`<div style="width:120px;height:132px;margin:0 auto">${partAv(w)}</div>`:''}
@@ -1255,7 +1255,7 @@ const ACT={
   camBack:()=>go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom),
   camOn:()=>camOn(),camOff:()=>Cam.stop(),
   camReset:()=>{Cam.pts=Cam.guess();Cam.on=false;drawCam()},
-  camOk:()=>{if(!Cam.stream||!Cam.pts){toast('Erst die Kamera starten.');return}Cam.arm();if(camFrom==='game'&&G&&G.over===null&&G.turn.some(d=>d.src!=='auto'))toast('Wichtig: Die Scheibe muss beim Übernehmen leer sein. Stecken noch Pfeile, erst ziehen und dann nochmal „Leere Scheibe übernehmen“.',6000);toast(Cam.fineOk?'Kalibrierung automatisch verfeinert ✓ Scheibe frei lassen, bis „Bereit“ erscheint.':'Kamera eingerichtet. Feinabgleich nicht möglich – Punkte genau auf den äußeren Doppeldraht setzen und für gutes Licht sorgen.');go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom)},
+  camOk:()=>{if(!Cam.stream||!Cam.pts){toast('Erst die Kamera starten.');return}Cam.arm();if(camFrom==='game'&&G&&G.over===null&&G.turn.some(d=>d.src!=='auto'))toast('Wichtig: Die Scheibe muss beim Übernehmen leer sein. Stecken noch Pfeile, erst ziehen und dann nochmal „Leere Scheibe übernehmen“.',6000);toast(Cam.fineOk?'Kalibrierung automatisch verfeinert. Scheibe frei lassen, bis „Bereit“ erscheint.':'Kamera eingerichtet. Feinabgleich nicht möglich – Punkte genau auf den äußeren Doppeldraht setzen und für gutes Licht sorgen.');go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom)},
   recExport:()=>recExport(),
   quitGame:()=>openModal(`<h2>Spiel pausieren</h2><p class="soft" style="margin:6px 0 16px">Das Spiel bleibt gespeichert. Du kannst es auf der Startseite fortsetzen.</p><div class="list"><button class="btn-acc" data-act="closeM">Weiterspielen</button><button data-act="${G?.tag?'tour':'tab'}" data-v="home">${G?.tag?'Zum Turnier':'Zur Startseite'}</button><button class="btn-hot" data-act="abort">Spiel abbrechen</button></div>`),
   closeM:()=>closeModal(),

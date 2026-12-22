@@ -50,7 +50,7 @@ function statTable(G){
   const body=rows.map(([k,f,fmt,dir])=>{const vals=S.map(f),ok=vals.filter(v=>v!=null&&v!==0);
     const best=dir&&pc>1&&ok.length?(dir>0?Math.max(...ok):Math.min(...ok)):null;
     return`<tr><th scope="row">${k}</th>${vals.map((v,i)=>`<td class="${best!=null&&v===best?'best':''}">${v==null?'–':fmt(v,S[i])}</td>`).join('')}</tr>`}).join('');
-  return`<section class="card tscroll mstat"><table class="t ms"><tr><th></th>${G.ps.map((p,i)=>`<th scope="col">${i===G.over?'<span class="acc">★</span> ':''}${esc(p.name)}</th>`).join('')}</tr>${body}</table></section>`}
+  return`<section class="card tscroll mstat"><table class="t ms"><tr><th></th>${G.ps.map((p,i)=>`<th scope="col">${i===G.over?'<span class="acc">'+ICON('star',20)+'</span> ':''}${esc(p.name)}</th>`).join('')}</tr>${body}</table></section>`}
 function legList(G){
   const L=G.legLog||[];if(L.length<2)return'';
   return`<section class="card col legs" style="gap:6px"><h3>Legs</h3>${L.map((l,k)=>{

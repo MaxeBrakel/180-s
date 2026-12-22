@@ -100,8 +100,8 @@ async function del(id){delete clips[id];try{await tx('readwrite',s=>s.delete(id)
 function studio(recId){
   const done=NEED.filter(k=>clips[k]).length,pct=Math.round(done/NEED.length*100);
   const row=([id,l])=>`<div class="li" style="padding:8px 12px"><div class="grow"><b style="font-size:15px">${esc(l)}</b>${NEED.includes(id)?'':'<small>optional</small>'}</div>
-    ${clips[id]?`<button class="btn-sm btn-ghost" data-act="cPlay" data-id="${id}" aria-label="Anhören" style="width:40px;padding:0">▶</button>`:''}
-    <button class="btn-sm ${recId===id?'btn-acc':'btn-ghost'}" data-act="cRec" data-id="${id}" style="min-width:92px">${recId===id?'■ Stopp':clips[id]?'Neu':'● Aufnehmen'}</button></div>`;
+    ${clips[id]?`<button class="btn-sm btn-ghost" data-act="cPlay" data-id="${id}" aria-label="Anhören" style="width:40px;padding:0">${ICON('play',20)}</button>`:''}
+    <button class="btn-sm ${recId===id?'btn-acc':'btn-ghost'}" data-act="cRec" data-id="${id}" style="min-width:92px">${recId===id?ICON('stop',20)+'Stopp':clips[id]?'Neu':ICON('record',20)+'Aufnehmen'}</button></div>`;
   openModal(`<h2>Caller-Studio</h2><p class="soft" style="margin:6px 0 12px">Deine eigene Stimme als Caller. Die Aufnahmen bleiben auf diesem Handy.</p>
    <div class="card" style="padding:12px 14px;margin-bottom:12px"><div class="row" style="align-items:center;gap:10px"><div class="grow"><b>${done} von ${NEED.length} Pflicht-Clips</b><div style="height:6px;border-radius:3px;background:#ffffff1a;margin-top:6px"><div style="height:100%;width:${pct}%;border-radius:3px;background:var(--acc)"></div></div></div>
      <button class="btn-sm ${SET.own?'btn-acc':''}" data-act="cOwn">${SET.own?'Eigene Stimme an':'Eigene Stimme aus'}</button></div>
@@ -117,6 +117,6 @@ Object.assign(ACT,{
   cWipe:async()=>{if(!confirm('Alle Aufnahmen löschen?'))return;for(const k of Object.keys(clips))delete clips[k];try{await tx('readwrite',s=>s.clear())}catch{}studio()}});
 const done=()=>NEED.filter(k=>clips[k]).length;
 const _set=settingsModal;
-settingsModal=function(){_set();const l=document.querySelector('#modal .list');if(l)l.insertAdjacentHTML('afterbegin',`<button class="li" data-act="callerStudio"><div class="grow"><b>Caller-Studio</b><small>Eigene Stimme statt Computerstimme${SET.own?' · aktiv':''}</small></div><span class="chev">›</span></button>`)};
+settingsModal=function(){_set();const l=document.querySelector('#modal .list');if(l)l.insertAdjacentHTML('afterbegin',`<button class="li" data-act="callerStudio"><div class="grow"><b>Caller-Studio</b><small>Eigene Stimme statt Computerstimme${SET.own?' · aktiv':''}</small></div><span class="chev">${ICON('chevron-right',20)}</span></button>`)};
 window.Caller={numIds,parts,clips,NEED,LABEL,playSeq,stop,trim,ready};
 })();

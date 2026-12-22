@@ -185,7 +185,7 @@ async function qrToken(){
     const link=location.origin+location.pathname+'?checkin='+code;
     let svg='';try{const q=qrcode(0,'M');q.addData(link);q.make();svg=q.createSvgTag({cellSize:6,margin:2,scalable:true})}catch{}
     const b=document.getElementById('stBody');if(!b)return;
-    b.innerHTML=`<div class="col" style="align-items:center;gap:10px"><div class="qr">${svg}</div><b class="cond" style="font-size:34px;letter-spacing:.12em">${esc(code)}</b><small class="soft" style="text-align:center">Mit dem eigenen Handy scannen und anmelden – oder in der App unter Konto → „Code eingeben“. Gültig 10 Minuten.</small></div>`;
+    b.innerHTML=`<div class="col" style="align-items:center;gap:10px"><div class="qr">${svg}</div><b class="cond" style="font-size:34px;letter-spacing:.12em">${esc(code)}</b><small class="soft" style="text-align:center">Mit dem eigenen Handy scannen und anmelden – oder in der App unter Konto ${ICON('chevron-right',16)} „Code eingeben“. Gültig 10 Minuten.</small></div>`;
     const before=new Set(P.filter(p=>p.checked>Date.now()).map(p=>p.cloud));
     CL.poll=setInterval(async()=>{if($('modal').hidden)return stopPoll();try{const l=await rpc('station_players',{p_station:CL.station.id});
       for(const cp of l||[]){if(CL.user&&cp.id===CL.user.id)continue;const p=mirror(cp);p.checked=Date.parse(cp.expires)||Date.now()+432e5;if(!before.has(cp.id)){before.add(cp.id);toast(`<b>${esc(cp.username)}</b> ist eingecheckt.`);sfx('hit')}}
@@ -289,7 +289,7 @@ vProfile=function(){const h=_vProfile(),p=me();
     <button class="btn-sm" data-act="cloud">${CL.user?'Konto':'Anmelden'}</button>${CL.me?'<button class="btn-sm" data-act="cCode">Code</button>':''}</section>`;
   return h.replace('<div class="seg">',bar+'<div class="seg">')};
 const _vPlay=vPlay;
-vPlay=function(){const h=_vPlay();return h.replace('<div class="row"><button class="grow" data-act="addbot">','<button data-act="checkin" class="btn-ghost">+ Mit Konto einchecken (PIN / QR)</button><div class="row"><button class="grow" data-act="addbot">')};
+vPlay=function(){const h=_vPlay();return h.replace('<div class="row"><button class="grow" data-act="addbot">','<button data-act="checkin" class="btn-ghost">'+ICON('add',20)+'Mit Konto einchecken (PIN / QR)</button><div class="row"><button class="grow" data-act="addbot">')};
 const _set=settingsModal;
 settingsModal=function(){_set();const l=document.querySelector('#modal .list');if(l)l.insertAdjacentHTML('beforeend',`<button class="li" data-act="backup"><div class="grow"><b>Backup speichern</b><small>Alle Spieler, Statistiken und Einstellungen als Datei</small></div></button><button class="li" data-act="restore"><div class="grow"><b>Backup einspielen</b><small>Daten aus einer Backup-Datei wiederherstellen</small></div></button>`)};
 /* Abgelaufene Gäste aufräumen */

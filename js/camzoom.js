@@ -60,7 +60,7 @@ function render(){
   el.hidden=!Cam.stream;if(!Cam.stream)return;
   const c=zcap(),z=zcur(),cur=store.get('camDev',null)||track()?.getSettings?.().deviceId;
   const lens=lensList.length>1?`<div class="camzoom-l">${lensList.map(l=>`<button class="btn-sm${l.deviceId===cur?' on':''}" data-zl="${esc(l.deviceId)}">${esc(lensName(l))}</button>`).join('')}</div>`:'';
-  el.innerHTML=(c?`<div class="row camzoom-z"><button class="btn-sm" data-zz="-1" ${z<=c.min+1e-3?'disabled':''}>− Weiter weg</button><b class="grow" style="text-align:center">${z.toFixed(1)}×</b><button class="btn-sm" data-zz="1" ${z>=c.max-1e-3?'disabled':''}>Näher ran +</button></div>`
+  el.innerHTML=(c?`<div class="row camzoom-z"><button class="btn-sm" data-zz="-1" ${z<=c.min+1e-3?'disabled':''}>${ICON('zoom-out',20)}Weiter weg</button><b class="grow" style="text-align:center">${z.toFixed(1)}×</b><button class="btn-sm" data-zz="1" ${z>=c.max-1e-3?'disabled':''}>Näher ran${ICON('zoom-in',20)}</button></div>`
     :`<p class="soft" style="font-size:13px">Zoomen geht hier nur über die Linse${lensList.length>1?' (unten wählen)':''} oder indem du das Handy weiter weg stellst.</p>`)+lens+
     (c&&z<=c.min+1e-3&&lensList.some(l=>/ultra|dual|triple/i.test(l.label))&&!/ultra|dual|triple/i.test(lensList.find(l=>l.deviceId===cur)?.label||'')?`<p style="font-size:13px;font-weight:600">Noch weiter raus geht nur mit der Linse „Ultraweit“ (Knopf oben).</p>`:'')+
     (c||lensList.length>1?`<p class="soft" style="font-size:12px;margin-top:4px">Zoomen geht auch mit zwei Fingern im Bild. Danach Punkte prüfen und „Leere Scheibe übernehmen“ tippen.</p>`:'');
