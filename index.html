@@ -1066,7 +1066,7 @@ function vSummary(){
     ${r.qDone.map(q=>`<div class="li"><div class="grow"><b>Aufgabe erledigt</b><small>${esc(q.t)}</small></div><span class="chip gold">+${q.c}</span></div>`).join('')}</section>`}).join('')}
   <div class="grid2">${G.tag&&T?`<button class="btn-acc" data-act="tour" style="grid-column:1/-1">Zum Turnier</button>`:`<button class="btn-acc" data-act="again" style="grid-column:1/-1">${multi&&G.ps.length>1?'Revanche':'Nochmal'}</button>`}<button data-act="tab" data-v="home">Startseite</button><button data-act="tab" data-v="profile">Statistik</button></div></div>`}
 function animSummary(){requestAnimationFrame(()=>setTimeout(()=>document.querySelectorAll('.xpbar').forEach(b=>b.style.width=b.dataset.w+'%'),120));if(lastRes?.some(r=>r.lv1>r.lv0)){setTimeout(()=>{flash('LEVEL UP','');confetti(120)},700)}}
-function again(){const g=G;const ps=g.ps.map(p=>({kind:p.kind,pid:p.pid,bot:p.bot,name:p.name}));if(MODES[g.mode].multi)ps.push(ps.shift());startGame(g.mode,{start:g.o.start,out:g.o.out,legs:g.o.legs,rounds:g.o.rounds,v:g.o.v,n:g.o.n},ps)}
+function again(){const g=G;const ps=g.ps.map(p=>({kind:p.kind,pid:p.pid,bot:p.bot,name:p.name,hc:p.hc||0}));if(MODES[g.mode].multi)ps.push(ps.shift());startGame(g.mode,{start:g.o.start,out:g.o.out,legs:g.o.legs,rounds:g.o.rounds,v:g.o.v,n:g.o.n},ps)}
 
 /* Turnier */
 function card(g,tag){const live=G&&G.over===null&&G.tag&&String(G.tag)===String(tag);
