@@ -89,6 +89,12 @@
   .pc-duel .pc-figs>div{padding:4px 0!important}
   .pc-meta{margin-bottom:0}
 }
+/* schmale Handys: Bezeichnung über dem Wert, sonst schiebt sich „Höchstes Finish“ in „noch keins“ */
+@media(max-width:419px){
+  .pc-duel .pc-figs>div{flex-direction:column;align-items:flex-start;gap:2px}
+  .pc-duel .pc-r .pc-figs>div{align-items:flex-end}
+  .pc-duel .pc-figs dd{text-align:inherit}
+}
 @keyframes pcFade{from{opacity:0}}
 @keyframes pcInL{from{opacity:0;transform:translateX(-24px)}}
 @keyframes pcInR{from{opacity:0;transform:translateX(24px)}}
