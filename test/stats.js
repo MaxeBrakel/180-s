@@ -74,7 +74,7 @@ const HELP=()=>{
     await page.waitForTimeout(1100);
     const st=await page.evaluate(()=>P.map(p=>({...p.st,heat:p.st.heat.length,co:undefined,coach:undefined})));
     const A=st[0],B=st[1];
-    eq('A Pfeile (geworfen)',A.darts,18);eq('A X01-Pfeile',A.xd,19);eq('A Punkte',A.pts,602);
+    /* 18 gewertete, davon 3 ohne Wurf (weiter gedrückt): Als geworfen zählen nur echte Pfeile */eq('A Pfeile (geworfen)',A.darts,15);eq('A X01-Pfeile',A.xd,19);eq('A Punkte',A.pts,602);
     eq('A F9',[A.f9p,A.f9d],[562,18]);eq('A Checkout',[A.coH,A.coA],[2,4]);eq('A hiCo',A.hiCo,121);
     eq('A Aufnahmen',[A.v100,A.v140,A.v180,A.hiV],[3,2,2,180]);eq('A vb',A.vb,[2,1,0,1,1,0,2]);
     eq('A Legs',[A.legs,A.legsW],[3,2]);eq('A Matches',[A.m,A.w],[1,1]);eq('A best (301 zählt nicht)',A.best,0);
@@ -90,7 +90,7 @@ const HELP=()=>{
     eq('Kachel Ø',t['3-Dart-Ø'][0],'95,1');eq('Kachel F9',t['First 9 Ø'][0],'93,7');eq('Kachel Checkout',t['Checkout'],['50,0%','2 von 4']);
     eq('Kachel hiCo',t['Höchstes Finish'][0],'121');eq('Kachel bestes Leg',t['Bestes Leg'][0],'–');eq('Kachel hiV',t['Höchste Aufnahme'][0],'180');
     eq('Kachel 180',t['180er'][0],'2');eq('Kachel 140',t['140+'][0],'2');eq('Kachel 100',t['100+'][0],'3');
-    eq('Kachel Matches',t['Matches'],['1','100% Siege']);eq('Kachel Pfeile',t['Pfeile'][0],'18');eq('Kachel MPR',t['Cricket MPR'][0],'–');eq('Kachel Trainings',t['Trainings'][0],'0');
+    eq('Kachel Matches',t['Matches'],['1','100% Siege']);eq('Kachel Pfeile',t['Pfeile'][0],'15');eq('Kachel MPR',t['Cricket MPR'][0],'–');eq('Kachel Trainings',t['Trainings'][0],'0');
     eq('Chart braucht 2 Spiele',await page.evaluate(()=>!!document.querySelector('svg.chart')),false);
     eq('Heat-Punkte',await page.evaluate(()=>document.querySelectorAll('circle[fill="#ffc93c"]').length),15);
     eq('Doppelgitter D20',await page.evaluate(()=>[...document.querySelectorAll('.dgrid > div')].find(d=>d.querySelector('b').textContent==='D20')?.textContent),'D2067%2/3');
@@ -118,7 +118,7 @@ const HELP=()=>{
     await page.evaluate(()=>{__v([20,3],[19,3],[18,3]);next();__v([17,3],[16,3],[15,3]);next();__d(25,2);__d(25,2);next()});
     await page.waitForTimeout(1100);
     eq('Cricket MPR-Daten',await page.evaluate(()=>P[0].st.cr),{marks:22,rounds:3});
-    eq('Cricket zählt nicht in X01-Ø',await page.evaluate(()=>[P[0].st.xd,P[0].st.darts]),[28,18+9+8]);
+    eq('Cricket zählt nicht in X01-Ø',await page.evaluate(()=>[P[0].st.xd,P[0].st.darts]),[28,15+9+8]);
     await page.evaluate(()=>go('profile'));
     eq('Kachel MPR',(await page.evaluate(()=>__tiles()))['Cricket MPR'][0],'7,33');
 
