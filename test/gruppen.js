@@ -73,10 +73,10 @@ function imBrowser(){
     wa.sure=true;const zeig=d=>{const b=d.map(v=>v+1);e=null;for(let i=0;i<14&&!(e&&wa.quiet>4);i++)wa.feed(i&1?b:d)};for(let i=0;i<7;i++)wa.feed(B.d);
     for(const f of L){g.drawImage((await foto(f)).c,0,0,W,Hh);const d=g.getImageData(0,0,W,Hh).data,h=new Uint8ClampedArray(d);for(let y=Hh*.3|0;y<Hh;y++)h.fill(70,(y*W+(W*.4|0))*4,(y*W+(W*.9|0))*4);vor=wa.em;wa.feed(h);zeig(d);aus.push(e||{ist:'-'})}return aus};
   window.gruppe=async(fall,PF,bild)=>{
-    const B0=await foto(fall.schritte[0].leer),{w:W,h:Hh,cal}=B0,ev=[],bilder={},R=rng(fall.korn);let cur=-1,vor=null;fall.pfeile=stelle(fall,cal,R);
+    const B0=await foto(fall.schritte[0].leer),{w:W,h:Hh,cal}=B0,ev=[],bilder={},R=rng(fall.korn);let cur=-1,vor=null,lens=[];fall.pfeile=stelle(fall,cal,R);
     const wa=new Watcher(cal,{state(){},takeout(){ev.push({k:'weg',cur})},blind(){ev.push({k:'blind',cur})},dart(t){
-      const nah=naehe(vor,t,wa.cal);
-      ev.push({k:'dart',cur,x:t.x,y:t.y,conf:t.conf,guess:!!t.guess,deckt:t.deckt,nah,img:[...t.img]})}});
+      const nah=naehe(vor,t,wa.cal),l=lens.slice().sort((a,b)=>a-b)[lens.length>>1],kurz=l?t.plen/l:1;
+      ev.push({k:'dart',cur,x:t.x,y:t.y,conf:t.conf,guess:!!t.guess,frage:t.nah,nah,kurz,img:[...t.img]})}});
     const aufnahme=async(st,n)=>{const B=await foto(st.leer),[c,g]=leinwand(W,Hh);let v=st.schub;g.fillStyle='#222';g.fillRect(0,0,W,Hh);
       const e=[Math.cos(v[2])*v[3],Math.sin(v[2])*v[3]],cx=W/2,cy=Hh/2,G0=[e[0],e[1],-e[1],e[0],cx-e[0]*cx+e[1]*cy+v[0],cy-e[1]*cx-e[0]*cy+v[1]];let G=G0;
       // anderes echtes Foto: grob in dieselbe Lage geschoben, der Rest (andere Blickrichtung, einige Bildpunkte) bleibt
@@ -92,8 +92,8 @@ function imBrowser(){
     const hand=d=>{const o=new Uint8ClampedArray(d);for(let y=Hh*.3|0;y<Hh;y++)for(let x=W*.4|0;x<W*.95;x++){const i=(y*W+x)*4;o[i]=o[i]*.4+60;o[i+1]=o[i+1]*.4+45;o[i+2]=o[i+2]*.4+40}return o};
     const ruhe=d=>{const a=rausch(d),b=rausch(d),n=ev.length;for(let i=0;i<14;i++){wa.feed(i&1?b:a);if(wa.quiet>4&&(ev.length>n||cur<0))break}};
     ruhe((await aufnahme(fall.schritte[0],0)).d);if(!wa.empty)return{id:fall.id,err:'leere Scheibe nicht übernommen'};
-    const zeilen=[];for(let s=1;s<=fall.pfeile.length;s++){cur=s-1;const a=await aufnahme(fall.schritte[s],s);vor=wa.em;wa.feed(hand(a.d));ruhe(a.d);const f=fall.pfeile[s-1],es=ev.filter(e=>e.cur===cur),e=es.find(e=>e.k==='dart'),h=hitAt(f.x,f.y);
-      const z={nr:s,gesetzt:f.art,soll:lab(h),kante:edgeDist(f.x,f.y),deck:a.deck,ist:'-',mehr:es.length-1};if(e){z.ist=lab(hitAt(e.x,e.y));z.mm=Math.hypot(e.x-f.x,e.y-f.y);z.conf=e.conf;z.guess=e.guess;z.nah=e.nah;z.deckt=e.deckt}else z.art=es.map(e=>e.k).join()||'nichts';z.ok=z.ist===z.soll;zeilen.push(z);
+    const zeilen=[];for(let s=1;s<=fall.pfeile.length;s++){cur=s-1;const a=await aufnahme(fall.schritte[s],s);vor=wa.em;lens=wa.lens||[];wa.feed(hand(a.d));ruhe(a.d);const f=fall.pfeile[s-1],es=ev.filter(e=>e.cur===cur),e=es.find(e=>e.k==='dart'),h=hitAt(f.x,f.y);
+      const z={nr:s,gesetzt:f.art,soll:lab(h),kante:edgeDist(f.x,f.y),deck:a.deck,ist:'-',mehr:es.length-1};if(e){z.ist=lab(hitAt(e.x,e.y));z.mm=Math.hypot(e.x-f.x,e.y-f.y);z.conf=e.conf;z.guess=e.guess;z.nah=e.nah;z.kurz=e.kurz;z.frage=e.frage}else z.grund=es.map(e=>e.k).join()||'nichts';z.ok=z.ist===z.soll;zeilen.push(z);
       if(bild==='alle'||bild==='fehler'&&!z.ok){const[o,g]=leinwand(600,600),r=70;g.drawImage(a.c,a.soll[0]-r,a.soll[1]-r,2*r,2*r,0,0,600,600);const mk=(p,f)=>{g.strokeStyle=f;g.lineWidth=2;g.beginPath();g.arc((p[0]-a.soll[0]+r)*300/r,(p[1]-a.soll[1]+r)*300/r,9,0,7);g.stroke()};mk(a.soll,'#0f6');if(e)mk(e.img,'#f0f');bilder[`${s}-${z.soll}-als-${z.ist}`]=await jpg(o);if(bild==='alle')bilder[s+'-ganz']=await jpg(a.c)}}
     return{id:fall.id,art:fall.art,lage:fall.lage,zeilen,bilder}};
 }
