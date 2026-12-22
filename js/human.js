@@ -185,6 +185,5 @@ function build(av,eq,ctx){
   let texWait=false;root.traverse(o=>{const m=o.material;if(m&&m.map&&m.map.userData&&m.map.userData.ok===undefined&&!m.map.isCanvasTexture)texWait=true});
   if(hairWait||texWait)rig.pending=true;return rig;
 }
-const hairBin=(id,G)=>getBin('hair_'+id+'_'+G+'.bin');
 window.A3D_H={build,S,preload(av){const G=av&&av.g==='f'?'f':'m';getBin(G+'.bin')},ready:()=>readyN>0,failed:()=>Object.values(wait).includes('err')};
 })();

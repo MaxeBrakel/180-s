@@ -28,3 +28,7 @@ table.ms th[scope=row]{white-space:normal;padding-right:6px;min-width:84px}
 table.ms td{white-space:nowrap}
 table.ms th[scope=col]{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 table.ms td small{display:block;line-height:1.1}table.ms td,table.ms th[scope=col]{padding-left:3px;padding-right:3px}
+/* Match-Statistik auf schmalen Handys: bis 4 Spieler passt die Tabelle in die Breite (Namen gekürzt), ab 5 scrollt sie mit fester Beschriftung */
+@media(max-width:420px){.tscroll table.ms:not(:has(th[scope=col]:nth-child(6))){table-layout:fixed;width:100%}table.ms tr:first-child>th:first-child{width:100px}table.ms th[scope=row]{min-width:0}}
+table.ms th[scope=row]{position:sticky;left:0;z-index:1;background:var(--panel)}
+#app .card>.row>b.grow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

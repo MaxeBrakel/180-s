@@ -174,7 +174,6 @@ body.playing .wrap{padding-bottom:20px}
 #camMini span{position:absolute;left:8px;top:8px}
 .flash{position:fixed;inset:0;pointer-events:none;z-index:60;display:flex;align-items:center;justify-content:center}
 .flash b{font:900 clamp(90px,28vw,230px) var(--disp);color:var(--ink);text-shadow:0 8px 0 rgba(0,0,0,.6);animation:pop 1.4s cubic-bezier(.2,.9,.2,1) forwards;text-transform:uppercase}
-.flash b.hotc{color:var(--hot)}
 .flash b.goldc{color:var(--gold)}
 @keyframes pop{0%{transform:scale(.4);opacity:0}16%{transform:scale(1.06);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(1.25);opacity:0}}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:59}
@@ -225,7 +224,6 @@ body.playing #toast{bottom:20px}
 .opts{display:flex;gap:6px;flex-wrap:wrap}
 .opts button{min-height:40px;font-size:14px;padding:0 13px;background:transparent}
 .opts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.res-big{font-size:72px;color:var(--acc)}
 .kv{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:15px}.kv span:nth-child(odd){color:var(--soft)}.kv span:nth-child(even){font-weight:700;text-align:right}
 #camBox{position:relative;background:#000;border-radius:var(--r);overflow:hidden}
 #camView{display:block;width:100%;touch-action:none}

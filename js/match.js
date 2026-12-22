@@ -54,8 +54,7 @@ updPlay=function(){_upd();if(!G||view!=='game'||G.mode!=='x01'||!G.o.sets)return
     lg.innerHTML=`<b>${p.legs}</b><small>Legs</small>`;const s=document.createElement('div');s.className='lg st';s.innerHTML=`<b>${p.sets||0}</b><small>Sätze</small>`;el.insertBefore(s,lg)})};
 
 /* ---------- Bots mit Spielgefühl ---------- */
-const PERS=[null,{nv:1.0,hs:.22,sl:.06},{nv:1.25,hs:.2,sl:.04},{nv:.9,hs:.18,sl:.03},{nv:1.1,hs:.16,sl:.025},{nv:.88,hs:.14,sl:.015},{nv:1.0,hs:.12,sl:.01}];
-function bs(G,i,lv){G.bs=G.bs||{};let b=G.bs[i];if(!b){const pr=(window.botPers&&botPers(lv))||PERS[lv]||PERS[3];b=G.bs[i]={f:Math.exp(gauss()*.12),z:gauss()*.5,bx:gauss()*.25,by:gauss()*.25,v:-1};b.pr=pr}return b}
+function bs(G,i,lv){G.bs=G.bs||{};let b=G.bs[i];if(!b){const pr=botPers(lv)||{nv:1.1,hs:.16,sl:.025};b=G.bs[i]={f:Math.exp(gauss()*.12),z:gauss()*.5,bx:gauss()*.25,by:gauss()*.25,v:-1};b.pr=pr}return b}
 function canWinMatch(G,p){return G.mode==='x01'&&(G.o.sets?(p.sets||0)+1>=G.o.sets&&p.legs+1>=G.o.legs:p.legs+1>=G.o.legs)}
 function botAim(G,p,j){const m=MODES[G.mode];let t=(m.aim||MODES.x01.aim).call(m,G,p,j);
   if(G.mode!=='x01')return t;const left=3-G.turn.length;
@@ -70,7 +69,9 @@ botTick=function(){clearTimeout(botTimer);if(!G||G.over!==null||cur().kind!=='bo
   const j0=judge(),fin=G.mode==='x01'&&!j0.done&&j0.rem<=170&&finish(j0.rem,3-G.turn.length,G.o.out);
   const d=j0.done?1100+Math.random()*700:fin?(G.turn.length===0?1100:800)+Math.random()*900:550+Math.random()*650;
   botTimer=setTimeout(()=>{if(botStep())botTick()},d)};
-function botStep(){if(!G||G.over!==null||cur().kind!=='bot')return false;const j=judge();if(j.done){next();return false}
+// Offenes Menü/Dialog, laufender Jubel (#cheer) oder Spielerkarten-Einlauf (body.intro): Bot wartet, statt dahinter weiterzuwerfen
+const halted=()=>!$('modal').hidden||!!document.getElementById('cheer')||document.body.classList.contains('intro');
+function botStep(){if(!G||G.over!==null||cur().kind!=='bot')return false;if(halted())return true;const j=judge();if(j.done){next();return false}
     const p=cur(),lv=p.bot,B=BOTS[lv],b=bs(G,G.cur,lv);
     if(G.turn.length===0&&b.v!==G.visits.length){b.v=G.visits.length;b.z=.62*b.z+.78*gauss()*.6}  // Rhythmus: heiße/kalte Phasen
     const t=botAim(G,p,j),[x,y]=aimPoint(t);

@@ -102,7 +102,7 @@ const Vision={
     const mul=(A,B)=>{const o=Array(9).fill(0);for(let i=0;i<3;i++)for(let j=0;j<3;j++)for(let t=0;t<3;t++)o[i*3+j]+=A[i*3+t]*B[t*3+j];return o};
     const H=mul(mul(T2i,Hn),T1);return H.map(v=>v/H[8])},
   refine(pts,d,w,h){
-    let H=this.homog(this.ref,pts);const H0=H;
+    let H=this.homog(this.ref,pts);
     const px=(x,y,c)=>{const X=Math.floor(x),Y=Math.floor(y);if(X<0||Y<0||X>=w-1||Y>=h-1)return-1;const fx=x-X,fy=y-Y,i=(Y*w+X)*4+c;
       return d[i]*(1-fx)*(1-fy)+d[i+4]*fx*(1-fy)+d[i+w*4]*(1-fx)*fy+d[i+w*4+4]*fx*fy};
     const F=[],D2R=Math.PI/180;
@@ -415,13 +415,7 @@ function itemPreview(it,p){
 }
 
 /* ---------- Gegner (Bots) ---------- */
-const BOTS=[null,
-  {n:'Kneipen-Kalle',s:70,a:'~28',av:{skin:2,hair:'glatze',hc:1,beard:'voll',eyes:'ohne'},sh:'sh_check'},
-  {n:'Vereins-Vera',s:25,a:'~44',av:{g:'f',skin:0,hair:'dutt',hc:5,beard:'ohne',eyes:'brille'},sh:'sh_blue'},
-  {n:'Liga-Lutz',s:17,a:'~60',av:{skin:3,hair:'seite',hc:0,beard:'schnauz',eyes:'ohne'},sh:'sh_red'},
-  {n:'Tour-Toni',s:12,a:'~77',av:{skin:1,hair:'kurz',hc:2,beard:'stoppel',eyes:'ohne'},sh:'sh_premier'},
-  {n:'Major-Mia',s:9.5,a:'~92',av:{g:'f',skin:4,hair:'lang',hc:0,beard:'ohne',eyes:'ohne'},sh:'sh_masters'},
-  {n:'Die Legende',s:7.5,a:'~104',av:{skin:1,hair:'iro',hc:9,beard:'kinn',eyes:'sonne'},sh:'sh_flame'}];
+const BOTS=[null];  // 20 Stufen mit Figur und Persönlichkeit: js/bots.js
 const botPart=l=>({kind:'bot',bot:l,name:BOTS[l].n});
 
 /* ---------- Profile, Level ---------- */
@@ -439,12 +433,23 @@ function cleanAv(av){
     else if(['w','h','eye','jaw'].includes(k)&&v!=null&&isFinite(+v))o[k]=Math.max(0,Math.min(1,+v))}
   return o;
 }
+/* Statistik aus Backup oder vom Server: bekannte Felder nur als Zahl (landen sonst ungeprüft im HTML), unbekannte Felder bleiben erhalten */
+function cleanStats(st){
+  const d=newStats();if(!st||typeof st!=='object'||Array.isArray(st))return d;const o={...d,...st},n=v=>{v=+v;return isFinite(v)?v:0},arr=v=>Array.isArray(v)?v:[];
+  for(const k of['darts','pts','f9p','f9d','v100','v140','v180','hiV','coA','coH','hiCo','legs','legsW','m','w','best','prN'])o[k]=n(o[k]);if('xd'in st)o.xd=n(st.xd);
+  o.heat=arr(o.heat).filter(Array.isArray).map(q=>[n(q[0]),n(q[1])]);o.avgs=arr(o.avgs).filter(Array.isArray).map(q=>[n(q[0]),n(q[1])]);
+  o.vb=d.vb.map((_,i)=>n(arr(o.vb)[i]));o.cr={marks:n(o.cr?.marks),rounds:n(o.cr?.rounds)};
+  const map=(m,ok)=>{const r={};if(m&&typeof m==='object'&&!Array.isArray(m))for(const[k,v]of Object.entries(m))if(ok.test(k))r[k]=n(v);return r};
+  o.seg=map(o.seg,/^([TD]?([1-9]|1\d|20)|0|25|Bull)$/);o.prac=map(o.prac,/^\w{1,24}$/);
+  return o;
+}
 function cleanProfile(p){
   if(!p||typeof p!=='object'||Array.isArray(p))return null;
   p.id=String(p.id??'').replace(/[^\w-]/g,'').slice(0,40)||uid();p.name=String(p.name??'Spieler').slice(0,32);
   for(const k of['xp','coins']){const v=+p[k];p[k]=isFinite(v)?Math.max(0,Math.round(v)):0}
   if(p.av!=null)p.av=cleanAv(p.av);if(p.cloud!=null)p.cloud=String(p.cloud).replace(/[^\w-]/g,'');
   p.own=Array.isArray(p.own)?p.own.filter(x=>typeof x==='string'):[];
+  p.st=cleanStats(p.st);p.botMax=Math.max(0,Math.min(20,+p.botMax||0));p.streak={d:typeof p.streak?.d==='string'?p.streak.d:null,n:Math.max(0,+p.streak?.n||0)};
   const eq={};if(p.eq&&typeof p.eq==='object')for(const[k,v]of Object.entries(p.eq))if(/^\w{1,12}$/.test(k)&&(v===null||typeof v==='string'))eq[k]=v;p.eq=eq;
   return p;
 }
@@ -670,14 +675,9 @@ function newGame(mode,o,parts,tag){
 function startGame(mode,o,parts,tag){G=newGame(mode,o,parts,tag);MODES[mode].init(G);HIST=[];sel=null;Cam.rearm();saveG();go('game');
   say(MODES[mode].multi?`Game on! ${cur().name} beginnt`:`${MODES[mode].name}. Los geht's`);botTick()}
 function aimPoint(d){if(d.n===25)return d.m===2?[0,0]:[0,11];const a=ORDER.indexOf(d.n)*18*Math.PI/180,r=d.m===3?103:d.m===2?166:136;return[r*Math.sin(a),r*Math.cos(a)]}
-function botTick(){clearTimeout(botTimer);if(!G||G.over!==null||cur().kind!=='bot'||view!=='game')return;
-  botTimer=setTimeout(()=>{if(!G||G.over!==null||cur().kind!=='bot')return;const j=judge();
-    if(j.done){next();return}
-    const t=(MODES[G.mode].aim||MODES.x01.aim).call(MODES[G.mode],G,cur(),j),[x,y]=aimPoint(t),s=BOTS[cur().bot].s;
-    throwDart(hitAt(x+gauss()*s,y+gauss()*s),'bot');botTick()},judge().done?1300:850)}
 function throwDart(d,src){
   if(!G||G.over!==null)return;
-  if(sel!==null&&src!=='bot'&&src!=='cam'){snap();const old=G.turn[sel];if(old?.rec!=null&&REC[old.rec]){REC[old.rec].fix=lab(d);recSave()}G.turn[sel]={...d,src:'fix'};sel=null;const j=judge();G.turn.length=Math.min(G.turn.length,j.used);sfx('hit');saveG();return updPlay()}
+  if(sel!==null&&src!=='bot'&&src!=='cam'){snap();const old=G.turn[sel],shot=old?.rec!=null&&REC.find(r=>r.id===old.rec);if(shot){shot.fix=lab(d);recSave()}G.turn[sel]={...d,src:'fix'};sel=null;const j=judge();G.turn.length=Math.min(G.turn.length,j.used);sfx('hit');saveG();return updPlay()}
   if(judge().done)return;
   if(src!=='bot'&&cur().kind==='bot')return;
   snap();G.turn.push({...d,src});const j=judge();
@@ -693,7 +693,6 @@ function callScore(s){if(s===180){say('Hundert-achtzig!',.95,1.15);flash('180');
 function next(){
   if(!G)return;
   if(G.over!==null){return go('summary')}
-  if(!G.turn.length&&!human()){}
   snap();sel=null;
   while(!judge().done)G.turn.push({n:0,m:0,src:'auto'});
   const j=judge(),p=cur();
@@ -901,7 +900,6 @@ function vHome(){
   ${p.hist.length?`<section class="hub-hist"><div class="hub-sh"><h2>Letzte Spiele</h2><small>${st.m?`${st.w} von ${st.m} gewonnen`:''}</small></div>${p.hist.slice(0,4).map(game).join('')}</section>`:''}
   </div>`}
 const histRow=h=>`<div class="li"><div class="grow"><b>${esc(h.label)}</b><small>${new Date(h.t).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}${h.vs?' · gegen '+esc(h.vs):''}${h.avg!=null?' · Ø '+dec(h.avg):''}</small></div><span class="chip ${h.res==='Sieg'?'acc':h.res==='Niederlage'?'':'gold'}">${esc(h.res??'')}</span></div>`;
-function miniBoard(){return`<svg class="ico" viewBox="-226 -226 452 452" style="width:130px;height:130px;right:-24px;top:-24px;opacity:.55">${boardSvg(boardTheme())}</svg>`}
 const setupName=s=>s.mode==='x01'?`${s.start} ${s.fmt==='ko'?'K.-o.-Turnier':s.fmt==='rr'?'Liga':'Match'}`:`Cricket`;
 
 /* Spielen */
@@ -941,7 +939,6 @@ function startSetup(){
   T={mode:fmt,o,players:S.parts.map(q=>q.name),pp:Object.fromEntries(S.parts.map(q=>[q.name,q]))};
   if(fmt==='ko')T.rounds=koRounds(shuffled(T.players));else T.games=rrGames(T.players);G=null;saveG();go('tour');
 }
-function botModal(){openModal(`<h2>Gegner wählen</h2><p class="soft" style="margin:6px 0 14px">Bots werfen mit echter Streuung. Wer einen schlägt, bekommt Extra-Münzen.</p><div class="list">${BOTS.slice(1).map((b,i)=>`<button class="li" data-act="pickbot" data-l="${i+1}"><span style="width:48px;height:48px;flex:none">${avatarSvg(b.av,{shirt:b.sh})}</span><div class="grow"><b>${b.n}</b><small>Stufe ${i+1} · Average ${b.a}${(me()?.botMax||0)>=i+1?' · geschlagen':''}</small></div></button>`).join('')}</div>`)}
 
 /* Training */
 function vTrain(){const p=me();return`<div class="wrap col"><h1 style="font-size:40px">Training</h1><p class="soft">Bestwerte zählen fürs Profil. Jede Einheit bringt XP und Münzen.</p>
@@ -1166,7 +1163,7 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
     setTimeout(()=>this.loop(g),80);
   }};
 function recShot(t,h){try{const c=document.createElement('canvas');c.width=c.height=128;const s=Math.max(60,Math.sqrt(Cam.cal.area)*.35);c.getContext('2d').drawImage(work,t.img[0]-s/2,t.img[1]-s/2,s,s,0,0,128,128);
-  REC.push({t:Date.now(),x:+t.x.toFixed(1),y:+t.y.toFixed(1),lab:lab(h),img:c.toDataURL('image/jpeg',.7)});recSave();return REC.length-1}catch{return null}}
+  const id=uid();REC.push({id,t:Date.now(),x:+t.x.toFixed(1),y:+t.y.toFixed(1),lab:lab(h),img:c.toDataURL('image/jpeg',.7)});recSave();return id}catch{return null}}
 function camDiag(){const D=Cam.dbg||{},t=Cam.stream?.getVideoTracks?.()[0];
   openModal(`<h2>Kamera wartet</h2><p class="soft" style="margin:6px 0 4px">Normalerweise springt sie nach einer Sekunde auf „Bereit“. Mach bitte einen Screenshot davon und schick ihn mir, dann tippe auf „Neu starten“.</p>
   <div class="camdiag">Video ${video.videoWidth}×${video.videoHeight} · Status ${video.readyState} · ${video.paused?'angehalten':'läuft'}

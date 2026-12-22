@@ -173,7 +173,6 @@ async function record(id){
     studio()};
   try{mr.start()}catch(e){clearTimeout(stopT);stream.getTracks().forEach(t=>t.stop());rec=null;toast('Aufnahme fehlgeschlagen.');return}
   studio(id)}
-async function del(id){delete clips[id];try{await tx('readwrite',s=>s.delete(id))}catch{}studio()}
 
 /* ---------- Studio ---------- */
 function studio(recId){
