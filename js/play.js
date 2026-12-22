@@ -5,7 +5,7 @@
 const _upd=updPlay;
 updPlay=function(){_upd();if(!G||view!=='game')return;
   const sc=$('scores');if(sc)sc.classList.toggle('many',G.ps.length>=3);
-  if(sel!==null&&G.over===null){const d=G.turn[sel];if(d)$('hint').innerHTML=`<span>Pfeil ${sel+1} (<b>${esc(lab(d))}</b>) korrigieren: richtiges Feld tippen oder <b>Daneben</b>. <span class="soft">Nochmal antippen = abbrechen.</span></span>`}
+  if(sel!==null&&G.over===null){const d=G.turn[sel];if(d&&!(typeof unsure==='function'&&unsure(d)))$('hint').innerHTML=`<span>Pfeil ${sel+1} (<b>${esc(lab(d))}</b>) korrigieren: richtiges Feld tippen oder <b>Daneben</b>. <span class="soft">Nochmal antippen = abbrechen.</span></span>`}
   if(G.rec){const u=$('bUndo');if(u)u.disabled=true}};
 const _undo=undo;
 undo=function(){if(G&&G.rec)return;return _undo.apply(this,arguments)};
