@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="261222193717">
+<meta name="build" content="261222194833">
 <title>180's</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e0f0d">
@@ -14,21 +14,21 @@
 <meta name="description" content="180's: Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
 <link rel="preload" href="css/fonts/SofiaSans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="css/fonts/SofiaSansExtraCondensed-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/brand.css?v=261222193717">
-<link rel="stylesheet" href="css/fonts.css?v=261222193717">
-<link rel="stylesheet" href="css/app.css?v=261222193717">
-<link rel="stylesheet" href="css/components.css?v=261222193717">
-<link rel="stylesheet" href="css/play.css?v=261222193717">
-<link rel="stylesheet" href="css/playercard.css?v=261222193717">
-<link rel="stylesheet" href="css/home.css?v=261222193717">
-<link rel="stylesheet" href="css/icons.css?v=261222193717">
-<link rel="stylesheet" href="css/game.css?v=261222193717">
-<link rel="stylesheet" href="css/caller.css?v=261222193717">
-<link rel="stylesheet" href="css/shop.css?v=261222193717">
-<link rel="stylesheet" href="css/online.css?v=261222193717">
-<link rel="stylesheet" href="css/camlink.css?v=261222193717">
-<link rel="stylesheet" href="css/einwerfen.css?v=261222193717">
-<link rel="stylesheet" href="css/klein.css?v=261222193717">
+<link rel="stylesheet" href="css/brand.css?v=261222194833">
+<link rel="stylesheet" href="css/fonts.css?v=261222194833">
+<link rel="stylesheet" href="css/app.css?v=261222194833">
+<link rel="stylesheet" href="css/components.css?v=261222194833">
+<link rel="stylesheet" href="css/play.css?v=261222194833">
+<link rel="stylesheet" href="css/playercard.css?v=261222194833">
+<link rel="stylesheet" href="css/home.css?v=261222194833">
+<link rel="stylesheet" href="css/icons.css?v=261222194833">
+<link rel="stylesheet" href="css/game.css?v=261222194833">
+<link rel="stylesheet" href="css/caller.css?v=261222194833">
+<link rel="stylesheet" href="css/shop.css?v=261222194833">
+<link rel="stylesheet" href="css/online.css?v=261222194833">
+<link rel="stylesheet" href="css/camlink.css?v=261222194833">
+<link rel="stylesheet" href="css/einwerfen.css?v=261222194833">
+<link rel="stylesheet" href="css/klein.css?v=261222194833">
 </head>
 <body>
 <header id="top">
@@ -43,7 +43,7 @@
 <div id="toast" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 <video id="video" playsinline muted autoplay disablepictureinpicture style="position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none"></video>
-<script src="js/icons.js?v=261222193717"></script>
+<script src="js/icons.js?v=261222194833"></script>
 <script>
 /* ---------- Scheibe ---------- */
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -463,7 +463,7 @@ class Stab{
 
 class Watcher{
   constructor(cal,cb){this.cal=cal;this.cb=cb;this.reset()}
-  reset(){this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.darts=0;this.seen=0;this.pull=false;this.big=0;
+  reset(){this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.tips=[];this.darts=0;this.seen=0;this.pull=false;this.big=0;
     this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0}
   note(k,x){this.info={...x,k,disp:+this.stab.disp.toFixed(2),darts:this.darts};(this.cb.note||Watcher.note)?.(this.info,this)}
   // Mittelwert der ruhigen Bilder im Scheibenbereich (halbiert Sensorrauschen, dünne Spitzen heben sich besser ab). fr: Bilder oder Ausschnitte (box), d: volles letztes Bild.
@@ -522,7 +522,7 @@ class Watcher{
     // Kamera hat sich verschoben und steht wieder still: gleich neu auswerten statt bis zur nächsten Runde zu warten
     if(this.quiet>4&&Math.abs(S.disp-(this.evD||0))>1&&S.stable())this.quiet=3;
     this.hist.push(d);if(this.hist.length>4)this.hist.shift();
-    if(++this.quiet!==4){if(this.quiet>(this.pull||this.big?14:40)){this.quiet=0;this.hist=[]}return}
+    if(++this.quiet!==4){if(this.quiet>(this.pull||this.big?9:40)){this.quiet=0;this.hist=[]}return}
     const fr=this.hist;this.hist=[];if(full)d=full();if(S.disp<.15&&this.empty)d=this.avg(fr,d,full?S.box():null);this.evD=S.disp;let A=this.aligned(d);
     if(!this.empty){if(!A.raw){this.rebase(d);A={c:d,raw:true}}this.empty=this.refI=d.slice();this.softE=this.softR=false;this.cb.state('ready');return}
     const cal=this.cal,e=Vision.diff(this.empty,A.c,cal,30,!A.raw||this.softE),min=cal.area*.0018;
@@ -531,36 +531,46 @@ class Watcher{
     // Leer? Maßstab sind die Pfeile dieser Aufnahme: verstreute Reste (Licht, Einstichlöcher, Kantenrauschen) dürfen „Pfeile ziehen“ nicht festhalten
     const eb=e.n<min?0:Vision.blob(e),lim=this.sz&&this.pull?Math.max(min,this.sz*.35):min;
     if(this.pull&&e.n>=min){if(Math.abs(e.n-this.rest)<Math.max(min,this.rest*.15))this.restN++;else{this.rest=e.n;this.restN=0}}
-    if(e.n<min||this.pull&&(eb<lim||this.restN>5&&eb<this.sz*.6)){ // Scheibe wieder leer; bleibt die Kamera verschoben, wird die Einrichtung jetzt nachgeführt
+    if(e.n<min||this.pull&&(eb<lim||this.restN>2&&eb<this.sz*.6)){ // Scheibe wieder leer; bleibt die Kamera verschoben, wird die Einrichtung jetzt nachgeführt
       const had=this.darts;
       if(!A.raw&&(S.stable()||S.disp>3)){this.rebase(d);A={c:d,raw:true}}
       this.empty=this.refI=this.keep(A);this.softE=this.softR=!A.raw;this.clear();
       // Sitzt das Netz noch auf den richtigen Farben? Sonst Scheibe neu suchen, statt still falsche Felder zu zählen
       const v=A.raw?Vision.verify(this.cal,d):null;if(v!=null&&v<.6){if(++this.vb>1){this.vb=0;const np=(this.cb.relocate||Watcher.relocate)?.(d,this.cal);if(np)this.relocate(np,d)}}else this.vb=0;
       this.note('leer',{e:e.n,min});this.cb.state('ready');if(had)this.cb.takeout();return}
-    const D=Vision.diff(this.refI,A.c,cal,30,!A.raw||this.softR);
+    let D=Vision.diff(this.refI,A.c,cal,30,!A.raw||this.softR),R0=this.refI;
     if(D.n<min){this.refI=this.keep(A);this.softR=!A.raw;this.big=0;this.cb.state(this.pull?'pull':'ready');return}
-    if(D.n>cal.area*.14){
+    // Fast alles anders als eben, aber nah an der leeren Scheibe: die Pfeile sind weg, nicht die Sicht verdeckt
+    if(D.n>cal.area*.14&&!(this.darts&&e.n<cal.area*.14&&e.n<D.n*.5)){
       // Dauerhaft anderes, aber ruhiges Bild (Licht an/aus, Handy umgestellt): nach einigen Runden als neuen Ausgangspunkt nehmen
-      if(++this.big>6){this.refI=this.keep(A);this.softR=!A.raw;this.big=0;if(!this.darts||this.pull){const had=this.darts;this.empty=this.refI;this.softE=this.softR;this.clear();this.cb.state('ready');if(had)this.cb.takeout();return}}
+      // Ist die Scheibe dabei klar zu sehen, schon nach kurzer Zeit, sonst fehlt der nächste Pfeil
+      const v=++this.big>2?Vision.verify(cal,A.c):null;
+      if(this.big>6||v!=null&&v>=.75){this.refI=this.keep(A);this.softR=!A.raw;this.big=0;if(!this.darts||this.pull||v!=null&&v>=.75&&e.n>cal.area*.14){const had=this.darts;this.empty=this.refI;this.softE=this.softR;this.clear();this.cb.state('ready');if(had)this.cb.takeout();return}}
       this.note('gross',{e:e.n,D:D.n});this.cb.state(this.big>3?'blocked':'move');return}
     // Kam etwas dazu oder ging etwas weg? Weg: die geänderten Punkte sehen jetzt aus wie die leere Scheibe
     let add=0;for(let i=0;i<D.m.length;i++)if(D.m[i]===2&&e.m[i]===2)add++;const af=add/D.n,size=Math.max(this.sz,min*2);
-    const nw=af>.75&&(!this.pull||D.n>size*.4);
-    this.note(nw?'neu':'weg',{e:e.n,D:D.n,af:+af.toFixed(2),pull:this.pull});
-    if(this.pull&&nw){
+    const nw=af>.75&&(!this.pull||D.n>size*.4),fr2=add/e.n;
+    this.note(nw?'neu':'weg',{e:e.n,D:D.n,af:+af.toFixed(2),pull:this.pull,frisch:+fr2.toFixed(2)});
+    // Gezogen und schon wieder geworfen, ohne dass die leere Scheibe je ruhig zu sehen war (Stativ wackelt nach, schneller Wurf):
+    // Alles, was jetzt steckt, war eben noch nicht da. Dann beginnt hier die nächste Aufnahme, der Pfeil zählt
+    let t0=null;
+    if(!(nw&&!this.pull)&&(this.darts||this.pull)&&fr2>.4&&add>Math.max(min,this.sz*.4)&&e.n<=cal.area*.14){e.occ=e.m;e.lens=this.lens;t0=Vision.dart(e,cal,this.empty,A.c);
+      // Nur gelockert oder verbogen beim Ziehen daneben? Dann sitzt die Spitze noch, wo sie war
+      if(t0&&fr2<.9&&this.tips.some(q=>Math.hypot(q[0]-t0.x,q[1]-t0.y)<12))t0=null}
+    if(t0){D=e;R0=this.empty;const had=this.darts;this.clear();if(had)this.cb.takeout()}
+    else if(this.pull&&nw){
       if(e.n<D.n*1.6){const had=this.darts;this.clear();if(had)this.cb.takeout()}   // die alten Pfeile sind weg, das ist schon der nächste Wurf
       else if(e.n>this.peak+size*.4)this.pull=false;                               // es wurde gar nichts gezogen: Wurf gehört zu dieser Aufnahme
-      else{this.keepRef(A);this.cb.state('pull');return}
+      else{const had=this.darts;this.clear();if(had)this.cb.takeout()}             // Reste vom Ziehen, aber ein klarer neuer Pfeil: nie still schlucken
     }else if(this.pull||af<.45){if(this.darts||af<.45)this.pull=true;this.seen=e.n;this.keepRef(A);this.cb.state('pull');return}
-    D.occ=e.m;D.lens=this.lens;const t=Vision.dart(D,cal,this.refI,A.c);if(t&&t.plen&&!t.guess)(this.lens=this.lens||[]).push(t.plen),this.lens=this.lens.slice(-9);this.keepRef(A);this.seen=e.n;this.peak=Math.max(this.peak,e.n);this.big=0;
-    if(t){this.darts++;this.sz=this.sz?Math.min(this.sz,D.n):D.n;this.cb.dart(t);this.note('pfeil',{x:+t.x.toFixed(1),y:+t.y.toFixed(1),img:t.img.map(v=>Math.round(v)),conf:+(t.conf||0).toFixed(2)})}else{this.cb.blind?.();this.note('unklar',{D:D.n})}this.cb.state('ready');
+    D.occ=e.m;D.lens=this.lens;const t=t0||Vision.dart(D,cal,R0,A.c);if(t&&t.plen&&!t.guess)(this.lens=this.lens||[]).push(t.plen),this.lens=this.lens.slice(-9);this.keepRef(A);this.seen=e.n;this.peak=Math.max(this.peak,e.n);this.big=0;
+    if(t){this.darts++;this.tips.push([t.x,t.y]);this.sz=this.sz?Math.min(this.sz,D.n):D.n;this.cb.dart(t);this.note('pfeil',{x:+t.x.toFixed(1),y:+t.y.toFixed(1),img:t.img.map(v=>Math.round(v)),conf:+(t.conf||0).toFixed(2)})}else{this.cb.blind?.();this.note('unklar',{D:D.n})}this.cb.state('ready');
   }
   keepRef(A){this.refI=this.keep(A);this.softR=!A.raw}
-  clear(){this.darts=0;this.seen=0;this.pull=false;this.big=0;this.sz=0;this.peak=0;this.rest=0;this.restN=0}
+  clear(){this.tips=[];this.darts=0;this.seen=0;this.pull=false;this.big=0;this.sz=0;this.peak=0;this.rest=0;this.restN=0}
   // Scheibe nach kräftigem Stoß neu gefunden (np: neue Punkte). Steckende Pfeile bleiben: alte Bilder werden in die neue Lage umgerechnet
   relocate(np,d){const old=this.rebase(d,np),Hb=Stab.mul(old.H,this.cal.inv);
-    if(!this.empty||(!this.darts&&!this.pull)){this.empty=this.refI=d.slice();this.softE=this.softR=false}
+    if(!this.empty){this.empty=this.refI=d.slice();this.softE=this.softR=false}
     else{let B=Hb.map(v=>v/Hb[8]);const S=this.stab,w0=Stab.warp(this.empty,old.w,old.h,B,this.cal.roi),H0=S.H;
       // Feinabgleich der umgerechneten Leerreferenz mit dem aktuellen Bild
       S.track(S.level(w0));if(S.ok){B=Stab.mul(B,S.H);B=B.map(v=>v/B[8])}S.H=H0;S.hist=[];S.disp=0;S.ok=true;
@@ -976,7 +986,7 @@ const snap=()=>{HIST.push(JSON.stringify(G));if(HIST.length>80)HIST.shift()};
 function newGame(mode,o,parts,tag){
   return{mode,o:{...o},ps:parts.map(p=>({kind:p.kind,pid:p.pid,bot:p.bot,name:p.name,hc:mode==='x01'&&p.hc?p.hc:0})),cur:0,turn:[],over:null,leg:0,log:[],visits:[],legLog:[],tag:tag??null,t0:Date.now(),rec:false};
 }
-function startGame(mode,o,parts,tag){G=newGame(mode,o,parts,tag);MODES[mode].init(G);HIST=[];sel=null;Cam.rearm();saveG();go('game');
+function startGame(mode,o,parts,tag){G=newGame(mode,o,parts,tag);MODES[mode].init(G);HIST=[];sel=null;Cam.ready();saveG();go('game');
   say(MODES[mode].multi?`Game on! ${cur().name} beginnt`:`${MODES[mode].name}. Los geht's`);botTick()}
 function aimPoint(d){if(d.n===25)return d.m===2?[0,0]:[0,11];const a=ORDER.indexOf(d.n)*18*Math.PI/180,r=d.m===3?103:d.m===2?166:136;return[r*Math.sin(a),r*Math.cos(a)]}
 function throwDart(d,src){
@@ -1457,7 +1467,7 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
     this.w=new Watcher(this.cal,{state:s=>{if(s==='move'){this.mvT=this.mvT||Date.now();if(Date.now()-this.mvT>8000&&!this.mvWarn&&view==='game'){this.mvWarn=1;toast('Die Kamera sieht dauernd Bewegung: Handy fest hinstellen und für mehr Licht sorgen.')}}else this.mvT=0;
         if(s==='shift'&&!this.shWarn&&view==='game'){this.shWarn=1;toast('Die Kamera hat sich stark bewegt und findet die Scheibe nicht mehr. Tippe oben auf „Kamera verrutscht“ und richte sie neu ein.',6000)}
         if(s!==this.st){this.st=s;drawPill()}},
-      dart:t=>{const ew=window.Einwerfen?.on();if(!ew&&!human())return;const h=hitAt(t.x,t.y);if(!ew&&this.dupe(h))return;const d={...h,rec:recShot(t,h),edge:edgeDist(t.x,t.y),conf:t.field?(t.unsure?.5:Math.max(UNSURE,t.conf)):t.conf};if(ew)ew.dart({...d,plen:t.plen});else throwDart(d,'cam')},
+      dart:t=>{const ew=window.Einwerfen?.on();if(!ew&&!human())return;const[sx,sy]=window.CamLearn?.s||[0,0],h=hitAt(t.x+sx,t.y+sy);if(!ew&&this.dupe(h))return;const d={...h,rec:recShot(t,h),edge:edgeDist(t.x+sx,t.y+sy),conf:t.field?(t.unsure?.5:Math.max(UNSURE,t.conf)):t.conf};if(ew)ew.dart({...d,plen:t.plen});else throwDart(d,'cam')},
       blind:()=>{const ew=window.Einwerfen?.on();if(ew)return ew.blind();if(human()){this.turnSync();this.blindN++}},
       // Beim Ziehen weiter – außer die Kamera hat einen Wurf gesehen, aber nicht verorten können und er fehlt noch: der würde sonst still als Daneben zählen
       takeout:()=>{const ew=window.Einwerfen?.on();if(ew)return ew.pull();if(!human()||!G.turn.length)return;this.turnSync();const open=this.blindN-G.turn.filter(d=>d.src==='tap'&&d.x!=null&&!d.cc).length;
@@ -1469,6 +1479,8 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
   dupe(h){this.turnSync();const taps=G.turn.filter(d=>d.src==='tap'&&d.x!=null&&!d.cc);if(taps.length-this.blindN<=0)return false;
     let b=null,bd=1e9;for(const d of taps){const e=d.n===h.n&&d.m===h.m?0:Math.hypot(d.x-h.x,d.y-h.y);if(e<30&&e<bd){bd=e;b=d}}
     if(!b)return false;b.cc=1;saveG();return true},
+  // Neues Spiel: kennt die Kamera die leere Scheibe schon, bleibt sie dabei. Sonst würde ein Pfeil, der gleich zu Beginn steckt, als leere Scheibe gelten
+  ready(){if(!this.w?.empty)this.rearm()},
   rearm(){if(this.w){this.w.reset();this.st='init';drawPill()}},
   // Gespeicherte Punkte für eine Bildgröße (Hoch- und Querformat getrennt)
   calFor(w,h){const c=store.get('cal',null);if(c&&c.w===w&&c.h===h)return c.pts;return store.get('calBy',{})[w+'x'+h]||null},
@@ -1643,27 +1655,27 @@ go(P.length?'home':'onboard');
 <script src="vendor/supabase.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/three.min.js"></script>
-<script src="js/avatar3d.js?v=261222193717"></script>
-<script src="js/human.js?v=261222193717"></script>
-<script src="js/look.js?v=261222193717"></script>
-<script src="js/game.js?v=261222193717"></script>
-<script src="js/pro.js?v=261222193717"></script>
-<script src="js/coach.js?v=261222193717"></script>
-<script src="js/bots.js?v=261222193717"></script>
-<script src="js/camcheck.js?v=261222193717"></script>
-<script src="js/camzoom.js?v=261222193717"></script>
-<script src="js/camauto.js?v=261222193717"></script>
-<script src="js/match.js?v=261222193717"></script>
-<script src="js/cheer.js?v=261222193717"></script>
-<script src="js/cloud.js?v=261222193717"></script>
-<script src="js/caller.js?v=261222193717"></script>
-<script src="js/shotclock.js?v=261222193717"></script>
-<script src="js/play.js?v=261222193717"></script>
-<script src="js/playercard.js?v=261222193717"></script>
-<script src="js/online.js?v=261222193717"></script>
-<script src="js/camlink.js?v=261222193717"></script>
-<script src="js/camlog.js?v=261222193717"></script>
-<script src="js/einwerfen.js?v=261222193717"></script>
-<script src="js/nav.js?v=261222193717"></script>
+<script src="js/avatar3d.js?v=261222194833"></script>
+<script src="js/human.js?v=261222194833"></script>
+<script src="js/look.js?v=261222194833"></script>
+<script src="js/game.js?v=261222194833"></script>
+<script src="js/pro.js?v=261222194833"></script>
+<script src="js/coach.js?v=261222194833"></script>
+<script src="js/bots.js?v=261222194833"></script>
+<script src="js/camcheck.js?v=261222194833"></script>
+<script src="js/camzoom.js?v=261222194833"></script>
+<script src="js/camauto.js?v=261222194833"></script>
+<script src="js/match.js?v=261222194833"></script>
+<script src="js/cheer.js?v=261222194833"></script>
+<script src="js/cloud.js?v=261222194833"></script>
+<script src="js/caller.js?v=261222194833"></script>
+<script src="js/shotclock.js?v=261222194833"></script>
+<script src="js/play.js?v=261222194833"></script>
+<script src="js/playercard.js?v=261222194833"></script>
+<script src="js/online.js?v=261222194833"></script>
+<script src="js/camlink.js?v=261222194833"></script>
+<script src="js/camlog.js?v=261222194833"></script>
+<script src="js/einwerfen.js?v=261222194833"></script>
+<script src="js/nav.js?v=261222194833"></script>
 </body>
 </html>

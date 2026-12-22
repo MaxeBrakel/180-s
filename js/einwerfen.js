@@ -1,11 +1,11 @@
 /* 180's Einwerfen: Vor einem Spiel mit Kamera wirft jeder freiwillig ein paar Pfeile, die App zeigt, was sie gelesen hat.
-   Kurz (3 Pfeile) oder Einlernen (15 oder 18 Pfeile in Aufnahmen zu je 3). Bestätigen und Korrigieren über große Flächen, ohne Ziehen.
+   Kurz (3 Pfeile) oder Einlernen (15 oder 18 Pfeile in Aufnahmen zu je 3). Was die Kamera liest, gilt sofort. Nur wer etwas ändert, gibt Rückmeldung.
    Zählt für nichts: Das Spiel wird erst danach angelegt (startGame), throwDart wird hier nie aufgerufen.
-   Am Profil steht das Ergebnis unter p.ew. Die Werte werden nur gesammelt, es wird kein Treffer deshalb verschoben.
+   Am Profil steht das Ergebnis unter p.ew. Aus Korrekturen lernt CamLearn (unten) einen kleinen Versatz je Aufbau.
    Dazu: fixSheet(), die Korrektur-Auswahl, auch im Spiel beim Antippen eines Kamera-Pfeils. */
 (()=>{
 if(SET.warm==null)SET.warm=true;
-const WAIT=6000,LENS=[15,18],LOGMAX=100,PLMAX=30;
+const LENS=[15,18],LOGMAX=100,PLMAX=30;
 const name=d=>d.m?lab(d):'Daneben',same=(a,b)=>a.m===b.m&&(!a.m||a.n===b.n);
 const spoken=d=>d.m===3?`Triple ${d.n}`:d.m===2?(d.n===25?'Bull':`Double ${d.n}`):d.m?String(d.n):'Daneben';
 
@@ -19,14 +19,14 @@ function alts(d,k=3){
   return out}
 /* fixSheet(el, treffer, callback, opt): zeichnet die Auswahl in el. treffer {n,m,x,y} oder null (nichts gelesen).
    callback({n,m,how}) mit how 'ok' (stimmt), 'alt' (Vorschlag) oder 'other' (Zahl und Ring gewählt).
-   opt.touch(auf): Zahlenauswahl geöffnet oder wieder zu. opt.board: Knopf zur Eingabe auf der Scheibe. */
+   opt.touch(auf): Zahlenauswahl geöffnet oder wieder zu. opt.board: Knopf zur Eingabe auf der Scheibe. opt.quiet: keine Bestätigung nötig, nur ändern. */
 function fixSheet(el,d,cb,opt={}){
   let num=d?null:0;  // null: Vorschläge, 0: Zahl wählen, sonst Ring zur Zahl wählen
   const btn=(k,t,cls='',x='')=>`<button class="${cls}" data-fx="${k}" ${x}>${t}</button>`;
   const field=(q,how,t=name(q),x='',cls='')=>btn('take',t,cls,`data-n="${q.n}" data-m="${q.m}" data-how="${how}" ${x}`);
   const draw=()=>{el.innerHTML=num===null
-    ?field(d,'ok',`${name(d)} stimmt`,'data-act="okDart"','btn-acc fx-ok')
-      +`<span class="label">Oder war es</span><div class="fx-row">${alts(d).map(q=>field(q,'alt',name(q),'data-act="altDart"','fx-f')).join('')}</div>`
+    ?(opt.quiet?'':field(d,'ok',`${name(d)} stimmt`,'data-act="okDart"','btn-acc fx-ok'))
+      +`<span class="label">${opt.quiet?'Falsch gelesen? Tippe das richtige Feld':'Oder war es'}</span><div class="fx-row">${alts(d).map(q=>field(q,'alt',name(q),'data-act="altDart"','fx-f')).join('')}</div>`
       +`<div class="fx-row">${btn('num','Anderes Feld')}${opt.board?btn('board','Auf der Scheibe'):''}</div>`
     :num===0
     ?`<span class="label">Welche Zahl?</span><div class="fx-num">${[...Array(20)].map((_,i)=>btn('n',i+1,'fx-f',`data-n="${i+1}"`)).join('')}</div>
@@ -53,10 +53,25 @@ function gameSheet(){
   fixSheet(el,d,r=>{if(r.how==='ok')return ACT.okDart();throwDart({n:r.n,m:r.m,...(r.how==='alt'&&d.x!=null?{x:d.x,y:d.y}:{})},'tap')},{board:()=>{onBoard=k;updPlay()}})}
 const _upd=updPlay;updPlay=function(){_upd.apply(this,arguments);gameSheet()};
 
+/* ---------- Lernen aus Korrekturen ----------
+   Liest die Kamera bei diesem Aufbau immer ein Stück in dieselbe Richtung daneben, gleicht ein kleiner Versatz (höchstens 5 mm) das aus.
+   Vorsichtig: erst ab 12 Pfeilen, er muss mindestens zwei geänderte Pfeile richtigstellen und darf keinen anderen falsch machen.
+   Neu eingerichtet heißt neu lernen. x und y in REC sind immer die rohen Werte. */
+const CamLearn=window.CamLearn={
+  get s(){const c=store.get('camShift',null);return c&&c.k===store.get('ewSetup',0)&&Number.isFinite(c.dx)&&Number.isFinite(c.dy)?[c.dx,c.dy]:[0,0]},
+  data(){const k=store.get('ewSetup',0);return REC.filter(r=>r.t>k&&Number.isFinite(r.x)&&Number.isFinite(r.y)).slice(-60)},
+  fit(){const L=this.data();if(L.length<12)return;const T=L.map(r=>r.true||r.read||r.lab),hit=(r,i,dx,dy)=>lab(hitAt(r.x+dx,r.y+dy))===T[i],z=L.map((r,i)=>hit(r,i,0,0));
+    let b=null;for(let dx=-5;dx<=5;dx+=.5)for(let dy=-5;dy<=5;dy+=.5){const q=Math.hypot(dx,dy);if(!q||q>5)continue;let up=0,down=0;for(let i=0;i<L.length&&!down;i++){const h=hit(L[i],i,dx,dy);if(h&&!z[i])up++;else if(!h&&z[i])down++}
+      if(!down&&up>=2&&(!b||up-q*.1>b.v))b={v:up-q*.1,dx,dy,up}}
+    store.set('camShift',b?{k:store.get('ewSetup',0),dx:b.dx,dy:b.dy,n:L.length,up:b.up}:null)},
+  info(){const[a,b]=this.s,f=this.data().filter(r=>r.status==='korrigiert').length;
+    return a||b?`Gelernt: Die App gleicht bei diesem Aufbau jetzt ${Math.hypot(a,b).toFixed(1).replace('.',',')} mm aus.`:f?'Deine Änderungen sind gespeichert. Sobald sie sich ähneln, gleicht die App das aus.':''}};
+const _mark=recMark;recMark=function(){_mark.apply(this,arguments);CamLearn.fit()};
+
 /* ---------- Zustand ---------- */
 // S: args (Spielstart), who (Spieler), i, phase intro|throw|end, len, n0 (schon geworfen beim Einlernen), D (Pfeile), foc, busy, stuck
-// Pfeil: r gelesen, w wahr laut Spieler, st open|ok|fix|none (none = keine Rückmeldung), t Zeit, man von Hand gemeldet
-let S=null,ask=false,settleT=0,nextT=0,was;const asked=new Set();
+// Pfeil: r gelesen, w geändert vom Spieler, st ok (gilt) | fix (geändert) | open (nicht erkannt, Feld fehlt) | none (nicht erkannt, nichts eingetragen), t Zeit, man von Hand gemeldet
+let S=null,ask=false,nextT=0,was;const asked=new Set();
 const keyOf=q=>q.pid||'g:'+q.name,remote=()=>{const M=window.CamLink?.main;return!!(M&&M.room&&M.peer&&M.st?.armed)};
 const camOn=()=>Cam.on||remote(),who=()=>S.who[S.i],total=()=>S.len-S.n0;
 const int=v=>Math.max(0,Math.round(+v)||0),med=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return+(s.length%2?s[m]:(s[m-1]+s[m])/2).toFixed(1)};
@@ -72,7 +87,7 @@ function save(){const q=S&&who(),p=q?.kind==='p'&&prof(q.pid);if(!p||!S.D.length
   p.ew={n:b.n+1,d:b.d+D.length,ok:b.ok+c('ok'),none:b.none+c('none'),fix:b.fix+c('fix'),miss:b.miss+c('miss'),pl,plen:med(pl),
     log:[...b.log,...D.filter(x=>x.w&&x.st==='fix').map(x=>({t:x.t,r:x.r?name(x.r):null,w:name(x.w),x:x.r?.x!=null?+x.r.x.toFixed(1):null,y:x.r?.y!=null?+x.r.y.toFixed(1):null}))].slice(-LOGMAX),
     learn:S.len>3?{k:setupKey(),len:S.len,n:S.n0+D.length}:b.learn};saveP()}
-function player(i){clearTimeout(settleT);clearTimeout(nextT);const stuck=S.stuck||0;Object.assign(S,{i,phase:'intro',len:3,n0:0,D:[],foc:null,busy:false,stuck});
+function player(i){clearTimeout(nextT);const stuck=S.stuck||0;Object.assign(S,{i,phase:'intro',len:3,n0:0,D:[],foc:null,busy:false,stuck});
   const q=who();S.base=clean(q.kind==='p'?JSON.parse(JSON.stringify(prof(q.pid)?.ew||{})):null)}
 function begin(len){const l=S.base.learn;S.len=len;S.n0=len>3&&l.k===setupKey()&&l.len===len&&l.n<len?l.n:0;S.phase='throw';draw()}
 
@@ -80,24 +95,23 @@ function begin(len){const l=S.base.learn;S.len=len;S.n0=len>3&&l.k===setupKey()&
 function settle(){S.D.forEach((q,i)=>{if(q.st==='open'&&!(S.busy&&S.foc===i))q.st='none'})}
 function push(q){if(S.phase==='intro'){S.len=3;S.phase='throw'}
   if(S.phase!=='throw'||S.D.length>=total())return draw();
-  settle();S.D.push({st:'open',t:Date.now(),...q});if(!S.busy)S.foc=S.D.length-1;
-  clearTimeout(settleT);if(q.r)settleT=setTimeout(()=>{if(!S)return;settle();done()},WAIT);save();draw()}
-const good=()=>S.D.length>0&&S.D.every(q=>q.r&&q.st!=='fix');
+  settle();S.D.push({st:q.r?'ok':'open',t:Date.now(),...q});if(!S.busy)S.foc=S.D.length-1;done()}
+const right=()=>S.D.filter(q=>q.r&&q.st!=='fix').length,good=()=>S.D.length>0&&right()/S.D.length>=.6;
 function done(){save();if(S.phase==='throw'&&S.D.length>=total()&&!S.D.some(q=>q.st==='open')){S.phase='end';S.foc=null;S.busy=false}
-  clearTimeout(nextT);if(S.phase==='end'&&good()&&!S.stuck)nextT=setTimeout(()=>{if(S&&view==='einwerfen')next()},1800);  // alles richtig und gezogen: von selbst weiter
+  clearTimeout(nextT);if(S.phase==='end'&&S.len===3&&good()&&!S.stuck&&S.foc==null)nextT=setTimeout(()=>{if(S&&view==='einwerfen')next()},3500);  // gezogen: von selbst weiter, ein Tipp auf einen Pfeil hält an
   draw()}
 const API={
   dart(d){S.stuck++;const l=S.D[S.D.length-1];sfx('hit');say(spoken(d));
     // Gerade von Hand gemeldet und die Kamera kommt doch noch: gehört zusammen
-    if(l&&l.man&&!l.r&&Date.now()-l.t<5000){l.r=d;if(l.w){l.st=same(l.w,d)?'ok':'fix';recMark(d.rec,l.w)}else{l.st='open';l.man=false;S.busy=false}save();return draw()}
+    if(l&&l.man&&!l.r&&Date.now()-l.t<5000){l.r=d;if(l.w){l.st=same(l.w,d)?'ok':'fix';recMark(d.rec,l.w)}else{l.st='ok';l.man=false;S.busy=false}return done()}
     push({r:d})},
   blind(){S.stuck++;push({r:null})},
-  pull(){S.stuck=0;settle();done()}};
+  pull(){S.stuck=0;settle();if(S.phase==='throw'&&S.D.length&&S.D.length<total())say('Bereit');done()}};
 function answer(i,r){const q=S.D[i];q.w={n:r.n,m:r.m};q.st=q.r&&same(q.r,q.w)?'ok':'fix';if(q.r)recMark(q.r.rec,q.w);
   S.busy=false;const o=S.D.findIndex(x=>x.st==='open');S.foc=o<0?null:o;done()}
 
 /* ---------- Ablauf ---------- */
-function leave(){save();clearTimeout(settleT);clearTimeout(nextT);S=null}
+function leave(){save();clearTimeout(nextT);S=null}
 function next(){asked.add(keyOf(who()));save();if(S.i+1<S.who.length){player(S.i+1);draw()}else play()}
 function play(){const a=S.args,keep=S.stuck>0||Cam.w?.darts>0,re=Cam.rearm;S.who.forEach(q=>asked.add(keyOf(q)));leave();
   // Stecken noch Pfeile, darf die Kamera sie nicht für die leere Scheibe halten: laufende Erkennung behalten, Ziehen setzt sie zurück
@@ -107,7 +121,7 @@ const _sg=startGame;
 startGame=function(mode,o,parts,tag){
   if(ask&&SET.warm&&camOn()&&!window.CamLink?.dev&&MODES[mode]?.multi){const l=parts.filter(q=>q.kind!=='bot'&&!asked.has(keyOf(q)));
     if(l.length){const f=mode==='x01'&&window.fmtPend?.();ask=false;S={args:[mode,f?{...o,...f}:o,parts,tag],who:l,stuck:0};
-      if(!Cam.w?.darts)Cam.rearm();player(0);go('einwerfen');return}}
+      Cam.ready();player(0);go('einwerfen');return}}
   return _sg.apply(this,arguments)};
 // Nur wenn jemand ein Spiel über die Oberfläche startet, nicht bei Übungen
 const asking=f=>function(){ask=true;try{return f.apply(this,arguments)}finally{ask=false}};
@@ -123,33 +137,35 @@ function status(){
   if(st==='init')return'Lass die Scheibe kurz frei, gleich geht es los.';
   if(st==='blocked')return'Die Sicht auf die Scheibe ist verdeckt.';
   if(S.stuck&&(st==='pull'||S.phase!=='throw'||n&&n%3===0))return'Jetzt die Pfeile ziehen.';
-  if(S.phase==='end')return'Die Scheibe ist frei.';
+  if(S.phase==='end')return S.len===3&&good()&&S.foc==null?'Die Scheibe ist frei. Es geht gleich los.':'Die Scheibe ist frei.';
   if(S.phase==='intro')return'Die Kamera ist bereit. Du kannst auch gleich werfen.';
-  return n>=total()?'Alle Pfeile sind da.':`Wirf Pfeil ${S.n0+n+1}.`}
-const TAG={ok:'Bestätigt',fix:'Korrigiert',none:'Ohne Rückmeldung',open:'Stimmt das?'};
-function slots(){const a=Math.floor(Math.max(0,S.D.length-1)/3)*3;return`<div class="ew-slots">${[0,1,2].map(k=>{const i=a+k,q=S.D[i],v=q&&(q.w||q.r);
+  return n>=total()?'Alle Pfeile sind da. Jetzt ziehen.':`Wirf Pfeil ${S.n0+n+1}.`}
+const TAG={ok:'Gelesen',fix:'Geändert',none:'Nicht erkannt',open:'Nicht erkannt'};
+// Beim Werfen die laufende Aufnahme, am Ende alle Pfeile: jeder lässt sich noch ändern
+function slots(){const end=S.phase==='end',a=end?0:Math.floor(Math.max(0,S.D.length-1)/3)*3;return`<div class="ew-slots">${[...Array(end?S.D.length:3)].map((_,k)=>{const i=a+k,q=S.D[i],v=q&&(q.w||q.r);
   return`<button data-act="ewSel" data-i="${i}" class="${S.foc===i?'on ':''}${q?q.st:''}" ${q?'':'disabled'} aria-label="Pfeil ${S.n0+i+1}${q?`: ${v?name(v):'nicht erkannt'}, ${TAG[q.st]}, antippen zum Ändern`:''}"><b>${v?name(v):q?'?':'·'}</b><small>${q?q.st==='fix'?(q.r?'gelesen '+name(q.r):'nicht erkannt'):q.r?TAG[q.st]:'Nicht erkannt':'Pfeil '+(S.n0+i+1)}</small></button>`}).join('')}</div>`}
 function html(){if(!S)return vHome();
   const q=who(),nx=S.who[S.i+1],D=S.D,f=S.foc!=null?D[S.foc]:null,n=S.n0+D.length,go2=nx?`Weiter mit ${esc(nx.name)}`:'Weiter ins Spiel';
   const top=`<div class="ew-top"><span class="label">Einwerfen</span><button class="btn-sm" data-act="ewSkip">Überspringen</button></div><div class="ew-who"><h1>${esc(q.name)}</h1>${S.phase==='throw'?`<b class="num">${n}<small> von ${S.len}</small></b>`:''}</div>`,st=`<p id="ewSt" role="status">${status()}</p>`;
   if(S.phase==='intro'){const l=S.base.learn,cur=l.k===setupKey()&&l.len?l:null;
-    return`<div class="wrap col ew">${top}<p class="soft">Wirf ein paar Pfeile und sieh nach, ob die Kamera richtig liest. Das zählt für nichts.</p>${st}
+    return`<div class="wrap col ew">${top}<p class="soft">Wirf einfach los. Die App sagt jeden Pfeil an. Stimmt einer nicht, tippst du ihn an und wählst das richtige Feld. Sonst musst du nichts tun.</p>${st}
       <button class="btn-acc" data-act="ewGo" data-n="3">Kurz: 3 Pfeile</button>
-      <section class="card col ew-learn"><h3>Einlernen</h3><p class="soft">Einmal pro Aufbau, in Aufnahmen zu je 3 Pfeilen. ${cur&&cur.n<cur.len?`Du hast schon ${cur.n} von ${cur.len}.`:cur?'Für diesen Aufbau hast du das schon erledigt.':'Du kannst jederzeit aufhören.'}</p>
+      <section class="card col ew-learn"><h3>Einlernen</h3><p class="soft">Mehr Pfeile, damit die App deinen Aufbau kennenlernt. Aus deinen Änderungen gleicht sie kleine Abweichungen aus. ${cur&&cur.n<cur.len?`Du hast schon ${cur.n} von ${cur.len}.`:cur?'Für diesen Aufbau hast du das schon erledigt.':'Du kannst jederzeit aufhören.'}</p>
         <div class="fx-row">${LENS.map(k=>`<button data-act="ewGo" data-n="${k}">${cur&&cur.len===k&&cur.n<k?`Noch ${k-cur.n} Pfeile`:k+' Pfeile'}</button>`).join('')}</div></section>
       ${nx?`<button data-act="ewNext">Weiter mit ${esc(nx.name)}</button>`:''}<button class="btn-ghost" data-act="ewOff">Nicht mehr anbieten</button></div>`}
-  const fix=f?`<section class="ew-read"><span class="label">Pfeil ${S.n0+S.foc+1}${f.r?(f.st==='open'&&unsure({...f.r,src:'cam'})?', unsicher gelesen':', gelesen'):''}</span><b class="ew-big">${f.r?name(f.r):'Nicht erkannt'}</b>
-      ${f.r?'':'<p class="soft">Wo steckt der Pfeil?</p>'}${f.st==='open'&&f.r&&!S.busy?`<i class="ew-bar" style="animation-duration:${WAIT}ms;animation-delay:${f.t-Date.now()}ms"></i>`:''}<div id="ewFix"></div></section>`:'';
-  if(S.phase==='end'){const right=D.filter(x=>x.r&&x.st!=='fix').length,open=D.filter(x=>x.r&&x.st==='none').length,ok=good();
-    return`<div class="wrap col ew">${top}${slots()}${f?fix:`<section class="ew-sum${ok?' ok':''}"><b class="ew-big">${right} von ${D.length}</b><p>${D.length===1?'Pfeil':'Pfeilen'} richtig gelesen${open?`, davon ${open} ohne Rückmeldung`:''}</p></section>
-      ${ok?'':`<p>${D.length>3&&right/D.length>=.9?'Fast alles passt. Häufen sich die Fehler, richte die Kamera neu ein.':'Die Kamera liest noch nicht sicher. Meist hilft es, sie neu einzurichten: Netz genau auf die Drähte, helles Licht von vorn.'}</p>`}`}${st}
-      ${ok?`<button class="btn-acc" data-act="ewNext">${go2}</button>`:`<button class="btn-acc" data-act="ewCam">Kamera neu einrichten</button><div class="fx-row"><button data-act="ewAgain">Nochmal einwerfen</button><button data-act="ewNext">${go2}</button></div>`}</div>`}
+  const fix=f?`<section class="ew-read"><span class="label">Pfeil ${S.n0+S.foc+1}${f.r?(f.st==='ok'&&unsure({...f.r,src:'cam'})?', unsicher gelesen':', gelesen'):''}</span><b class="ew-big">${f.r?name(f.r):'Nicht erkannt'}</b>
+      ${f.r?'':'<p class="soft">Wo steckt der Pfeil?</p>'}<div id="ewFix"></div></section>`:'';
+  if(S.phase==='end'){const r=right(),ok=good(),L=CamLearn.info();
+    return`<div class="wrap col ew">${top}${slots()}${f?fix:`<section class="ew-sum${ok?' ok':''}"><b class="ew-big">${r} von ${D.length}</b><p>${D.length===1?'Pfeil':'Pfeilen'} richtig gelesen. Stimmt einer nicht, tippe ihn an.</p></section>
+      ${L?`<p>${L}</p>`:''}${ok?'':'<p>Die Kamera liest noch nicht sicher. Meist hilft es, sie neu einzurichten: Netz genau auf die Drähte, helles Licht von vorn.</p>'}`}${st}
+      ${ok?`<button class="btn-acc" data-act="ewNext">${go2}</button>`:`<button class="btn-acc" data-act="ewCam">Kamera neu einrichten</button><div class="fx-row"><button data-act="ewAgain">Nochmal einwerfen</button><button data-act="ewNext">${go2}</button></div>`}
+      ${window.CamLog?.n()?'<button class="btn-ghost" data-act="camLog">Kamera-Protokoll senden</button>':''}</div>`}
   return`<div class="wrap col ew${S.busy||f&&!f.r?' pick':''}">${top}<div class="bar"><i style="width:${n/S.len*100}%"></i></div>${slots()}${st}${fix}
     <div class="fx-row">${D.length<total()?'<button data-act="ewMiss">Pfeil fehlt</button>':''}${D.length?'<button data-act="ewEnd">Fertig</button>':''}</div></div>`}
 let fxEl=null,fxQ=null;
 function mount(){const b=$('ewFix');if(!b)return;const i=S.foc,q=S.D[i],k=q.r?q.r:q;
   // Offene Zahlenauswahl beim Neuzeichnen behalten
-  if(fxQ!==k||!S.busy){fxQ=k;fxEl=document.createElement('div');fixSheet(fxEl,q.r,r=>answer(S.D.indexOf(q),r),{touch:on=>{S.busy=on;document.querySelector('.ew-bar')?.remove();document.querySelector('.ew')?.classList.toggle('pick',on)}})}
+  if(fxQ!==k||!S.busy){fxQ=k;fxEl=document.createElement('div');fixSheet(fxEl,q.r,r=>answer(S.D.indexOf(q),r),{quiet:true,touch:on=>{S.busy=on;document.querySelector('.ew')?.classList.toggle('pick',on)}})}
   b.replaceWith(fxEl);fxEl.id='ewFix'}
 function draw(){if(!S||view!=='einwerfen')return;$('app').innerHTML=html();mount()}
 const _pill=drawPill;drawPill=function(){_pill.apply(this,arguments);
@@ -158,12 +174,12 @@ const _pill=drawPill;drawPill=function(){_pill.apply(this,arguments);
 Object.assign(ACT,{
   ewGo:el=>{if(S)begin(+el.dataset.n)},ewSkip:()=>{if(S)play()},ewNext:()=>{if(S)next()},ewAgain:()=>{if(S){player(S.i);draw()}},
   ewOff:()=>{if(!S)return;SET.warm=false;saveS();play();toast('Einwerfen ist aus. In den Einstellungen kannst du es wieder einschalten.',4000)},
-  ewSel:el=>{if(!S)return;const i=+el.dataset.i;clearTimeout(nextT);S.busy=false;S.foc=S.foc===i?null:i;draw()},
+  ewSel:el=>{if(!S)return;const i=+el.dataset.i;clearTimeout(nextT);S.busy=false;S.foc=S.foc===i?null:i;if(S.foc==null)done();else draw()},
   ewMiss:()=>{if(S&&S.phase==='throw'&&S.D.length<total()){S.busy=false;push({r:null,man:true})}},
-  ewEnd:()=>{if(!S?.D.length)return;S.busy=false;settle();clearTimeout(settleT);S.phase='end';S.foc=null;done()},
+  ewEnd:()=>{if(!S?.D.length)return;S.busy=false;settle();S.phase='end';S.foc=null;done()},
   ewCam:()=>{if(S)ACT.camera()}});
 const _set=settingsModal;
-settingsModal=function(){_set.apply(this,arguments);document.querySelector('#modal .list')?.insertAdjacentHTML('beforeend',`<button class="li ${SET.warm?'on':''}" data-act="toggle" data-k="warm"><div class="grow"><b>Einwerfen vor dem Spiel</b><small>Mit Kamera: ein paar Pfeile zur Probe, zählt für nichts</small></div><span class="chip ${SET.warm?'acc':''}">${SET.warm?'An':'Aus'}</span></button>`)};
+settingsModal=function(){_set.apply(this,arguments);document.querySelector('#modal .list')?.insertAdjacentHTML('beforeend',`<button class="li ${SET.warm?'on':''}" data-act="toggle" data-k="warm"><div class="grow"><b>Einwerfen vor dem Spiel</b><small>Mit Kamera: ein paar Pfeile zur Probe, zählt für nichts</small></div><span class="chip ${SET.warm?'acc':''}">${SET.warm?'An':'Aus'}</span></button>${window.CamLog?.n()?'<button class="li" data-act="camLog"><div class="grow"><b>Kamera-Protokoll senden</b><small>Die letzten Bilder der Kamera mit den gelesenen Feldern</small></div></button>':''}`)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='einwerfen'&&Cam.lost&&!Cam.stream)Cam.revive()});
 
 window.Einwerfen={on:()=>S&&view==='einwerfen'?API:null,active:()=>!!S,html:()=>{const h=html();queueMicrotask(()=>{if(S&&view==='einwerfen')mount()});return h},alts,state:()=>S};

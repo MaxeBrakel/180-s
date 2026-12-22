@@ -25,6 +25,4 @@
 .ew-slots .on{border-color:var(--b-sisal)}
 .ew-read{display:grid;gap:var(--s2)}
 .ew-big{font:800 clamp(56px,20vw,96px)/.95 var(--f-disp);color:var(--b-chalk);font-variant-numeric:tabular-nums}
-.ew-bar{display:block;height:3px;background:var(--b-sisal-3);transform-origin:left;animation:ewbar linear forwards}
-@keyframes ewbar{to{transform:scaleX(0)}}
 .ew-sum{padding:var(--s3);background:var(--b-surface);border-bottom:4px solid var(--b-red)}.ew-sum.ok{border-color:var(--b-green)}
