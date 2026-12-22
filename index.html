@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="css/caller.css?v=261222082743">
 <link rel="stylesheet" href="css/shop.css?v=261221205338">
 <link rel="stylesheet" href="css/online.css?v=261221205338">
+<link rel="stylesheet" href="css/camlink.css?v=261222075114">
 </head>
 <body>
 <header id="top">
@@ -1179,7 +1180,7 @@ function drawMini(){const c=$('mini');if(!c)return;const w=Math.min(480,work.wid
 /* Neue Version da? Handy-Browser halten die Seite sonst bis zu 10 Minuten im Cache */
 const BUILD=document.querySelector('meta[name=build]')?.content||'';let updWait=null;
 async function checkUpdate(){try{if(!BUILD||!navigator.onLine)return;const t=await(await fetch('./?nc='+Date.now(),{cache:'no-store'})).text(),b=(t.match(/<meta name="build" content="(\w+)">/)||[])[1];
-  if(!b||b===BUILD)return;if(view==='camera'||Cam.stream&&!Cam.on){updWait=b;return}if(view==='game'&&G&&G.over===null){if(updWait!==b){updWait=b;toast('Neue Version da – lädt nach dem Spiel.')}return}
+  if(!b||b===BUILD)return;if(view==='camera'||Cam.stream&&!Cam.on||window.CamLink?.hold?.()){updWait=b;return}if(view==='game'&&G&&G.over===null){if(updWait!==b){updWait=b;toast('Neue Version da – lädt nach dem Spiel.')}return}
   if(sessionStorage.getItem('180.upd')===b)return;sessionStorage.setItem('180.upd',b);location.replace(location.pathname+'?b='+b)}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setTimeout(checkUpdate,4000);setInterval(checkUpdate,120000);
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&Cam.lost&&!Cam.stream&&view==='game')Cam.revive();if(!document.hidden&&Cam.stream){video.play().catch(()=>{});try{Cam.lock=await navigator.wakeLock?.request('screen')}catch{}}});
@@ -1315,5 +1316,6 @@ go(P.length?'home':'onboard');
 <script src="js/play.js?v=261222082743"></script>
 <script src="js/playercard.js?v=261222082743"></script>
 <script src="js/online.js?v=261221205338"></script>
+<script src="js/camlink.js?v=261222075114"></script>
 </body>
 </html>

@@ -1,0 +1,245 @@
+/* 180's – Kamera-Gerät koppeln: Ein zweites Handy steht als reine Kamera vor der Scheibe, das Hauptgerät zeigt das Spiel.
+   Gekoppelt wird über einen 6-stelligen Code (QR-Code oder Link ?cam=CODE). Übertragung über Supabase Realtime:
+   ein Kanal je Raum (camlink:CODE), Broadcast für Nachrichten, Presence für den Verbindungsstatus.
+   Kamera-Gerät: Einrichtung wie gewohnt in der Ansicht 'camera', danach ruhiger Vollbild-Modus 'camlink' mit Sperre.
+   Hauptgerät: speist die Pfeile über dieselbe Stelle ein wie die eigene Kamera (Doppelzählungs-Schutz, Korrektur, Ziehen = Weiter).
+   Zuverlässigkeit: jedes Ereignis trägt Kamera-Kennung (cid) und laufende Nummer (seq); das Hauptgerät verarbeitet streng der Reihe
+   nach, bestätigt kumulativ (ack) und merkt sich die letzte Nummer, das Kamera-Gerät sendet Unbestätigtes erneut. */
+(()=>{
+const URL_='https://asubokxviovyxrfuygil.supabase.co',KEY='sb_publishable_Rb2fb7kOATJi9rNjgiiWCA_uH3wh2-s';
+const PFX='camlink:',RESEND=1500,HB=3000,IMG=4000,STALE=15*60*1000;
+const rid=()=>Math.random().toString(36).slice(2,10);
+const fmt=c=>String(c).replace(/(\d{3})(\d{3})/,'$1 $2');
+const ss={get(k){try{return JSON.parse(sessionStorage.getItem('180.'+k))}catch{return null}},set(k,v){try{sessionStorage.setItem('180.'+k,JSON.stringify(v))}catch{}}};
+const svg=(d,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC={phone:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',share:'<path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/>',
+  redo:'<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/>',board:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4"/>'};
+const ico=(k,s)=>window.ICON?window.ICON(k,s):svg(IC[k],s);
+
+/* ---------- Transport-Kapsel: ein Realtime-Kanal mit Broadcast und Presence, baut sich selbst wieder auf ---------- */
+function Link(code,role,me,on){
+  let sb=null,ch=null,alive=true,state='off',retry=0,timer=0;
+  const client=()=>sb||(sb=window.supabase?.createClient?window.supabase.createClient(URL_,KEY,{auth:{persistSession:false,autoRefreshToken:false,storageKey:'180.camlink',detectSessionInUrl:false},realtime:{params:{eventsPerSecond:20}}}):null);
+  const set=s=>{if(s!==state){state=s;on.status?.(s)}};
+  function open(){
+    clearTimeout(timer);if(!alive)return;const c=client();if(!c){set('error');return}
+    if(ch){const o=ch;ch=null;try{c.removeChannel(o)}catch{}}
+    const mine=c.channel(PFX+code,{config:{broadcast:{self:false,ack:false},presence:{key:me}}});ch=mine;
+    mine.on('broadcast',{event:'m'},({payload:p})=>{if(mine!==ch||!p||p.from===me||(p.to&&p.to!==me))return;try{on.msg(p)}catch(e){console.warn('camlink',e)}})
+      .on('presence',{event:'sync'},()=>{if(mine!==ch)return;const l=[];for(const v of Object.values(mine.presenceState()))for(const x of v)l.push(x);on.peers?.(l)});
+    mine.subscribe(async s=>{if(mine!==ch)return;
+      if(s==='SUBSCRIBED'){retry=0;set('on');try{await mine.track({role,id:me,t:Date.now()})}catch{}}
+      else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){set('off');on.peers?.([]);if(alive){clearTimeout(timer);timer=setTimeout(open,Math.min(8000,700*2**retry++))}}})}
+  const L={
+    get state(){return state},
+    send(p){if(state!=='on'||!ch)return false;try{ch.send({type:'broadcast',event:'m',payload:{...p,from:me}})}catch{return false}return true},
+    // Für Tests und echte Netzabbrüche: Verbindung fallen lassen bzw. neu aufbauen
+    drop(v){if(v){alive=false;clearTimeout(timer);if(ch){const o=ch;ch=null;try{client().removeChannel(o)}catch{}}set('off');on.peers?.([])}else{alive=true;open()}},
+    wake(){if(alive&&state!=='on')open()},
+    close(){L.drop(true)}};
+  open();return L}
+
+/* ---------- gemeinsame Zustände ---------- */
+const qs=new URLSearchParams(location.search),devCode=(qs.get('cam')||'').replace(/\D/g,'').slice(0,6);
+const DEV=devCode.length===6;
+const LBL={ready:'Kamera bereit',move:'Bild unruhig',pull:'Pfeile ziehen',blocked:'Sicht verdeckt',init:'Scheibe frei machen',setup:'Wird eingerichtet',off:'Kamera aus',lost:'Kamera verloren'};
+const SHORT={ready:'bereit',move:'unruhig',pull:'ziehen',blocked:'verdeckt',init:'Scheibe frei'};
+const CL=window.CamLink={dev:DEV,hold:()=>DEV||!!(M.room&&M.peer)};
+
+/* ======================================================================
+   HAUPTGERÄT
+   ====================================================================== */
+const M={room:null,link:null,me:rid(),peer:false,conn:'off',st:null,img:null,cid:null,last:0,buf:{},gate:null,hbT:0};
+const saveM=()=>store.set('camlink',M.room?{room:M.room,cid:M.cid,last:M.last}:null);
+function mainOpen(code){
+  if(M.link)M.link.close();M.room=code;M.peer=false;M.st=null;M.img=null;
+  const s=store.get('camlink',null);if(s&&s.room===code){M.cid=s.cid;M.last=s.last||0}else{M.cid=null;M.last=0}
+  saveM();
+  M.link=Link(code,'main',M.me,{msg:mainMsg,peers:l=>{const was=M.peer;M.peer=l.some(x=>x.role==='cam');if(M.peer&&!was)hb(true);mainUi()},status:s=>{M.conn=s;if(s==='on')hb(true);mainUi()}});
+  // Eigene Kamera am Hauptgerät abschalten, sonst zählen beide
+  if(Cam.stream){Cam.stop();toast('Die Kamera dieses Handys ist aus. Jetzt zählt das zweite Handy.')}
+  mainUi()}
+function mainClose(){if(M.link){M.link.send({k:'bye'});const l=M.link;setTimeout(()=>l.close(),300)}M.link=null;M.room=null;M.peer=false;M.st=null;M.img=null;M.cid=null;M.last=0;M.buf={};saveM();mainUi()}
+function newCode(){let c;do{c=String(Math.floor(Math.random()*1e6)).padStart(6,'0')}while(/^(\d)\1{5}$/.test(c));return c}
+const linkFor=c=>location.origin+location.pathname+'?cam='+c;
+// Darf die Kamera gerade zählen? Wie bei der eigenen Kamera: nur während ein Mensch am Zug ist
+const gateNow=()=>!G||G.over!==null?'idle':human()?'play':'bot';
+function hb(force){if(!M.link)return;const g=gateNow(),want=!!($('clModal')||view==='camera');
+  if(!force&&g===M.gate&&Date.now()-M.hbT<HB)return;M.gate=g;M.hbT=Date.now();
+  M.link.send({k:'hb',gate:g,img:want,ack:M.cid?{cid:M.cid,seq:M.last}:null})}
+function mainMsg(p){
+  if(p.k==='ev'){M.peer=true;
+    if(p.cid!==M.cid){M.cid=p.cid;M.last=0;M.buf={}}
+    if(p.seq<=M.last){M.link.send({k:'ack',cid:M.cid,seq:M.last});return}
+    M.buf[p.seq]=p.e;
+    while(M.buf[M.last+1]){const e=M.buf[M.last+1];delete M.buf[M.last+1];M.last++;saveM();apply(e)}
+    for(const k in M.buf)if(+k<=M.last)delete M.buf[k];
+    M.link.send({k:'ack',cid:M.cid,seq:M.last});mainUi();return}
+  if(p.k==='st'){M.st=p;if(p.cid&&p.cid!==M.cid&&p.seq===0){M.cid=p.cid;M.last=0;M.buf={};saveM()}
+    if(M.cid===p.cid&&p.seq>M.last&&!M.buf[M.last+1])M.link.send({k:'ack',cid:M.cid,seq:M.last});mainUi();return}
+  if(p.k==='img'){M.img=p.d;const im=$('clImg');if(im){im.src=p.d;im.hidden=false}return}
+  if(p.k==='hello'){hb(true);return}}
+// Pfeile genau dort einspeisen, wo auch die eigene Kamera sie abliefert (vgl. Cam.arm)
+function apply(e){
+  if(e.at&&Date.now()-e.at>STALE)return;
+  if(e.t==='dart'){if(!human())return;const h=Number.isFinite(e.x)&&Number.isFinite(e.y)?hitAt(e.x,e.y):{n:e.n,m:e.m};
+    if(Cam.dupe(h))return;throwDart({...h,edge:h.x!=null?edgeDist(h.x,h.y):undefined},'cam');return}
+  if(e.t==='blind'){if(human()){Cam.turnSync();Cam.blindN++}return}
+  if(e.t==='pull'){if(!human()||!G.turn.length)return;Cam.turnSync();const open=Cam.blindN-G.turn.filter(d=>d.src==='tap'&&d.x!=null&&!d.cc).length;
+    if(open>0&&!judge().done){toast('Ein Pfeil wurde nicht erkannt: bitte aufs Brett tippen (oder „Daneben“) und dann „Weiter“.',6000);return}next()}}
+const remoteOn=()=>!!(M.room&&M.peer&&M.st&&M.st.armed);
+function stText(){if(!M.room)return'';if(M.conn!=='on')return'Keine Verbindung zum Server, versuche es weiter';if(!M.peer)return'Wartet auf das Kamera-Gerät';
+  const s=M.st;if(!s)return'Verbunden';if(s.lost)return LBL.lost;if(!s.armed)return'Verbunden, Einrichtung läuft';return LBL[s.w]||'Verbunden'}
+function stCls(){if(!M.room||!M.peer)return'off';const s=M.st;if(!s||s.lost||!s.armed)return'wait';return s.w==='ready'?'on':'wait'}
+function mainUi(){
+  drawPill();
+  const st=$('clStat');if(st){st.textContent=stText();st.dataset.s=stCls()}
+  const c=$('clCard');if(c)c.outerHTML=cardHtml();
+  const b=$('clRemote');if(b)b.hidden=!M.peer;
+  const im=$('clImg');if(im&&M.img&&im.getAttribute('src')!==M.img){im.src=M.img;im.hidden=false}
+  if(view==='game')updPlay()}
+function cardHtml(){return`<section class="card cl-card" id="clCard"><div class="row" style="gap:12px;align-items:center"><span class="cl-ic">${ico('phone',24)}</span><div class="grow"><h3>Zweites Handy als Kamera</h3>
+  <small class="soft">${M.room?`Code ${fmt(M.room)} · <span class="cl-st" data-s="${stCls()}">${esc(stText())}</span>`:'Ein Handy filmt die Scheibe, hier siehst du das Spiel. So musst du nie zur Kamera laufen.'}</small></div>
+  <button class="btn-sm${M.room?'':' btn-acc'}" data-act="clPair">${M.room?'Öffnen':'Koppeln'}</button></div></section>`}
+function pairModal(){
+  if(!M.room)mainOpen(newCode());
+  const link=linkFor(M.room);let q='';try{const r=qrcode(0,'M');r.addData(link);r.make();q=r.createSvgTag({cellSize:6,margin:2,scalable:true})}catch{}
+  openModal(`<div id="clModal" class="cl-pair"><h2>Zweites Handy als Kamera</h2>
+    <p class="soft">Scanne den Code mit dem Handy, das vor der Scheibe stehen soll, oder schick ihm den Link. Die Einrichtung machst du dort, gespielt und korrigiert wird hier.</p>
+    <div class="qr">${q}</div>
+    <div class="cl-code num" aria-label="Code ${M.room.split('').join(' ')}">${fmt(M.room)}</div>
+    <div class="cl-live"><img id="clImg" alt="Standbild der Kamera" ${M.img?`src="${M.img}"`:'hidden'}><div class="grow"><span class="label">Status</span><b id="clStat" class="cl-st" data-s="${stCls()}" role="status">${esc(stText())}</b></div></div>
+    <div class="row" style="gap:8px"><button class="btn-acc grow" data-act="clShare">${ico('share',18)} Link teilen</button><button class="grow" data-act="clCopy">Link kopieren</button></div>
+    <div class="col" id="clRemote" style="gap:8px" ${M.peer?'':'hidden'}><span class="label">Kamera-Gerät fernsteuern</span>
+      <div class="row" style="gap:8px"><button class="grow btn-sm" data-act="clCmd" data-c="rearm">Leere Scheibe neu übernehmen</button><button class="grow btn-sm" data-act="clCmd" data-c="restart">Kamera neu starten</button></div></div>
+    <div class="row" style="gap:8px"><button class="btn-ghost grow" data-act="clEnd">Trennen</button><button class="grow" data-act="closeM">Fertig</button></div></div>`);
+  hb(true)}
+async function share(){const link=linkFor(M.room);
+  if(navigator.share){try{await navigator.share({title:"180's Kamera",text:`Kamera für 180's. Code ${fmt(M.room)}`,url:link});return}catch(e){if(e&&e.name==='AbortError')return}}
+  copy()}
+async function copy(){const link=linkFor(M.room);try{await navigator.clipboard.writeText(link);toast('Link kopiert. Schick ihn an das Kamera-Handy.');return}catch{}
+  const t=document.createElement('textarea');t.value=link;document.body.append(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch{}t.remove();toast(ok?'Link kopiert.':esc(link),ok?3200:8000)}
+
+/* ======================================================================
+   KAMERA-GERÄT
+   ====================================================================== */
+const D={code:devCode,me:rid(),link:null,cid:null,seq:0,acked:0,out:[],gate:'idle',wantImg:false,imgT:0,main:false,conn:'off',w:null,wst:'init',darts:[],locked:true,lockT:0,stT:0,sent:'',bye:false};
+function devSave(){ss.set('camlink.dev',{code:D.code,cid:D.cid,seq:D.seq,acked:D.acked,out:D.out.slice(-60)})}
+function devInit(){
+  const s=ss.get('camlink.dev');if(s&&s.code===D.code){D.cid=s.cid;D.seq=s.seq||0;D.acked=s.acked||0;D.out=s.out||[]}else{D.cid=rid();devSave()}
+  document.body.classList.add('cl-dev');
+  D.link=Link(D.code,'cam',D.me,{msg:devMsg,peers:l=>{const was=D.main;D.main=l.some(x=>x.role==='main');if(D.main&&!was){resend(true);status(true)}devUi()},status:s=>{D.conn=s;if(s==='on'){D.link.send({k:'hello'});status(true);resend(true)}devUi()}});
+  setInterval(()=>{resend(false);status(false);img()},500);
+  go('camlink')}
+function devMsg(p){
+  if(p.k==='ack'){if(p.cid===D.cid){if(p.seq>D.acked){D.acked=p.seq;D.out=D.out.filter(e=>e.seq>D.acked);devSave()}else if(p.seq<D.seq)resend(true,p.seq)}return}
+  if(p.k==='hb'){D.main=true;const g=p.gate||'idle';if(g!==D.gate){D.gate=g;devUi()}D.wantImg=!!p.img;
+    if(p.ack&&p.ack.cid===D.cid&&p.ack.seq>D.acked){D.acked=p.ack.seq;D.out=D.out.filter(e=>e.seq>D.acked);devSave()}return}
+  if(p.k==='cmd'){if(p.c==='rearm')rearm(true);else if(p.c==='restart')restart(true);return}
+  if(p.k==='bye'){D.bye=true;devUi()}}
+function push(e){e.at=Date.now();D.seq++;const m={seq:D.seq,e,sent:0};D.out.push(m);devSave();send(m)}
+function send(m){if(D.link.send({k:'ev',cid:D.cid,seq:m.seq,e:m.e}))m.sent=Date.now()}
+// Unbestätigtes erneut senden; nach Wiederverbinden oder Lücken-Meldung sofort ab der gemeldeten Nummer
+function resend(now,from){if(D.link.state!=='on')return;const t=Date.now();for(const m of D.out){if(m.seq<=(from??D.acked))continue;if(now||t-m.sent>RESEND)send(m)}}
+function devState(){return{k:'st',cid:D.cid,seq:D.seq,armed:!!(Cam.on&&D.w),lost:!!Cam.lost,w:Cam.stream?(Cam.on&&D.w?D.wst:'setup'):'off',darts:D.darts.slice(0,3)}}
+function status(force){if(D.link.state!=='on')return;const s=devState(),k=JSON.stringify(s);if(!force&&k===D.sent&&Date.now()-D.stT<HB)return;D.sent=k;D.stT=Date.now();D.link.send(s)}
+// Gelegentliches kleines Standbild: nur der Scheibenausschnitt, stark verkleinert, nur wenn das Hauptgerät es gerade zeigt
+function img(){if(!D.wantImg||!Cam.stream||!work.width||D.link.state!=='on'||Date.now()-D.imgT<IMG)return;D.imgT=Date.now();
+  try{let x0=0,y0=0,x1=work.width,y1=work.height;if(Cam.pts){const xs=Cam.pts.map(p=>p[0]),ys=Cam.pts.map(p=>p[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2,r=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))*.62;
+      x0=Math.max(0,cx-r);y0=Math.max(0,cy-r);x1=Math.min(work.width,cx+r);y1=Math.min(work.height,cy+r)}
+    const c=document.createElement('canvas'),k=160/Math.max(x1-x0,y1-y0);c.width=Math.round((x1-x0)*k);c.height=Math.round((y1-y0)*k);c.getContext('2d').drawImage(work,x0,y0,x1-x0,y1-y0,0,0,c.width,c.height);
+    D.link.send({k:'img',d:c.toDataURL('image/jpeg',.5)})}catch{}}
+// Eigener Wächter: dieselbe Erkennung wie im Spiel, nur meldet er an das Hauptgerät statt ins Spiel
+function watch(){D.w=new Watcher(Cam.cal,{state:s=>{if(s!==D.wst){D.wst=s;devUi();status(true)}},
+  dart:t=>{const h=hitAt(t.x,t.y);D.darts.unshift(lab(h));D.darts.length=Math.min(3,D.darts.length);push({t:'dart',n:h.n,m:h.m,x:+t.x.toFixed(1),y:+t.y.toFixed(1)});devUi();status(true)},
+  blind:()=>push({t:'blind'}),
+  takeout:()=>{D.darts=[];push({t:'pull'});devUi();status(true)}});D.wst='init';devUi()}
+function rearm(remote){if(!Cam.stream||!Cam.pts)return;Cam.arm();if(remote)toastDev('Leere Scheibe wird neu übernommen. Scheibe frei lassen.')}
+async function restart(remote){const pts=Cam.pts;try{Cam.stop();await Cam.start();if(pts&&pts.length)Cam.pts=pts;Cam.arm();if(remote)toastDev('Kamera neu gestartet.')}catch{toastDev('Kamera ließ sich nicht starten.')}devUi()}
+const toastDev=t=>toast(t,3000);
+async function wake(){try{D.lock=await navigator.wakeLock?.request('screen')}catch{}}
+function full(){try{const e=document.documentElement;if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch{}}
+
+function vLink(){const armed=Cam.on&&D.w;
+  if(!Cam.stream&&!Cam.lost)return`<div class="cl-dev-start wrap col"><span class="label">Kamera-Gerät</span><h1>Dieses Handy filmt die Scheibe</h1>
+    <p class="soft">Gekoppelt mit Code <b class="num">${fmt(D.code)}</b>. Gespielt, gezählt und korrigiert wird auf dem anderen Handy.</p>
+    <div class="cl-conn" id="clDConn"></div>
+    <ol class="steps"><li>Handy fest hinstellen, etwa 1 m vor der Scheibe und seitlich außerhalb der Flugbahn.</li><li>Kamera starten und die Scheibe finden lassen.</li><li>Leere Scheibe übernehmen. Danach sperrt sich der Bildschirm gegen versehentliches Antippen.</li></ol>
+    <button class="btn-acc" data-act="clDStart">${ico('cam',20)} Kamera starten</button><p class="soft" id="clDErr" role="status"></p></div>`;
+  return`<div class="cl-run${D.locked&&armed?' locked':''}" id="clRun">
+    <div class="cl-top"><span class="cl-dot" id="clDDot"></span><span id="clDConn"></span><span class="grow"></span><span class="num soft">${fmt(D.code)}</span></div>
+    <div class="cl-big"><b id="clDBig"></b><small id="clDSub"></small></div>
+    <div class="cl-darts" id="clDDarts"></div>
+    <div class="cl-ctl" id="clDCtl"><button data-act="clDSetup">Einrichtung</button><button data-act="clDRearm">Leere Scheibe übernehmen</button><button data-act="clDRestart">Kamera neu starten</button><button class="btn-acc" data-act="clDLock">${ico('lock',18)} Sperren</button></div>
+    <div class="cl-lock" id="clLock" aria-label="Bildschirm gesperrt. Zum Entsperren 1,5 Sekunden gedrückt halten."><div class="cl-hold"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="p" cx="22" cy="22" r="19"/></svg>${ico('lock',18)}</div><span>Gesperrt. Zum Entsperren 1,5 s gedrückt halten.</span></div></div>`}
+function devUi(){if(!DEV)return;drawPill();
+  const cn=$('clDConn');if(cn)cn.textContent=D.bye?'Das Hauptgerät hat die Kopplung beendet':D.conn!=='on'?'Keine Verbindung, versuche es weiter':D.main?'Verbunden mit dem Hauptgerät':'Wartet auf das Hauptgerät';
+  if(view!=='camlink')return;
+  const run=$('clRun');if(!run)return;
+  const armed=!!(Cam.on&&D.w);
+  run.classList.toggle('locked',D.locked&&!!armed);
+  const dot=$('clDDot');dot.dataset.s=D.conn==='on'&&D.main?'on':'off';
+  const wait=armed&&D.gate!=='play'&&D.wst!=='pull';
+  const big=Cam.lost?'Kamera verloren':!armed?'Einrichtung nötig':wait?'Pause':LBL[D.wst]||'Bereit',sub=Cam.lost?'Tippe auf „Kamera neu starten“ oder starte sie am Hauptgerät neu.':!armed?'Tippe auf „Einrichtung“ und übernimm die leere Scheibe.':D.gate==='play'?(D.wst==='pull'?'Danach geht es auf dem Hauptgerät weiter.':'Die Kamera zählt mit.'):D.gate==='bot'?'Ein Bot ist dran. Die Kamera wartet.':'Wartet, bis auf dem Hauptgerät ein Spiel läuft.';
+  $('clDBig').textContent=big;$('clDBig').dataset.s=Cam.lost?'lost':armed&&!wait?D.wst:'setup';$('clDSub').textContent=sub;
+  $('clDDarts').innerHTML=[0,1,2].map(i=>{const d=D.darts.slice().reverse()[i];return`<span class="${d?'has':''}">${d?esc(d):'·'}</span>`}).join('')}
+// Sperre: alles Antippen wird geschluckt, nur langes Drücken (1,5 s) entsperrt; nach 20 s ohne Bedienung sperrt sie sich wieder
+let holdT=0,holdA=0;
+function bindLock(){const l=$('clLock');if(!l||l.dataset.b)return;l.dataset.b=1;const ring=l.querySelector('.p');
+  const stop=()=>{clearTimeout(holdT);cancelAnimationFrame(holdA);l.classList.remove('hold');if(ring)ring.style.strokeDashoffset=''};
+  l.addEventListener('pointerdown',e=>{e.preventDefault();stop();l.classList.add('hold');const t0=performance.now();
+    const step=()=>{const k=Math.min(1,(performance.now()-t0)/1500);if(ring)ring.style.strokeDashoffset=String(120*(1-k));if(k<1)holdA=requestAnimationFrame(step)};step();
+    holdT=setTimeout(()=>{stop();unlock()},1500)});
+  ['pointerup','pointercancel','pointerleave'].forEach(k=>l.addEventListener(k,stop));
+  l.addEventListener('contextmenu',e=>e.preventDefault());l.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()},true)}
+function unlock(){D.locked=false;D.lockT=Date.now();devUi()}
+function lock(){D.locked=true;devUi();full();wake()}
+setInterval(()=>{if(DEV&&!D.locked&&view==='camlink'&&Cam.on&&Date.now()-D.lockT>20000)lock()},1000);
+addEventListener('pointerdown',()=>{if(DEV&&!D.locked)D.lockT=Date.now()},true);
+
+/* ---------- Einhängen in die App ---------- */
+const _go=go;
+go=function(v,arg){
+  if(DEV&&v!=='camera'){view='camlink';clearTimeout(botTimer);closeModal();document.body.classList.add('playing');$('nav').innerHTML='';$('app').innerHTML=vLink();scrollTo(0,0);drawPill();bindLock();devUi();return}
+  return _go.apply(this,arguments)};
+const _arm=Cam.arm.bind(Cam);
+Cam.arm=function(){const r=_arm.apply(this,arguments);if(DEV){watch();D.darts=[];D.locked=true;status(true)}return r};
+const _stop=Cam.stop.bind(Cam);
+Cam.stop=function(){const r=_stop.apply(this,arguments);if(DEV){D.w=null;status(true);if(view==='camlink')devUi()}return r};
+const _loop=Cam.loop;
+Cam.loop=function(g){const r=_loop.apply(this,arguments);
+  // Kamera-Gerät: in der ruhigen Ansicht auswerten, solange auf dem Hauptgerät ein Mensch am Zug ist
+  if(DEV&&view==='camlink'&&this.on&&D.w&&this.stream&&D.gate==='play'&&video.readyState>1&&(g===undefined||g===this.gen)){try{D.w.feed(wx.getImageData(0,0,work.width,work.height).data)}catch{}}
+  return r};
+const _pill=drawPill;
+drawPill=function(){_pill();const b=$('camPill');if(!b)return;
+  if(DEV){b.hidden=false;b.textContent=D.conn==='on'&&D.main?'Gekoppelt':'Nicht verbunden';b.className=D.conn==='on'&&D.main?'on':'wait';return}
+  if(M.room&&!Cam.stream){b.hidden=false;b.textContent='Handy: '+(M.peer?(M.st?.lost?'Kamera verloren':M.st?.armed?SHORT[M.st.w]||'verbunden':'Einrichtung'):'getrennt');b.className=stCls()==='off'?'':stCls()}};
+const _upd=updPlay;
+updPlay=function(){_upd();if(!G||view!=='game'||Cam.on||!remoteOn())return;const over=G.over!==null,bot=!over&&cur().kind==='bot',h=$('hint');if(!h||over||bot||sel!==null)return;
+  if(judge().done)h.innerHTML=h.innerHTML.replace('<span class="soft">Weiter drücken.</span>','<span class="soft">Pfeile ziehen, dann geht es weiter.</span>');
+  else if(!G.turn.length&&!h.classList.contains('fin'))h.insertAdjacentHTML('beforeend',' <span class="soft">Kamera zählt mit.</span>')};
+const _draw=drawCam;
+drawCam=function(m){_draw(m);if(DEV){const b=document.querySelector('[data-act=camBack]');if(b)b.textContent='Zurück';return}
+  if(!$('clCard')){const t=document.querySelector('#app .wrap > section.card');if(t)t.insertAdjacentHTML('beforebegin',cardHtml())}};
+const _qg=ACT.quitGame;
+ACT.quitGame=function(){_qg.apply(this,arguments);const l=document.querySelector('#modal .list');if(l)l.insertAdjacentHTML('beforeend',`<button data-act="clPair">${M.room?'Kamera-Handy: '+esc(stText()):'Zweites Handy als Kamera'}</button>`)};
+const _back=ACT.camBack;
+ACT.camBack=function(){if(DEV){if(!Cam.on)Cam.stop();go('camlink');return}return _back.apply(this,arguments)};
+const _cam=ACT.camera;
+ACT.camera=function(){if(DEV){if(view==='camlink'&&!Cam.on)go('camera');return}if(M.room&&!Cam.stream){closeModal();pairModal();return}return _cam.apply(this,arguments)};
+Object.assign(ACT,{
+  clPair:()=>{closeModal();pairModal()},clShare:()=>share(),clCopy:()=>copy(),
+  clEnd:()=>{mainClose();closeModal();toast('Kamera-Handy getrennt.')},
+  clCmd:el=>{if(!M.link||!M.peer)return toast('Das Kamera-Handy ist nicht verbunden.');M.link.send({k:'cmd',c:el.dataset.c});toast(el.dataset.c==='rearm'?'Kamera übernimmt die leere Scheibe neu. Scheibe frei lassen.':'Kamera wird neu gestartet.')},
+  clDStart:async()=>{full();wake();camFrom='camlink';try{await Cam.start();go('camera')}catch(e){Cam.stream=null;const el=$('clDErr');if(el)el.textContent=!isSecureContext||!navigator.mediaDevices?'Die Kamera läuft nur über eine https-Adresse.':e?.name==='NotAllowedError'?'Kein Zugriff auf die Kamera. Erlaube sie in den Browser-Einstellungen und versuch es erneut.':'Es wurde keine nutzbare Kamera gefunden.'}},
+  clDSetup:async()=>{camFrom='camlink';if(!Cam.stream){try{await Cam.start()}catch{return toastDev('Kamera ließ sich nicht starten.')}}go('camera')},clDRearm:()=>{rearm(false);toastDev('Leere Scheibe übernommen. Scheibe frei lassen.')},clDRestart:()=>restart(false),clDLock:()=>lock()});
+// Kamera-Gerät: Bild nach Rückkehr in den Vordergrund wieder anstoßen, verlorene Kamera neu starten, Verbindung prüfen
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(DEV){D.link?.wake();if(Cam.lost&&!Cam.stream)Cam.revive().then(()=>devUi());wake()}else M.link?.wake()});
+setInterval(()=>{if(!DEV&&M.link)hb(false)},300);
+
+CL.main=M;CL.devState=D;CL.open=c=>mainOpen(c||newCode());CL.close=mainClose;CL.pair=pairModal;
+if(DEV)devInit();
+else{const s=store.get('camlink',null);if(s&&s.room)mainOpen(s.room)}
+})();

@@ -1,0 +1,53 @@
+/* 180's – Kamera-Gerät koppeln (js/camlink.js). Nur Marken-Variablen aus css/brand.css. */
+
+/* Hauptgerät: Karte in der Kamera-Ansicht und Kopplungs-Dialog */
+.cl-card h3{margin:0 0 2px}
+.cl-ic{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:var(--b-r);background:var(--b-raise);color:var(--b-sisal)}
+.cl-st[data-s=on]{color:var(--b-green)}
+.cl-st[data-s=wait]{color:var(--b-brass)}
+.cl-st[data-s=off]{color:var(--b-sisal-2)}
+.cl-pair{display:flex;flex-direction:column;gap:var(--s3)}
+.cl-pair h2{border-bottom:var(--oche);padding-bottom:var(--s2);align-self:flex-start}
+.cl-pair .qr{width:min(220px,60vw);background:var(--b-chalk);border-radius:var(--b-r);padding:var(--s2)}
+.cl-code{font:800 44px/1 var(--f-disp);font-variant-numeric:tabular-nums;text-align:center;color:var(--b-sisal);letter-spacing:.04em}
+.cl-live{display:flex;align-items:center;gap:var(--s3);background:var(--b-raise);border-radius:var(--b-r);padding:var(--s2) var(--s3);min-height:64px}
+.cl-live img{width:64px;height:64px;object-fit:cover;border-radius:var(--b-r);flex:none;background:var(--b-night)}
+.cl-live b{display:block;font:800 22px/1.1 var(--f-disp)}
+.cl-pair button svg{vertical-align:-3px}
+
+/* Kamera-Gerät */
+body.cl-dev #me{display:none}
+.cl-dev-start{max-width:620px;gap:var(--s3)}
+.cl-dev-start h1{border-bottom:var(--oche);padding-bottom:var(--s2);align-self:flex-start}
+.cl-dev-start .btn-acc svg{vertical-align:-4px;margin-right:6px}
+.cl-conn{color:var(--b-sisal-2);font-weight:600}
+
+/* Ruhiger Vollbild-Modus: dunkel, groß, wenig Bewegung */
+.cl-run{position:fixed;inset:0;z-index:60;background:#000;color:var(--b-sisal);display:flex;flex-direction:column;
+  padding:calc(var(--s3) + env(safe-area-inset-top)) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom));gap:var(--s4);
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.cl-top{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-small);color:var(--b-sisal-2)}
+.cl-dot{width:10px;height:10px;border-radius:50%;background:var(--b-sisal-3);flex:none}
+.cl-dot[data-s=on]{background:var(--b-green)}
+.cl-big{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:var(--s2)}
+.cl-big b{font:800 clamp(56px,17vw,112px)/.95 var(--f-disp);color:var(--b-sisal-2)}
+.cl-big b[data-s=ready]{color:var(--b-sisal)}
+.cl-big b[data-s=pull]{color:var(--b-brass)}
+.cl-big b[data-s=lost],.cl-big b[data-s=blocked]{color:var(--b-red)}
+.cl-big small{font-size:var(--t-body);color:var(--b-sisal-2);max-width:30ch}
+.cl-darts{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2)}
+.cl-darts span{font:800 40px/1 var(--f-disp);font-variant-numeric:tabular-nums;text-align:center;padding:var(--s3) 0;border-radius:var(--b-r);background:var(--b-surface);color:var(--b-sisal-3)}
+.cl-darts span.has{color:var(--b-sisal)}
+.cl-ctl{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+.cl-ctl .btn-acc{grid-column:1/-1}
+.cl-ctl svg{vertical-align:-3px;margin-right:6px}
+.cl-run.locked .cl-ctl{visibility:hidden}
+.cl-lock{display:none}
+.cl-run.locked .cl-lock{display:flex;position:absolute;inset:0;z-index:2;flex-direction:column;justify-content:flex-end;align-items:center;gap:var(--s2);
+  padding-bottom:calc(var(--s5) + env(safe-area-inset-bottom));touch-action:none;color:var(--b-sisal-3);font-size:var(--t-small)}
+.cl-hold{position:relative;width:56px;height:56px;display:grid;place-items:center}
+.cl-hold svg:first-child{position:absolute;inset:0;width:56px;height:56px;transform:rotate(-90deg)}
+.cl-hold circle{fill:none;stroke:var(--b-wire);stroke-width:2.5}
+.cl-hold circle.p{stroke:var(--b-red);stroke-dasharray:120;stroke-dashoffset:120}
+.cl-lock.hold{color:var(--b-sisal-2)}
+@media (prefers-reduced-motion:reduce){.cl-hold circle.p{transition:none}}

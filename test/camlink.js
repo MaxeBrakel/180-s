@@ -1,0 +1,222 @@
+// Ende-zu-Ende-Test „Kamera-Gerät koppeln“ (js/camlink.js): zwei Browser, echtes Supabase Realtime.
+// Kamera-Gerät: künstliche Kamera wie in test/camgame.js (gerenderte Scheibe als Canvas-Stream), öffnet den Link ?cam=CODE ohne Profil.
+// Hauptgerät: Profil, Kopplungs-Dialog mit QR-Code, spielt ein ganzes 301-Leg nur über das Kamera-Gerät.
+// Geprüft: Koppeln per Link, Einrichtung auf dem Kamera-Gerät, Pfeile und Ziehen kommen an, Verbindungsabbruch mitten in der
+// Aufnahme (auf beiden Seiten) ohne Doppelzählung, Wiederholung alter Nachrichten wird verworfen, Bildschirm-Sperre, Fernauslösen.
+// Aufruf: python3 -m http.server 8162 & node test/camlink.js [http://localhost:8162/] [Ordner für Screenshots]
+const fs=require('fs'),path=require('path'),{chromium}=require('playwright');
+const URL=process.argv[2]||'http://localhost:8162/';
+const src=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const V=new Function(src.slice(src.indexOf('/* ---------- Scheibe'),src.indexOf('/* ---------- ENDE ERKENNUNG'))+';return{ORDER,R,hitAt,Vision}')();
+const W=960,H=540;
+
+/* --- Szene rendern (wie test/sim.js) --- */
+function camera(angDeg,elevDeg,dist){
+  const a=angDeg*Math.PI/180,e=elevDeg*Math.PI/180,C=[dist*Math.sin(a)*Math.cos(e),dist*Math.sin(e),dist*Math.cos(a)*Math.cos(e)];
+  const n=Math.hypot(...C),fw=C.map(v=>-v/n),up=[0,1,0];
+  let r=[fw[1]*up[2]-fw[2]*up[1],fw[2]*up[0]-fw[0]*up[2],fw[0]*up[1]-fw[1]*up[0]];const rn=Math.hypot(...r);r=r.map(v=>v/rn);
+  const u=[r[1]*fw[2]-r[2]*fw[1],r[2]*fw[0]-r[0]*fw[2],r[0]*fw[1]-r[1]*fw[0]],F=W*.95*(dist/1000);
+  return{C,F,proj(P){const d=[P[0]-C[0],P[1]-C[1],P[2]-C[2]],z=d[0]*fw[0]+d[1]*fw[1]+d[2]*fw[2];return[W/2+F*(d[0]*r[0]+d[1]*r[1]+d[2]*r[2])/z,H/2-F*(d[0]*u[0]+d[1]*u[1]+d[2]*u[2])/z,z]},
+    ray(px,py){const x=(px-W/2)/F,y=-(py-H/2)/F;return[fw[0]+x*r[0]+y*u[0],fw[1]+x*r[1]+y*u[1],fw[2]+x*r[2]+y*u[2]]}};
+}
+function boardColor(x,y){const R=V.R,rr=Math.hypot(x,y),wire=w=>Math.abs(rr-w)<.6;
+  if(rr>225)return[150,140,125];if(rr>R.d2)return[22,20,18];
+  if(wire(R.bull)||wire(R.outer)||wire(R.t1)||wire(R.t2)||wire(R.d1)||wire(R.d2))return[190,190,185];
+  if(rr<=R.bull)return[200,40,35];if(rr<=R.outer)return[30,130,70];
+  const ang=(Math.atan2(x,y)*180/Math.PI+369)%360,i=Math.floor(ang/18)%20,fr=ang%18;
+  if((fr<.5||fr>17.5)&&rr>R.outer)return[190,190,185];
+  const dark=i%2===0,ring=(rr>=R.t1&&rr<=R.t2)||rr>=R.d1;
+  return ring?(dark?[200,40,35]:[30,130,70]):(dark?[25,23,20]:[235,220,180])}
+const cam=camera(35,10,1000);
+const base=(()=>{const img=new Float32Array(W*H*3);for(let py=0;py<H;py++)for(let px=0;px<W;px++){const d=cam.ray(px,py),t=-cam.C[2]/d[2],x=cam.C[0]+t*d[0],y=cam.C[1]+t*d[1];
+  const c=t>0?boardColor(x,y):[90,90,90],l=.85+.15*Math.cos((x+y)/400),i=(py*W+px)*3;img[i]=c[0]*l;img[i+1]=c[1]*l;img[i+2]=c[2]*l}return img})();
+function capsule(img,P,Q,rad,col,shade){const p=cam.proj(P),q=cam.proj(Q),rp=cam.F*rad/p[2],rq=cam.F*rad/q[2],m=Math.max(rp,rq)+2;
+  const x0=Math.max(0,Math.floor(Math.min(p[0],q[0])-m)),x1=Math.min(W-1,Math.ceil(Math.max(p[0],q[0])+m)),y0=Math.max(0,Math.floor(Math.min(p[1],q[1])-m)),y1=Math.min(H-1,Math.ceil(Math.max(p[1],q[1])+m));
+  const dx=q[0]-p[0],dy=q[1]-p[1],L2=dx*dx+dy*dy||1;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){let t=((x-p[0])*dx+(y-p[1])*dy)/L2;t=Math.max(0,Math.min(1,t));const r=rp+(rq-rp)*t,d=Math.hypot(x-p[0]-t*dx,y-p[1]-t*dy),cov=Math.max(0,Math.min(1,r+.5-d));
+    if(cov<=0)continue;const i=(y*W+x)*3,s=shade?1-.5*(d/(r+.5)):1;for(let c=0;c<3;c++)img[i+c]=img[i+c]*(1-cov)+col[c]*s*cov}}
+function shadow(img,P,Q,rad,amt){const p=cam.proj(P),q=cam.proj(Q),rp=cam.F*rad*2/p[2];
+  const x0=Math.max(0,Math.floor(Math.min(p[0],q[0])-rp-4)),x1=Math.min(W-1,Math.ceil(Math.max(p[0],q[0])+rp+4)),y0=Math.max(0,Math.floor(Math.min(p[1],q[1])-rp-4)),y1=Math.min(H-1,Math.ceil(Math.max(p[1],q[1])+rp+4));
+  const dx=q[0]-p[0],dy=q[1]-p[1],L2=dx*dx+dy*dy||1;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){let t=((x-p[0])*dx+(y-p[1])*dy)/L2;t=Math.max(0,Math.min(1,t));const d=Math.hypot(x-p[0]-t*dx,y-p[1]-t*dy);if(d>rp+3)continue;const k=1-amt*Math.max(0,1-d/(rp+3)),i=(y*W+x)*3;img[i]*=k;img[i+1]*=k;img[i+2]*=k}}
+function drawDart(img,[x,y],k){let dir=[[.08,.12,1],[-.1,.18,1],[.02,.05,1],[-.05,.1,1]][k%4];const n=Math.hypot(...dir);dir=dir.map(v=>v/n);
+  const at=s=>[x+dir[0]*s,y+dir[1]*s,dir[2]*s],sh=s=>{const p=at(s);return[p[0],p[1]-p[2]*.6,0]};
+  shadow(img,sh(4),sh(150),3,.35);capsule(img,at(0),at(32),1.1,[170,170,175],true);capsule(img,at(32),at(80),3.4,[60,60,66],true);
+  capsule(img,at(80),at(118),2.2,[30,30,32],true);capsule(img,at(112),at(150),9,[[40,180,230],[230,200,40],[240,240,240],[200,40,160]][k%4],false)}
+const scenes={};// Schlüssel -> RGBA
+function scene(darts){const key=darts.map(d=>d.join(',')).join(';')||'leer';if(!scenes[key]){const img=base.slice();darts.forEach((d,k)=>drawDart(img,d,k));
+  const o=Buffer.alloc(W*H*4);for(let i=0,j=0;i<img.length;i+=3,j+=4){o[j]=img[i];o[j+1]=img[i+1];o[j+2]=img[i+2];o[j+3]=255}scenes[key]=o}return key}
+// Zielpunkt in mm auf der Scheibe; da = Winkelversatz in Grad innerhalb des Segments
+const at=(n,m,da=0)=>{if(n===25)return m===2?[0,0]:[0,11];const a=(V.ORDER.indexOf(n)*18+da)*Math.PI/180,r=m===3?103:m===2?166:m===1?136:200;return[+(r*Math.sin(a)).toFixed(2),+(r*Math.cos(a)).toFixed(2)]};
+const truth=V.Vision.ref.map(([x,y])=>cam.proj([x,y,0]).slice(0,2));
+
+/* --- künstliche Kamera im Browser --- */
+const MOCK=`(()=>{const cv=document.createElement('canvas');cv.width=${W};cv.height=${H};const cx=cv.getContext('2d');let cur=null,hand=0,rot=false;const cache={};
+  cx.fillStyle='#555';cx.fillRect(0,0,cv.width,cv.height);
+  function paint(){if(!cur)return;if(rot){if(cv.width!==${H}){cv.width=${H};cv.height=${W}}cx.save();cx.translate(${H},0);cx.rotate(Math.PI/2);cx.putImageData(cur,0,0);cx.restore();cx.drawImage(cv,0,0)}
+    else{if(cv.width!==${W}){cv.width=${W};cv.height=${H}}cx.putImageData(cur,0,0)}
+    if(hand>Date.now()){cx.fillStyle='rgba(40,30,25,.55)';cx.fillRect(cv.width*.3,cv.height*.2,cv.width*.45,cv.height*.7)}}
+  setInterval(paint,60);
+  window.__cam={async show(k){if(!cache[k]){const b=await(await fetch('/__f/'+encodeURIComponent(k))).arrayBuffer();cache[k]=new ImageData(new Uint8ClampedArray(b),${W},${H})}hand=Date.now()+350;cur=cache[k];paint()},
+    rotate(v){rot=v},streams:[]};
+  const gum=async c=>{const s=cv.captureStream(20);window.__cam.streams.push(s);return s};
+  if(!navigator.mediaDevices)Object.defineProperty(navigator,'mediaDevices',{value:{}});
+  navigator.mediaDevices.getUserMedia=gum;navigator.mediaDevices.enumerateDevices=async()=>[{kind:'videoinput',label:'Rückkamera',deviceId:'mock'}];
+})()`;
+
+
+const SHOTS=process.argv[3]||'';
+let fails=0,vision=0;const ok=(c,msg)=>{console.log((c?'  ok   ':'  FAIL ')+msg);if(!c)fails++};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+  const px=process.env.HTTPS_PROXY||process.env.https_proxy;
+  const b=await chromium.launch(px?{args:['--proxy-server='+px,'--proxy-bypass-list=localhost;127.0.0.1']}:{});
+  const opts={viewport:{width:375,height:812},deviceScaleFactor:2,isMobile:true,hasTouch:true};
+  const errs=[];
+  const mk=async(name,mock)=>{const ctx=await b.newContext(opts);
+    if(mock){await ctx.route('**/__f/*',r=>{const k=decodeURIComponent(r.request().url().split('/__f/')[1]);r.fulfill({status:200,body:scenes[k],contentType:'application/octet-stream'})});await ctx.addInitScript(MOCK)}
+    await ctx.addInitScript(()=>{try{localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,shop:1,train:1,pad:1,prof:1}))}catch{}});
+    const p=await ctx.newPage();p.on('pageerror',e=>{errs.push(name+': '+e.message);console.log('     Seitenfehler',name+':',e.message)});p.on('dialog',d=>d.accept());return p};
+  const SLOW=+(process.env.SLOW||2.5);
+  const until=async(p,f,ms=7000,arg)=>{const t0=Date.now();ms*=SLOW;while(Date.now()-t0<ms){if(await p.evaluate(f,arg))return true;await sleep(120)}return false};
+  const shot=async(p,n)=>{if(SHOTS){fs.mkdirSync(SHOTS,{recursive:true});await p.screenshot({path:path.join(SHOTS,n+'.png')})}};
+
+  /* --- Hauptgerät --- */
+  const m=await mk('Haupt',false);
+  await m.goto(URL);await m.evaluate(()=>localStorage.clear());await m.reload();
+  await m.waitForFunction(()=>document.getElementById('eName'),null,{timeout:60000});await m.evaluate(()=>{$('eName').value='Maxi';ACT.esave();SET.sfx=false;SET.voice=false});await sleep(300);
+  console.log('1) Koppeln');
+  await m.evaluate(()=>{camFrom='home';go('camera')});await sleep(300);
+  ok(await m.evaluate(()=>!!$('clCard')&&/Zweites Handy/.test($('clCard').textContent)),'Kamera-Ansicht zeigt „Zweites Handy als Kamera“');
+  await m.click('#clCard [data-act=clPair]');await sleep(400);
+  const code=await m.evaluate(()=>CamLink.main.room);
+  ok(/^\d{6}$/.test(code),'6-stelliger Code '+code);
+  ok(await m.evaluate(()=>!!document.querySelector('#clModal .qr svg')),'QR-Code im Dialog');
+  ok(await until(m,()=>CamLink.main.conn==='on',10000),'Hauptgerät mit dem Raum verbunden');
+  ok(await m.evaluate(()=>$('clStat').textContent.includes('Wartet auf das Kamera-Gerät')),'Status: wartet auf das Kamera-Gerät');
+  await m.evaluate(()=>{window.__shared=null;navigator.share=async d=>{window.__shared=d}});await m.click('[data-act=clShare]');await sleep(200);
+  ok(await m.evaluate(c=>window.__shared&&window.__shared.url.endsWith('?cam='+c),code),'Link teilen: ?cam='+code);
+  await shot(m,'1-haupt-qr');
+
+  /* --- Kamera-Gerät öffnet den Link, ohne Profil --- */
+  const c=await mk('Kamera',true);
+  let board=[];const show=async d=>{board=d;await c.evaluate(k=>__cam.show(k),scene(board))};
+  const add=async(n,mm,da)=>show([...board,at(n,mm,da)]);
+  await c.goto(URL+'?cam='+code);await sleep(800);
+  ok(await c.evaluate(()=>view==='camlink'&&CamLink.dev&&!!document.querySelector('[data-act=clDStart]')),'Kamera-Gerät startet direkt im Kamera-Modus (ohne Profil)');
+  ok(await until(c,()=>CamLink.devState.main,10000),'Kamera-Gerät sieht das Hauptgerät');
+  ok(await until(m,()=>CamLink.main.peer,10000),'Hauptgerät sieht das Kamera-Gerät');
+  await show([]);
+  await c.click('[data-act=clDStart]');
+  ok(await until(c,()=>view==='camera'&&!!Cam.stream,5000),'Einrichtung läuft auf dem Kamera-Gerät');
+  // Automatisch finden (camauto) sollte die gerenderte Scheibe treffen; sonst die echten Punkte setzen
+  const found=await until(c,()=>/erkannt/.test($('camMsg').textContent),6000);
+  if(!found){console.log('     automatische Suche ohne Treffer, setze Punkte');await c.evaluate(t=>{Cam.pts=t;drawCam()},truth)}
+  ok(true,'Scheibe '+(found?'automatisch gefunden':'von Hand gesetzt'));
+  await sleep(400);await shot(c,'2-kamera-einrichtung');
+  await c.click('[data-act=camOk]');await sleep(500);
+  ok(await c.evaluate(()=>view==='camlink'&&Cam.on&&!!CamLink.devState.w),'Leere Scheibe übernommen, ruhiger Modus');
+  ok(await c.evaluate(()=>document.getElementById('clRun').classList.contains('locked')),'Bildschirm ist gesperrt');
+  ok(await until(m,()=>CamLink.main.st&&CamLink.main.st.armed,8000),'Hauptgerät: Kamera eingerichtet');
+  await m.evaluate(()=>closeModal());
+
+  console.log('2) Ganzes 301-Leg nur über das Kamera-Gerät');
+  await m.evaluate(()=>startGame('x01',{start:301,out:2,legs:1},[{kind:'p',pid:me().id,name:me().name},{kind:'g',name:'Tom'}]));
+  const st=()=>m.evaluate(()=>({cur:G.cur,turn:G.turn.map(d=>lab(d)+(d.src==='cam'?'*':'')),rem:G.ps.map(q=>q.rem),over:G.over,log:G.log.length}));
+  const ready=()=>until(c,()=>CamLink.devState.wst==='ready'&&CamLink.devState.gate==='play',10000);
+  ok(await ready(),'Kamera-Gerät: bereit und zählt');
+  ok(await until(m,()=>$('camPill').textContent.includes('bereit'),5000),'Hauptgerät zeigt „Handy: bereit“');
+  await sleep(3500);await shot(c,'3-kamera-gesperrt');
+  // Geprüft wird die Übertragung: was das Kamera-Gerät erkannt hat, kommt genau einmal am Hauptgerät an.
+  // Liest die Bilderkennung unter Last mal ein falsches Feld (kommt auch in test/camgame.js vor), wird es wie im echten Spiel
+  // am Hauptgerät korrigiert, damit das Leg weiterläuft.
+  const camLast=()=>c.evaluate(()=>CamLink.devState.darts[0]);
+  const fix=async(i,n,mm,da,want,seen)=>{if(seen===want)return;console.log(`     Hinweis: Bilderkennung sah ${seen} statt ${want}, korrigiere am Hauptgerät`);vision++;
+    await m.evaluate(([i,p])=>{ACT.sel({dataset:{i}});throwDart(hitAt(...p),'tap')},[i,at(n,mm,da)])};
+  const dart=async(n,mm,da,want)=>{const before=(await st()).turn.length;await add(n,mm,da);const got=await until(m,`G.turn.length>${before}`);await sleep(1200);const s=await st(),seen=await camLast();
+    ok(got&&s.turn.length===before+1&&s.turn[before]===seen+'*',`Kamera-Pfeil ${want}: kommt genau einmal an (${s.turn.join(' ')})`);await fix(before,n,mm,da,want,seen);return s};
+  const labs=s=>s.turn.map(t=>t.replace('*','')).join(' ');
+  const pull=async()=>{const lg=await m.evaluate(()=>G.log.length);await show([]);return until(m,`G.log.length>${lg}||G.over!==null`,10000)};
+  await dart(20,3,-4,'T20');await shot(m,'4-haupt-spiel');
+  await dart(20,3,0,'T20');await dart(20,3,4,'T20');
+  ok(await m.evaluate(()=>/Pfeile ziehen/.test($('hint').textContent)),'Hinweis am Hauptgerät: Pfeile ziehen');
+  ok(await pull(),'Ziehen schaltet weiter');let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.rem} cur ${s.cur})`);
+  await ready();
+
+  console.log('3) Verbindungsabbruch am Kamera-Gerät mitten in der Aufnahme');
+  await dart(19,1,2,'19');
+  await c.evaluate(()=>CamLink.devState.link.drop(true));await sleep(300);
+  ok(await until(m,()=>!CamLink.main.peer,10000),'Hauptgerät merkt die Trennung');
+  ok(await m.evaluate(()=>/getrennt/.test($('camPill').textContent)),'Anzeige: Handy-Kamera getrennt');
+  await add(5,1,0);await sleep(2500);
+  ok(await c.evaluate(()=>CamLink.devState.out.length===1),'Pfeil wartet auf dem Kamera-Gerät');
+  s=await st();ok(s.turn.length===1,'Hauptgerät hat ihn noch nicht ('+s.turn.join(' ')+')');
+  await c.evaluate(()=>CamLink.devState.link.drop(false));
+  ok(await until(m,()=>G.turn.length===2,10000),'nach Wiederverbinden nachgeliefert');await sleep(2500);
+  s=await st();let seen=await camLast();ok(s.turn.length===2&&s.turn[1]===seen+'*',`genau einmal gezählt (${s.turn.join(' ')})`);await fix(1,5,1,0,'5',seen);
+  // Alte Nachricht noch einmal einspielen: darf nicht doppelt zählen
+  await c.evaluate(()=>{const D=CamLink.devState;D.link.send({k:'ev',cid:D.cid,seq:D.seq,e:{t:'dart',n:5,m:1,x:0,y:150,at:Date.now()}});D.link.send({k:'ev',cid:D.cid,seq:D.seq-1,e:{t:'dart',n:19,m:1,x:0,y:-150,at:Date.now()}})});
+  await sleep(1500);s=await st();ok(labs(s)==='19 5',`wiederholte Nachrichten verworfen (${s.turn.join(' ')})`);
+
+  console.log('4) Verbindungsabbruch am Hauptgerät');
+  await m.evaluate(()=>CamLink.main.link.drop(true));await sleep(500);
+  await add(1,1,0);await sleep(2500);
+  s=await st();ok(s.turn.length===2,'während der Trennung nichts angekommen');
+  await m.evaluate(()=>CamLink.main.link.drop(false));
+  ok(await until(m,()=>G.turn.length===3,10000),'nach Wiederverbinden angekommen');await sleep(2000);
+  s=await st();seen=await camLast();ok(s.turn.length===3&&s.turn[2]===seen+'*',`genau einmal gezählt (${s.turn.join(' ')})`);await fix(2,1,1,0,'1',seen);s=await st();ok(labs(s)==='19 5 1',`Aufnahme Tom ${labs(s)}`);
+  ok(await c.evaluate(()=>CamLink.devState.out.length===0),'alles bestätigt (ack)');
+  ok(await pull(),'Ziehen schaltet weiter');s=await st();ok(s.cur===0&&s.rem[1]===276,`Tom Rest 276 (${s.rem})`);
+  await ready();
+
+  console.log('5) Korrektur am Hauptgerät, Checkout');
+  await dart(20,3,0,'T20');
+  await m.evaluate(()=>ACT.sel({dataset:{i:0}}));
+  await dart(17,3,0,'T17');
+  await m.evaluate(()=>{if(sel!==null)ACT.sel({dataset:{i:sel}})});
+  await dart(5,2,0,'D5');
+  ok(await pull(),'Ziehen nach dem Checkout');s=await st();ok(s.over===0,`Leg gewonnen (over=${s.over}, Rest ${s.rem})`);
+  ok(await until(c,()=>CamLink.devState.gate==='idle',5000),'Kamera-Gerät wartet nach Spielende');
+
+  console.log('6) Bildschirm-Sperre');
+  const box=await c.evaluate(()=>{const r=document.querySelector('[data-act=clDLock]').getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]});
+  await c.mouse.click(...box);await sleep(300);
+  ok(await c.evaluate(()=>$('clRun').classList.contains('locked')),'kurzes Tippen: bleibt gesperrt');
+  await c.mouse.move(187,400);await c.mouse.down();await sleep(700);await c.mouse.up();await sleep(200);
+  ok(await c.evaluate(()=>$('clRun').classList.contains('locked')),'0,7 s drücken: bleibt gesperrt');
+  await c.mouse.down();await sleep(1800);await c.mouse.up();await sleep(200);
+  ok(await c.evaluate(()=>!$('clRun').classList.contains('locked')),'1,5 s drücken: entsperrt');
+  await c.click('[data-act=clDLock]');await sleep(200);
+  ok(await c.evaluate(()=>$('clRun').classList.contains('locked')),'„Sperren“ sperrt wieder');
+
+  console.log('7) Fernauslösen vom Hauptgerät');
+  await m.evaluate(()=>{go('home');ACT.camera()});await sleep(300);
+  ok(await m.evaluate(()=>!!$('clModal')&&!$('clRemote').hidden),'Pill öffnet den Kopplungs-Dialog mit Fernsteuerung');
+  ok(await until(m,()=>!$('clImg').hidden&&$('clImg').src.startsWith('data:image/jpeg'),12000),'kleines Standbild vom Kamera-Gerät');
+  const sz=await m.evaluate(()=>$('clImg').src.length);ok(sz<20000,'Standbild klein ('+sz+' Zeichen)');
+  await c.evaluate(()=>{window.__w0=CamLink.devState.w;window.__s0=Cam.stream});
+  await m.click('[data-act=clCmd][data-c=rearm]');
+  ok(await until(c,()=>CamLink.devState.w&&CamLink.devState.w!==window.__w0&&Cam.on,6000),'„Leere Scheibe neu übernehmen“ ausgelöst');
+  await m.click('[data-act=clCmd][data-c=restart]');
+  ok(await until(c,()=>Cam.stream&&Cam.stream!==window.__s0&&Cam.on&&CamLink.devState.w,8000),'„Kamera neu starten“ ausgelöst');
+  ok(await until(m,()=>CamLink.main.st&&CamLink.main.st.armed,8000),'Hauptgerät: Kamera wieder eingerichtet');
+
+  console.log('8) Zweites Leg nach Neuladen des Hauptgeräts: keine alten Pfeile');
+  await m.evaluate(()=>{closeModal();startGame('x01',{start:301,out:1,legs:1},[{kind:'p',pid:me().id,name:me().name}])});
+  await ready();await dart(20,1,0,'20');
+  await m.reload();await sleep(1500);
+  ok(await until(m,()=>CamLink.main.peer&&CamLink.main.conn==='on',10000),'nach Neuladen wieder verbunden');
+  await m.evaluate(()=>go('game'));await sleep(1500);
+  s=await st();ok(s.turn.length===1,`kein Pfeil doppelt (${s.turn.join(' ')})`);
+  await ready();await dart(1,1,0,'1');
+  await shot(m,'4b-haupt-spiel-verbunden');
+
+  console.log('9) Trennen');
+  await m.evaluate(()=>{ACT.clPair();ACT.clEnd()});
+  ok(await until(c,()=>CamLink.devState.bye,6000),'Kamera-Gerät erfährt das Ende der Kopplung');
+  ok(await m.evaluate(()=>!CamLink.main.room&&!JSON.parse(localStorage.getItem('180.camlink'))),'Hauptgerät vergisst den Raum');
+
+  ok(!errs.length,'keine Seitenfehler '+errs.join(' | '));
+  if(vision)console.log(`     ${vision} Pfeil(e) von der Bilderkennung falsch gelesen und korrigiert (keine Übertragungsfehler)`);
+  console.log(fails?`${fails} Prüfungen fehlgeschlagen`:'alles grün');await b.close();process.exit(fails?1:0);
+})().catch(e=>{console.error(e);process.exit(2)});
