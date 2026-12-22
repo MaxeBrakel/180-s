@@ -13,6 +13,14 @@ function dblCost(d,fav){
   const f=fav?.[d.n];if(f&&f[0]>=8){const r=f[1]/f[0];c-=Math.max(-2,Math.min(3,(r-.3)*8))}
   return c}
 const setCost=d=>d.m===1?(d.n===25?2:.3):d.m===3?(TC[d.n]??2.6):d.n===25?3.5:4;
+/* Gängige Profi-Wege (Double Out): mit drei Pfeilen bzw. zwei Pfeilen in der Hand */
+const pd=t=>t.split(' ').map(x=>x==='B'?{n:25,m:2}:x==='25'?{n:25,m:1}:{n:+x.slice(1),m:{S:1,D:2,T:3}[x[0]]});
+const STD3=Object.fromEntries(Object.entries({170:'T20 T20 B',167:'T20 T19 B',164:'T20 T18 B',161:'T20 T17 B',160:'T20 T20 D20',158:'T20 T20 D19',157:'T20 T19 D20',156:'T20 T20 D18',155:'T20 T19 D19',154:'T20 T18 D20',153:'T20 T19 D18',152:'T20 T20 D16',151:'T20 T17 D20',150:'T20 T18 D18',
+  149:'T20 T19 D16',148:'T20 T20 D14',147:'T20 T17 D18',146:'T20 T18 D16',145:'T20 T15 D20',144:'T20 T20 D12',143:'T20 T17 D16',142:'T20 T14 D20',141:'T20 T19 D12',140:'T20 T20 D10',139:'T20 T13 D20',138:'T20 T18 D12',137:'T20 T19 D10',136:'T20 T20 D8',135:'T20 T17 D12',
+  134:'T20 T14 D16',133:'T20 T19 D8',132:'T20 T16 D12',131:'T20 T13 D16',130:'T20 T18 D8',129:'T19 T16 D12',128:'T18 T14 D16',127:'T20 T17 D8',126:'T19 T19 D6',125:'25 T20 D20',124:'T20 T16 D8',123:'T19 T16 D9',122:'T18 T20 D4',121:'T20 T11 D14',120:'T20 S20 D20',
+  119:'T19 T12 D13',118:'T20 S18 D20',117:'T20 S17 D20',116:'T20 S16 D20',115:'T20 S15 D20',114:'T20 S14 D20',113:'T20 S13 D20',112:'T20 S12 D20',111:'T20 S11 D20',109:'T20 S9 D20',108:'T20 S16 D16',106:'T20 S14 D16',105:'T20 S13 D16',103:'T19 S6 D20',102:'T20 S10 D16',99:'T19 S10 D16'}).map(([k,v])=>[k,pd(v)]));
+const STD2=Object.fromEntries(Object.entries({110:'T20 B',107:'T19 B',104:'T18 B',101:'T17 B',100:'T20 D20',98:'T20 D19',97:'T19 D20',96:'T20 D18',95:'T19 D19',94:'T18 D20',93:'T19 D18',92:'T20 D16',91:'T17 D20',90:'T18 D18',89:'T19 D16',88:'T20 D14',87:'T17 D18',86:'T18 D16',85:'T15 D20',
+  84:'T20 D12',83:'T17 D16',82:'T14 D20',81:'T19 D12',80:'T20 D10',79:'T19 D11',78:'T18 D12',77:'T19 D10',76:'T20 D8',75:'T17 D12',74:'T14 D16',73:'T19 D8',72:'T16 D12',71:'T13 D16',70:'T18 D8',69:'T19 D6',68:'T20 D4',67:'T17 D8',66:'T10 D18',65:'25 D20',64:'T16 D8',63:'T13 D12',62:'T10 D16',61:'T15 D8'}).map(([k,v])=>[k,pd(v)]));
 const cache=new Map();
 function routes(rem,left,fav){
   const key=rem+'|'+left+'|'+JSON.stringify(fav||0);if(cache.has(key))return cache.get(key);
@@ -21,6 +29,8 @@ function routes(rem,left,fav){
   if(left>=2)for(const a of SETUPS){const r=rem-val(a);if(r<2)continue;for(const e of ends)if(val(e)===r)out.push({r:[a,e],c:20+setCost(a)+dblCost(e,fav)})}
   if(left>=3&&rem>40)for(let i=0;i<SETUPS.length;i++)for(let k=i;k<SETUPS.length;k++){const a=SETUPS[i],b=SETUPS[k],r=rem-val(a)-val(b);if(r<2||r>50)continue;
     for(const e of ends)if(val(e)===r)out.push({r:[a,b,e],c:30+setCost(a)+setCost(b)+dblCost(e,fav)})}
+  const std=(left>=3&&STD3[rem])||(left>=2&&STD2[rem]);
+  if(std){const k=std.map(lab).join();const i=out.findIndex(x=>x.r.map(lab).join()===k);if(i>=0)out.splice(i,1);out.push({r:std,c:5})}
   out.sort((x,y)=>x.c-y.c);if(cache.size>4000)cache.clear();cache.set(key,out);return out}
 const _finish=finish;
 finish=function(rem,left,out){if(out!==2)return _finish(rem,left,out);const r=routes(rem,left,favOf());return r.length?r[0].r:null};
