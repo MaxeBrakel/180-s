@@ -107,7 +107,7 @@ const API={
     push({r:d})},
   blind(){S.stuck++;push({r:null})},
   pull(){S.stuck=0;settle();if(S.phase==='throw'&&S.D.length&&S.D.length<total())say('Bereit');done()}};
-function answer(i,r){const q=S.D[i];q.w={n:r.n,m:r.m};q.st=q.r&&same(q.r,q.w)?'ok':'fix';if(q.r)recMark(q.r.rec,q.w);
+function answer(i,r){const q=S.D[i];q.w={n:r.n,m:r.m};q.st=q.r&&same(q.r,q.w)?'ok':'fix';if(q.r)recMark(q.r.rec,q.w);else window.CamLog?.mark(null,lab(q.w));
   S.busy=false;const o=S.D.findIndex(x=>x.st==='open');S.foc=o<0?null:o;done()}
 
 /* ---------- Ablauf ---------- */
@@ -159,7 +159,7 @@ function html(){if(!S)return vHome();
     return`<div class="wrap col ew">${top}${slots()}${f?fix:`<section class="ew-sum${ok?' ok':''}"><b class="ew-big">${r} von ${D.length}</b><p>${D.length===1?'Pfeil':'Pfeilen'} richtig gelesen. Stimmt einer nicht, tippe ihn an.</p></section>
       ${L?`<p>${L}</p>`:''}${ok?'':'<p>Die Kamera liest noch nicht sicher. Meist hilft es, sie neu einzurichten: Netz genau auf die Drähte, helles Licht von vorn.</p>'}`}${st}
       ${ok?`<button class="btn-acc" data-act="ewNext">${go2}</button>`:`<button class="btn-acc" data-act="ewCam">Kamera neu einrichten</button><div class="fx-row"><button data-act="ewAgain">Nochmal einwerfen</button><button data-act="ewNext">${go2}</button></div>`}
-      ${window.CamLog?.n()?'<button class="btn-ghost" data-act="camLog">Kamera-Protokoll senden</button>':''}</div>`}
+      ${window.CamLog?.n()?`<button class="btn-ghost" data-act="camLog">Kamera-Datei erstellen${CamLog.fixes()?` (${CamLog.fixes()})`:''}</button>`:''}</div>`}
   return`<div class="wrap col ew${S.busy||f&&!f.r?' pick':''}">${top}<div class="bar"><i style="width:${n/S.len*100}%"></i></div>${slots()}${st}${fix}
     <div class="fx-row">${D.length<total()?'<button data-act="ewMiss">Pfeil fehlt</button>':''}${D.length?'<button data-act="ewEnd">Fertig</button>':''}</div></div>`}
 let fxEl=null,fxQ=null;
@@ -179,7 +179,7 @@ Object.assign(ACT,{
   ewEnd:()=>{if(!S?.D.length)return;S.busy=false;settle();S.phase='end';S.foc=null;done()},
   ewCam:()=>{if(S)ACT.camera()}});
 const _set=settingsModal;
-settingsModal=function(){_set.apply(this,arguments);document.querySelector('#modal .list')?.insertAdjacentHTML('beforeend',`<button class="li ${SET.warm?'on':''}" data-act="toggle" data-k="warm"><div class="grow"><b>Einwerfen vor dem Spiel</b><small>Mit Kamera: ein paar Pfeile zur Probe, zählt für nichts</small></div><span class="chip ${SET.warm?'acc':''}">${SET.warm?'An':'Aus'}</span></button>${window.CamLog?.n()?'<button class="li" data-act="camLog"><div class="grow"><b>Kamera-Protokoll senden</b><small>Die letzten Bilder der Kamera mit den gelesenen Feldern</small></div></button>':''}`)};
+settingsModal=function(){_set.apply(this,arguments);document.querySelector('#modal .list')?.insertAdjacentHTML('beforeend',`<button class="li ${SET.warm?'on':''}" data-act="toggle" data-k="warm"><div class="grow"><b>Einwerfen vor dem Spiel</b><small>Mit Kamera: ein paar Pfeile zur Probe, zählt für nichts</small></div><span class="chip ${SET.warm?'acc':''}">${SET.warm?'An':'Aus'}</span></button>${window.CamLog?.n()?'<button class="li" data-act="camLog"><div class="grow"><b>Kamera-Datei erstellen</b><small>Aufnahmen, bei denen du einen Pfeil geändert hast</small></div></button>':''}`)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='einwerfen'&&Cam.lost&&!Cam.stream)Cam.revive()});
 
 window.Einwerfen={on:()=>S&&view==='einwerfen'?API:null,active:()=>!!S,html:()=>{const h=html();queueMicrotask(()=>{if(S&&view==='einwerfen')mount()});return h},alts,state:()=>S};

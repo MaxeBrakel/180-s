@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="261222195946">
+<meta name="build" content="261222200834">
 <title>180's</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e0f0d">
@@ -14,21 +14,21 @@
 <meta name="description" content="180's: Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
 <link rel="preload" href="css/fonts/SofiaSans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="css/fonts/SofiaSansExtraCondensed-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/brand.css?v=261222195946">
-<link rel="stylesheet" href="css/fonts.css?v=261222195946">
-<link rel="stylesheet" href="css/app.css?v=261222195946">
-<link rel="stylesheet" href="css/components.css?v=261222195946">
-<link rel="stylesheet" href="css/play.css?v=261222195946">
-<link rel="stylesheet" href="css/playercard.css?v=261222195946">
-<link rel="stylesheet" href="css/home.css?v=261222195946">
-<link rel="stylesheet" href="css/icons.css?v=261222195946">
-<link rel="stylesheet" href="css/game.css?v=261222195946">
-<link rel="stylesheet" href="css/caller.css?v=261222195946">
-<link rel="stylesheet" href="css/shop.css?v=261222195946">
-<link rel="stylesheet" href="css/online.css?v=261222195946">
-<link rel="stylesheet" href="css/camlink.css?v=261222195946">
-<link rel="stylesheet" href="css/einwerfen.css?v=261222195946">
-<link rel="stylesheet" href="css/klein.css?v=261222195946">
+<link rel="stylesheet" href="css/brand.css?v=261222200834">
+<link rel="stylesheet" href="css/fonts.css?v=261222200834">
+<link rel="stylesheet" href="css/app.css?v=261222200834">
+<link rel="stylesheet" href="css/components.css?v=261222200834">
+<link rel="stylesheet" href="css/play.css?v=261222200834">
+<link rel="stylesheet" href="css/playercard.css?v=261222200834">
+<link rel="stylesheet" href="css/home.css?v=261222200834">
+<link rel="stylesheet" href="css/icons.css?v=261222200834">
+<link rel="stylesheet" href="css/game.css?v=261222200834">
+<link rel="stylesheet" href="css/caller.css?v=261222200834">
+<link rel="stylesheet" href="css/shop.css?v=261222200834">
+<link rel="stylesheet" href="css/online.css?v=261222200834">
+<link rel="stylesheet" href="css/camlink.css?v=261222200834">
+<link rel="stylesheet" href="css/einwerfen.css?v=261222200834">
+<link rel="stylesheet" href="css/klein.css?v=261222200834">
 </head>
 <body>
 <header id="top">
@@ -43,7 +43,7 @@
 <div id="toast" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 <video id="video" playsinline muted autoplay disablepictureinpicture style="position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none"></video>
-<script src="js/icons.js?v=261222195946"></script>
+<script src="js/icons.js?v=261222200834"></script>
 <script>
 /* ---------- Scheibe ---------- */
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -1529,7 +1529,7 @@ Spur ${t?t.readyState+(t.muted?' stumm':'')+(t.enabled?'':' aus'):'keine'}
 Bild ${work.width}×${work.height} · Bilder ${D.fr||0} · ausgewertet ${D.fd||0}
 Stillstand ${D.stall||0} · Neustarts ${D.kick||0} · Zug ${human()?'Spieler':'Bot/aus'}
 Fehler ${D.err||'keiner'}</div>
-  <div class="row" style="gap:8px;margin-top:12px"><button class="btn-acc grow" data-act="camRestart">Neu starten</button><button class="btn-sm btn-ghost" data-act="camGo">Zur Kamera</button></div>${window.CamLog?.n()?'<button class="btn-sm" style="margin-top:8px;width:100%" data-act="camLog">Kamera-Protokoll senden</button>':''}`)}
+  <div class="row" style="gap:8px;margin-top:12px"><button class="btn-acc grow" data-act="camRestart">Neu starten</button><button class="btn-sm btn-ghost" data-act="camGo">Zur Kamera</button></div>${window.CamLog?.n()?'<button class="btn-sm" style="margin-top:8px;width:100%" data-act="camLog">Kamera-Datei erstellen</button>':''}`)}
 function drawMini(){const c=$('mini');if(!c)return;const w=Math.min(480,work.width),h=Math.round(work.height*w/work.width);if(c.width!==w){c.width=w;c.height=h}const x=c.getContext('2d');x.drawImage(work,0,0,w,h);
   }
 /* Neue Version da? Handy-Browser halten die Seite sonst bis zu 10 Minuten im Cache */
@@ -1626,7 +1626,7 @@ const ACT={
     if(Cam.netz==='schief'){Cam.on=false;Cam.w=null;drawPill();drawCam('Das Netz passt nicht zu den Farben der Scheibe. Tippe auf „Automatisch finden“ oder drehe die Zahlen, bis die 20 oben steht.');toast('Das Netz liegt noch falsch. Bitte erst ausrichten.');return}
     if(camFrom==='game'&&G&&G.over===null&&G.turn.some(d=>d.src!=='auto'))toast('Wichtig: Die Scheibe muss beim Übernehmen leer sein. Stecken noch Pfeile, erst ziehen und dann nochmal „Leere Scheibe übernehmen“.',6000);toast(Cam.fineOk?'Kalibrierung automatisch verfeinert. Scheibe frei lassen, bis „Bereit“ erscheint.':'Kamera eingerichtet. Feinabgleich nicht möglich. Punkte genau auf den äußeren Doppeldraht setzen und für gutes Licht sorgen.');go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom)},
   recExport:()=>recExport(),
-  quitGame:()=>openModal(`<h2>Spiel pausieren</h2><p class="soft" style="margin:6px 0 16px">Das Spiel bleibt gespeichert. Du kannst es auf der Startseite fortsetzen.</p><div class="list"><button class="btn-acc" data-act="closeM">Weiterspielen</button><button data-act="${G?.tag?'tour':'tab'}" data-v="home">${G?.tag?'Zum Turnier':'Zur Startseite'}</button>${window.CamLog?.n()?'<button data-act="camLog">Kamera-Protokoll senden</button>':''}<button class="btn-hot" data-act="abort">Spiel abbrechen</button></div>`),
+  quitGame:()=>openModal(`<h2>Spiel pausieren</h2><p class="soft" style="margin:6px 0 16px">Das Spiel bleibt gespeichert. Du kannst es auf der Startseite fortsetzen.</p><div class="list"><button class="btn-acc" data-act="closeM">Weiterspielen</button><button data-act="${G?.tag?'tour':'tab'}" data-v="home">${G?.tag?'Zum Turnier':'Zur Startseite'}</button>${window.CamLog?.n()?'<button data-act="camLog">Kamera-Datei erstellen</button>':''}<button class="btn-hot" data-act="abort">Spiel abbrechen</button></div>`),
   closeM:()=>closeModal(),
   abort:()=>{closeModal();const t=G?.tag;G=null;HIST=[];saveG();go(t&&T?'tour':'home')},
   voice:()=>{SET.voice=!SET.voice;saveS();if(SET.voice)say('Ton an');else hush();updPlay()},
@@ -1660,27 +1660,27 @@ go(P.length?'home':'onboard');
 <script src="vendor/supabase.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/three.min.js"></script>
-<script src="js/avatar3d.js?v=261222195946"></script>
-<script src="js/human.js?v=261222195946"></script>
-<script src="js/look.js?v=261222195946"></script>
-<script src="js/game.js?v=261222195946"></script>
-<script src="js/pro.js?v=261222195946"></script>
-<script src="js/coach.js?v=261222195946"></script>
-<script src="js/bots.js?v=261222195946"></script>
-<script src="js/camcheck.js?v=261222195946"></script>
-<script src="js/camzoom.js?v=261222195946"></script>
-<script src="js/camauto.js?v=261222195946"></script>
-<script src="js/match.js?v=261222195946"></script>
-<script src="js/cheer.js?v=261222195946"></script>
-<script src="js/cloud.js?v=261222195946"></script>
-<script src="js/caller.js?v=261222195946"></script>
-<script src="js/shotclock.js?v=261222195946"></script>
-<script src="js/play.js?v=261222195946"></script>
-<script src="js/playercard.js?v=261222195946"></script>
-<script src="js/online.js?v=261222195946"></script>
-<script src="js/camlink.js?v=261222195946"></script>
-<script src="js/camlog.js?v=261222195946"></script>
-<script src="js/einwerfen.js?v=261222195946"></script>
-<script src="js/nav.js?v=261222195946"></script>
+<script src="js/avatar3d.js?v=261222200834"></script>
+<script src="js/human.js?v=261222200834"></script>
+<script src="js/look.js?v=261222200834"></script>
+<script src="js/game.js?v=261222200834"></script>
+<script src="js/pro.js?v=261222200834"></script>
+<script src="js/coach.js?v=261222200834"></script>
+<script src="js/bots.js?v=261222200834"></script>
+<script src="js/camcheck.js?v=261222200834"></script>
+<script src="js/camzoom.js?v=261222200834"></script>
+<script src="js/camauto.js?v=261222200834"></script>
+<script src="js/match.js?v=261222200834"></script>
+<script src="js/cheer.js?v=261222200834"></script>
+<script src="js/cloud.js?v=261222200834"></script>
+<script src="js/caller.js?v=261222200834"></script>
+<script src="js/shotclock.js?v=261222200834"></script>
+<script src="js/play.js?v=261222200834"></script>
+<script src="js/playercard.js?v=261222200834"></script>
+<script src="js/online.js?v=261222200834"></script>
+<script src="js/camlink.js?v=261222200834"></script>
+<script src="js/camlog.js?v=261222200834"></script>
+<script src="js/einwerfen.js?v=261222200834"></script>
+<script src="js/nav.js?v=261222200834"></script>
 </body>
 </html>

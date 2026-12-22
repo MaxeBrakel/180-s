@@ -57,6 +57,13 @@ const SLOW=+(process.env.SLOW||2.5);
   await E(k=>__cam.show(k),scene([]));await nap(2500);
   await setup();await start();ok(await E(()=>view==='game'),'gleicher Aufbau: kein zweites Mal gefragt');
 
+  console.log('2b) Kamera-Datei');
+  ok(await E(()=>CamLog.fixes()===0),'ohne Änderung wird nichts gesichert');
+  await E(async()=>{const r=REC.filter(q=>q.read==='19').at(-1);recMark(r.id,{n:3,m:1});await CamLog.wait();window.__f=null;navigator.canShare=()=>true;Object.defineProperty(navigator,'share',{configurable:true,value:async o=>{window.__f=o.files[0]}});await CamLog.send()});
+  await p.click('[data-act=camLogGo]');const kf=JSON.parse(await E(()=>__f.text()));if(process.env.DATEI)require('fs').writeFileSync(process.env.DATEI,JSON.stringify(kf));
+  ok(kf.aufnahmen.length===1&&kf.aufnahmen[0].d.length===3&&kf.aufnahmen[0].d[1].read==='19'&&kf.aufnahmen[0].d[1].true==='3'&&kf.aufnahmen[0].d[0].true===null&&[kf.aufnahmen[0].leer,...kf.aufnahmen[0].d.map(q=>q.b)].every(u=>/^data:image\/jpeg/.test(u)&&u.length>9000),'Datei: leere Scheibe, drei Bilder, gelesen und richtig',kf.aufnahmen.map(q=>q.d.map(z=>[z.read,z.true,z.b.length])));
+  await p.click('[data-act=camLogDel]');await nap(300);ok(await E(()=>CamLog.fixes()===0),'Aufnahmen gelöscht');await E(()=>{const r=REC.filter(q=>q.read==='19').at(-1);r.true=null;r.status='ohne'});
+
   console.log('3) Korrektur, Pfeillänge, ohne Rückmeldung');
   await setup();await rearm();await start();ok(await E(()=>view==='einwerfen'),'nach neuem Einrichten wieder angeboten');
   await dart(20,3,{plen:150});ok(await E(()=>Einwerfen.state().phase==='throw'),'gleich werfen startet Kurz');
