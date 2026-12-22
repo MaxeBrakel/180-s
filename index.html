@@ -1181,7 +1181,7 @@ function drawMini(){const c=$('mini');if(!c)return;const w=Math.min(480,work.wid
   }
 /* Neue Version da? Handy-Browser halten die Seite sonst bis zu 10 Minuten im Cache */
 const BUILD=document.querySelector('meta[name=build]')?.content||'';let updWait=null;
-async function checkUpdate(){try{if(!BUILD||!navigator.onLine)return;const t=await(await fetch('./?nc='+Date.now(),{cache:'no-store'})).text(),b=(t.match(/<meta name="build" content="(\w+)">/)||[])[1];
+async function checkUpdate(){try{if(!BUILD||!navigator.onLine)return;const t=await(await fetch('./?nc='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-2047'}})).text(),b=(t.match(/<meta name="build" content="(\w+)">/)||[])[1];
   if(!b||b===BUILD)return;if(view==='camera'||Cam.stream&&!Cam.on||window.CamLink?.hold?.()){updWait=b;return}if(view==='game'&&G&&G.over===null){if(updWait!==b){updWait=b;toast('Neue Version da. Lädt nach dem Spiel.')}return}
   if(sessionStorage.getItem('180.upd')===b)return;sessionStorage.setItem('180.upd',b);location.replace(location.pathname+'?b='+b)}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setTimeout(checkUpdate,4000);setInterval(checkUpdate,120000);
