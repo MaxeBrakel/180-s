@@ -20,7 +20,7 @@ Nur diese Farben, über die Variablen in `css/brand.css`.
 | Draht | `--b-wire` | #33342f | Linien, Rahmen |
 | Sisal | `--b-sisal` | #efe7d4 | Haupttext, helle Flächen |
 | Sisal gedämpft | `--b-sisal-2` | #a9a392 | Nebentext |
-| Sisal leise | `--b-sisal-3` | #6f6b60 | Hinweise, deaktiviert |
+| Sisal leise | `--b-sisal-3` | #8a8574 | Hinweise, deaktiviert |
 | Board-Rot | `--b-red` | #d3262f | Marke, aktiver Spieler, Hauptknopf |
 | Board-Grün | `--b-green` | #17885a | Treffer, Checkout möglich, Erfolg |
 | Messing | `--b-brass` | #c9a14a | Pokale, Rekorde, nur sparsam |

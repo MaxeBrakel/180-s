@@ -1,7 +1,7 @@
 /* 180's Marken-Grundlage. Siehe docs/brand.md. Nur hier Farben, Schriften und Maße definieren. */
 :root{
   --b-night:#0e0f0d;--b-surface:#171815;--b-raise:#20211d;--b-wire:#33342f;
-  --b-sisal:#efe7d4;--b-sisal-2:#a9a392;--b-sisal-3:#6f6b60;
+  --b-sisal:#efe7d4;--b-sisal-2:#a9a392;--b-sisal-3:#8a8574;
   --b-red:#d3262f;--b-green:#17885a;--b-brass:#c9a14a;--b-chalk:#f7f4ec;
   --b-r:4px;--b-r-btn:6px;--b-shadow:0 12px 32px rgba(0,0,0,.45);
   --s1:4px;--s2:8px;--s3:16px;--s4:24px;--s5:32px;--s6:48px;
