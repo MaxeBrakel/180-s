@@ -44,6 +44,9 @@ const URL0=process.argv[2]||'http://localhost:8137/';let bad=0;const ok=(c,m,x)=
   g=await lern(Array(30).fill([K.S+1,true]));ok(await E(()=>CamFrage.d.z.bestaetigt)===0,'Bestätigung ohne Nachfrage zählt nicht');
   ok(await E(()=>{store.set('camFrage',{l:'kaputt'});G.turn=[];wurf(0,103,.4);return unsure(G.turn[0])}),'kaputter Speicher stört nicht');
 
+  // Ein beschädigter Eintrag darf weder den Pfeil verschlucken noch das Fragen abschalten
+  for(const l of[[null],[5,'x'],Array(9).fill({i:'a',n:'x',ok:false})])ok(await E(l=>{store.set('camFrage',{z:{pfeile:'x'},l});G.turn=[];try{wurf(0,103,.4)}catch{}return G.turn.length===1&&unsure(G.turn[0])&&Number.isFinite(CamFrage.grenze())&&Number.isFinite(CamFrage.d.z.pfeile)},l),'beschädigte Liste '+JSON.stringify(l).slice(0,30));
+
   console.log('3) Zweites Handy');
   await E(()=>{Cam.on=false;Cam.stream=null;Cam.w=null;store.set('camFrage',null);CamLink.open('123456')});await spiel();const c=await neu('Kamera',URL0+'?cam=123456');await kamera(c);await nap(1200);
   const cw=(x,y,nah)=>c.evaluate(([x,y,nah])=>CamLink.devState.w.cb.dart({x,y,nah,conf:.99,img:[480,270],plen:150}),[x,y,nah]);
@@ -54,4 +57,12 @@ const URL0=process.argv[2]||'http://localhost:8137/';let bad=0;const ok=(c,m,x)=
   funkloch=true;await m.click('#turn button[data-i="2"]');await m.click('#fixSheet [data-act=altDart]');await nap(500);ok(await c.evaluate(()=>CamFrage.d.z.korrigiert)===0,'Funkloch: noch nichts da');
   funkloch=false;ok(await bis(c,()=>CamFrage.d.z.korrigiert===1),'danach kommt die Änderung an, genau einmal',await c.evaluate(()=>CamFrage.d));
   await nap(3500);z=await c.evaluate(()=>CamFrage.d.z);ok(z.pfeile===3&&z.gefragt===2&&z.bestaetigt===1&&z.korrigiert===1,'Zähler bleiben stabil',z);
+  // Aufnahme zum Pfeil fehlt (Speicher voll): die Antwort ist unbekannt und lehrt nichts
+  await E(()=>{G.turn=[];sel=null;updPlay()});await cw(0,103,.4);await bis(m,()=>G.turn.length===1);await E(()=>{REC.length=0});await m.click('#turn button[data-i="0"]');await m.click('[data-act=okDart]');await nap(1500);
+  z=await c.evaluate(()=>CamFrage.d.z);ok(z.bestaetigt===1&&z.korrigiert===1,'Bestätigung ohne Aufnahme zählt nicht als Änderung',z);
+  // Kamera-Handy fängt neu an, während eine Änderung noch im Funkloch steckt: sie gehört nicht zum neuen Durchgang
+  await E(()=>{G.turn=[];updPlay()});await cw(0,103,.4);await bis(m,()=>G.turn.length===1);funkloch=true;await m.click('#turn button[data-i="0"]');await m.click('#fixSheet [data-act=altDart]');
+  await c.evaluate(()=>{const D=CamLink.devState;D.cid='neu'+D.cid;D.seq=D.acked=0;D.out=[];D.fixed={};store.set('camFrage',null)});await E(()=>{G.turn=[];updPlay()});
+  await c.evaluate(()=>{window.__fix=[];const f=window.__rein;window.__rein=q=>{if(q.k==='hb'&&q.fix)__fix.push(q.fix);return f(q)}});funkloch=false;for(let i=0;i<5;i++)await cw(0,103,.4);await nap(3000);
+  z=await c.evaluate(()=>[CamFrage.d.z,window.__fix.filter(q=>q.cid.startsWith('neu'))]);ok(z[0].korrigiert===0&&!z[1].length,'alte Änderung landet nicht im neuen Durchgang',z);
   ok(!errs.length,'keine Seitenfehler',errs);await br.close();console.log(bad?bad+' Fehler':'alles ok');process.exit(bad?1:0)})().catch(e=>{console.error(e);process.exit(2)});
