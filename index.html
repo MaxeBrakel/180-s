@@ -274,12 +274,15 @@ class Stab{
     return[A/D,(c*h-b*i)/D,(b*f-c*e)/D,B/D,(a*i-c*g)/D,(c*d-a*f)/D,C/D,(b*g-a*h)/D,(a*e-b*d)/D]}
   static ap(H,x,y){const z=H[6]*x+H[7]*y+H[8];return[(H[0]*x+H[1]*y+H[2])/z,(H[3]*x+H[4]*y+H[5])/z]}
   blur(a,w,h){const t=new Float32Array(w*h),o=new Float32Array(w*h);
-    for(let y=0;y<h;y++){const r=y*w;for(let x=0;x<w;x++)t[r+x]=(a[r+Math.max(0,x-1)]+2*a[r+x]+a[r+Math.min(w-1,x+1)])/4}
-    for(let y=0;y<h;y++){const u=Math.max(0,y-1)*w,v=Math.min(h-1,y+1)*w,r=y*w;for(let x=0;x<w;x++)o[r+x]=(t[u+x]+2*t[r+x]+t[v+x])/4}return o}
-  // Zwei Stufen: fein (1/f) und grob (1/2f), je mit leichter Glättung
-  level(d){const{w,f,rx,ry,gw,gh,oa}=this,W4=w*4,a=new Float32Array(gw*gh);
-    for(let j=0;j<gh;j++){let i=((ry+j*f+oa)*w+rx+oa)*4;for(let x=0;x<gw;x++,i+=f*4)
-      a[j*gw+x]=(d[i]+2*d[i+1]+d[i+2]+d[i+4]+2*d[i+5]+d[i+6]+d[i+W4]+2*d[i+W4+1]+d[i+W4+2]+d[i+W4+4]+2*d[i+W4+5]+d[i+W4+6])/16}
+    for(let y=0;y<h;y++){const r=y*w;t[r]=(3*a[r]+a[r+1])/4;for(let x=1;x<w-1;x++){const k=r+x;t[k]=(a[k-1]+2*a[k]+a[k+1])*.25}t[r+w-1]=(a[r+w-2]+3*a[r+w-1])/4}
+    for(let x=0;x<w;x++){o[x]=(3*t[x]+t[x+w])/4;o[(h-1)*w+x]=(t[(h-2)*w+x]+3*t[(h-1)*w+x])/4}
+    for(let k=w;k<(h-1)*w;k++)o[k]=(t[k-w]+2*t[k]+t[k+w])*.25;return o}
+  // Ausschnitt, den die Bewegungsprüfung braucht (x, y, Breite, Höhe): nur der wird je Bild gelesen
+  box(){return[this.rx,this.ry,this.gw*this.f,this.gh*this.f]}
+  // crop: d ist nur der Ausschnitt aus box(), sonst das volle Bild
+  level(d,crop){const{f,gw,gh,oa,rx,ry}=this,w=crop?gw*f:this.w,bx=crop?0:rx,by=crop?0:ry,W4=w*4,a=new Float32Array(gw*gh);
+    const st=f*4;for(let j=0,o=0;j<gh;j++){let i=((by+j*f+oa)*w+bx+oa)*4,k=i+W4;for(let x=0;x<gw;x++,i+=st,k+=st,o++)
+      a[o]=(d[i]+d[i+4]+d[k]+d[k+4]+2*(d[i+1]+d[i+5]+d[k+1]+d[k+5])+d[i+2]+d[i+6]+d[k+2]+d[k+6])*.0625}
     const L0=this.blur(a,gw,gh),w1=gw>>1,h1=gh>>1,b=new Float32Array(w1*h1);
     for(let j=0;j<h1;j++)for(let x=0;x<w1;x++){const k=2*j*gw+2*x;b[j*w1+x]=(L0[k]+L0[k+1]+L0[k+gw]+L0[k+gw+1])/4}
     const o=this.c0;return[{I:L0,w:gw,h:gh,s:f,ox:rx+o,oy:ry+o},{I:this.blur(b,w1,h1),w:w1,h:h1,s:2*f,ox:rx+o+.5*f,oy:ry+o+.5*f}]}
@@ -364,8 +367,9 @@ class Watcher{
     const moved=Vision.ref.reduce((a,[x,y],i)=>Math.max(a,Math.hypot(pts[i][0]-Vision.map(old.H,x,y)[0],pts[i][1]-Vision.map(old.H,x,y)[1])),0);
     this.cal=Vision.calibrate(pts,w,h);this.stab=new Stab(this.cal);const L=this.stab.level(d);this.stab.anchor(L);this.prev=this.stab.grid(L);
     (this.cb.recal||Watcher.recal)?.(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]),this.cal,{moved});return old}
-  feed(d,now=Date.now()){
-    let S=this.stab;const L=S.level(d);if(!S.P)S.anchor(L);S.track(L);
+  // full: d ist nur der Ausschnitt aus stab.box(); full() liefert das volle Bild, wenn es gebraucht wird (spart Speicher und Zeit je Bild)
+  feed(d,full,now=Date.now()){
+    let S=this.stab;const L=S.level(d,!!full);if(!S.P)S.anchor(L);S.track(L);
     const s=S.grid(L);
     if(!this.prev){this.prev=s;return}
     // Helligkeitsschwankung der ganzen Szene (Lichtflackern, Belichtungsautomatik) herausrechnen
@@ -383,14 +387,14 @@ class Watcher{
     this.nz=this.nz*.9+mad*.1;this.moveN=0;
     if(!S.ok){ // ruhiges Bild, das sich nicht mehr zur Einrichtung ausrichten lässt: kräftiger Stoß, Scheibe neu suchen
       if(++this.quiet<4){this.cb.state('move');return}
-      if(now-this.lostT>4000){this.lostT=now;const np=(this.cb.relocate||Watcher.relocate)?.(d,this.cal);
+      if(now-this.lostT>4000){this.lostT=now;if(full)d=full();const np=(this.cb.relocate||Watcher.relocate)?.(d,this.cal);
         if(np){this.relocate(np,d);return}this.lostN++}
       this.cb.state(this.lostN?'shift':'blocked');return}
     this.lostN=0;
     // Kamera hat sich verschoben und steht wieder still: gleich neu auswerten statt bis zur nächsten Runde zu warten
     if(this.quiet>4&&Math.abs(S.disp-(this.evD||0))>1&&S.stable())this.quiet=3;
     if(++this.quiet!==4){if(this.quiet>40)this.quiet=0;return}
-    this.evD=S.disp;let A=this.aligned(d);
+    if(full)d=full();this.evD=S.disp;let A=this.aligned(d);
     if(!this.empty){if(!A.raw){this.rebase(d);A={c:d,raw:true}}this.empty=this.refI=d.slice();this.softE=this.softR=false;this.cb.state('ready');return}
     const cal=this.cal,e=Vision.diff(this.empty,A.c,cal,30,!A.raw||this.softE),min=cal.area*.0025;
     if(e.n<min){ // Scheibe wieder leer; bleibt die Kamera verschoben, wird die Einrichtung jetzt nachgeführt
@@ -1317,7 +1321,7 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
         wx.drawImage(video,0,0,work.width,work.height);D.fr++;
         if(re){this.arm();drawPill();if(view==='game')toast('Bildformat erkannt. Die Kamera zählt weiter.')}
         if(view==='camera')overlay();
-        else if(this.on&&view==='game'){if(human()&&this.w){D.fd++;this.w.feed(wx.getImageData(0,0,work.width,work.height).data);
+        else if(this.on&&view==='game'){if(human()&&this.w){D.fd++;this.w.feed(wx.getImageData(...this.w.stab.box()).data,()=>wx.getImageData(0,0,work.width,work.height).data);
             if(this.st==='init'){this.inT=this.inT||Date.now();if(Date.now()-this.inT>6000&&!this.inWarn){this.inWarn=1;toast('Lass die Scheibe kurz frei und das Handy ruhig stehen. Sobald das Bild still ist, geht es los.',5000)}}else this.inT=0}if(SET.mini)drawMini()}
       }
     }catch(e){D.err=String(e&&e.message||e).slice(0,140)}

@@ -210,7 +210,7 @@ Cam.stop=function(){const r=_stop.apply(this,arguments);if(DEV){D.w=null;status(
 const _loop=Cam.loop;
 Cam.loop=function(g){const r=_loop.apply(this,arguments);
   // Kamera-Gerät: in der ruhigen Ansicht auswerten, solange auf dem Hauptgerät ein Mensch am Zug ist
-  if(DEV&&view==='camlink'&&this.on&&D.w&&this.stream&&D.gate==='play'&&video.readyState>1&&(g===undefined||g===this.gen)){try{D.w.feed(wx.getImageData(0,0,work.width,work.height).data)}catch{}}
+  if(DEV&&view==='camlink'&&this.on&&D.w&&this.stream&&D.gate==='play'&&video.readyState>1&&(g===undefined||g===this.gen)){try{D.w.feed(wx.getImageData(...D.w.stab.box()).data,()=>wx.getImageData(0,0,work.width,work.height).data)}catch{}}
   return r};
 const _pill=drawPill;
 drawPill=function(){_pill();const b=$('camPill');if(!b)return;
