@@ -78,4 +78,17 @@ feed(hand,1);feed(d4,8);ok(darts.length===nd+1,'nächster Pfeil nach dem Rest z�
   fd(hand,1);fd(base,20);ok(w.empty&&L[L.length-1]==='ready'&&!D.length,'nach dem Ziehen von selbst übernommen');
   fd(hand,1);fd(d1,8);ok(D.length===1,'der nächste Pfeil zählt');
   const q=new V.Watcher(cal,{state(){},dart(){},takeout(){}});q.sure=true;for(let i=0;i<6;i++)q.feed(rgba(d1,6));ok(!!q.empty,'„Scheibe ist leer“ übernimmt sofort')}
+// 14) Ein Finger ruht 1,5 s am Rand der Scheibe, landet auf dem Leerbild und geht dann weg: kein Pfeil. Der erste echte Pfeil zählt, auch knapp außerhalb des Double-Rings
+{const zahlen=(()=>{const o=base.slice();for(let y=0;y<H;y++)for(let x=0;x<W;x++){const X=(x-cx)/S,Y=(cy-y)/S,r=Math.hypot(X,Y);if(r<=170||r>225)continue;const f=((Math.atan2(X,Y)*180/Math.PI+369)%18)-9,q=(r-190)/9,z=Math.hypot(f/3,q),i=(y*W+x)*3,c=z<1&&z>.55?[235,232,222]:[20,19,18];for(let k=0;k<3;k++)o[i+k]=c[k]}return o})();
+  const finger=(a,r)=>{const o=zahlen.slice(),p=k=>[cx+k*S*Math.sin(a),cy-k*S*Math.cos(a)],[x0,y0]=p(r),[x1,y1]=p(r+150);line(o,x0,y0,x1,y1,6,[205,150,120]);return o};
+  const lauf=(...seq)=>{let t=1e6;const D=[],w=new V.Watcher(cal,{state(){},dart(t){D.push(t)},takeout(){},blind(){D.push(0)}});return seq.map(([img,k])=>{D.length=0;for(let i=0;i<k;i++)w.feed(rgba(img,6),null,t+=80);return w.empty?D.length:-1})};
+  const mit=(x,y,col)=>{const o=zahlen.slice();line(o,x,y,x+18,y+14,1,[190,190,195]);line(o,x+18,y+14,x+34,y+27,5,col);return o};
+  let ph=0,n=0,da=0;for(let i=0;i<12;i++){const a=i*.52+.1,r=180+i%4*7,q=lauf([finger(a,r),19],[finger(a+.1,r+15),1],[zahlen,10],[hand,1],[mit(cx+10,cy-103*S,[40,180,230]),8]);n++;if(q[0]!==0||q[2])ph++;if(q[4]===1)da++}
+  ok(!ph,`Finger am Rand auf dem Leerbild: ${ph} von ${n} mit erfundenem Pfeil`);ok(da===n,`danach zählt der erste Pfeil: ${da} von ${n}`);
+  let e=0;n=0;for(const col of[[235,235,240],[215,40,50],[205,150,120]])for(let i=0;i<10;i++){const a=i*.63,r=173+i%3*8;n++;const q=lauf([zahlen,8],[hand,1],[mit(cx+r*S*Math.sin(a),cy-r*S*Math.cos(a),col),10]);if(q[2])e++}
+  // Schwarzer Flight vor den weißen Zahlen darf nicht als weggegangener Finger gelten
+  let sw=0;for(let i=0;i<60;i++){const a=i*.41,r=168+i%7*6,A=rgba(zahlen,6),B=rgba(mit(cx+r*S*Math.sin(a),cy-r*S*Math.cos(a),[18,18,20]),6);if(V.Vision.off&&V.Vision.off(V.Vision.diff(A,B,cal),A,B,cal))sw++}ok(!sw,`schwarzer Flight vor den Zahlen: ${sw} von 60 für einen Finger gehalten`);
+  ok(e>=n*.9,`erster Pfeil knapp außerhalb des Double-Rings: ${e} von ${n} gemeldet`);
+  // Finger geht im selben Moment, in dem der Pfeil einschlägt: der Pfeil zählt
+  let g=0;for(let i=0;i<8;i++){const a=i*.78+.2,b=a+2,q=lauf([finger(a,185),19],[hand,1],[mit(cx+120*S*Math.sin(b),cy-120*S*Math.cos(b),[215,40,50]),10]);if(q[2])g++}ok(g===8,`Pfeil im selben Moment wie der weggehende Finger: ${g} von 8`)}
 console.log(fails?fails+' Fehler':'alles ok');process.exit(fails?1:0);
