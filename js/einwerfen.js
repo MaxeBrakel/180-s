@@ -74,7 +74,9 @@ const CamLearn=window.CamLearn={
    wird weiter gefragt. UNTEN ist so gewählt, dass in der Messung kein falscher Pfeil durchrutscht, den START noch gefragt hätte.
    Entschieden und gelernt wird auf dem Handy mit der Kamera. Bleibt beim neuen Einrichten erhalten. */
 const CamFrage=window.CamFrage={START:1.5,UNTEN:1.2,OBEN:4,MIN:8,NAH:5,KURZ:.8,
-  get d(){const c=store.get('camFrage',null)||{};return{z:{pfeile:0,verdeckt:0,gefragt:0,bestaetigt:0,korrigiert:0,...c.z},l:Array.isArray(c.l)?c.l:[]}},
+  // Aus Speicher oder Backup nie blind übernehmen: ein beschädigter Eintrag würde sonst den nächsten Pfeil verschlucken
+  get d(){const c=store.get('camFrage',null),z={};for(const k of['pfeile','verdeckt','gefragt','bestaetigt','korrigiert'])z[k]=int(c?.z?.[k]);
+    return{z,l:Array.isArray(c?.l)?c.l.filter(q=>isObj(q)&&Number.isFinite(q.n)):[]}},
   // l: Pfeile mit einem früheren in der Nähe. n Abstand, q wurde gefragt, f feste Regel, ok Antwort (null: keine)
   grenze(l=this.d.l){const a=l.filter(q=>q.ok!=null).slice(-30),bad=a.filter(q=>!q.ok);if(a.length<this.MIN)return this.START;
     const w=bad.length/a.length,g=w<.35?this.START-(this.START-this.UNTEN)*(1-w/.35):this.START+(this.OBEN-this.START)*Math.min(1,(w-.35)/.35);
