@@ -59,4 +59,15 @@ ok(outs===o0,'Lichtwechsel ohne Pfeil: kein falsches Ziehen');
 feed(hand,1);feed(shadeImg(d1,.8,-30,.72),10);ok(darts.length===n0+1,'Pfeil im Werfer-Schatten erkannt');
 if(darts[n0]){const h=V.hitAt(darts[n0].x,darts[n0].y);ok(h.n===20&&h.m===3,'Pfeil im Schatten auf T20 (erkannt '+(h.m===3?'T':h.m===2?'D':'')+h.n+')')}
 feed(hand,1);feed(d1,6);ok(darts.length===n0+1,'Schatten verschwindet: kein zweiter Pfeil');
+// 11) Falscher Alarm: zwei Pfeile stecken, das Bild ändert sich nur leicht (Flight wackelt): der dritte Pfeil muss trotzdem zählen
+feed(hand,1);feed(base,8);let nd=darts.length,no2=outs;
+const wob=d2.slice();for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(Math.hypot(x-(cx+72),y-(cy-103*S+85))<15){const i=(y*W+x)*3;for(let c=0;c<3;c++)wob[i+c]=base[i+c]}}
+feed(hand,1);feed(d1,6);feed(hand,1);feed(d2,6);feed(hand,1);feed(wob,30);
+const d3=wob.slice();line(d3,cx-60,cy+10,cx-20,cy+60,1,[240,240,240]);line(d3,cx-20,cy+60,cx-5,cy+80,5,[40,90,230]);
+feed(hand,1);feed(d3,8);ok(darts.length===nd+3,'dritter Pfeil zählt trotz falschem Ziehen-Alarm ('+(darts.length-nd)+')');
+// 12) Nach dem Ziehen bleibt ein kleiner Rest im Bild (Einstichloch, Fussel): trotzdem leer, und der nächste Pfeil zählt
+const rest=base.slice();line(rest,cx-90,cy-20,cx-80,cy-12,2,[250,60,60]);
+feed(hand,1);feed(rest,60);ok(outs===no2+1&&log[log.length-1]==='ready','kleiner Rest hält „Pfeile ziehen“ nicht fest ('+(outs-no2)+', '+log[log.length-1]+')');
+nd=darts.length;const d4=rest.slice();line(d4,cx,cy-103*S,cx+60,cy-103*S+70,1,[240,240,240]);line(d4,cx+60,cy-103*S+70,cx+80,cy-103*S+95,5,[40,180,230]);
+feed(hand,1);feed(d4,8);ok(darts.length===nd+1,'nächster Pfeil nach dem Rest zählt');
 console.log(fails?fails+' Fehler':'alles ok');process.exit(fails?1:0);

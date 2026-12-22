@@ -87,7 +87,7 @@ async function runCase(spec,opt={}){
 async function loadImg(url,maxSide){const b=await(await fetch(url)).blob(),bm=await createImageBitmap(b),k=Math.min(1,maxSide/Math.max(bm.width,bm.height)),W=Math.round(bm.width*k),H=Math.round(bm.height*k);
   const cv=new OffscreenCanvas(W,H),g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0,W,H);return{W,H,k,data:g.getImageData(0,0,W,H).data}}
 async function runReal(item){
-  const imgs=[];for(const u of item.urls)imgs.push(await loadImg(u,1280));
+  const imgs=[];for(const u of item.urls)imgs.push(await loadImg(u,1920));
   const{W,H}=imgs[0];let P=null,how='';
   if(item.pts){const k=imgs[0].k*(item.ptsScale||1);P=item.pts.map(p=>[p[0]*k,p[1]*k]);how='Punkte'}
   else{const r=Vision.auto(imgs[0].data,W,H);if(!r.ok)return{id:item.id,err:'Scheibe nicht gefunden: '+r.why};P=r.pts;how='automatisch'}
