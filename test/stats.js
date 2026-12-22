@@ -186,7 +186,8 @@ const HELP=()=>{
   {const{ctx,page,errors}=await fresh(browser);await onboard(page,'Lena');await page.evaluate(HELP);
     await page.evaluate(()=>{startGame('seg',{n:20},[{kind:'p',pid:me().id,name:'Lena'}]);__v([20,3],[20,1],[5,1])});
     await page.reload();await page.waitForFunction(()=>typeof startGame==='function',null,{polling:100});await page.waitForTimeout(500);
-    eq('Training nach Neuladen fortsetzbar',await page.evaluate(()=>[G&&G.mode,!!document.querySelector('[data-act=resume]')]),['seg',true]);
+    // Neuladen führt seit js/nav.js direkt zurück ins laufende Training; sonst steht auf der Startseite "Weiterspielen"
+    eq('Training nach Neuladen fortsetzbar',await page.evaluate(()=>[G&&G.mode,view==='game'||!!document.querySelector('[data-act=resume]')]),['seg',true]);
     eq('Neuladen ohne JS-Fehler',errors,[]);await ctx.close()}
 
   for(const[name,init]of Object.entries(cases)){
