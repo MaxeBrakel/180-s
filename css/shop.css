@@ -45,7 +45,7 @@
 .item:hover{border:0}
 .item:active{background:var(--b-raise);transform:none}
 .item .pv{aspect-ratio:1;background:var(--b-raise);border-bottom:0;position:relative;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
-.item .pv::after{content:'';position:absolute;left:0;right:0;bottom:12%;border-top:1px solid var(--b-wire);pointer-events:none}
+.item .pv::after{content:'';position:absolute;left:0;right:0;bottom:5%;border-top:1px solid var(--b-wire);pointer-events:none}
 .item .pv>*{position:relative;z-index:1}
 .item.eq .pv{box-shadow:inset 0 -4px 0 var(--b-red)}
 .it-body{display:flex;flex-direction:column;gap:2px;padding:var(--s2) 12px 0}
@@ -70,7 +70,7 @@
 /* ---------- Artikelblatt ---------- */
 .kit-sheet{display:flex;flex-direction:column}
 #modal .kit-pv{aspect-ratio:4/5;max-height:46vh;width:100%;max-width:340px;margin:0 auto;border:0;border-radius:var(--b-r);background:var(--b-raise);position:relative;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
-#modal .kit-pv::after{content:'';position:absolute;left:0;right:0;bottom:12%;border-top:1px solid var(--b-wire);pointer-events:none}
+#modal .kit-pv::after{content:'';position:absolute;left:0;right:0;bottom:4%;border-top:1px solid var(--b-wire);pointer-events:none}
 #modal .kit-pv>*{position:relative;z-index:1}
 #modal .kit-pv img,#modal .kit-pv svg{max-width:100%;max-height:100%}
 #modal .kit-pv .ti-prev b{font-size:34px}
@@ -89,8 +89,8 @@
 /* ---------- Figur-Editor ---------- */
 .editor{display:flex;flex-direction:column;gap:var(--s3)}
 .stage3d{position:relative;height:min(46vh,420px);border:0;border-radius:var(--b-r);overflow:hidden;background:var(--b-raise)}
-.stage3d::before{content:'';position:absolute;left:0;right:0;bottom:0;height:12%;background:var(--b-night);border-top:1px solid var(--b-wire);pointer-events:none}
-.stage3d::after{content:'';position:absolute;left:50%;right:auto;bottom:calc(12% - 6px);width:110px;height:12px;margin-left:-55px;border-radius:50%;background:var(--b-night);pointer-events:none}
+.stage3d::before{content:'';position:absolute;left:0;right:0;bottom:0;height:4%;background:var(--b-night);border-top:1px solid var(--b-wire);pointer-events:none}
+.stage3d::after{content:'';position:absolute;left:50%;right:auto;bottom:calc(4% - 6px);width:110px;height:12px;margin-left:-55px;border-radius:50%;background:var(--b-night);pointer-events:none}
 .stage3d canvas,.stage3d>svg{position:relative;z-index:1}
 .hint3d{position:absolute;z-index:2;left:var(--s3);right:auto;bottom:var(--s2);transform:none;padding:0;border-radius:0;background:none;font:600 var(--t-small)/1.6 var(--f-body);letter-spacing:0;text-transform:none;color:var(--b-sisal-2)}
 .editor #eName{font:800 28px var(--f-disp);min-height:52px;background:var(--b-night);border:1px solid var(--b-wire);border-radius:var(--b-r);color:var(--b-sisal);padding:0 var(--s3)}
@@ -103,14 +103,10 @@
 .ed-l{font:600 var(--t-small) var(--f-body);color:var(--b-sisal-2)}
 .ed-note{font-size:14px;color:var(--b-sisal-2);margin:0}
 
-/* Auswahl: wenige Werte als Segment, viele als Kachelraster */
-.editor .opts{display:flex;gap:0;flex-wrap:nowrap;border:1px solid var(--b-wire);border-radius:var(--b-r-btn);overflow:hidden}
-.editor .opts button{flex:1 1 0;min-width:0;min-height:44px;padding:0 var(--s2);border:0;border-left:1px solid var(--b-wire);border-radius:0;background:transparent;color:var(--b-sisal-2);font:600 14px var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.editor .opts button:first-child{border-left:0}
-.editor .opts button[aria-pressed=true]{background:var(--b-sisal);color:var(--b-night)}
-.editor .opts:has(>button:nth-child(5)){display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:var(--s1);border:0;border-radius:0;overflow:visible}
-.editor .opts:has(>button:nth-child(5)) button{border:1px solid var(--b-wire);border-radius:var(--b-r-btn)}
-.editor .opts:has(>button:nth-child(5)) button[aria-pressed=true]{border-color:var(--b-sisal)}
+/* Auswahl: wenige Werte als Segment-Leiste (components.css .segmented), viele als Kachelraster */
+.editor .opts:not(.segmented){display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:var(--s1)}
+.editor .opts:not(.segmented) button{padding:0 var(--s2);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.editor .segmented button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Farbfelder */
 .editor .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:var(--s2);justify-items:center}
@@ -139,7 +135,7 @@
 @media(min-width:700px){
   .shopv{display:grid;grid-template-columns:minmax(260px,34%) 1fr;column-gap:var(--s4);align-items:start}
   .shopv>*{grid-column:2}
-  .shopv>.kit-stage{grid-column:1;grid-row:1 / span 6;position:sticky;top:80px;height:min(560px,calc(100vh - 160px));min-height:280px}
+  .shopv>.kit-stage{grid-column:1;grid-row:1 / span 6;position:sticky;top:80px;height:min(560px,calc(100vh - 176px));min-height:200px}
 }
 @media(max-height:480px) and (orientation:landscape){
   .stage3d{height:calc(100vh - 120px);min-height:220px}

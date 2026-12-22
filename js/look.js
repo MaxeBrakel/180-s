@@ -67,7 +67,7 @@ const norm=av=>{av={...av};if(typeof av.skin==='number')av.skin=SKINS[[1,2,4,6,8
   if(av.eyes&&!av.glasses)av.glasses=av.eyes;delete av.eyes;av.ec=av.ec||'#3a2a1e';av.w=av.w??.5;av.h=av.h??.5;av.eye=av.eye??.5;av.jaw=av.jaw??.5;av.g=av.g||'m';return av};window.avNorm=norm;
 const eqOf=()=>{const p=EDIT.id?prof(EDIT.id):null;return p?{...p.eq}:{shirt:EDIT.shirt||'sh_black',pants:EDIT.pants||'pa_dark',shoes:'sx_white'}};
 const sw=(k,cols)=>`<div class="swatches">${cols.map(c=>`<button style="background:${c}" data-act="ed" data-k="${k}" data-v="${c}" aria-pressed="${(EDIT.av[k]||'').toLowerCase()===c}" aria-label="Farbe"></button>`).join('')}<label class="swpick" aria-label="Eigene Farbe"><input type="color" data-ed="${k}" value="${esc(EDIT.av[k]||'#888888')}"></label></div>`;
-const op=(k,l)=>`<div class="opts">${l.map(([v,n])=>`<button data-act="ed" data-k="${k}" data-v="${v}" aria-pressed="${EDIT.av[k]===v}">${n}</button>`).join('')}</div>`;
+const op=(k,l)=>`<div class="opts${l.length<=4?' segmented':''}">${l.map(([v,n])=>`<button data-act="ed" data-k="${k}" data-v="${v}" aria-pressed="${EDIT.av[k]===v}">${n}</button>`).join('')}</div>`;
 const sl=(k,a,b)=>`<div class="sl"><span class="soft">${a}</span><input type="range" min="0" max="100" value="${Math.round((EDIT.av[k]??.5)*100)}" data-ed="${k}"><span class="soft">${b}</span></div>`;
 function controls(isNew){
   const f=(l,c)=>`<div class="ed-f"><span class="ed-l">${l}</span>${c}</div>`;
@@ -76,7 +76,7 @@ function controls(isNew){
   if(edTab==='body')body=f('Typ',op('g',GEN))+f('Hautton',sw('skin',SKINS))+f('Statur',sl('w','schlank','kräftig'))+f('Größe',sl('h','klein','groß'));
   if(edTab==='face')body=f('Augenfarbe',sw('ec',ECOL))+f('Augen',sl('eye','klein','groß'))+f('Gesicht',sl('jaw','schmal','breit'))+f('Bart',op('beard',BEARD2))+f('Brille',op('glasses',GLS));
   if(edTab==='hair')body=f('Frisur',op('hair',HAIR2))+f('Haarfarbe',sw('hc',HCOL));
-  if(edTab==='fit')body=f('Start-Shirt',`<div class="opts">${['sh_black','sh_white','sh_red'].map(id=>`<button data-act="edfit" data-k="shirt" data-v="${id}" aria-pressed="${EDIT.shirt===id}">${item(id).n}</button>`).join('')}</div>`)+f('Hose',`<div class="opts">${['pa_dark','pa_black'].map(id=>`<button data-act="edfit" data-k="pants" data-v="${id}" aria-pressed="${(EDIT.pants||'pa_dark')===id}">${item(id).n}</button>`).join('')}</div>`)+'<p class="soft ed-note">Mehr Outfits, Schuhe, Mützen und Jubel gibt es im Shop.</p>';
+  if(edTab==='fit')body=f('Start-Shirt',`<div class="opts segmented">${['sh_black','sh_white','sh_red'].map(id=>`<button data-act="edfit" data-k="shirt" data-v="${id}" aria-pressed="${EDIT.shirt===id}">${item(id).n}</button>`).join('')}</div>`)+f('Hose',`<div class="opts segmented">${['pa_dark','pa_black'].map(id=>`<button data-act="edfit" data-k="pants" data-v="${id}" aria-pressed="${(EDIT.pants||'pa_dark')===id}">${item(id).n}</button>`).join('')}</div>`)+'<p class="soft ed-note">Mehr Outfits, Schuhe, Mützen und Jubel gibt es im Shop.</p>';
   return`<div class="seg ed-tabs">${tabs.map(([v,n])=>`<button data-act="edtab" data-v="${v}" aria-pressed="${edTab===v}">${n}</button>`).join('')}</div><div class="ed-body">${body}</div>`;
 }
 editorHtml=function(isNew){EDIT.av=norm(EDIT.av);
