@@ -182,16 +182,26 @@ const Vision={
   ellR(E,[x,y]){const dx=x-E.c[0],dy=y-E.c[1];return Math.sqrt(E.Qi[0]*dx*dx+2*E.Qi[1]*dx*dy+E.Qi[2]*dy*dy)},
   gain(a,b,cal){const[x0,y0,x1,y1]=cal.roi,g=[1,1,1];for(let c=0;c<3;c++){const r=[];for(let y=y0;y<y1;y+=9)for(let x=x0;x<x1;x+=9){const i=(y*cal.w+x)*4+c;if(a[i]>40&&a[i]<235&&b[i]>25)r.push(a[i]/b[i])}r.sort((p,q)=>p-q);if(r.length>50)g[c]=Math.min(1.4,Math.max(.7,r[r.length>>1]))}return g},
   // Maske: 0 gleich, 1 nur Schatten, 2 echtes Objekt
-  diff(ref,cur,cal,thr=30){
+  // tol: Bilder wurden gegeneinander verschoben (Stabilisierung): Abweichungen, die sich durch einen Nachbarpunkt der Referenz erklären, zählen nicht
+  diff(ref,cur,cal,thr=30,tol=false){
     const[x0,y0,x1,y1]=cal.roi,W=x1-x0,Hh=y1-y0,m=new Uint8Array(W*Hh),g=this.gain(ref,cur,cal);let n=0;
     // Rauschen schätzen (Median der Abweichung an Stichproben) und Schwelle anheben, wenn die Kamera rauscht
     {const sm=[];for(let k=0;k<1500;k++){const x=x0+((k*7919)%W),y=y0+((k*104729)%Hh),i=(y*cal.w+x)*4;sm.push(Math.abs(ref[i+1]-cur[i+1]*g[1]))}sm.sort((a,b)=>a-b);thr=Math.max(thr,Math.min(70,sm[750]*1.48*4.2))}
     for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){
       const i=((y+y0)*cal.w+x+x0)*4,r0=ref[i],g0=ref[i+1],b0=ref[i+2],r1=cur[i]*g[0],g1=cur[i+1]*g[1],b1=cur[i+2]*g[2];
       const d=Math.max(Math.abs(r0-r1),Math.abs(g0-g1),Math.abs(b0-b1));if(d<thr)continue;
+      // Umgerechnete Bilder: Abweichungen an Kanten der Referenz, die ein Nachbarpunkt des anderen Bilds erklärt, gelten nur als „vielleicht“ (3)
+      let soft=false;
+      if(tol){const W4=cal.w*4,out=(v,l,h)=>v<l?l-v:v>h?v-h:0,rng=(I,k,G)=>{const o=[1e9,-1e9,1e9,-1e9,1e9,-1e9];for(const q of[0,-4,4,-W4,W4,-W4-4,-W4+4,W4-4,W4+4]){const j=k+q;if(I[j]===undefined)continue;for(let c=0;c<3;c++){const v=I[j+c]*G[c];if(v<o[2*c])o[2*c]=v;if(v>o[2*c+1])o[2*c+1]=v}}return o};
+        const R0=rng(ref,i,[1,1,1]);if(Math.max(R0[1]-R0[0],R0[3]-R0[2],R0[5]-R0[4])>40){
+          if(Math.max(out(r1,R0[0],R0[1]),out(g1,R0[2],R0[3]),out(b1,R0[4],R0[5]))<thr)soft=true;
+          else{const R1=rng(cur,i,g);if(Math.max(out(r0,R1[0],R1[1]),out(g0,R1[2],R1[3]),out(b0,R1[4],R1[5]))<thr)soft=true}}}
       const qr=(r1+6)/(r0+6),qg=(g1+6)/(g0+6),qb=(b1+6)/(b0+6),qa=Math.min(qr,qg,qb),qz=Math.max(qr,qg,qb);
-      if(qz<.97&&qa>.4&&qz-qa<.16)m[y*W+x]=1;else{m[y*W+x]=2;n++}
+      if(qz<.97&&qa>.4&&qz-qa<.16)m[y*W+x]=1;else if(soft)m[y*W+x]=3;else{m[y*W+x]=2;n++}
     }
+    // „Vielleicht“-Punkte zählen nur in der Nähe sicherer Änderungen (Pfeilränder), sonst sind es Kantenreste vom Umrechnen
+    if(tol){const C=6,cw=Math.ceil(W/C),ch=Math.ceil(Hh/C),c=new Uint16Array(cw*ch);for(let y=0;y<Hh;y++)for(let x=0;x<W;x++)if(m[y*W+x]===2)c[(y/C|0)*cw+(x/C|0)]++;
+      for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){const k=y*W+x;if(m[k]!==3)continue;const X=x/C|0,Y=y/C|0;let s=0;for(let b=Math.max(0,Y-1);b<=Math.min(ch-1,Y+1);b++)for(let a=Math.max(0,X-1);a<=Math.min(cw-1,X+1);a++)s+=c[b*cw+a];if(s>=8){m[k]=2;n++}else m[k]=0}}
     return{m,W,Hh,x0,y0,n,g};
   },
   // Sucht den neuen Pfeil in einer Maske und liefert die Spitze in mm
@@ -243,35 +253,168 @@ const Vision={
 };
 
 /* Ablaufsteuerung: bekommt RGBA-Bilder, meldet Pfeile und das Ziehen */
+/* Bildstabilisierung: misst je Bild, wie weit die Kamera seit dem Einrichten verrutscht ist (Verschiebung, Drehung, Maßstab).
+   So zählt Wackeln am Stativ nicht als Bewegung, und die Pfeilerkennung vergleicht immer deckungsgleiche Bilder.
+   Verfahren: Graubild der Scheibenregion in zwei Stufen verkleinert, markante Kantenpunkte der Vorlage,
+   inverses kompositionelles Lucas-Kanade (affin) mit Helligkeitsausgleich, bei Bedarf grobe Suche über ±12 Stufenpunkte. */
+class Stab{
+  constructor(cal){
+    const{w,h,roi:[x0,y0,x1,y1]}=cal,S=Math.max(x1-x0,y1-y0),m=Math.round(Math.max(16,S*.08)),f=Math.max(2,Math.round((S+2*m)/240));
+    Object.assign(this,{w,h,f,roi:cal.roi,rx:Math.max(0,x0-m),ry:Math.max(0,y0-m),oa:Math.max(0,(f>>1)-1)});
+    this.gw=Math.floor((Math.min(w,x1+m)-this.rx)/f);this.gh=Math.floor((Math.min(h,y1+m)-this.ry)/f);this.c0=this.oa+.5;
+    this.H=[1,0,0,0,1,0,0,0,1];this.P=null;this.ok=true;this.q=1;this.disp=0;this.hist=[];
+    // Raster für die Bewegungsprüfung: etwa alle 8 Bildpunkte im Scheibenbereich (in Koordinaten der feinen Stufe)
+    const k=Math.max(1,Math.round(8/f)),gx=[],gy=[],o=this.c0;
+    for(let y=Math.max(1,Math.ceil((y0-this.ry-o)/f));y<=Math.min(this.gh-2,Math.floor((y1-1-this.ry-o)/f));y+=k)
+      for(let x=Math.max(1,Math.ceil((x0-this.rx-o)/f));x<=Math.min(this.gw-2,Math.floor((x1-1-this.rx-o)/f));x+=k){gx.push(x);gy.push(y)}
+    this.GX=Float32Array.from(gx);this.GY=Float32Array.from(gy);
+  }
+  static mul(A,B){const o=Array(9).fill(0);for(let i=0;i<3;i++)for(let j=0;j<3;j++)for(let t=0;t<3;t++)o[i*3+j]+=A[i*3+t]*B[t*3+j];return o}
+  static inv(m){const[a,b,c,d,e,f,g,h,i]=m,A=e*i-f*h,B=f*g-d*i,C=d*h-e*g,D=a*A+b*B+c*C;
+    return[A/D,(c*h-b*i)/D,(b*f-c*e)/D,B/D,(a*i-c*g)/D,(c*d-a*f)/D,C/D,(b*g-a*h)/D,(a*e-b*d)/D]}
+  static ap(H,x,y){const z=H[6]*x+H[7]*y+H[8];return[(H[0]*x+H[1]*y+H[2])/z,(H[3]*x+H[4]*y+H[5])/z]}
+  blur(a,w,h){const t=new Float32Array(w*h),o=new Float32Array(w*h);
+    for(let y=0;y<h;y++){const r=y*w;for(let x=0;x<w;x++)t[r+x]=(a[r+Math.max(0,x-1)]+2*a[r+x]+a[r+Math.min(w-1,x+1)])/4}
+    for(let y=0;y<h;y++){const u=Math.max(0,y-1)*w,v=Math.min(h-1,y+1)*w,r=y*w;for(let x=0;x<w;x++)o[r+x]=(t[u+x]+2*t[r+x]+t[v+x])/4}return o}
+  // Zwei Stufen: fein (1/f) und grob (1/2f), je mit leichter Glättung
+  level(d){const{w,f,rx,ry,gw,gh,oa}=this,W4=w*4,a=new Float32Array(gw*gh);
+    for(let j=0;j<gh;j++){let i=((ry+j*f+oa)*w+rx+oa)*4;for(let x=0;x<gw;x++,i+=f*4)
+      a[j*gw+x]=(d[i]+2*d[i+1]+d[i+2]+d[i+4]+2*d[i+5]+d[i+6]+d[i+W4]+2*d[i+W4+1]+d[i+W4+2]+d[i+W4+4]+2*d[i+W4+5]+d[i+W4+6])/16}
+    const L0=this.blur(a,gw,gh),w1=gw>>1,h1=gh>>1,b=new Float32Array(w1*h1);
+    for(let j=0;j<h1;j++)for(let x=0;x<w1;x++){const k=2*j*gw+2*x;b[j*w1+x]=(L0[k]+L0[k+1]+L0[k+gw]+L0[k+gw+1])/4}
+    const o=this.c0;return[{I:L0,w:gw,h:gh,s:f,ox:rx+o,oy:ry+o},{I:this.blur(b,w1,h1),w:w1,h:h1,s:2*f,ox:rx+o+.5*f,oy:ry+o+.5*f}]}
+  // Vorlage: je Zelle der Punkt mit der stärksten Kante
+  anchor(L){this.P=L.map((v,l)=>{const{I,w,h}=v,c=Math.max(2,Math.ceil(Math.sqrt(w*h/(l?450:1300)))),X=[],Y=[],T=[],GX=[],GY=[];
+      for(let cy=2;cy<h-2;cy+=c)for(let cx=2;cx<w-2;cx+=c){let b=-1,bx=0,by=0,bgx=0,bgy=0;
+        for(let y=cy;y<Math.min(h-2,cy+c);y++)for(let x=cx;x<Math.min(w-2,cx+c);x++){const k=y*w+x,gx=(I[k+1]-I[k-1])/2,gy=(I[k+w]-I[k-w])/2,g=gx*gx+gy*gy;if(g>b){b=g;bx=x;by=y;bgx=gx;bgy=gy}}
+        if(b>16){X.push(bx);Y.push(by);T.push(I[by*w+bx]);GX.push(bgx);GY.push(bgy)}}
+      const n=X.length,cx=w/2,cy=h/2,sc=Math.max(w,h)/2,SD=new Float32Array(n*6);
+      for(let k=0;k<n;k++){const u=(X[k]-cx)/sc,v=(Y[k]-cy)/sc,gx=GX[k],gy=GY[k];SD.set([gx*u,gy*u,gx*v,gy*v,gx,gy],k*6)}
+      return{n,X,Y,T:Float32Array.from(T),SD,cx,cy,sc}});
+    // Kantenstärke je Rasterpunkt: dort darf das ausgerichtete Bild um Bruchteile eines Punkts abweichen
+    {const{I,w}=L[0];this.GG=Float32Array.from(this.GX,(x,k)=>{const i=this.GY[k]*w+x;return Math.max(Math.abs(I[i+1]-I[i-1]),Math.abs(I[i+w]-I[i-w]))/2})}
+    this.H=[1,0,0,0,1,0,0,0,1];this.hist=[];this.disp=0;this.ok=true;this.q=1}
+  toL(H,v){const S=[v.s,0,v.ox,0,v.s,v.oy,0,0,1],Si=[1/v.s,0,-v.ox/v.s,0,1/v.s,-v.oy/v.s,0,0,1];return Stab.mul(Si,Stab.mul(H,S))}
+  fromL(Hl,v){const S=[v.s,0,v.ox,0,v.s,v.oy,0,0,1],Si=[1/v.s,0,-v.ox/v.s,0,1/v.s,-v.oy/v.s,0,0,1];const H=Stab.mul(S,Stab.mul(Hl,Si));return H.map(x=>x/H[8])}
+  // Gauss-Newton auf einer Stufe; liefert Anteil gut passender Vorlagenpunkte
+  lk(P,v,Hl,it){const{n,X,Y,T,SD,cx,cy,sc}=P,{I,w,h}=v,Iw=new Float32Array(n),ok=new Uint8Array(n),r=new Float32Array(n);let a=1,b=0,c=1e9,q=0;
+    for(let t=0;t<=it;t++){let nv=0;const[h0,h1,h2,h3,h4,h5,h6,h7,h8]=Hl;
+      for(let k=0;k<n;k++){const x=X[k],y=Y[k],z=h6*x+h7*y+h8,u=(h0*x+h1*y+h2)/z,s=(h3*x+h4*y+h5)/z;if(!(u>=0&&s>=0&&u<w-1&&s<h-1)){ok[k]=0;continue}
+        const U=u|0,V=s|0,fx=u-U,fy=s-V,i=V*w+U;Iw[k]=(I[i]*(1-fx)+I[i+1]*fx)*(1-fy)+(I[i+w]*(1-fx)+I[i+w+1]*fx)*fy;ok[k]=1;nv++}
+      if(nv<Math.max(20,n*.3))return{Hl,q:0};
+      // Helligkeit und Kontrast angleichen (Belichtungsautomatik): Iw ≈ a·T + b, nur mit bisher passenden Punkten
+      let s0=0,s1=0,s2=0,s3=0,s4=0;for(let k=0;k<n;k++)if(ok[k]&&(t===0||Math.abs(r[k])<3*c)){const p=T[k],o=Iw[k];s0++;s1+=p;s2+=o;s3+=p*p;s4+=p*o}
+      const den=s0*s3-s1*s1;if(s0>10&&den>1e-6){a=Math.min(2,Math.max(.5,(s0*s4-s1*s2)/den));b=(s2-a*s1)/s0}
+      const sm=[];for(let k=0;k<n;k++)if(ok[k]){r[k]=(Iw[k]-b)/a-T[k];if(k%3===0)sm.push(Math.abs(r[k]))}
+      sm.sort((p,q)=>p-q);c=Math.max(3,1.48*2.5*(sm[sm.length>>1]||0));
+      q=0;for(let k=0;k<n;k++)if(ok[k]&&Math.abs(r[k])<12)q++;q/=n;
+      if(t===it)break;
+      const N=new Float64Array(36),g=new Float64Array(6);
+      for(let k=0;k<n;k++){if(!ok[k])continue;const e=r[k],ae=Math.abs(e);if(ae>3*c)continue;const wt=ae<c?1:c/ae,o=k*6;
+        for(let i=0;i<6;i++){const si=SD[o+i]*wt;g[i]+=si*e;for(let j=i;j<6;j++)N[i*6+j]+=si*SD[o+j]}}
+      for(let i=0;i<6;i++)for(let j=0;j<i;j++)N[i*6+j]=N[j*6+i];
+      const A=[0,1,2,3,4,5].map(i=>Array.from(N.slice(i*6,i*6+6))),dp=Vision.solve(A,Array.from(g));if(dp.some(x=>!isFinite(x)))return{Hl,q:0};
+      const[p0,p1,p2,p3,p4,p5]=dp,M=[1+p0/sc,p2/sc,p4-(p0*cx+p2*cy)/sc,p1/sc,1+p3/sc,p5-(p1*cx+p3*cy)/sc,0,0,1];
+      Hl=Stab.mul(Hl,Stab.inv(M));
+      if(Math.abs(p4)+Math.abs(p5)+Math.abs(p0)+Math.abs(p1)+Math.abs(p2)+Math.abs(p3)<.004)it=Math.min(it,t+1)}
+    return{Hl,q}}
+  // Grobe Suche nach reiner Verschiebung auf der groben Stufe (für kräftige Stöße)
+  search(P,v,Hl,R=12){const{n,X,Y,T}=P,{I,w,h}=v,step=Math.max(1,Math.floor(n/300)),pu=[],pv=[],pt=[];
+    for(let k=0;k<n;k+=step){const[u,s]=Stab.ap(Hl,X[k],Y[k]);pu.push(Math.round(u));pv.push(Math.round(s));pt.push(T[k])}
+    const m=pt.length,mt=pt.reduce((s,x)=>s+x,0)/m;let best=1e18,bx=0,by=0;
+    for(let ty=-R;ty<=R;ty++)for(let tx=-R;tx<=R;tx++){let si=0,c=0;const val=[];
+      for(let k=0;k<m;k++){const x=pu[k]+tx,y=pv[k]+ty;if(x<0||y<0||x>=w||y>=h){val.push(NaN);continue}const z=I[y*w+x];val.push(z);si+=z;c++}
+      if(c<m*.6)continue;const mi=si/c;let e=0;for(let k=0;k<m;k++)if(val[k]===val[k])e+=Math.abs(val[k]-mi-(pt[k]-mt));e=e/c*(m/c);if(e<best){best=e;bx=tx;by=ty}}
+    return Stab.mul([1,0,bx,0,1,by,0,0,1],Hl)}
+  // Lage des aktuellen Bilds gegenüber der Vorlage schätzen
+  track(L){if(!this.P)return this;let H=this.H,q=0;
+    const run=(H0,l,it)=>{const v=L[l],r=this.lk(this.P[l],v,this.toL(H0,v),it);return{H:this.fromL(r.Hl,v),q:r.q}};
+    let r=run(H,1,6);
+    if(r.q<.5){const v=L[1],Hs=this.fromL(this.search(this.P[1],v,this.toL(H,v)),v),r2=run(Hs,1,8);if(r2.q>r.q)r=r2}
+    if(r.q>=.35){const r0=run(r.H,0,6);if(r0.q>=.35){H=r0.H;q=r0.q}else q=0}
+    this.q=q;this.ok=q>=.5;
+    if(this.ok){this.H=H;const[x0,y0,x1,y1]=this.roi,c=[[x0,y0],[x1,y0],[x0,y1],[x1,y1]].map(([x,y])=>{const p=Stab.ap(H,x,y);return[p[0]-x,p[1]-y]});
+      this.disp=Math.max(...c.map(([a,b])=>Math.hypot(a,b)));this.hist.push(c);if(this.hist.length>6)this.hist.shift()}
+    return this}
+  // Lage hat sich über die letzten Bilder nicht mehr verändert (bleibende Verschiebung statt Nachschwingen)
+  stable(){const h=this.hist;if(h.length<5)return false;const z=h[h.length-1];return h.every(c=>c.every((p,i)=>Math.hypot(p[0]-z[i][0],p[1]-z[i][1])<.4))}
+  // Rasterwerte des ausgerichteten Bilds für die Bewegungsprüfung
+  grid(L){const v=L[0],{I,w,h}=v,[h0,h1,h2,h3,h4,h5,h6,h7,h8]=this.toL(this.H,v),{GX,GY}=this,o=new Float32Array(GX.length);
+    for(let k=0;k<GX.length;k++){const x=GX[k],y=GY[k],z=h6*x+h7*y+h8;let u=(h0*x+h1*y+h2)/z,s=(h3*x+h4*y+h5)/z;u=Math.min(w-1.001,Math.max(0,u));s=Math.min(h-1.001,Math.max(0,s));
+      const U=u|0,V=s|0,fx=u-U,fy=s-V,i=V*w+U;o[k]=(I[i]*(1-fx)+I[i+1]*fx)*(1-fy)+(I[i+w]*(1-fx)+I[i+w+1]*fx)*fy}return o}
+  // Aktuelles Bild in die Lage der Einrichtung zurückrechnen (nur Scheibenbereich mit etwas Rand), H: Einrichtung -> Bild
+  static warp(d,w,h,H,box,m=12){const o=new Uint8ClampedArray(w*h*4),[bx0,by0,bx1,by1]=box,W4=w*4;
+    for(let y=Math.max(0,by0-m);y<Math.min(h,by1+m);y++)for(let x=Math.max(0,bx0-m);x<Math.min(w,bx1+m);x++){const z=H[6]*x+H[7]*y+H[8],u=(H[0]*x+H[1]*y+H[2])/z,s=(H[3]*x+H[4]*y+H[5])/z;
+      if(!(u>=0&&s>=0&&u<w-1&&s<h-1))continue;const U=u|0,V=s|0,fx=u-U,fy=s-V,i=(V*w+U)*4,j=(y*w+x)*4,a=(1-fx)*(1-fy),b=fx*(1-fy),c=(1-fx)*fy,e=fx*fy;
+      o[j]=d[i]*a+d[i+4]*b+d[i+W4]*c+d[i+W4+4]*e;o[j+1]=d[i+1]*a+d[i+5]*b+d[i+W4+1]*c+d[i+W4+5]*e;o[j+2]=d[i+2]*a+d[i+6]*b+d[i+W4+2]*c+d[i+W4+6]*e;o[j+3]=255}
+    return o}
+}
+
 class Watcher{
   constructor(cal,cb){this.cal=cal;this.cb=cb;this.reset()}
-  reset(){this.empty=this.refI=this.prev=null;this.nz=null;this.moveN=0;this.quiet=0;this.darts=0;this.seen=0;this.pull=false;this.big=0}
-  // Grobes Bild: 2x2-Mittel je 8er-Raster (dämpft Sensorrauschen echter Handykameras)
-  small(d){const{w,roi:[x0,y0,x1,y1]}=this.cal,o=[],W4=w*4,L=i=>d[i]+d[i+1]*2+d[i+2];for(let y=y0;y<y1-1;y+=8)for(let x=x0;x<x1-1;x+=8){const i=(y*w+x)*4;o.push((L(i)+L(i+4)+L(i+W4)+L(i+W4+4))>>4)}return o}
-  feed(d){
-    const s=this.small(d);
+  reset(){this.empty=this.refI=this.prev=null;this.nz=null;this.moveN=0;this.quiet=0;this.darts=0;this.seen=0;this.pull=false;this.big=0;
+    this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0}
+  // Bild der Scheibe in der Lage der Einrichtung (Kamera verrutscht: zurückgerechnet) und ob es dafür umgerechnet wurde
+  aligned(d){const S=this.stab;return S.disp<.15?{c:d,raw:true}:{c:Stab.warp(d,S.w,S.h,S.H,this.cal.roi),raw:false}}
+  keep(a){return a.raw?a.c.slice():a.c}
+  // Einrichtung nachführen: Punkte mit der gemessenen Verschiebung mitziehen, an den Drähten fein einrasten, neue Vorlage
+  rebase(d,pts){const old=this.cal,S=this.stab,w=old.w,h=old.h;this.evD=0;
+    if(!pts){pts=Vision.ref.map(([x,y])=>Stab.ap(S.H,...Vision.map(old.H,x,y)));
+      try{const r=Vision.refine(pts,d,w,h);if(r&&r.ok&&r.shift<1.5)pts=r.pts}catch(e){}}
+    const moved=Vision.ref.reduce((a,[x,y],i)=>Math.max(a,Math.hypot(pts[i][0]-Vision.map(old.H,x,y)[0],pts[i][1]-Vision.map(old.H,x,y)[1])),0);
+    this.cal=Vision.calibrate(pts,w,h);this.stab=new Stab(this.cal);const L=this.stab.level(d);this.stab.anchor(L);this.prev=this.stab.grid(L);
+    (this.cb.recal||Watcher.recal)?.(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]),this.cal,{moved});return old}
+  feed(d,now=Date.now()){
+    let S=this.stab;const L=S.level(d);if(!S.P)S.anchor(L);S.track(L);
+    const s=S.grid(L);
     if(!this.prev){this.prev=s;return}
     // Helligkeitsschwankung der ganzen Szene (Lichtflackern, Belichtungsautomatik) herausrechnen
     const n=s.length,df=new Array(n);for(let i=0;i<n;i++)df[i]=s[i]-this.prev[i];this.prev=s;
     const st=df.slice(0,Math.min(n,600)).sort((a,b)=>a-b),med=st[st.length>>1],mad=Math.abs(st[st.length>>2]-med)+Math.abs(st[(st.length*3)>>2]-med);
-    // Rauschpegel lernen (nur aus ruhigen Bildern), Schwelle daran anpassen
+    // Rauschpegel lernen, Schwelle daran anpassen
     this.nz=this.nz==null?mad:this.nz;const th=Math.max(16,Math.min(40,this.nz*3.2+8));
-    let mv=0;for(let i=0;i<n;i++)if(Math.abs(df[i]-med)>th)mv++;
-    if(mv>Math.max(4,n*.003)){this.quiet=0;this.moveN=(this.moveN||0)+1;this.cb.state('move');return}
+    const GG=S.GG;let mv=0;for(let i=0;i<n;i++)if(Math.abs(df[i]-med)>th+.6*GG[i])mv++;
+    this.last={mv,n,th:+th.toFixed(1),q:+S.q.toFixed(2),disp:+S.disp.toFixed(2)};
+    if(mv>Math.max(4,n*.003)){
+      // Hängt die Unruhe lange, ändert sich aber nur wenig (Flackern, Rauschen, Nachschwingen): nicht ewig warten
+      this.mvT=this.mvT||now;
+      if(!(S.ok&&now-this.mvT>3000&&mv<n*.03)){this.quiet=0;this.moveN++;this.cb.state('move');return}
+    }else this.mvT=0;
     this.nz=this.nz*.9+mad*.1;this.moveN=0;
+    if(!S.ok){ // ruhiges Bild, das sich nicht mehr zur Einrichtung ausrichten lässt: kräftiger Stoß, Scheibe neu suchen
+      if(++this.quiet<4){this.cb.state('move');return}
+      if(now-this.lostT>4000){this.lostT=now;const np=(this.cb.relocate||Watcher.relocate)?.(d,this.cal);
+        if(np){this.relocate(np,d);return}this.lostN++}
+      this.cb.state(this.lostN?'shift':'blocked');return}
+    this.lostN=0;
+    // Kamera hat sich verschoben und steht wieder still: gleich neu auswerten statt bis zur nächsten Runde zu warten
+    if(this.quiet>4&&Math.abs(S.disp-(this.evD||0))>1&&S.stable())this.quiet=3;
     if(++this.quiet!==4){if(this.quiet>40)this.quiet=0;return}
-    if(!this.empty){this.empty=this.refI=d.slice();this.cb.state('ready');return}
-    const cal=this.cal,e=Vision.diff(this.empty,d,cal),min=cal.area*.0025;
-    if(e.n<min){ // Scheibe wieder leer
-      const had=this.darts;this.empty=this.refI=d.slice();this.darts=0;this.seen=0;this.pull=false;this.big=0;this.cb.state('ready');if(had)this.cb.takeout();return}
-    const D=Vision.diff(this.refI,d,cal);
-    if(D.n<min){this.refI=d.slice();this.big=0;this.cb.state(this.pull?'pull':'ready');return}
+    this.evD=S.disp;let A=this.aligned(d);
+    if(!this.empty){if(!A.raw){this.rebase(d);A={c:d,raw:true}}this.empty=this.refI=d.slice();this.softE=this.softR=false;this.cb.state('ready');return}
+    const cal=this.cal,e=Vision.diff(this.empty,A.c,cal,30,!A.raw||this.softE),min=cal.area*.0025;
+    if(e.n<min){ // Scheibe wieder leer; bleibt die Kamera verschoben, wird die Einrichtung jetzt nachgeführt
+      const had=this.darts;
+      if(!A.raw&&(S.stable()||S.disp>3)){this.rebase(d);A={c:d,raw:true}}
+      this.empty=this.refI=this.keep(A);this.softE=this.softR=!A.raw;this.darts=0;this.seen=0;this.pull=false;this.big=0;this.cb.state('ready');if(had)this.cb.takeout();return}
+    const D=Vision.diff(this.refI,A.c,cal,30,!A.raw||this.softR);
+    if(D.n<min){this.refI=this.keep(A);this.softR=!A.raw;this.big=0;this.cb.state(this.pull?'pull':'ready');return}
     if(D.n>cal.area*.14){this.cb.state(++this.big>3?'blocked':'move');return}
-    if(this.pull||e.n<this.seen-min){this.pull=true;this.seen=e.n;this.refI=d.slice();this.cb.state('pull');return}
-    const t=Vision.dart(D,cal,this.refI,d);this.refI=d.slice();this.seen=e.n;this.big=0;
+    if(this.pull||e.n<this.seen-min){this.pull=true;this.seen=e.n;this.refI=this.keep(A);this.softR=!A.raw;this.cb.state('pull');return}
+    const t=Vision.dart(D,cal,this.refI,A.c);this.refI=this.keep(A);this.softR=!A.raw;this.seen=e.n;this.big=0;
     if(t){this.darts++;this.cb.dart(t)}else this.cb.blind?.();this.cb.state('ready');
   }
+  // Scheibe nach kräftigem Stoß neu gefunden (np: neue Punkte). Steckende Pfeile bleiben: alte Bilder werden in die neue Lage umgerechnet
+  relocate(np,d){const old=this.rebase(d,np),Hb=Stab.mul(old.H,this.cal.inv);
+    if(!this.empty||(!this.darts&&!this.pull)){this.empty=this.refI=d.slice();this.softE=this.softR=false}
+    else{let B=Hb.map(v=>v/Hb[8]);const S=this.stab,w0=Stab.warp(this.empty,old.w,old.h,B,this.cal.roi),H0=S.H;
+      // Feinabgleich der umgerechneten Leerreferenz mit dem aktuellen Bild
+      S.track(S.level(w0));if(S.ok){B=Stab.mul(B,S.H);B=B.map(v=>v/B[8])}S.H=H0;S.hist=[];S.disp=0;S.ok=true;
+      this.empty=Stab.warp(this.empty,old.w,old.h,B,this.cal.roi);this.refI=d.slice();this.softE=true;this.softR=false}
+    this.quiet=0;this.cb.state(this.pull?'pull':'ready')}
 }
+// Einhängepunkte für die Kamera-Steuerung: Einrichtung nachgeführt / Scheibe nach Stoß neu suchen
+Watcher.recal=null;Watcher.relocate=null;
 
 /* Abstand eines Punkts zur nächsten Feldgrenze in mm: klein = unsicher */
 function edgeDist(x,y){
@@ -1114,7 +1257,15 @@ function tplay(t){const tag=t.split(',').map(Number),g=tGame(tag);if(G&&G.over==
 let camFrom='home';const video=$('video'),work=document.createElement('canvas'),wx=work.getContext('2d',{willReadFrequently:true});
 const REC=(()=>{try{return JSON.parse(localStorage.getItem('180.rec')||'[]')}catch{return[]}})();// Lernaufnahmen: erkannte Pfeile mit Bildausschnitt und Korrektur (bleiben bis zum Senden gespeichert)
 const recSave=()=>{try{while(REC.length>80)REC.shift();localStorage.setItem('180.rec',JSON.stringify(REC))}catch{REC.splice(0,Math.ceil(REC.length/3))}};
-const STATE={ready:'Bereit',move:'Bewegung',pull:'Pfeile ziehen',blocked:'Sicht verdeckt',init:'Scheibe frei machen'};
+const STATE={ready:'Bereit',move:'Bewegung',pull:'Pfeile ziehen',blocked:'Sicht verdeckt',init:'Scheibe wird erkannt',shift:'Kamera verrutscht'};
+// Kamera wurde angestoßen und steht verschoben: Punkte nachgeführt (gilt auch für das Kamera-Handy)
+Watcher.recal=(pts,cal,info)=>{Cam.pts=pts;Cam.cal=cal;store.set('cal',{w:cal.w,h:cal.h,pts});const by=store.get('calBy',{});by[cal.w+'x'+cal.h]=pts;store.set('calBy',by);
+  if(info&&info.moved>6)toast('Kamera neu ausgerichtet. Du kannst weiterspielen.')};
+// Kräftiger Stoß: Scheibe im Bild neu suchen, Zahlenlage so wählen, dass sie zur bisherigen passt
+Watcher.relocate=(d,cal)=>{let r;try{r=Vision.auto(d,cal.w,cal.h)}catch(e){return null}if(!r||!r.ok)return null;
+  const old=Vision.ref.map(([x,y])=>Vision.map(cal.H,x,y)),Hn=Vision.homog(Vision.ref,r.pts);let best=null,bd=1e9;
+  for(let k=0;k<10;k++){const a=k*36*Math.PI/180,p=Vision.ref.map(([x,y])=>Vision.map(Hn,x*Math.cos(a)+y*Math.sin(a),-x*Math.sin(a)+y*Math.cos(a))),e=p.reduce((s,q,i)=>s+Math.hypot(q[0]-old[i][0],q[1]-old[i][1]),0);if(e<bd){bd=e;best=p}}
+  return bd/4<Math.max(cal.w,cal.h)*.35?best:null};
 const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
   async start(){
     if(!navigator.mediaDevices?.getUserMedia)throw 0;
@@ -1128,7 +1279,9 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
   guess(){const r=Math.min(work.width,work.height)*.36;return Vision.ref.map(([x,y])=>[work.width/2+x/170*r,work.height/2-y/170*r])},
   fine(){try{const d=wx.getImageData(0,0,work.width,work.height).data,w=work.width,h=work.height;let P=this.pts,best=null;for(let k=0;k<4;k++){const r=Vision.refine(P,d,w,h);if(!r||!r.ok)break;best=r;const mv=r.pts.reduce((a,q,i)=>Math.max(a,Math.hypot(q[0]-P[i][0],q[1]-P[i][1])),0);P=r.pts;if(mv<.3)break}if(best){this.pts=P.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]);return best}}catch(e){}return null},
   arm(){const fr=this.fine();this.fineOk=!!fr;this.cal=Vision.calibrate(this.pts,work.width,work.height);store.set('cal',{w:work.width,h:work.height,pts:this.pts});const by=store.get('calBy',{});by[work.width+'x'+work.height]=this.pts;store.set('calBy',by);this.on=true;this.st='init';this.wasOn=false;this.lost=null;
-    this.w=new Watcher(this.cal,{state:s=>{if(s==='move'){this.mvT=this.mvT||Date.now();if(Date.now()-this.mvT>8000&&!this.mvWarn&&view==='game'){this.mvWarn=1;toast('Die Kamera sieht dauernd Bewegung: Handy fest hinstellen und für mehr Licht sorgen.')}}else this.mvT=0;if(s!==this.st){this.st=s;drawPill()}},
+    this.w=new Watcher(this.cal,{state:s=>{if(s==='move'){this.mvT=this.mvT||Date.now();if(Date.now()-this.mvT>8000&&!this.mvWarn&&view==='game'){this.mvWarn=1;toast('Die Kamera sieht dauernd Bewegung: Handy fest hinstellen und für mehr Licht sorgen.')}}else this.mvT=0;
+        if(s==='shift'&&!this.shWarn&&view==='game'){this.shWarn=1;toast('Die Kamera hat sich stark bewegt und findet die Scheibe nicht mehr. Tippe oben auf „Kamera verrutscht“ und richte sie neu ein.',6000)}
+        if(s!==this.st){this.st=s;drawPill()}},
       dart:t=>{if(!human())return;const h=hitAt(t.x,t.y);if(this.dupe(h))return;const id=recShot(t,h);throwDart({...h,rec:id,edge:edgeDist(t.x,t.y)},'cam')},
       blind:()=>{if(human()){this.turnSync();this.blindN++}},
       // Beim Ziehen weiter – außer die Kamera hat einen Wurf gesehen, aber nicht verorten können und er fehlt noch: der würde sonst still als Daneben zählen
@@ -1164,7 +1317,8 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
         wx.drawImage(video,0,0,work.width,work.height);D.fr++;
         if(re){this.arm();drawPill();if(view==='game')toast('Bildformat erkannt. Die Kamera zählt weiter.')}
         if(view==='camera')overlay();
-        else if(this.on&&view==='game'){if(human()&&this.w){D.fd++;this.w.feed(wx.getImageData(0,0,work.width,work.height).data)}if(SET.mini)drawMini()}
+        else if(this.on&&view==='game'){if(human()&&this.w){D.fd++;this.w.feed(wx.getImageData(0,0,work.width,work.height).data);
+            if(this.st==='init'){this.inT=this.inT||Date.now();if(Date.now()-this.inT>6000&&!this.inWarn){this.inWarn=1;toast('Lass die Scheibe kurz frei und das Handy ruhig stehen. Sobald das Bild still ist, geht es los.',5000)}}else this.inT=0}if(SET.mini)drawMini()}
       }
     }catch(e){D.err=String(e&&e.message||e).slice(0,140)}
     setTimeout(()=>this.loop(g),80);
@@ -1172,6 +1326,8 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
 function recShot(t,h){try{const c=document.createElement('canvas');c.width=c.height=128;const s=Math.max(60,Math.sqrt(Cam.cal.area)*.35);c.getContext('2d').drawImage(work,t.img[0]-s/2,t.img[1]-s/2,s,s,0,0,128,128);
   const id=uid();REC.push({id,t:Date.now(),x:+t.x.toFixed(1),y:+t.y.toFixed(1),lab:lab(h),img:c.toDataURL('image/jpeg',.7)});recSave();return id}catch{return null}}
 function camDiag(){const D=Cam.dbg||{},t=Cam.stream?.getVideoTracks?.()[0];
+  if(Cam.st==='shift')return openModal(`<h2>Kamera verrutscht</h2><p class="soft" style="margin:6px 0 12px">Das Handy hat sich so stark bewegt, dass 180's die Scheibe nicht mehr findet. Stell es wieder fest hin und richte die Kamera kurz neu ein.</p>
+  <div class="row" style="gap:8px"><button class="btn-acc grow" data-act="camGo">Neu einrichten</button><button class="btn-sm btn-ghost" data-act="camRestart">Neu starten</button></div>`);
   openModal(`<h2>Kamera wartet</h2><p class="soft" style="margin:6px 0 4px">Normalerweise springt sie nach einer Sekunde auf „Bereit“. Tippe auf „Neu starten“. Wenn sie wieder hängt, hilft ein Screenshot dieser Seite bei der Fehlersuche.</p>
   <div class="camdiag">Video ${video.videoWidth}×${video.videoHeight} · Status ${video.readyState} · ${video.paused?'angehalten':'läuft'}
 Spur ${t?t.readyState+(t.muted?' stumm':'')+(t.enabled?'':' aus'):'keine'}

@@ -43,8 +43,8 @@ function Link(code,role,me,on){
 /* ---------- gemeinsame Zustände ---------- */
 const qs=new URLSearchParams(location.search),devCode=(qs.get('cam')||'').replace(/\D/g,'').slice(0,6);
 const DEV=devCode.length===6;
-const LBL={ready:'Kamera bereit',move:'Bild unruhig',pull:'Pfeile ziehen',blocked:'Sicht verdeckt',init:'Scheibe frei machen',setup:'Wird eingerichtet',off:'Kamera aus',lost:'Kamera verloren'};
-const SHORT={ready:'bereit',move:'unruhig',pull:'ziehen',blocked:'verdeckt',init:'Scheibe frei'};
+const LBL={ready:'Kamera bereit',move:'Bild unruhig',pull:'Pfeile ziehen',blocked:'Sicht verdeckt',init:'Scheibe wird erkannt',shift:'Kamera verrutscht',setup:'Wird eingerichtet',off:'Kamera aus',lost:'Kamera verloren'};
+const SHORT={ready:'bereit',move:'unruhig',pull:'ziehen',blocked:'verdeckt',init:'erkennt',shift:'verrutscht'};
 const CL=window.CamLink={dev:DEV,hold:()=>DEV||!!(M.room&&M.peer)};
 
 /* ======================================================================
@@ -181,7 +181,7 @@ function devUi(){if(!DEV)return;drawPill();
   run.classList.toggle('locked',D.locked&&!!armed);
   const dot=$('clDDot');dot.dataset.s=D.conn==='on'&&D.main?'on':'off';
   const wait=armed&&D.gate!=='play'&&D.wst!=='pull';
-  const big=Cam.lost?'Kamera verloren':!armed?'Einrichtung nötig':wait?'Pause':LBL[D.wst]||'Bereit',sub=Cam.lost?'Tippe auf „Kamera neu starten“ oder starte sie am Hauptgerät neu.':!armed?'Tippe auf „Einrichtung“ und übernimm die leere Scheibe.':D.gate==='play'?(D.wst==='pull'?'Danach geht es auf dem Hauptgerät weiter.':'Die Kamera zählt mit.'):D.gate==='bot'?'Ein Bot ist dran. Die Kamera wartet.':'Wartet, bis auf dem Hauptgerät ein Spiel läuft.';
+  const big=Cam.lost?'Kamera verloren':!armed?'Einrichtung nötig':wait?'Pause':LBL[D.wst]||'Bereit',sub=Cam.lost?'Tippe auf „Kamera neu starten“ oder starte sie am Hauptgerät neu.':!armed?'Tippe auf „Einrichtung“ und übernimm die leere Scheibe.':D.wst==='shift'?'Das Handy hat sich stark bewegt. Stell es fest hin und tippe auf „Einrichtung“.':D.gate==='play'?(D.wst==='pull'?'Danach geht es auf dem Hauptgerät weiter.':'Die Kamera zählt mit.'):D.gate==='bot'?'Ein Bot ist dran. Die Kamera wartet.':'Wartet, bis auf dem Hauptgerät ein Spiel läuft.';
   $('clDBig').textContent=big;$('clDBig').dataset.s=Cam.lost?'lost':armed&&!wait?D.wst:'setup';$('clDSub').textContent=sub;
   $('clDDarts').innerHTML=[0,1,2].map(i=>{const d=D.darts.slice().reverse()[i];return`<span class="${d?'has':''}">${d?esc(d):'·'}</span>`}).join('')}
 // Sperre: alles Antippen wird geschluckt, nur langes Drücken (1,5 s) entsperrt; nach 20 s ohne Bedienung sperrt sie sich wieder
