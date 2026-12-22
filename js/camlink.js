@@ -64,7 +64,7 @@ function mainClose(){if(M.link){M.link.send({k:'bye'});const l=M.link;setTimeout
 function newCode(){let c;do{c=String(Math.floor(Math.random()*1e6)).padStart(6,'0')}while(/^(\d)\1{5}$/.test(c));return c}
 const linkFor=c=>location.origin+location.pathname+'?cam='+c;
 // Darf die Kamera gerade zählen? Wie bei der eigenen Kamera: nur während ein Mensch am Zug ist
-const gateNow=()=>!G||G.over!==null?'idle':human()?'play':'bot';
+const gateNow=()=>window.Einwerfen?.on()?'play':!G||G.over!==null?'idle':human()?'play':'bot';
 function hb(force){if(!M.link)return;const g=gateNow(),want=!!($('clModal')||view==='camera');
   if(!force&&g===M.gate&&Date.now()-M.hbT<HB)return;M.gate=g;M.hbT=Date.now();
   M.link.send({k:'hb',gate:g,img:want,ack:M.cid?{cid:M.cid,seq:M.last}:null})}
@@ -83,8 +83,11 @@ function mainMsg(p){
 // Pfeile genau dort einspeisen, wo auch die eigene Kamera sie abliefert (vgl. Cam.arm)
 function apply(e){
   if(e.at&&Date.now()-e.at>STALE)return;
-  if(e.t==='dart'){if(!human())return;const h=Number.isFinite(e.x)&&Number.isFinite(e.y)?hitAt(e.x,e.y):{n:e.n,m:e.m};
-    if(Cam.dupe(h))return;throwDart({...h,edge:h.x!=null?edgeDist(h.x,h.y):undefined},'cam');return}
+  const ew=window.Einwerfen?.on();
+  if(ew&&e.t==='blind')return ew.blind();if(ew&&e.t==='pull')return ew.pull();
+  if(e.t==='dart'){if(!ew&&!human())return;const h=Number.isFinite(e.x)&&Number.isFinite(e.y)?hitAt(e.x,e.y):{n:e.n,m:e.m};
+    if(ew)return ew.dart({...h,rec:recShot(e,h),conf:e.conf,plen:e.plen});
+    if(Cam.dupe(h))return;throwDart({...h,rec:recShot(e,h),edge:h.x!=null?edgeDist(h.x,h.y):undefined},'cam');return}
   if(e.t==='blind'){if(human()){Cam.turnSync();Cam.blindN++}return}
   if(e.t==='pull'){if(!human()||!G.turn.length)return;Cam.turnSync();const open=Cam.blindN-G.turn.filter(d=>d.src==='tap'&&d.x!=null&&!d.cc).length;
     if(open>0&&!judge().done){toast('Ein Pfeil wurde nicht erkannt: bitte aufs Brett tippen (oder „Daneben“) und dann „Weiter“.',6000);return}next()}}
@@ -152,7 +155,7 @@ function img(){if(!D.wantImg||!Cam.stream||!work.width||D.link.state!=='on'||Dat
     D.link.send({k:'img',d:c.toDataURL('image/jpeg',.5)})}catch{}}
 // Eigener Wächter: dieselbe Erkennung wie im Spiel, nur meldet er an das Hauptgerät statt ins Spiel
 function watch(){D.w=new Watcher(Cam.cal,{state:s=>{if(s!==D.wst){D.wst=s;devUi();status(true)}},
-  dart:t=>{const h=hitAt(t.x,t.y);D.darts.unshift(lab(h));D.darts.length=Math.min(3,D.darts.length);push({t:'dart',n:h.n,m:h.m,x:+t.x.toFixed(1),y:+t.y.toFixed(1)});devUi();status(true)},
+  dart:t=>{const h=hitAt(t.x,t.y);D.darts.unshift(lab(h));D.darts.length=Math.min(3,D.darts.length);push({t:'dart',n:h.n,m:h.m,x:+t.x.toFixed(1),y:+t.y.toFixed(1),conf:t.field?(t.unsure?.5:Math.max(UNSURE,t.conf)):t.conf,...(t.plen>0?{plen:t.plen}:{})});devUi();status(true)},
   blind:()=>push({t:'blind'}),
   takeout:()=>{D.darts=[];push({t:'pull'});devUi();status(true)}});D.wst='init';devUi()}
 function rearm(remote){if(!Cam.stream||!Cam.pts)return;Cam.arm();if(remote)toastDev('Leere Scheibe wird neu übernommen. Scheibe frei lassen.')}
