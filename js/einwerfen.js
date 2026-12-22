@@ -70,8 +70,8 @@ const CamLearn=window.CamLearn={
    Steckt ein früherer Pfeil ganz nah an der gefundenen Spitze (t.nah in mm, aus der Erkennung), kann er die echte verdecken. Dann gilt der Pfeil als unsicher:
    Er zählt sofort als bester Tipp, bekommt das Fragezeichen und lässt sich ändern. Alle Grenzen kommen aus test/gruppen.js.
    Fest: Ist ein früherer Pfeil in der Nähe und nur ein Stück des neuen zu sehen, wird immer gefragt, denn dann lag die Lesung oft weit daneben.
-   Gelernt: die Grenze für den Abstand, nur aus echten Antworten des Spielers. Meist bestätigt, dann seltener fragen, oft geändert, dann häufiger. Was schon einmal falsch war,
-   wird weiter gefragt. UNTEN ist so gewählt, dass in der Messung kein falscher Pfeil durchrutscht, den START noch gefragt hätte.
+   Gelernt: die Grenze für den Abstand, nur aus echten Antworten des Spielers. Meist bestätigt, dann seltener fragen, oft geändert, dann häufiger. Was unter START schon einmal falsch war,
+   wird weiter gefragt, darüber erst nach zwei Änderungen. UNTEN ist so gewählt, dass in der Messung kein falscher Pfeil durchrutscht, den START noch gefragt hätte.
    Entschieden und gelernt wird auf dem Handy mit der Kamera. Bleibt beim neuen Einrichten erhalten. */
 const CamFrage=window.CamFrage={START:1.5,UNTEN:1.2,OBEN:4,MIN:8,NAH:5,KURZ:.8,
   // Aus Speicher oder Backup nie blind übernehmen: ein beschädigter Eintrag würde sonst den nächsten Pfeil verschlucken
@@ -80,7 +80,9 @@ const CamFrage=window.CamFrage={START:1.5,UNTEN:1.2,OBEN:4,MIN:8,NAH:5,KURZ:.8,
   // l: Pfeile mit einem früheren in der Nähe. n Abstand, q wurde gefragt, f feste Regel, ok Antwort (null: keine)
   grenze(l=this.d.l){const a=l.filter(q=>q.ok!=null).slice(-30),bad=a.filter(q=>!q.ok);if(a.length<this.MIN)return this.START;
     const w=bad.length/a.length,g=w<.35?this.START-(this.START-this.UNTEN)*(1-w/.35):this.START+(this.OBEN-this.START)*Math.min(1,(w-.35)/.35);
-    return Math.min(this.OBEN,Math.max(this.UNTEN,this.START+(g-this.START)*Math.min(1,a.length/20),...bad.filter(q=>!q.f).map(q=>q.n+.1)))},
+    // Über START hinaus erst ab zwei Änderungen und nur bis zum zweitgrößten Abstand: ein einzelner Ausreißer hebt die Grenze nicht
+    const b=bad.filter(q=>!q.f).map(q=>q.n).sort((x,y)=>y-x),zwei=b[1]??0;
+    return Math.min(this.OBEN,Math.max(this.UNTEN,this.START+(g-this.START)*Math.min(1,a.length/20),zwei+.1,...b.filter(n=>n<this.START).map(n=>Math.min(this.START,n+.1))))},
   // Neuer Pfeil der Kamera: gibt die Sicherheit zurück, mit der er ins Spiel geht. id: Nummer, unter der später die Antwort kommt
   lesen(t,id){const D=this.d,n=t.nah;D.z.pfeile++;let c=t.conf;
     if(n!=null&&n<this.NAH){const f=t.kurz<this.KURZ,q=f||!!t.guess||n<this.grenze(D.l);if(q||n<this.START)D.z.verdeckt++;if(q){D.z.gefragt++;c=Math.min(c,.5)}

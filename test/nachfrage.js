@@ -41,6 +41,9 @@ const URL0=process.argv[2]||'http://localhost:8137/';let bad=0;const ok=(c,m,x)=
   g=await lern(Array(40).fill([.4,false]));ok(g.at(-1)===K.O&&g.every(x=>x<=K.O),`immer geändert: fragt häufiger, höchstens bis ${K.O} mm`,g.at(-1));
   g=await lern([...Array(19).fill([.4,true]),[K.S-.2,false]]);ok(g.at(-1)>K.S-.2,'was einmal falsch war, wird weiter gefragt',g.at(-1));
   g=await lern([...Array(4).fill([.4,true]),...Array(12).fill([K.S+1,false])]);ok(g.at(-1)>K.S+1,'Änderungen ohne Nachfrage lehren auch',g.at(-1));
+  g=await lern([...Array(29).fill([.4,true]),[3.8,false]]);ok(g.at(-1)<=K.S,'ein einzelner Ausreißer bei 3,8 mm hebt die Grenze nicht',g.at(-1));
+  g=await lern([...Array(27).fill([.4,true]),[.6,false],[3.8,false]]);ok(g.at(-1)<=K.S,'auch nicht zusammen mit einer Änderung ganz nah',g.at(-1));
+  g=await lern([...Array(27).fill([.4,true]),[2.4,false],[3.8,false]]);ok(g.at(-1)===2.5,'zwei Änderungen: bis zum zweitgrößten Abstand, nicht bis zum größten',g.at(-1));
   g=await lern(Array(30).fill([K.S+1,true]));ok(await E(()=>CamFrage.d.z.bestaetigt)===0,'Bestätigung ohne Nachfrage zählt nicht');
   ok(await E(()=>{store.set('camFrage',{l:'kaputt'});G.turn=[];wurf(0,103,.4);return unsure(G.turn[0])}),'kaputter Speicher stört nicht');
 
