@@ -450,7 +450,19 @@ const QPOOL=[
   {id:'darts',t:'Wirf 150 Pfeile',g:150,k:'darts',c:50},{id:'prac',t:'Spiele 2 Trainings',g:2,k:'prac',c:60},
   {id:'win',t:'Gewinne ein Match',g:1,k:'win',c:70},{id:'bull',t:'Triff 5× das Bull',g:5,k:'bull',c:60},
   {id:'bot3',t:'Schlage einen Bot ab Liga-Lutz (Stufe 9)',g:1,k:'bot3',c:100},{id:'t20',t:'Triff 10× Triple 20',g:10,k:'t20',c:80}];
-function quests(p){const d=dayKey();if(p.q?.day!==d){const r=srand(hash(d+p.id)),pool=[...QPOOL],l=[];while(l.length<3){const q=pool.splice(Math.floor(r()*pool.length),1)[0];l.push({id:q.id,v:0,done:false})}p.q={day:d,l}}return p.q.l.map(x=>({...QPOOL.find(q=>q.id===x.id),...x}))}
+// Schwierigkeit passt sich an: Einsteiger (Ø unter 40 bzw. noch ohne Daten) bekommen keine 140+/10× T20/Finish über 60 und kleinere Ziele;
+// die Bot-Aufgabe zielt auf den eigenen Bot-Bestwert (sonst auf eine Stufe knapp unter dem eigenen Average). Ziel/Stufe stehen im Eintrag (alte Einträge ohne g/lv: Standardwerte).
+const QHARD=['t140','t20','co60'],QEASY={ton:1,dbl:8,trip:10,bull:3};
+const QT=(id,g)=>({ton:g===1?'Wirf eine 100+':`Wirf ${g}× 100 oder mehr`,dbl:g===1?'Triff ein Doppel':`Triff ${g} Doppel`,trip:g===1?'Triff ein Triple':`Triff ${g} Triples`,bull:g===1?'Triff einmal das Bull':`Triff ${g}× das Bull`})[id];
+const QBOT=lv=>lv>=20?`Schlage ${BOTS[20]?.n||'einen Bot'} (Stufe 20)`:`Schlage einen Bot ab ${BOTS[lv]?.n||'Stufe '+lv} (Stufe ${lv})`;
+function qSkill(p){const a=(p.st?.avgs||[]).slice(-10).map(x=>x[1]);if(a.length>=3)return a.reduce((s,x)=>s+x,0)/a.length;const b=p.botMax||0;return b?25+(b-1)*80/19:0}
+function quests(p){const d=dayKey();if(p.q?.day!==d){const r=srand(hash(d+p.id)),av=qSkill(p),beg=av<40,pool=QPOOL.filter(q=>!(beg&&QHARD.includes(q.id))),l=[];
+    while(l.length<3){const q=pool.splice(Math.floor(r()*pool.length),1)[0],e={id:q.id,v:0,done:false};
+      if(beg&&QEASY[q.id])e.g=QEASY[q.id];
+      if(q.id==='bot3')e.lv=Math.max(1,Math.min(20,p.botMax||Math.floor(1+(av-25)*19/80)-1));
+      l.push(e)}
+    p.q={day:d,l}}
+  return p.q.l.map(x=>{const q={...QPOOL.find(q=>q.id===x.id),...x};if(x.g!=null&&QT(x.id,x.g))q.t=QT(x.id,x.g);if(x.lv)q.t=QBOT(x.lv);return q})}
 const ACH=[
   {id:'first',n:'Erstes Match',d:'Spiele dein erstes Match oder Training.',c:50,ok:s=>s.m+s.prN>=1},
   {id:'win1',n:'Erster Sieg',d:'Gewinne ein Match.',c:80,ok:s=>s.w>=1},
@@ -680,7 +692,10 @@ function gameStats(G,i){
     s.coA+=v.coA||0;s.coH+=v.coH||0;if(v.co)s.hiCo=Math.max(s.hiCo,v.co);if(v.marks!=null){s.marks+=v.marks;s.rounds++}}
   for(const l of G.legLog||[])if(l.p===i){s.legsW++;if(l.start===501&&(!s.best||l.darts<s.best))s.best=l.darts}
   s.avg=s.darts&&G.mode==='x01'?s.pts/s.darts*3:0;s.f9=s.f9d?s.f9p/s.f9d*3:0;
-  s.dbl=ds.filter(d=>d.m===2).length;s.trip=ds.filter(d=>d.m===3).length;s.bull=ds.filter(d=>d.n===25).length;s.t20=ds.filter(d=>d.n===20&&d.m===3).length;s.thrown=ds.length;
+  // Zahleneingabe (src 'key') zerlegt nur die Summe in angenommene Pfeile: Triples/T20/Bull daraus sind geraten und zählen nicht,
+  // ein Doppel nur als letzter Pfeil eines Legs (das Check-Doppel ist sicher).
+  const real=ds.filter(d=>d.src!=='key'),lastOfLeg=d=>{const k=G.log.indexOf(d),nx=G.log[k+1];return!nx||nx.leg!==d.leg};
+  s.dbl=ds.filter(d=>d.m===2&&(d.src!=='key'||lastOfLeg(d))).length;s.trip=real.filter(d=>d.m===3).length;s.bull=real.filter(d=>d.n===25).length;s.t20=real.filter(d=>d.n===20&&d.m===3).length;s.thrown=ds.length;
   return s;
 }
 function recordGame(G){
@@ -711,8 +726,8 @@ function recordGame(G){
     const today=dayKey(),yest=yday();let streakBonus=0;
     if(played&&p.streak.d!==today){p.streak.n=p.streak.d===yest?p.streak.n+1:1;p.streak.d=today;streakBonus=Math.min(70,p.streak.n*10);coins+=streakBonus}
     // Aufgaben
-    const ctx=played?{v100:s.v100,v140:s.v140,co:s.legsW,co60:s.hiCo>60?1:0,dbl:s.dbl,trip:s.trip,darts:s.thrown,prac:multi?0:1,win:fair?1:0,bull:s.bull,bot3:botWin>=9?1:0,t20:s.t20}:{};
-    const ql=quests(p),qDone=[];p.q.l.forEach((q,k)=>{if(q.done)return;q.v=Math.min(ql[k].g,q.v+(ctx[ql[k].k]||0));if(q.v>=ql[k].g){q.done=true;coins+=ql[k].c;qDone.push(ql[k])}});
+    const ctx=played?{v100:s.v100,v140:s.v140,co:s.legsW,co60:s.hiCo>60?1:0,dbl:s.dbl,trip:s.trip,darts:s.thrown,prac:multi?0:1,win:fair?1:0,bull:s.bull,bot3:botWin,t20:s.t20}:{};
+    const ql=quests(p),qDone=[];p.q.l.forEach((q,k)=>{if(q.done)return;const add=ql[k].k==='bot3'?(ctx.bot3>=(ql[k].lv||9)?1:0):(ctx[ql[k].k]||0);q.v=Math.min(ql[k].g,q.v+add);if(q.v>=ql[k].g){q.done=true;coins+=ql[k].c;qDone.push(ql[k])}});
     // Verlauf
     p.hist.unshift({t:Date.now(),mode:G.mode,label:MODES[G.mode].label(G),res:multi?(win?'Sieg':'Niederlage'):res?.txt,avg:G.mode==='x01'?+s.avg.toFixed(1):null,vs:multi?G.ps.filter((q,k)=>k!==i).map(q=>q.name).join(', '):null});p.hist=p.hist.slice(0,80);
     p.xp+=xp;const lv1=lvl(p.xp).l;if(lv1>lv0)coins+=(lv1-lv0)*50;

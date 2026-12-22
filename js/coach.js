@@ -58,18 +58,18 @@ function analyse(p){const m=metrics(p),out=[];
   const add=(id,sev,title,why,tip,drill,metric,good)=>out.push({id,sev,title,why,tip,drill,metric,good});
   if(m.t20n>=24){
     if(m.nb20>=.28)add('nb20',Math.min(1,(m.nb20-.2)*2.5),'Das 45er-Problem',`${pct(m.nb20)} deiner Pfeile auf T20 landen in der 1 oder 5.`,
-      m.mt<-4?'Deine Pfeile ziehen nach links zur 5. Stell dich ein kleines Stück weiter nach rechts und lass den Ellbogen beim Wurf ruhig stehen.':m.mt>4?'Deine Pfeile ziehen nach rechts zur 1. Achte darauf, dass dein Wurfarm gerade nach vorne durchschwingt und nicht quer.':'Du streust gleichmäßig zu beiden Seiten. Gleicher Stand, gleicher Griff, gleiches Tempo – Wiederholung macht dich enger.',
+      m.mt<-4?'Deine Pfeile ziehen nach links zur 5. Stell dich ein kleines Stück weiter nach rechts und lass den Ellbogen beim Wurf ruhig stehen.':m.mt>4?'Deine Pfeile ziehen nach rechts zur 1. Achte darauf, dass dein Wurfarm gerade nach vorne durchschwingt und nicht quer.':'Du streust gleichmäßig zu beiden Seiten. Gleicher Stand, gleicher Griff, gleiches Tempo. Wiederholung macht dich enger.',
       DR('seg20','seg',{n:20},'Segment-Training 20'),'nb20',false);
     if(m.tr20!=null&&m.tr20<.12)add('tr20',Math.min(1,(.15-m.tr20)*6),'Mehr Triples',`Nur ${pct(m.tr20)} Triple-Treffer auf die T20.`,
       Math.abs(m.mr)>6?(m.mr>0?'Du triffst eher zu hoch (über das Triple). Etwas weniger Kraft, die Bewegung bleibt gleich.':'Du triffst eher zu tief (unter das Triple). Arm beim Loslassen vollständig strecken und nachschwingen.'):'Fixiere die Triple-Linie, nicht das Feld. Ein kleiner Punkt als Ziel macht dich genauer.',
       DR('atctrp','atc',{v:'trp'},'Rund um die Uhr · Triples'),'tr20',true);
-    if(Math.abs(m.mt)>6&&m.nb20<.3)add('side',Math.min(.6,Math.abs(m.mt)/25),m.mt<0?'Du ziehst nach links':'Du ziehst nach rechts',`Deine Pfeile landen im Schnitt ${m.mt<0?'links':'rechts'} neben der T20 – Richtung ${m.mt<0?'5':'1'}.`,
+    if(Math.abs(m.mt)>6&&m.nb20<.3)add('side',Math.min(.6,Math.abs(m.mt)/25),m.mt<0?'Du ziehst nach links':'Du ziehst nach rechts',`Deine Pfeile landen im Schnitt ${m.mt<0?'links':'rechts'} neben der T20, Richtung ${m.mt<0?'5':'1'}.`,
       m.mt<0?'Prüfe deinen Stand: Fuß leicht nach rechts versetzen, Schulter, Ellbogen und Hand auf einer Linie zum Ziel.':'Prüfe deinen Stand: Fuß leicht nach links versetzen und den Arm gerade durchschwingen, nicht quer zum Körper.',
       DR('seg20','seg',{n:20},'Segment-Training 20'),null,null);
     if(Math.abs(m.mr)>8&&m.sdr>0)add('vert',.35,m.mr>0?'Zu hoch':'Zu tief',`Im Schnitt landen deine Pfeile ${m.mr>0?'über':'unter'} dem Ziel.`,
       m.mr>0?'Lass den Pfeil früher los oder nimm Tempo raus.':'Streck den Arm beim Loslassen ganz durch und lass die Hand Richtung Ziel nachschwingen.',DR('scoring','scoring',{},'Scoring 30'),null,null)}
   if(m.dbA>=16&&m.db<.3)add('dbl',Math.min(1,(.35-m.db)*3.5),'Doppel kosten dich Legs',`Doppelquote ${pct(m.db)} (${p.st.dbl?Object.values(p.st.dbl).reduce((a,e)=>a+e[1],0):0} von ${m.dbA}).`,
-    `Dein schwächstes Doppel ist D${worstDouble(p)}. Profi-Tipp: Zum Doppel nicht schneller werden – gleicher Rhythmus wie beim Scoren.`,DR('dfocus','dfocus',{n:worstDouble(p)},'Doppel-Fokus D'+worstDouble(p)),'db',true);
+    `Dein schwächstes Doppel ist D${worstDouble(p)}. Profi-Tipp: Zum Doppel nicht schneller werden, gleicher Rhythmus wie beim Scoren.`,DR('dfocus','dfocus',{n:worstDouble(p)},'Doppel-Fokus D'+worstDouble(p)),'db',true);
   if(m.coA>=12&&m.co<.3)add('co',Math.min(1,(.35-m.co)*3),'Finishes liegen lassen',`Checkout-Quote ${pct(m.co)}.`,
     'Lerne die Wege auswendig, dann denkst du am Board nicht nach. Das Checkout-Quiz hilft dabei.',DR('cotrain','cotrain',{},'Finish-Training'),'co',true);
   if(m.f9>0&&m.avgAll>0&&m.f9-m.avgAll>14&&(p.st.xd||0)>=150)add('stam',.4,'Nach dem Start lässt du nach',`First 9 Ø ${dec(m.f9)}, Gesamt Ø ${dec(m.avgAll)}.`,
@@ -88,7 +88,7 @@ function cs(p){return p.st.coach=p.st.coach||{base:{},fixed:{},days:0,plan:null}
 function plan(p){const c=cs(p),today=dayKey();if(c.plan?.d===today)return c.plan;
   const a=analyse(p),items=[],seen=new Set();
   for(const w of a.list){if(items.length>=2)break;if(seen.has(w.drill.id))continue;seen.add(w.drill.id);items.push({...w.drill,why:w.title})}
-  const day=Math.floor(Date.now()/864e5);for(let k=0;items.length<3&&k<DEF.length;k++){const d=DEF[(day+k)%DEF.length];if(!seen.has(d.id)){seen.add(d.id);items.push({...d,why:'Grundlagen'})}}
+  const day=Math.round(Date.UTC(+today.slice(0,4),+today.slice(5,7)-1,+today.slice(8,10))/864e5);for(let k=0;items.length<3&&k<DEF.length;k++){const d=DEF[(day+k)%DEF.length];if(!seen.has(d.id)){seen.add(d.id);items.push({...d,why:'Grundlagen'})}}
   for(const w of a.list)if(w.metric&&c.base[w.metric]==null)c.base[w.metric]=a.m[w.metric];
   c.plan={d:today,items:items.map(i=>({...i,done:false})),paid:false};saveP();return c.plan}
 window.coachPlan=plan;
@@ -153,8 +153,8 @@ ACT.qans=el=>{const q=Q.q,pick=q.opts[+el.dataset.i],right=valOf(pick)===q.rem;
     const p=me(),best=p.st.prac.quiz,rec=best==null||Q.ok>best;if(rec)p.st.prac.quiz=Q.ok;
     // Belohnt werden die ersten drei Quiz-Runden pro Tag – sonst ließen sich Münzen mit ein paar Fingertipps beliebig abholen
     const qd=p.st.quizDay=p.st.quizDay?.d===dayKey()?p.st.quizDay:{d:dayKey(),n:0},paid=qd.n<3;qd.n++;
-    const gain=paid?Math.round(Q.ok*4):0,lv0=lvl(p.xp).l;if(paid){p.xp+=Q.ok*5;p.coins+=gain+(lvl(p.xp).l-lv0)*50}markDone(p,'quiz',{});saveP();award(p);
-    openModal(`<h2>${Q.ok}/10 richtig</h2><p class="soft" style="margin:6px 0 14px">${Q.ok===10?'Perfekt – du kennst die Wege.':Q.ok>=7?'Stark! Noch ein paar Wege üben.':'Übung macht den Meister. Der Finish-Assistent im Spiel zeigt dir die Wege.'}${rec&&best!=null?' Neuer Bestwert!':''}</p><p class="gold" style="margin-bottom:14px">${paid?`+${gain} Münzen`:'Für heute gibt es keine Quiz-Münzen mehr – morgen wieder. Üben lohnt sich trotzdem.'}</p><div class="grid2"><button data-act="quiz">Nochmal</button><button class="btn-acc" data-act="coach">Zum Coach</button></div>`);drawTop()},right?650:1300)};
+    const gain=paid?Math.round(Q.ok*4):0,lv0=lvl(p.xp).l;if(paid){p.xp+=Q.ok*5;p.coins+=gain+(lvl(p.xp).l-lv0)*50}if(Q.ok>0)markDone(p,'quiz',{});saveP();award(p);
+    openModal(`<h2>${Q.ok}/10 richtig</h2><p class="soft" style="margin:6px 0 14px">${Q.ok===10?'Perfekt, du kennst die Wege.':Q.ok>=7?'Stark! Noch ein paar Wege üben.':'Übung macht den Meister. Der Finish-Assistent im Spiel zeigt dir die Wege.'}${rec&&best!=null?' Neuer Bestwert!':''}</p><p class="gold" style="margin-bottom:14px">${paid?`+${gain} Münzen`:'Für heute gibt es keine Quiz-Münzen mehr, morgen wieder. Üben lohnt sich trotzdem.'}</p><div class="grid2"><button data-act="quiz">Nochmal</button><button class="btn-acc" data-act="coach">Zum Coach</button></div>`);drawTop()},right?650:1300)};
 function valOf(s){return s.split(' · ').reduce((a,t)=>a+(t==='Bull'?50:t==='25'?25:t[0]==='T'?3*t.slice(1):t[0]==='D'?2*t.slice(1):+t),0)}
 
 /* ---------- Ansichten ---------- */
@@ -172,7 +172,7 @@ function planHtml(p,compact){const pl=plan(p),done=pl.items.filter(i=>i.done).le
 function coachView(){const p=me(),a=analyse(p),m=a.m,pr=progress(p),n=Object.values(p.st.co||{}).reduce((s,e)=>s+e.n,0);
   const top=a.list[0];
   openModal(`<div class="coach"><span class="label">Dein Coach</span><h2 style="margin:2px 0 4px">${top?esc(top.title):n<30?'Ich lerne dich kennen':'Läuft richtig gut'}</h2>
-  <p class="soft" style="margin-bottom:12px">${top?esc(top.why):n<30?`Ich habe erst ${Math.round(n)} Pfeile von dir gesehen. Tippe deine Pfeile auf der Scheibe ein (oder nutz die Kamera) – nach ein paar Spielen erkenne ich deine Muster.`:'Keine klare Schwäche gefunden. Halte die Routine – dein Plan hält dich in Form.'}</p>
+  <p class="soft" style="margin-bottom:12px">${top?esc(top.why):n<30?`Ich habe erst ${Math.round(n)} Pfeile von dir gesehen. Tippe deine Pfeile auf der Scheibe ein (oder nutz die Kamera). Nach ein paar Spielen erkenne ich deine Muster.`:'Keine klare Schwäche gefunden. Halte die Routine, dein Plan hält dich in Form.'}</p>
   ${top?`<div class="ctip"><b>Tipp</b><p>${esc(top.tip)}</p></div>`:''}
   ${planHtml(p)}
   ${m.t20n>=10?`<section class="card col" style="gap:8px"><div class="row"><h3 class="grow">Streubild T20</h3><small class="soft">${Math.round(m.t20n)} Pfeile</small></div><div class="scatwrap">${scatter(p)}<div class="col" style="gap:6px">
@@ -194,7 +194,7 @@ vHome=function(){let h=_home();const p=me();if(!p)return h;const a=analyse(p),pl
 /* Training: Plan oben, neue Übungen */
 PRAC.push({id:'seg',d:'Zehn Aufnahmen auf ein Segment. Single 1, Double 2, Triple 3 Punkte.',vars:[['20','20er'],['19','19er'],['18','18er']]},{id:'dfocus',d:'30 Pfeile auf ein Doppel. Jeder Treffer zählt.',vars:[['16','D16'],['20','D20'],['8','D8'],['10','D10'],['25','Bull']]});
 const _vt=vTrain;
-vTrain=function(){const p=me();let h=_vt();const qz=`<button class="mode-tile" data-act="quiz"><b>Checkout-Quiz</b><small>Zehn Reste, vier Wege – welcher checkt? Trainiert das Rechnen.</small>${pracBest(p,'quiz')?`<span class="chip gold" style="margin-top:6px">Bestwert ${pracBest(p,'quiz')}</span>`:''}</button>`;
+vTrain=function(){const p=me();let h=_vt();const qz=`<button class="mode-tile" data-act="quiz"><b>Checkout-Quiz</b><small>Zehn Reste, vier Wege: welcher checkt? Trainiert das Rechnen.</small>${pracBest(p,'quiz')?`<span class="chip gold" style="margin-top:6px">Bestwert ${pracBest(p,'quiz')}</span>`:''}</button>`;
   h=h.replace('<div class="grid2">',planHtml(p,true)+'<div class="grid2">'+qz);return h};
 /* Übungen mit Variante: seg/dfocus Option n */
 const _pg=ACT.pracgo;
