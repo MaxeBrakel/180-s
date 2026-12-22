@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="261222202102">
+<meta name="build" content="261222205254">
 <title>180's</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e0f0d">
@@ -14,21 +14,21 @@
 <meta name="description" content="180's: Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
 <link rel="preload" href="css/fonts/SofiaSans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="css/fonts/SofiaSansExtraCondensed-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/brand.css?v=261222202102">
-<link rel="stylesheet" href="css/fonts.css?v=261222202102">
-<link rel="stylesheet" href="css/app.css?v=261222202102">
-<link rel="stylesheet" href="css/components.css?v=261222202102">
-<link rel="stylesheet" href="css/play.css?v=261222202102">
-<link rel="stylesheet" href="css/playercard.css?v=261222202102">
-<link rel="stylesheet" href="css/home.css?v=261222202102">
-<link rel="stylesheet" href="css/icons.css?v=261222202102">
-<link rel="stylesheet" href="css/game.css?v=261222202102">
-<link rel="stylesheet" href="css/caller.css?v=261222202102">
-<link rel="stylesheet" href="css/shop.css?v=261222202102">
-<link rel="stylesheet" href="css/online.css?v=261222202102">
-<link rel="stylesheet" href="css/camlink.css?v=261222202102">
-<link rel="stylesheet" href="css/einwerfen.css?v=261222202102">
-<link rel="stylesheet" href="css/klein.css?v=261222202102">
+<link rel="stylesheet" href="css/brand.css?v=261222205254">
+<link rel="stylesheet" href="css/fonts.css?v=261222205254">
+<link rel="stylesheet" href="css/app.css?v=261222205254">
+<link rel="stylesheet" href="css/components.css?v=261222205254">
+<link rel="stylesheet" href="css/play.css?v=261222205254">
+<link rel="stylesheet" href="css/playercard.css?v=261222205254">
+<link rel="stylesheet" href="css/home.css?v=261222205254">
+<link rel="stylesheet" href="css/icons.css?v=261222205254">
+<link rel="stylesheet" href="css/game.css?v=261222205254">
+<link rel="stylesheet" href="css/caller.css?v=261222205254">
+<link rel="stylesheet" href="css/shop.css?v=261222205254">
+<link rel="stylesheet" href="css/online.css?v=261222205254">
+<link rel="stylesheet" href="css/camlink.css?v=261222205254">
+<link rel="stylesheet" href="css/einwerfen.css?v=261222205254">
+<link rel="stylesheet" href="css/klein.css?v=261222205254">
 </head>
 <body>
 <header id="top">
@@ -43,7 +43,7 @@
 <div id="toast" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 <video id="video" playsinline muted autoplay disablepictureinpicture style="position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none"></video>
-<script src="js/icons.js?v=261222202102"></script>
+<script src="js/icons.js?v=261222205254"></script>
 <script>
 /* ---------- Scheibe ---------- */
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -564,7 +564,10 @@ class Watcher{
       this.note('gross',{e:e.n,D:D.n});this.cb.state(this.big>3?'blocked':'move');return}
     // Kam etwas dazu oder ging etwas weg? Weg: die geänderten Punkte sehen jetzt aus wie die leere Scheibe
     let add=0;for(let i=0;i<D.m.length;i++)if(D.m[i]===2&&e.m[i]===2)add++;const af=add/D.n,size=Math.max(this.sz,min*2);
-    const nw=af>.75&&(!this.pull||D.n>size*.4),fr2=add/e.n;
+    let nw=af>.75&&(!this.pull||D.n>size*.4);const fr2=add/e.n;
+    // Stecken die bisherigen Pfeile noch alle? Dann wurde nichts gezogen, auch wenn Licht oder Schatten das Bild verändert haben: nur das wirklich Neue zählt
+    const em=this.em;if(!nw&&!this.pull&&this.darts&&em&&em.length===e.m.length&&add>Math.max(min,this.sz*.35)){let a=0,b=0;for(let i=0;i<em.length;i+=3)if(em[i]===2){a++;if(e.m[i]===2)b++}
+      if(a&&b>a*.8){nw=true;D.n=0;for(let i=0;i<D.m.length;i++)if(D.m[i]===2){if(e.m[i]===2&&em[i]!==2)D.n++;else D.m[i]=0}if(D.n<min){this.keepRef(A);this.cb.state('ready');return}}}
     this.note(nw?'neu':'weg',{e:e.n,D:D.n,af:+af.toFixed(2),pull:this.pull,frisch:+fr2.toFixed(2)});
     // Gezogen und schon wieder geworfen, ohne dass die leere Scheibe je ruhig zu sehen war (Stativ wackelt nach, schneller Wurf):
     // Alles, was jetzt steckt, war eben noch nicht da. Dann beginnt hier die nächste Aufnahme, der Pfeil zählt
@@ -583,11 +586,11 @@ class Watcher{
     D.occ=e.m;D.lens=this.lens;const t=t0||Vision.dart(D,cal,R0,A.c);
     // Änderungen über die ganze Scheibe verstreut statt an einer Stelle: das Bild ist verwackelt, kein Pfeil. Auf ein ruhiges Bild warten statt einen zu erfinden
     if(t&&!A.raw&&t.size*cal.area/D.n<.4&&(this.mess=(this.mess||0)+1)<6){this.quiet=0;this.note('unruhig',{D:D.n});this.cb.state('move');return}this.mess=0;
-    if(t&&t.plen&&!t.guess)(this.lens=this.lens||[]).push(t.plen),this.lens=this.lens.slice(-9);this.keepRef(A);this.seen=e.n;this.peak=Math.max(this.peak,e.n);this.big=0;
+    if(t&&t.plen&&!t.guess)(this.lens=this.lens||[]).push(t.plen),this.lens=this.lens.slice(-9);this.keepRef(A);this.seen=e.n;this.em=e.m;this.peak=Math.max(this.peak,e.n);this.big=0;
     if(t){this.darts++;this.tips.push([t.x,t.y]);this.sz=this.sz?Math.min(this.sz,D.n):D.n;this.cb.dart(t);this.note('pfeil',{x:+t.x.toFixed(1),y:+t.y.toFixed(1),img:t.img.map(v=>Math.round(v)),conf:+(t.conf||0).toFixed(2)})}else{this.cb.blind?.();this.note('unklar',{D:D.n})}this.cb.state('ready');
   }
   keepRef(A){this.refI=this.keep(A);this.softR=!A.raw}
-  clear(){this.tips=[];this.mess=0;this.darts=0;this.seen=0;this.pull=false;this.big=0;this.sz=0;this.peak=0;this.rest=0;this.restN=0}
+  clear(){this.tips=[];this.mess=0;this.em=null;this.darts=0;this.seen=0;this.pull=false;this.big=0;this.sz=0;this.peak=0;this.rest=0;this.restN=0}
   // Scheibe nach kräftigem Stoß neu gefunden (np: neue Punkte). Steckende Pfeile bleiben: alte Bilder werden in die neue Lage umgerechnet
   relocate(np,d){const old=this.rebase(d,np),Hb=Stab.mul(old.H,this.cal.inv);
     if(!this.empty){this.empty=this.refI=d.slice();this.softE=this.softR=false}
@@ -1683,27 +1686,27 @@ go(P.length?'home':'onboard');
 <script src="vendor/supabase.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/three.min.js"></script>
-<script src="js/avatar3d.js?v=261222202102"></script>
-<script src="js/human.js?v=261222202102"></script>
-<script src="js/look.js?v=261222202102"></script>
-<script src="js/game.js?v=261222202102"></script>
-<script src="js/pro.js?v=261222202102"></script>
-<script src="js/coach.js?v=261222202102"></script>
-<script src="js/bots.js?v=261222202102"></script>
-<script src="js/camcheck.js?v=261222202102"></script>
-<script src="js/camzoom.js?v=261222202102"></script>
-<script src="js/camauto.js?v=261222202102"></script>
-<script src="js/match.js?v=261222202102"></script>
-<script src="js/cheer.js?v=261222202102"></script>
-<script src="js/cloud.js?v=261222202102"></script>
-<script src="js/caller.js?v=261222202102"></script>
-<script src="js/shotclock.js?v=261222202102"></script>
-<script src="js/play.js?v=261222202102"></script>
-<script src="js/playercard.js?v=261222202102"></script>
-<script src="js/online.js?v=261222202102"></script>
-<script src="js/camlink.js?v=261222202102"></script>
-<script src="js/camlog.js?v=261222202102"></script>
-<script src="js/einwerfen.js?v=261222202102"></script>
-<script src="js/nav.js?v=261222202102"></script>
+<script src="js/avatar3d.js?v=261222205254"></script>
+<script src="js/human.js?v=261222205254"></script>
+<script src="js/look.js?v=261222205254"></script>
+<script src="js/game.js?v=261222205254"></script>
+<script src="js/pro.js?v=261222205254"></script>
+<script src="js/coach.js?v=261222205254"></script>
+<script src="js/bots.js?v=261222205254"></script>
+<script src="js/camcheck.js?v=261222205254"></script>
+<script src="js/camzoom.js?v=261222205254"></script>
+<script src="js/camauto.js?v=261222205254"></script>
+<script src="js/match.js?v=261222205254"></script>
+<script src="js/cheer.js?v=261222205254"></script>
+<script src="js/cloud.js?v=261222205254"></script>
+<script src="js/caller.js?v=261222205254"></script>
+<script src="js/shotclock.js?v=261222205254"></script>
+<script src="js/play.js?v=261222205254"></script>
+<script src="js/playercard.js?v=261222205254"></script>
+<script src="js/online.js?v=261222205254"></script>
+<script src="js/camlink.js?v=261222205254"></script>
+<script src="js/camlog.js?v=261222205254"></script>
+<script src="js/einwerfen.js?v=261222205254"></script>
+<script src="js/nav.js?v=261222205254"></script>
 </body>
 </html>
