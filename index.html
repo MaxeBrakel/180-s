@@ -862,8 +862,10 @@ function go(v,arg){
   if(view==='summary')animSummary();
 }
 function drawTop(){const p=me();$('me').innerHTML=p?`<span class="coins">${ICON('coin',20)}${p.coins}</span>${avatarSvg(p.av,p.eq)}`:'';drawPill()}
-function openModal(h){$('modal').innerHTML=`<div role="dialog" aria-modal="true">${h}</div>`;$('modal').hidden=false}
-function closeModal(){$('modal').hidden=true;$('modal').innerHTML=''}
+let modalBack=null;// Fokus kehrt nach dem Schließen zum auslösenden Knopf zurück
+function openModal(h){const m=$('modal');if(m.hidden)modalBack=document.activeElement;m.innerHTML=`<div role="dialog" aria-modal="true" tabindex="-1">${h}</div>`;m.hidden=false;
+  const d=m.firstElementChild,t=d.querySelector('h2');if(t)d.setAttribute('aria-label',t.textContent.trim());d.focus({preventScroll:true})}
+function closeModal(){$('modal').hidden=true;$('modal').innerHTML='';const b=modalBack;modalBack=null;if(b&&b.isConnected&&b.focus)b.focus({preventScroll:true})}
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
 
 /* Start */
@@ -922,7 +924,7 @@ function vPlay(){
   </section>
   <section class="card col">
     <div class="row"><h3 class="grow">Teilnehmer</h3><button class="btn-sm" data-act="shuffle">Auslosen</button></div>
-    <div class="list">${S.parts.map((q,i)=>`<div class="li"><span style="width:44px;height:44px;flex:none">${partAv(q)}</span><div class="grow"><b>${esc(q.name)}</b><small>${q.kind==='bot'?'Bot · Average '+BOTS[q.bot].a:q.kind==='p'?'LV '+lvl(prof(q.pid).xp).l+' · '+lvl(prof(q.pid).xp).rank:'Gast'}${S.mode==='x01'&&q.hc?` · <b style="color:var(--acc)">startet bei ${Math.max(101,S.start-q.hc)}</b>`:''}</small></div>${S.mode==='x01'&&S.parts.length>1?`<button class="btn-sm btn-ghost" data-act="hcp" data-i="${i}" title="Vorgabe: schwächere Spieler starten mit weniger Punkten" style="padding:0 10px;font-size:12px;white-space:nowrap">${q.hc?'−'+q.hc:'Vorgabe'}</button>`:''}<button class="btn-sm btn-ghost" data-act="rmpart" data-i="${i}" aria-label="${esc(q.name)} entfernen" style="width:40px;padding:0">${ICON('close',20)}</button></div>`).join('')||'<p class="soft">Noch niemand dabei.</p>'}</div>
+    <div class="list">${S.parts.map((q,i)=>`<div class="li"><span style="width:44px;height:44px;flex:none">${partAv(q)}</span><div class="grow"><b>${esc(q.name)}</b><small>${q.kind==='bot'?'Bot · Average '+BOTS[q.bot].a:q.kind==='p'?'LV '+lvl(prof(q.pid).xp).l+' · '+lvl(prof(q.pid).xp).rank:'Gast'}${S.mode==='x01'&&q.hc?` · <b style="color:var(--acc)">startet bei ${Math.max(101,S.start-q.hc)}</b>`:''}</small></div>${S.mode==='x01'&&S.parts.length>1?`<button class="btn-sm btn-ghost" data-act="hcp" data-i="${i}" title="Vorgabe: schwächere Spieler starten mit weniger Punkten" style="padding:0 10px;font-size:12px;white-space:nowrap">${q.hc?'−'+q.hc:'Vorgabe'}</button>`:''}<button class="btn-sm btn-ghost" data-act="rmpart" data-i="${i}" aria-label="${esc(q.name)} entfernen" style="width:44px;padding:0">${ICON('close',20)}</button></div>`).join('')||'<p class="soft">Noch niemand dabei.</p>'}</div>
     ${free.length?`<div class="opts">${free.map(p=>`<button data-act="addprof" data-id="${p.id}">${ICON('add',20)}${esc(p.name)}</button>`).join('')}</div>`:''}
     <div class="row"><button class="grow" data-act="addbot">${ICON('add',20)}Bot</button><button class="grow" data-act="newprof">${ICON('add',20)}Neuer Spieler</button></div>
     <form class="row" data-form="guest"><input id="guest" class="grow" placeholder="Gast ohne Profil" maxlength="16" autocomplete="off" aria-label="Gastname" style="width:auto"><button>Hinzufügen</button></form>
@@ -1285,6 +1287,9 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
 document.addEventListener('submit',e=>{const f=e.target;if(f.dataset.form==='guest'){e.preventDefault();const n=$('guest').value.trim();if(!n)return;
   if(SETUP.parts.some(q=>q.name.toLowerCase()===n.toLowerCase()))return toast('Den Namen gibt es schon.');SETUP.parts.push({kind:'g',name:n});go('play')}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').hidden)closeModal()});
+// Tab bleibt im offenen Dialog
+document.addEventListener('keydown',e=>{if(e.key!=='Tab'||$('modal').hidden)return;const f=[...$('modal').querySelectorAll('button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;
+  const i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&(i===-1||i===f.length-1)){e.preventDefault();f[0].focus()}});
 
 /* ---------- Start ---------- */
 if(G&&G.over!==null&&!G.rec)G=null;

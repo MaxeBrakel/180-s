@@ -110,7 +110,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{outline:2px solid var(--b-
 
 /* Optionsknöpfe (Segment-Gruppe) */
 .opts{gap:var(--s2)}
-.opts button{min-height:44px;padding:0 14px;font:600 15px var(--f-body);color:var(--b-sisal);background:transparent;border:1px solid var(--b-wire);border-radius:var(--b-r-btn)}
+.opts button{min-height:44px;min-width:44px;padding:0 14px;font:600 15px var(--f-body);color:var(--b-sisal);background:transparent;border:1px solid var(--b-wire);border-radius:var(--b-r-btn)}
 .opts button:active,.opts button[data-state=pressed]{background:var(--b-raise)}
 .opts button[aria-pressed=true]{background:var(--b-sisal);border-color:var(--b-sisal);color:var(--b-night)}
 .opts button:disabled{color:var(--b-sisal-3);background:transparent}
@@ -159,7 +159,7 @@ button.li:active,.li[data-state=pressed]{background:var(--b-raise)}
 /* ---------- Kopfleiste ---------- */
 #top{gap:12px;padding:10px var(--s3);padding-top:max(10px,env(safe-area-inset-top));
   background:var(--b-night);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid var(--b-wire)}
-#camPill{min-height:32px;padding:0 10px;gap:8px;border-radius:var(--b-r);font:600 var(--t-small) var(--f-body);color:var(--b-sisal-2);background:transparent;border:1px solid var(--b-wire)}
+#camPill{min-height:44px;padding:0 10px;gap:8px;border-radius:var(--b-r);font:600 var(--t-small) var(--f-body);color:var(--b-sisal-2);background:transparent;border:1px solid var(--b-wire)}
 #camPill::before{width:8px;height:8px;background:var(--b-sisal-3)}
 #camPill.on{color:var(--b-sisal)}
 #camPill.on::before{background:var(--b-green)}
@@ -216,3 +216,4 @@ button.li:active,.li[data-state=pressed]{background:var(--b-raise)}
 @media (prefers-reduced-motion:reduce){
   button,input,select,.switch,.switch::after{transition:none}
 }
+#modal>div:focus{outline:none}
