@@ -1,5 +1,5 @@
 /* 180's – Matchformate (First to / Best of, Sätze wie bei der WM) und Bots mit echtem Spielgefühl:
-   Tagesform, heiße und kalte Phasen, Nerven auf dem Doppel, wechselnde Wege, Ausrutscher, Bedenkzeit. */
+   Tagesform, heiße und kalte Phasen, Nerven auf dem Doppel, Ausrutscher, Bedenkzeit. Zielwahl: js/bots.js (botAim). */
 (function(){
 /* ---------- Formate ---------- */
 const FT=[1,2,3,4,5,6,7,8,9,10,11],BO=[3,5,7,9,11,13,15,17,19,21],SETS=[0,2,3,4,5,6,7];
@@ -54,27 +54,18 @@ updPlay=function(){_upd();if(!G||view!=='game'||G.mode!=='x01'||!G.o.sets)return
     lg.innerHTML=`<b>${p.legs}</b><small>Legs</small>`;const s=document.createElement('div');s.className='lg st';s.innerHTML=`<b>${p.sets||0}</b><small>Sätze</small>`;el.insertBefore(s,lg)})};
 
 /* ---------- Bots mit Spielgefühl ---------- */
-function bs(G,i,lv){G.bs=G.bs||{};let b=G.bs[i];if(!b){const pr=botPers(lv)||{nv:1.1,hs:.16,sl:.025};b=G.bs[i]={f:Math.exp(gauss()*.12),z:gauss()*.5,bx:gauss()*.25,by:gauss()*.25,v:-1};b.pr=pr}return b}
+function bs(G,i,lv){G.bs=G.bs||{};const pr=botPers(lv)||{nv:1.1,hs:.16,sl:.025};let b=G.bs[i];if(!b){b=G.bs[i]={f:Math.exp(gauss()*.12),z:gauss()*.5,bx:gauss()*.25,by:gauss()*.25,v:-1}}b.pr=pr;return b}
 function canWinMatch(G,p){return G.mode==='x01'&&(G.o.sets?(p.sets||0)+1>=G.o.sets&&p.legs+1>=G.o.legs:p.legs+1>=G.o.legs)}
-function botAim(G,p,j){const m=MODES[G.mode];let t=(m.aim||MODES.x01.aim).call(m,G,p,j);
-  if(G.mode!=='x01')return t;const left=3-G.turn.length;
-  // abwechselnde Wege: mal die Alternative, mal sicherer Aufbau statt Bull
-  if(j.rem<=170&&left>=2&&window.altRoute&&Math.random()<.22){const a=altRoute(j.rem,left);if(a)t=a[0]}
-  if(t.n===25&&t.m===2&&left>1&&j.rem>50&&Math.random()<.35){t={n:25,m:1}}
-  // Scoring: nach zwei Pfeilen in der 20 manchmal auf die 19 ausweichen (Deckung)
-  if(j.rem>170&&t.n===20&&t.m===3&&G.turn.length===2&&G.turn.filter(d=>d.n===20&&d.m===3).length===2&&Math.random()<.18)t={n:19,m:3};
-  if(j.rem>170&&t.n===20&&t.m===3&&G.turn.length>=1&&G.turn.slice(-1)[0].n!==20&&[1,5].includes(G.turn.slice(-1)[0].n)&&Math.random()<.12)t={n:19,m:3};
-  return t}
 botTick=function(){clearTimeout(botTimer);if(!G||G.over!==null||cur().kind!=='bot'||view!=='game')return;
-  const j0=judge(),fin=G.mode==='x01'&&!j0.done&&j0.rem<=170&&finish(j0.rem,3-G.turn.length,G.o.out);
-  const d=j0.done?1100+Math.random()*700:fin?(G.turn.length===0?1100:800)+Math.random()*900:550+Math.random()*650;
+  if(G.mode==='x01')botWarm(cur().bot,G.o.out);const j0=judge(),fin=G.mode==='x01'&&!j0.done&&j0.rem<=170&&finish(j0.rem,3-G.turn.length,G.o.out);
+  const tp=botPers(cur().bot)?.tp||1,d=tp*(j0.done?1100+Math.random()*700:fin?(G.turn.length===0?1100:800)+Math.random()*900:550+Math.random()*650);
   botTimer=setTimeout(()=>{if(botStep())botTick()},d)};
-// Offenes Menü/Dialog, laufender Jubel (#cheer) oder Spielerkarten-Einlauf (body.intro): Bot wartet, statt dahinter weiterzuwerfen
-const halted=()=>!$('modal').hidden||!!document.getElementById('cheer')||document.body.classList.contains('intro');
+// Offenes Menü/Dialog, laufender Jubel (#cheer) oder Spielerkarten-Einlauf (body.intro, #pcStage): Bot wartet, statt dahinter weiterzuwerfen
+const halted=()=>!$('modal').hidden||!!document.getElementById('cheer')||!!document.getElementById('pcStage')||document.body.classList.contains('intro');
 function botStep(){if(!G||G.over!==null||cur().kind!=='bot')return false;if(halted())return true;const j=judge();if(j.done){next();return false}
     const p=cur(),lv=p.bot,B=BOTS[lv],b=bs(G,G.cur,lv);
     if(G.turn.length===0&&b.v!==G.visits.length){b.v=G.visits.length;b.z=.62*b.z+.78*gauss()*.6}  // Rhythmus: heiße/kalte Phasen
-    const t=botAim(G,p,j),[x,y]=aimPoint(t);
+    const t=botAim(G,j),[x,y]=aimPoint(t);
     let s=B.s*b.f*Math.exp(b.pr.hs*b.z);
     if(t.m===2){s*=b.pr.nv;if(canWinMatch(G,p))s*=1.08+Math.random()*.1}
     if(t.m===2&&G.mode==='x01'&&G.turn.length===0&&b.z<-.4)s*=1.08;

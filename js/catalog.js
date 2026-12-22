@@ -1,4 +1,4 @@
-/* 180's – Katalog: Shop-Artikel, Kollektionen, Erfolge, Aufgaben, Bots.
+/* 180's – Katalog: Shop-Artikel, Kollektionen, Erfolge, Aufgaben.
    Diese Datei ist die einzige Quelle. Die Datenbank wird mit tools/seed.js daraus befüllt. */
 const SKIN=['#f6d5bc','#ebb994','#d39a70','#b07a50','#7c5035','#4e3222'];
 const HAIRC=['#1d1a17','#4a2f1d','#8a5a2b','#c99a4b','#e8d6a0','#b33a2a','#9aa0a6','#ececec','#3b6cff','#c6ff2e'];
@@ -131,12 +131,3 @@ const QUESTS=[
   ['w_darts','Wirf 1.000 Pfeile','darts',1000,250],['w_ton','Wirf 20× 100+','v100',20,250],['w_win','Gewinne 5 Matches','win',5,250],['w_co100','Checke ein Finish ab 100','co100',1,300],
   ['w_prac','Spiele 8 Trainings','prac',8,200],['w_180','Wirf eine 180','v180',1,300],['w_cam','Spiele 5 Matches per Kamera','cam',5,300],['w_match','Spiele 10 Matches','match',10,200]
 ].map(([id,t,k,g,c])=>({id,t,k,g,c,kind:'week'})));
-
-/* Bots: 20 Stufen. s = Streuung beim Scoring (mm), dbl = Trefferquote aufs Double, pr = Druckempfindlichkeit, fm = Formschwankung, calc = Wege-Wissen */
-const BOTNAMES=['Kneipen-Kalle','Tresen-Toni','Dosen-Doris','Stammtisch-Sepp','Vereins-Vera','Hobby-Holger','Kreisliga-Kurt','Bezirks-Berta','Liga-Lutz','Landes-Lena',
-  'Aufsteiger-Ali','Profi-Paula','Tour-Theo','Oche-Olli','Bühnen-Bea','Major-Mia','Finale-Finn','Weltklasse-Wanda','Maestro-Mats','Die Legende'];
-const BOTS=[null,...BOTNAMES.map((n,i)=>{const l=i+1,t=(l-1)/19;
-  return{n,l,s:+(70*Math.pow(7/70,t)).toFixed(1),dbl:+(0.06+t*0.42).toFixed(2),pr:+(0.5-t*0.4).toFixed(2),fm:+(0.35-t*0.25).toFixed(2),calc:Math.min(1,0.4+t*0.8),
-    tempo:1100-t*450,
-    av:{face:['rund','oval','eckig','schmal'][l%4],skin:SKIN[(l*7)%6],hair:AVOPT.hair[(l*3)%10][0],hc:HAIRC[(l*5)%10],brows:AVOPT.brows[l%4][0],eyes:AVOPT.eyes[(l*2)%4][0],ec:'#2b1a10',nose:AVOPT.nose[(l*3)%4][0],mouth:AVOPT.mouth[(l*2)%5][0],beard:AVOPT.beard[(l*5)%6][0],glasses:AVOPT.glasses[(l*7)%4][0],extra:AVOPT.extra[(l*3)%6][0],w:1,jaw:1,eye:1},
-    sh:['sh_check','sh_red','sh_dots','sh_white','sh_blue','sh_pier','sh_lime','sh_euro','sh_gp','sh_arena','sh_beach','sh_camo','sh_premier','sh_carbon','sh_champ','sh_masters','sh_flame','sh_gala_gold','sh_aurora','sh_prestige'][i]}})];
