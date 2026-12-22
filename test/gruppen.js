@@ -3,11 +3,12 @@
 // Erkennung dabei war, und wie oft eine Nachfrage nötig oder unnötig wäre.
 // Die Fotos (test/bench/real) sind privat und nicht im Repo. Ohne sie endet das Skript mit einem Hinweis.
 // Aufruf: node test/gruppen.js http://localhost:8137/ [--n 120] [--korn 180] [--jobs 2] [--out datei.json] [--vergleich alt.json] [--bilder n] [--nur id]
+//   --gross n    lange Bildseite in Bildpunkten (Standard 1440, die App bittet die Kamera um 1920). Kleiner heißt mehr Fehler
 //   --echt       nur die echten Runden (runde*.json) unverändert abspielen: was wird gelesen, wie nah liegt ein früherer Pfeil an der gemeldeten Spitze
 //   --bilder n   Bilder der ersten n Fälle und Ausschnitte aller Fehler nach test/bench/real/gruppen (von git ausgeschlossen)
 const fs=require('fs'),path=require('path'),{execFileSync}=require('child_process'),{chromium}=require('playwright');
 const A=process.argv.slice(2),arg=(k,d)=>{const i=A.indexOf('--'+k);return i<0?d:A[i+1]};
-const URL0=A[0]&&!A[0].startsWith('--')?A[0]:'http://localhost:8137/',N=+arg('n',120),KORN=+arg('korn',180),JOBS=+arg('jobs',2),BILD=+arg('bilder',0),NUR=arg('nur',null);
+const URL0=A[0]&&!A[0].startsWith('--')?A[0]:'http://localhost:8137/',N=+arg('n',120),KORN=+arg('korn',180),JOBS=+arg('jobs',2),BILD=+arg('bilder',0),NUR=arg('nur',null),GROSS=+arg('gross',1440);
 const REAL=path.join(__dirname,'bench/real'),ZIEL=path.join(REAL,'gruppen'),OUT=arg('out',path.join(ZIEL,'letzter.json'));
 
 // Von Hand vermessen, in Bildpunkten des aufrecht gedrehten Fotos: Spitze, Ansatz der Nadel am Barrel, Ende des Schafts, Umriss des Flights
@@ -25,8 +26,8 @@ const LEER={schraeg:['r2leer.jpg','r3leer.jpg','r4leer.jpg','r5leer.jpg'],steil:
 
 function imBrowser(){
   const rng=seed=>{let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}};
-  const MAX=1440,cache={};
-  // MAX: so groß wie die Scheibe im laufenden Kamerabild etwa ist (kurze Seite 1080)
+  const MAX=window.__max,cache={};
+  // MAX: lange Seite des Kamerabilds. Die App bittet um 1920, manche Handys liefern weniger
   const leinwand=(w,h)=>{const c=new OffscreenCanvas(w,h);return[c,c.getContext('2d',{willReadFrequently:true})]};
   async function foto(f){return cache[f]=cache[f]||(async()=>{const bm=await createImageBitmap(await(await fetch('/__foto/'+f)).blob()),k=Math.min(1,MAX/Math.max(bm.width,bm.height)),w=Math.round(bm.width*k),h=Math.round(bm.height*k),[c,g]=leinwand(w,h);
     g.drawImage(bm,0,0,w,h);const d=g.getImageData(0,0,w,h).data,r=Vision.auto(d,w,h);if(!r.ok)throw Error(f+': Scheibe nicht gefunden');let p=r.pts;for(let i=0;i<4;i++){const q=Vision.refine(p,d,w,h);if(!q.ok)break;p=q.pts}
@@ -124,7 +125,7 @@ function bericht(Z){
 
 async function seite(br,code){const p=await(await br.newContext()).newPage();p.on('pageerror',e=>console.log('Seitenfehler:',e.message));
   await p.route('**/__foto/*',r=>r.fulfill({body:fs.readFileSync(path.join(REAL,path.basename(r.request().url()))),contentType:'image/jpeg'}));await p.route('**/__leer.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset=utf-8>'}));
-  await p.goto(new URL('__leer.html',URL0).href);await p.addScriptTag({content:code+'\n;('+imBrowser+')()'});return p}
+  await p.goto(new URL('__leer.html',URL0).href);await p.addScriptTag({content:'window.__max='+GROSS+';'+code+'\n;('+imBrowser+')()'});return p}
 async function echte(code){const br=await chromium.launch(),p=await seite(br,code);
   for(const f of fs.readdirSync(REAL).filter(f=>/^(runde|abend)\d+\.json$/.test(f)).sort()){const j=JSON.parse(fs.readFileSync(path.join(REAL,f),'utf8'));let r;try{r=await p.evaluate(([l,L])=>echt(l,L),[j.leer,j.pfeile.map(q=>q.bild)])}catch(x){console.log(f+': '+x.message.slice(0,120));continue}
     r.forEach((z,i)=>console.log(`  ${f.replace('.json','')} Pfeil ${i+1}: ${j.pfeile[i].feld} gelesen ${z.ist}, Sicherheit ${z.conf?.toFixed(2)}, früherer Pfeil ${z.nah<99?z.nah.toFixed(1)+' mm':'nicht'} an der Spitze${z.guess?', geschätzt':''}${z.conf<.65||z.nah<1.5||z.nah<5&&z.kurz<.8?', App fragt nach':''}`))}
