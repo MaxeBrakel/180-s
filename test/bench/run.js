@@ -119,10 +119,12 @@ const ARTEN=['Nachbarsegment','falscher Ring','Nachbar + Ring','weit daneben','n
     scen:Object.fromEntries(Object.entries(per).map(([k,X])=>[k,{ok:X.darts.filter(d=>d.art==='richtig').length,n:X.darts.length,phantoms:X.phantoms.length,msMean:+(X.times.reduce((a,b)=>a+b,0)/(X.times.length||1)).toFixed(2),msMax:+(q(X.times,1)||0).toFixed(1)}])),
     darts:all.darts,phantoms:all.phantoms,real:realRows,top:top.slice(0,8).map(([k,l])=>({art:k,n:l.length,beispiel:l[0]}))};
   fs.writeFileSync(opt.out,JSON.stringify(json,null,1));
-  console.log(`\nErgebnis: ${path.relative(process.cwd(),opt.out)} (${json.sec} s)`);
+  console.log(`\nErgebnis: ${opt.out} (${json.sec} s)`);
   if(opt.compare){const old=JSON.parse(fs.readFileSync(opt.compare,'utf8'));console.log(`\nVergleich mit ${opt.compare} (${old.when}):`);
-    console.log(`  GESAMT  ${old.total.ok}/${old.total.n} -> ${okAll}/${all.darts.length}  (${okAll-old.total.ok>=0?'+':''}${okAll-old.total.ok}), Phantome ${old.total.phantoms} -> ${all.phantoms.length}`);
-    for(const[k,X]of Object.entries(json.scen)){const o=old.scen[k];if(o)console.log(`  ${pad(k,15)} ${lpad(o.ok+'/'+o.n,7)} -> ${lpad(X.ok+'/'+X.n,7)}  ${X.ok-o.ok>=0?'+':''}${X.ok-o.ok}   Phantome ${o.phantoms} -> ${X.phantoms}   ms ${o.msMean} -> ${X.msMean}`)}
+    // nur dieselben Fälle vergleichen (wichtig bei --only/--quick)
+    const ids=new Set(cases.map(c=>c.id)),od=old.darts.filter(d=>ids.has(d.id)),op=(old.phantoms||[]).filter(p=>ids.has(p.id)),ook=od.filter(d=>d.art==='richtig').length;
+    console.log(`  GESAMT  ${ook}/${od.length} -> ${okAll}/${all.darts.length}  (${okAll-ook>=0?'+':''}${okAll-ook}), Phantome ${op.length} -> ${all.phantoms.length}`);
+    for(const[k,X]of Object.entries(json.scen)){const sd=od.filter(d=>d.id.split('#')[0]===k);const o=old.scen[k]&&{ok:sd.filter(d=>d.art==='richtig').length,n:sd.length,phantoms:op.filter(p=>p.id.split('#')[0]===k).length,msMean:old.scen[k].msMean};if(o)console.log(`  ${pad(k,15)} ${lpad(o.ok+'/'+o.n,7)} -> ${lpad(X.ok+'/'+X.n,7)}  ${X.ok-o.ok>=0?'+':''}${X.ok-o.ok}   Phantome ${o.phantoms} -> ${X.phantoms}   ms ${o.msMean} -> ${X.msMean}`)}
     const key=d=>d.id+'/'+d.step,om=Object.fromEntries(old.darts.map(d=>[key(d),d]));const better=[],worse=[];
     for(const d of all.darts){const o=om[key(d)];if(!o)continue;if(o.art!=='richtig'&&d.art==='richtig')better.push(d);if(o.art==='richtig'&&d.art!=='richtig')worse.push(d)}
     console.log(`  neu richtig: ${better.length}${better.length?' ('+better.slice(0,12).map(d=>d.id+'/W'+(d.step+1)).join(', ')+')':''}`);
