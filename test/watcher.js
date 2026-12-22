@@ -1,0 +1,62 @@
+// Zustandstest für den Watcher: bereit nach 4 ruhigen Bildern, Bewegung, Pfeil, Ziehen, verdeckt.
+// Aufruf: node test/watcher.js [index.html]   NOSTAB=1: Bildstabilisierung abgeschaltet (Kamera gilt als ruhig), trennt Erkennungs- von Stabilisierungsfehlern
+const fs=require('fs'),path=require('path');
+const file=process.argv[2]||path.join(__dirname,'..','index.html');
+const src=fs.readFileSync(file,'utf8');
+const a=src.indexOf('/* ---------- Scheibe'),b=src.indexOf('/* ---------- ENDE ERKENNUNG');
+const V=new Function(src.slice(a,b)+';return{R,hitAt,Vision,Watcher}')();
+const W=480,H=360;let seed=7;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+// Scheibe frontal: Mitte (240,180), 170 mm = 150 px
+const S=150/170,cx=240,cy=180,pts=V.Vision.ref.map(([x,y])=>[cx+x*S,cy-y*S]);
+const cal=V.Vision.calibrate(pts,W,H);
+function board(){const o=new Float32Array(W*H*3);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const X=(x-cx)/S,Y=(cy-y)/S,r=Math.hypot(X,Y),i=(y*W+x)*3;
+  let c=[150,140,125];if(r<=170){const k=Math.floor(((Math.atan2(X,Y)*180/Math.PI+369)%360)/18)%2;const ring=(r>=99&&r<=107)||r>=162;c=ring?(k?[30,130,70]:[200,40,35]):(k?[235,220,180]:[25,23,20])}
+  o[i]=c[0];o[i+1]=c[1];o[i+2]=c[2]}return o}
+function line(img,x0,y0,x1,y1,w,col){const L=Math.hypot(x1-x0,y1-y0);for(let t=0;t<=L;t+=.5){const x=x0+(x1-x0)*t/L,y=y0+(y1-y0)*t/L;for(let dy=-w;dy<=w;dy++)for(let dx=-w;dx<=w;dx++){const X=Math.round(x+dx),Y=Math.round(y+dy);if(X<0||Y<0||X>=W||Y>=H)continue;const i=(Y*W+X)*3;img[i]=col[0];img[i+1]=col[1];img[i+2]=col[2]}}}
+function rgba(img,n){const o=new Uint8ClampedArray(W*H*4);for(let i=0,j=0;i<img.length;i+=3,j+=4){o[j]=img[i]+(rnd()-.5)*n;o[j+1]=img[i+1]+(rnd()-.5)*n;o[j+2]=img[i+2]+(rnd()-.5)*n;o[j+3]=255}return o}
+let fails=0;const ok=(c,msg)=>{console.log((c?'ok   ':'FEHLER ')+msg);if(!c)fails++};
+if(process.env.NOSTAB&&V.Watcher.prototype.reset){const P=V.Watcher.prototype,R0=P.reset;P.reset=function(){R0.call(this);const t=this.stab;if(t){t.track=function(){this.ok=true;this.disp=0;this.dd=0};t.stable=()=>true}}}
+const log=[],darts=[];let outs=0;
+const w=new V.Watcher(cal,{state(s){log.push(s)},dart(t){darts.push(t)},takeout(){outs++}});
+const base=board(),feed=(img,k=1)=>{for(let i=0;i<k;i++)w.feed(rgba(img,6))};
+// 1) erstes Bild nur Referenz, danach genau beim 4. ruhigen Bild 'ready'
+feed(base,4);ok(!log.includes('ready'),'noch nicht bereit nach 1+3 Bildern');
+feed(base,1);ok(log[log.length-1]==='ready'&&log.filter(s=>s==='ready').length===1,'bereit nach 4 ruhigen Bildern');
+// 2) Bewegung: Hand vor der Scheibe
+const hand=base.map((v,i)=>((i/3|0)%W)>150&&((i/3|0)%W)<330?v*.5:v);
+log.length=0;feed(hand,1);ok(log[0]==='move','Bewegung erkannt');
+// 3) Pfeil: Spitze bei T20 (x=0,y=103mm), Rest Richtung Kamera nach unten rechts
+const d1=base.slice();line(d1,cx,cy-103*S,cx+60,cy-103*S+70,1,[240,240,240]);line(d1,cx+60,cy-103*S+70,cx+80,cy-103*S+95,5,[40,180,230]);
+log.length=0;feed(d1,6);
+ok(darts.length===1,'ein Pfeil gemeldet');
+if(darts[0]){const h=V.hitAt(darts[0].x,darts[0].y);ok(h.n===20&&h.m===3,'Pfeil auf T20 (erkannt '+(h.m===3?'T':h.m===2?'D':'')+h.n+', '+darts[0].x.toFixed(1)+'/'+darts[0].y.toFixed(1)+' mm)')}
+ok(log[log.length-1]==='ready','danach wieder bereit');
+// 4) ruhig weiter: kein zweiter Pfeil
+feed(d1,50);ok(darts.length===1,'kein Doppel-Pfeil bei ruhigem Bild');
+// 5) verdeckt: großer Gegenstand bleibt vor der Scheibe
+const blk=d1.map((v,i)=>{const x=(i/3|0)%W,y=(i/3|0)/W|0;return x>120&&x<360&&y>60&&y<300?60:v});
+log.length=0;for(let k=0;k<8;k++){feed(hand.map((v,i)=>i%7?v:v*.3),1);feed(blk,20)}
+// Seit der Bildstabilisierung meldet ein großes Hindernis, an dem sich nichts mehr ausrichten lässt, „shift“ (Scheibe neu suchen)
+ok(log.includes('blocked')||log.includes('shift'),'verdeckt gemeldet');
+// 6) Pfeil ziehen: Scheibe wieder leer -> takeout, Zähler zurück
+feed(hand,1);feed(base,6);ok(outs===1,'Pfeile gezogen gemeldet');ok(log[log.length-1]==='ready','nach dem Ziehen bereit');
+// 7) erneut werfen nach dem Ziehen
+feed(hand,1);feed(d1,6);ok(darts.length===2,'nächster Pfeil nach dem Ziehen erkannt');
+// 8) zweiter Pfeil (D3 unten), dann einen ziehen -> 'pull', erst leer -> takeout
+const d2=d1.slice();const p3=[cx+2,cy+166*S];line(d2,p3[0],p3[1],p3[0]+45,p3[1]+25,1,[240,240,240]);line(d2,p3[0]+45,p3[1]+25,p3[0]+70,p3[1]+38,5,[230,200,40]);
+feed(hand,1);feed(d2,6);ok(darts.length===3,'zweiter Pfeil erkannt');
+if(darts[2]){const h=V.hitAt(darts[2].x,darts[2].y);ok(h.n===3&&h.m===2,'zweiter Pfeil auf D3 (erkannt '+(h.m===3?'T':h.m===2?'D':'')+h.n+')')}
+log.length=0;feed(hand,1);feed(d1,6);ok(log[log.length-1]==='pull'&&outs===1,'Ziehen begonnen (pull)');
+feed(d1,10);ok(darts.length===3,'beim Ziehen kein neuer Pfeil');
+feed(hand,1);feed(base,6);ok(outs===2&&log[log.length-1]==='ready','alle gezogen: takeout und bereit');
+// 9) Lichtwechsel ohne Pfeil: Helligkeit springt, weicher Schatten kommt und geht -> kein Pfeil, kein Ziehen
+const shadeImg=(img,a,o,k)=>img.map((v,i)=>{const p=i/3|0,x=p%W,y=p/W|0,t=((x-cx)*Math.cos(a)+(y-cy)*Math.sin(a)-o)/25;return v*(1-(1-k)/(1+Math.exp(-t)))});
+const n0=darts.length,o0=outs;
+for(const[a,o,k,gn]of[[0,0,.7,1],[1.2,-40,.75,1],[2.5,30,.8,1.08],[4,0,1,.9],[0,0,1,1]]){feed(hand,1);feed(shadeImg(base,a,o,k).map(v=>v*gn),10)}
+ok(darts.length===n0,'Lichtwechsel ohne Pfeil: kein Pfeil gemeldet ('+(darts.length-n0)+')');
+ok(outs===o0,'Lichtwechsel ohne Pfeil: kein falsches Ziehen');
+// 10) Pfeil unter Schatten und danach Schatten weg: Pfeil erkannt, kein zweiter
+feed(hand,1);feed(shadeImg(d1,.8,-30,.72),10);ok(darts.length===n0+1,'Pfeil im Werfer-Schatten erkannt');
+if(darts[n0]){const h=V.hitAt(darts[n0].x,darts[n0].y);ok(h.n===20&&h.m===3,'Pfeil im Schatten auf T20 (erkannt '+(h.m===3?'T':h.m===2?'D':'')+h.n+')')}
+feed(hand,1);feed(d1,6);ok(darts.length===n0+1,'Schatten verschwindet: kein zweiter Pfeil');
+console.log(fails?fails+' Fehler':'alles ok');process.exit(fails?1:0);

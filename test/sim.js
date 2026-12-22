@@ -6,7 +6,9 @@ const N=+(process.argv[3]||180);let seed=+(process.argv[4]||1);
 const src=fs.readFileSync(file,'utf8');
 const a=src.indexOf('/* ---------- Scheibe'),b=src.indexOf('/* ---------- ENDE ERKENNUNG');
 const b2=b>0?b:src.indexOf('/* ---------- Spielregeln');
-const code=src.slice(a,b2);
+// js/tip.js (Pfeilspitze) mitladen, wenn die Seite ihn einbindet; NOTIP=1 schaltet ihn ab
+const tipF=path.join(path.dirname(file),'js','tip.js'),tip=!process.env.NOTIP&&/js\/tip\.js/.test(src)&&fs.existsSync(tipF)?fs.readFileSync(tipF,'utf8')+'\n':'';
+const code=(tip?'const window={};'+tip+';const Tip=window.Tip||globalThis.Tip;':'')+src.slice(a,b2);
 const V=new Function(code+';return{ORDER,R,hitAt,Vision,Watcher}')();
 const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
 const gauss=()=>{let u=rnd()||1e-9,v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
@@ -57,12 +59,16 @@ function drawDart(img,cam,tip,dir,flightCol){
   capsule(img,cam,at(80),at(118),2.2,[30,30,32],true);     // Schaft
   capsule(img,cam,at(112),at(150),9,flightCol,false);      // Flight
 }
-function toRGBA(img,noise,gain){const o=new Uint8ClampedArray(W*H*4);for(let i=0,j=0;i<img.length;i+=3,j+=4){for(let c=0;c<3;c++)o[j+c]=img[i+c]*gain+gauss()*noise;o[j+3]=255}return o}
+// FAST=1: Sensorrauschen aus einer vorberechneten Tabelle (schneller, andere Zufallsfolge als der Standardlauf)
+let NT=null;if(process.env.FAST){NT=new Float32Array(1<<20);for(let i=0;i<NT.length;i++)NT[i]=gauss()}
+function toRGBA(img,noise,gain){const o=new Uint8ClampedArray(W*H*4);
+  if(NT){let k=(rnd()*NT.length)|0;const st=1+2*((rnd()*64)|0),M=NT.length-1;for(let i=0,j=0;i<img.length;i+=3,j+=4){o[j]=img[i]*gain+NT[k]*noise;o[j+1]=img[i+1]*gain+NT[(k+st)&M]*noise;o[j+2]=img[i+2]*gain+NT[(k+2*st)&M]*noise;k=(k+3*st)&M;o[j+3]=255}return o}
+  for(let i=0,j=0;i<img.length;i+=3,j+=4){for(let c=0;c<3;c++)o[j+c]=img[i+c]*gain+gauss()*noise;o[j+3]=255}return o}
 // Wurf: Zielpunkt + Streuung
 function sample(){const t=rnd();let x,y;const r=Math.sqrt(rnd())*175,a=rnd()*2*Math.PI;x=r*Math.sin(a);y=r*Math.cos(a);return[x,y]}
 const cams=[[35,10,1000],[-40,5,950],[30,-8,1050],[45,15,1000]];
 let ok=0,miss=0,wrong=[],total=0,errs=[];
-const perCam=Math.ceil(N/cams.length/3);
+const perCam=Math.ceil(N/cams.length/3),LT=+(process.env.LIGHT||0),CL=+(process.env.CLUSTER||0);let first=[0,0];
 for(const [ang,el,dist] of cams){
   const cam=camera(ang,el,dist);
   const pts=V.Vision.ref.map(([x,y])=>{const p=cam.proj([x,y,0]);return[p[0]+gauss()*1.2,p[1]+gauss()*1.2]});
@@ -76,18 +82,22 @@ for(const [ang,el,dist] of cams){
     feed(base,6);
     const cur=base.slice();
     for(let d=0;d<3&&total<N;d++){
-      const [x,y]=sample();
+      // CLUSTER=mm: zweiter und dritter Pfeil landen eng beim ersten (Gruppierung, Berühren/Verdecken)
+      let [x,y]=sample();if(CL&&d>0){x=first[0]+gauss()*CL;y=first[1]+gauss()*CL}if(d===0)first=[x,y];
       let dir=[gauss()*0.15,0.1+gauss()*0.12,1];const n=Math.hypot(...dir);dir=dir.map(v=>v/n);
       const fc=[[40,180,230],[230,200,40],[240,240,240],[200,40,160]][d%4];
       drawDart(cur,cam,[x,y,0],dir,fc);
       const before=got.length;
       // Hand/Bewegung: ein paar unruhige Frames
       w.feed(toRGBA(base.map((v,i)=>v*0.7),NZ,1));
-      feed(cur,6);
+      // LIGHT=p: mit Wahrscheinlichkeit p liegt beim Erkennen ein weicher Schatten (Werfer) über einem Teil der Scheibe, beim nächsten Pfeil ist er wieder weg
+      if(LT&&rnd()<LT){const a=rnd()*2*Math.PI,c=Math.cos(a),s2=Math.sin(a),o=(rnd()-.5)*300,k=.65+rnd()*.2,sh=cur.slice();
+        for(let py=0;py<H;py++)for(let px=0;px<W;px++){const t=((px-W/2)*c+(py-H/2)*s2-o)/40,f=1-(1-k)/(1+Math.exp(-t)),i=(py*W+px)*3;sh[i]*=f;sh[i+1]*=f;sh[i+2]*=f}
+        feed(sh,10)}else feed(cur,6);
       total++;
       const truth=V.hitAt(x,y);
       if(got.length===before){miss++;wrong.push(`MISS ${truth.m}x${truth.n}`);continue}
-      const t=got[got.length-1],h=V.hitAt(t.x,t.y);errs.push(Math.hypot(t.x-x,t.y-y));{const tp=cam.proj([x,y,0]),bp=cam.proj([x+dir[0]*40,y+dir[1]*40,dir[2]*40]);const ax=[bp[0]-tp[0],bp[1]-tp[1]],al=Math.hypot(...ax);const e=[t.img[0]-tp[0],t.img[1]-tp[1]];if(process.env.D)console.log('d',d,'px along',((e[0]*ax[0]+e[1]*ax[1])/al).toFixed(1),'perp',((e[0]*ax[1]-e[1]*ax[0])/al).toFixed(1),'pointLenPx',(al*32/40).toFixed(1),'mm',Math.hypot(t.x-x,t.y-y).toFixed(1))}
+      const t=got[got.length-1],h=V.hitAt(t.x,t.y);errs.push(Math.hypot(t.x-x,t.y-y));{const tp=cam.proj([x,y,0]),bp=cam.proj([x+dir[0]*40,y+dir[1]*40,dir[2]*40]);const ax=[bp[0]-tp[0],bp[1]-tp[1]],al=Math.hypot(...ax);const e=[t.img[0]-tp[0],t.img[1]-tp[1]];if(process.env.D)console.log('d',d,'px along',((e[0]*ax[0]+e[1]*ax[1])/al).toFixed(1),'perp',((e[0]*ax[1]-e[1]*ax[0])/al).toFixed(1),'pointLenPx',(al*32/40).toFixed(1),'mm',Math.hypot(t.x-x,t.y-y).toFixed(1),'calmm',(q=>Math.hypot(q[0]-x,q[1]-y))(V.Vision.map(cal.inv,tp[0],tp[1])).toFixed(1),'truth',truth.m+'x'+truth.n,'got',h.m+'x'+h.n,'conf',t.conf?.toFixed(2),'unc',t.unc?.toFixed(1))}
       if(process.env.DUMP&&Math.hypot(t.x-x,t.y-y)>3){const tp=cam.proj([x,y,0]);const fn=process.env.DUMP+'/e'+total+'.ppm';const cx=Math.round(t.img[0]),cy=Math.round(t.img[1]),S2=90;let hdr='P6 '+(2*S2)+' '+(2*S2)+' 255\n';const buf=Buffer.alloc(4*S2*S2*3);const rg=toRGBA(cur,0,1);
         for(let yy=0;yy<2*S2;yy++)for(let xx=0;xx<2*S2;xx++){const X=Math.round((tp[0]+t.img[0])/2)-S2+xx,Y=Math.round((tp[1]+t.img[1])/2)-S2+yy;const o=(yy*2*S2+xx)*3;if(X<0||Y<0||X>=W||Y>=H)continue;const i=(Y*W+X)*4;buf[o]=rg[i];buf[o+1]=rg[i+1];buf[o+2]=rg[i+2];
           if(Math.hypot(X-tp[0],Y-tp[1])<1.5){buf[o]=0;buf[o+1]=255;buf[o+2]=0}if(Math.hypot(X-t.img[0],Y-t.img[1])<1.5){buf[o]=255;buf[o+1]=0;buf[o+2]=255}}
