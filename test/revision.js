@@ -92,6 +92,21 @@ async function fresh(b,ls){
     ok(!bad.length,'Keine Gedankenstriche in sichtbaren Texten',bad);
     await pg.context().close()}
 
+  // 6) Ergebnis an den Server: Bot-Stufe auf der 20er-Skala, Pfeile je Aufnahme richtig zugeordnet (auch nach frühem Überworfen)
+  {const pg=await fresh(b);
+    const r=await pg.evaluate(()=>{SET.voice=false;const p=me();p.cloud='00000000-test';
+      startGame('x01',{start:101,out:2,legs:1},[{kind:'p',pid:p.id,name:p.name},{kind:'bot',bot:5,name:BOTS[5].n}]);clearTimeout(botTimer);
+      const bot=()=>{clearTimeout(botTimer);for(let k=0;k<3;k++)throwDart({n:1,m:1},'bot');next();clearTimeout(botTimer)};
+      const D=(n,m)=>({n,m});
+      throwDart(D(20,3),'tap');throwDart(D(20,3),'tap');next();bot();          // 120 auf 101: Überworfen nach 2 Pfeilen
+      throwDart(D(20,3),'tap');throwDart(D(1,1),'tap');throwDart(D(20,1),'tap');next();bot();  // 81, Rest 20
+      throwDart(D(10,2),'tap');next();                                         // Check mit 1 Pfeil
+      const job=CL.queue[CL.queue.length-1],me_=job.players[0],b_=job.players[1];
+      return{over:G.over,bot:b_.bot,vis:me_.visits.map(v=>v.darts.map(d=>d.n+'x'+d.m).join(' ')),bvis:b_.visits.length}});
+    ok(r.over===0&&r.bot===5,'Bot-Stufe 5 wird als 5 gemeldet (nicht als 16)',r);
+    ok(JSON.stringify(r.vis)===JSON.stringify(['20x3 20x3','20x3 1x1 20x1','10x2']),'Pfeile je Aufnahme richtig zugeordnet',r.vis);
+    await pg.context().close()}
+
   // 5) Ergebnisseite bei 320 px: Match-Statistik mit 4 Spielern passt in die Breite, Name überlappt die XP-Marke nicht
   {const pg=await fresh(b);await pg.setViewportSize({width:320,height:640});
     await pg.evaluate(()=>{SET.voice=false;const pp=me();pp.name='Maximilian';startGame('x01',{start:101,out:1,legs:1},[{kind:'p',pid:pp.id,name:pp.name},{kind:'g',name:'Gast Nummer Eins'},{kind:'g',name:'Christiane'},{kind:'g',name:'Bernhard'}]);

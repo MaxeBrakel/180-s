@@ -3,7 +3,6 @@
    Ergebnisse warten dann in einer Warteschlange. */
 (function(){
 const URL_='https://asubokxviovyxrfuygil.supabase.co',KEY='sb_publishable_Rb2fb7kOATJi9rNjgiiWCA_uH3wh2-s';
-const BOTLV=[2,5,8,12,16,20];
 const sb=window.supabase?.createClient?window.supabase.createClient(URL_,KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'180.auth'}}):null;
 const CL=window.CL={sb,user:null,me:null,station:store.get('station',null),queue:store.get('cq',[]),res:{},busy:false,poll:null,ready:false};
 const saveQ=()=>store.set('cq',CL.queue);
@@ -51,10 +50,10 @@ function payload(G){
     players:G.ps.map((pt,i)=>{
       const p=pt.kind==='p'?prof(pt.pid):null,s=gameStats(G,i),res=!multi&&MODES[G.mode].res?MODES[G.mode].res(G):null;
       const vs=G.visits.filter(v=>v.p===i),ds=G.log.filter(d=>d.p===i),visits=[];let k=0;
-      for(const v of vs){const n=v.n||3;visits.push({bust:!!v.bust,co:v.co||0,darts:ds.slice(k,k+n).map(d=>({n:d.n,m:d.m,x:d.x==null?null:+(+d.x).toFixed(1),y:d.y==null?null:+(+d.y).toFixed(1),src:d.src||'tap'}))});k+=n}
+      for(const v of vs){const n=v.u??v.n??3;visits.push({bust:!!v.bust,co:v.co||0,darts:ds.slice(k,k+n).map(d=>({n:d.n,m:d.m,x:d.x==null?null:+(+d.x).toFixed(1),y:d.y==null?null:+(+d.y).toFixed(1),src:d.src||'tap'}))});k+=n}
       while(k<ds.length){visits.push({darts:ds.slice(k,k+3).map(d=>({n:d.n,m:d.m,x:d.x??null,y:d.y??null,src:d.src||'tap'}))});k+=3}
       const vb=[0,0,0,0,0,0,0];if(G.mode==='x01')for(const v of vs){const x=v.sum||0;vb[x>=180?6:x>=140?5:x>=100?4:x>=80?3:x>=60?2:x>=40?1:0]++}
-      return{player:p?.cloud||null,name:pt.name,kind:pt.kind==='bot'?'bot':p?.cloud?'p':'g',bot:pt.kind==='bot'?BOTLV[pt.bot]??pt.bot+1:null,won:multi&&G.over===i,
+      return{player:p?.cloud||null,name:pt.name,kind:pt.kind==='bot'?'bot':p?.cloud?'p':'g',bot:pt.kind==='bot'?Math.max(1,Math.min(20,pt.bot|0)):null,won:multi&&G.over===i,
         summary:{thrown:s.thrown,xd:G.mode==='x01'?s.darts:0,pts:s.pts,f9p:s.f9p,f9d:s.f9d,v100:s.v100,v140:s.v140,v180:s.v180,hiv:s.hiV,coa:s.coA,coh:s.coH,hico:s.hiCo,
           legs:G.mode==='x01'?G.legLog.length:0,legsw:s.legsW,best:s.best,dbl:s.dbl,trip:s.trip,bull:s.bull,t20:s.t20,marks:s.marks,rounds:s.rounds,avg:+(s.avg||0).toFixed(2),vb,multi,label:MODES[G.mode].label(G),res},
         visits};
