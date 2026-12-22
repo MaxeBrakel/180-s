@@ -63,9 +63,7 @@ const ARTEN=['Nachbarsegment','falscher Ring','Nachbar + Ring','weit daneben','n
   const browsers=[];
   // Erkennung wie test/sim.js aus der ausgelieferten index.html schneiden (zwischen "Scheibe" und "ENDE ERKENNUNG")
   let ext=null;if(!opt.app){try{const html=await (await fetch(URL)).text(),a=html.indexOf('/* ---------- Scheibe'),e=html.indexOf('/* ---------- ENDE ERKENNUNG');
-    if(a>0&&e>a)ext=html.slice(a,e);
-    // js/tip.js (Pfeilspitze) mitladen, wenn die Seite ihn einbindet
-    if(ext&&/js\/tip\.js/.test(html)){try{const r=await fetch(new globalThis.URL('js/tip.js',URL));if(r.ok)ext=(await r.text())+'\n'+ext}catch(e){}}else console.log('  Hinweis: Erkennungsblock nicht gefunden, lade die ganze App (langsamer)')}catch(e){console.log('  Hinweis: '+e.message)}}
+    if(a>0&&e>a)ext=html.slice(a,e);else console.log('  Hinweis: Erkennungsblock nicht gefunden, lade die ganze App (langsamer)')}catch(e){console.log('  Hinweis: '+e.message)}}
   const sceneSrc=fs.readFileSync(path.join(__dirname,'scene.js'),'utf8'),runSrc=fs.readFileSync(path.join(__dirname,'runner.js'),'utf8');
   const mkPage=async()=>{const b=await chromium.launch({args:['--disable-gpu','--disable-accelerated-2d-canvas']});browsers.push(b);const ctx=await b.newContext({viewport:{width:600,height:800}});
     await ctx.route('**/__bench/*',r=>{const f=decodeURIComponent(r.request().url().split('/__bench/')[1]);r.fulfill({status:200,body:fs.readFileSync(f),contentType:'application/octet-stream'})});

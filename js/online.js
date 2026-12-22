@@ -163,7 +163,7 @@ function quiet(fn){const s=[say,sayLater,flash,confetti,toast,sfx];say=sayLater=
 function step(darts){
   G.turn=darts.map(d=>({...d}));while(!judge().done)G.turn.push({n:0,m:0,src:'auto'});
   const j=judge(),p=cur();G.turn.slice(0,j.used).forEach(d=>G.log.push({p:G.cur,n:d.n,m:d.m,x:d.x,y:d.y,src:d.src,leg:G.leg}));
-  MODES[G.mode].apply(G,p,j);G.turn=[]}
+  const nv=G.visits.length;MODES[G.mode].apply(G,p,j);G.turn=[];if(G.visits.length>nv)G.visits[G.visits.length-1].u=j.used}  // u wie in next(): eingetragene Pfeile
 function settle(){
   // Wer aufgegeben hat, wird übersprungen; bleibt nur einer übrig, hat er gewonnen.
   const act=G.online.seats.map((id,i)=>isOut(id)?-1:i).filter(i=>i>=0);
@@ -185,13 +185,14 @@ function optsOf(o){return o.mode==='cricket'?{rounds:o.rounds}:{start:o.start,ou
 const recd=()=>store.get('onRec',[]);
 function rebuild(keepTurn){
   const r=R();if(!r||r.status!=='game')return;
-  const old=G&&G.online&&G.online.gid===r.gid?{turn:G.turn,n:G.online.n}:null;
+  const old=G&&G.online&&G.online.gid===r.gid?{turn:G.turn,n:G.online.n,dbl:G.dbl,co:G.co}:null;
   quiet(()=>{
     G=newGame(r.o.mode,optsOf(r.o),partsOf(r));G.t0=r.t0||Date.now();MODES[G.mode].init(G);
     G.online={code:r.code,gid:r.gid,seats:[...r.seats],me:myId,out:[],n:0};G.ps.forEach((p,i)=>p.net=r.seats[i]);
     HIST=[];sel=null;
     for(const e of ON.log){if(e.k==='r')G.online.out=[...new Set([...G.online.out,e.by])];else if(G.over===null)step(e.d);settle();G.online.n++}
   });
+  if(old){if(old.dbl)G.dbl=old.dbl;if(old.co)G.co=old.co}  // Doppelquote und Coach-Daten stehen nicht im Protokoll
   if(G.over!==null)G.rec=recd().includes(r.gid)||!seated();
   if(keepTurn&&old&&old.n===ON.log.length&&G.over===null&&Array.isArray(old.turn))G.turn=old.turn;
   saveG();
@@ -219,8 +220,11 @@ next=function(){
     sel=null;return propose({k:'v',by:myId,d:G.turn.filter(d=>d.src!=='auto').map(cleanDart).filter(Boolean)})}
   return _next.apply(this,arguments)};
 const _undo=undo;
+/* Letzten Schritt der eigenen Aufnahme zurücknehmen, samt Doppelquote (G.dbl) und Coach-Daten (G.co), die throwDart mitgezählt hat */
+function undoDart(){let s=null;try{s=JSON.parse(HIST.pop())}catch{}
+  if(s?.online?.gid===G.online.gid&&s.online.n===G.online.n&&s.cur===G.cur){G.turn=s.turn;G.dbl=s.dbl;G.co=s.co}else G.turn.pop()}
 undo=function(){
-  if(G?.online){if(myTurn()&&G.turn.length){if(sel!==null)sel=null;else G.turn.pop();saveG();updPlay();sendLive()}
+  if(G?.online){if(myTurn()&&G.turn.length){if(sel!==null)sel=null;else undoDart();saveG();updPlay();sendLive()}
     else if(G.over===null)toast('Abgeschickte Aufnahmen lassen sich online nicht zurücknehmen.');return}
   return _undo.apply(this,arguments)};
 const _finish=finishGame;

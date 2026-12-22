@@ -102,9 +102,10 @@ document.addEventListener('submit',e=>{if(e.target.dataset.form!=='pcgear')retur
 
 /* Großansicht und Einlauf als Überlagerung */
 let introT=null;
-function closeStage(){clearTimeout(introT);const s=document.getElementById('pcStage');if(!s)return;s.classList.add('out');setTimeout(()=>s.remove(),240)}
+function closeStage(){clearTimeout(introT);document.body.classList.remove('intro');const s=document.getElementById('pcStage');if(!s)return;s.classList.add('out');setTimeout(()=>s.remove(),240)}
 function stage(html,cls,ms){
   document.getElementById('pcStage')?.remove();clearTimeout(introT);
+  document.body.classList.toggle('intro',cls==='duel');  // Einlauf: Bots und Wurfuhr warten (js/match.js halted, js/shotclock.js)
   const s=document.createElement('div');s.id='pcStage';s.className='pc-stage '+cls;s.setAttribute('role','dialog');s.setAttribute('aria-label','Spielerkarte');
   s.innerHTML=html+`<p class="pc-skip">Tippen zum ${ms?'Überspringen':'Schließen'}</p>`;
   s.addEventListener('click',closeStage);document.body.append(s);
@@ -114,7 +115,7 @@ function showCard(id){const p=prof(id);if(!p)return;closeModal();stage(`<div cla
 function intro(g,ms=3200){
   if(!SET.intro||!g||g.mode!=='x01'||g.ps.length!==2)return;
   if(!g.ps.some(q=>q.kind==='p'||q.kind==='g'))return;
-  const meta=`${g.o.start||501} · ${g.o.legs>1?'Best of '+(g.o.legs*2-1)+' Legs':'1 Leg'}`;
+  const meta=g.o.sets?MODES.x01.label(g):`${g.o.start||501} · ${g.o.legs>1?'Best of '+(g.o.legs*2-1)+' Legs':'1 Leg'}`;
   stage(`<div class="pc-duel"><p class="pc-meta">${esc(meta)}</p>
     ${card(g.ps[0],{cls:'pc-big pc-l',short:true,music:true})}<b class="pc-vs" aria-hidden="true">gegen</b>${card(g.ps[1],{cls:'pc-big pc-r',short:true,music:true})}</div>`,'duel',ms);
 }

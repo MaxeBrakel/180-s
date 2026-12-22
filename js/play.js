@@ -1,5 +1,5 @@
 /* 180's – Spielgefühl am Board: Lupe beim Antippen, Leg-/Satz-Meldung, kompakte Anzeige ab drei Spielern,
-   ausführliche Match-Statistik mit Leg-Übersicht, Revanche mit Handicap, Tastenkürzel. */
+   ausführliche Match-Statistik mit Leg-Übersicht, Tastenkürzel. */
 (function(){
 /* ---------- Kompaktes Scoreboard, Korrektur-Hinweis, Zurück nach Spielende sperren ---------- */
 const _upd=updPlay;
@@ -22,12 +22,6 @@ next=function(){
     flash(set?'Satz':'Leg','goldc');
     toast(`<b>${set?'Satz':'Leg'} an ${esc(w.name)}</b> · ${l.darts} Pfeile${v?` · Finish ${v.co}`:''}<br>${set?'Sätze':'Legs'}: ${stand} · ${esc(cur().name)} wirft an`,4200)}
   return r};
-
-/* ---------- Revanche: Handicap behalten ---------- */
-const _again=again;
-again=function(){if(!G)return;const hc=Object.fromEntries(G.ps.map(p=>[p.name,p.hc||0])),_s=startGame;
-  startGame=function(m,o,parts,t){return _s.call(this,m,o,parts.map(q=>({...q,hc:hc[q.name]||0})),t)};
-  try{return _again.apply(this,arguments)}finally{startGame=_s}};
 
 /* ---------- Match-Statistik ---------- */
 function x01Stats(G){

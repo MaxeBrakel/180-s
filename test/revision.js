@@ -118,6 +118,93 @@ async function fresh(b,ls){
     ok(r.ell==='ellipsis','Langer Name wird gekürzt statt die XP-Marke zu überdecken',r);
     await pg.context().close()}
 
+  // 7) Einstieg: getippter Name bleibt, wenn die Anmeldung erst danach antwortet (vorher zeichnete sie den Einstieg neu und leerte das Feld)
+  {const ctx=await b.newContext({viewport:{width:390,height:844}}),pg=await ctx.newPage();
+    await pg.route(/three\.min\.js/,r=>r.abort());
+    await pg.route(/vendor\/supabase\.js/,r=>r.fulfill({contentType:'text/javascript',body:`window.supabase={createClient:()=>({auth:{getSession:()=>new Promise(r=>{window.__sess=()=>r({data:{session:null}})}),onAuthStateChange(){}},from:()=>({select:async()=>({data:[]})}),rpc:async()=>({data:null})})}`}));
+    await pg.goto(URL_);await pg.waitForFunction(()=>window.__sess&&window.Nav);
+    await pg.fill('#eName','Anna');await pg.evaluate(()=>{window.__in=document.getElementById('eName');__sess()});await pg.waitForFunction(()=>CL.ready);await wait(100);
+    const r=await pg.evaluate(()=>{const same=window.__in.isConnected,n=document.getElementById('eName').value;go('onboard');return{same,n,n2:document.getElementById('eName').value}});
+    ok(r.same&&r.n==='Anna'&&r.n2==='Anna','Name im Einstieg bleibt nach später Anmelde-Antwort und Neuzeichnen',r);
+    await ctx.close()}
+
+  // 8) Spielerkarten-Einlauf setzt body.intro, Bot wartet, danach wirft er
+  {const pg=await fresh(b);
+    await pg.evaluate(()=>{SET.voice=false;SET.intro=true;const p=me();startGame('x01',{start:501,out:2,legs:1},[{kind:'bot',bot:5,name:BOTS[5].n},{kind:'p',pid:p.id,name:p.name}]);PlayerCard.close();PlayerCard.intro(G,0)});
+    await wait(3000);const a=await pg.evaluate(()=>({on:document.body.classList.contains('intro'),n:G.turn.length+G.visits.length}));
+    ok(a.on&&a.n===0,'Bot wartet während des echten Einlaufs',a);
+    await pg.evaluate(()=>PlayerCard.close());await wait(4500);
+    const c=await pg.evaluate(()=>({on:document.body.classList.contains('intro'),n:G.turn.length+G.visits.length}));ok(!c.on&&c.n>0,'Nach dem Einlauf wirft der Bot',c);
+    await pg.evaluate(()=>PlayerCard.showCard(me().id));ok(!(await pg.evaluate(()=>document.body.classList.contains('intro'))),'Großansicht der Karte hält das Spiel nicht an');
+    await pg.context().close()}
+
+  // 9) Regeln und Wertung
+  {const pg=await fresh(b);
+    const r=await pg.evaluate(()=>{SET.voice=false;SET.intro=false;SET.cheer=false;const o={},p=me(),me_={kind:'p',pid:p.id,name:p.name},D=(n,m)=>({n,m});
+      startGame('x01',{start:101,out:1,legs:1},[me_,{kind:'g',name:'Gast'}]);throwDart(D(20,3),'tap');throwDart(D(20,2),'tap');throwDart(D(1,1),'tap');next();
+      o.single=[G.over,p.st.coA,p.st.coH,p.st.hiCo];
+      startGame('x01',{start:101,out:2,legs:1},[me_,{kind:'g',name:'Gast'}]);throwDart(D(17,3),'tap');throwDart(D(25,2),'tap');next();o.dbl=[G.over,p.st.coA,p.st.coH];
+      startGame('scoring',{},[me_]);const d0=p.st.darts;throwDart(D(20,1),'tap');next();for(let k=0;k<9;k++)next();o.farm=[p.st.darts-d0,lastRes[0].xp];
+      startGame('scoring',{},[me_]);for(let k=0;k<10;k++){throwDart(D(20,1),'tap');next()}o.fair=[lastRes[0].s.thrown,lastRes[0].xp>=70];
+      // Erfolg mit gekürzter Auszahlung zeigt den gezahlten Betrag
+      const big=ACH.find(a=>a.id==='nine');lastRes=[{pt:me_,p:p.id,s:{},xp:0,coins:0,lv0:1,lv1:1,newA:[{...big,paid:50}],qDone:[]}];o.ach=/class="chip gold">\+50</.test(vSummary())&&!/class="chip gold">\+3000</.test(vSummary());
+      G=null;
+      SETUP={...defSetup(),fmt:'ko',parts:Array.from({length:17},(_,i)=>({kind:'g',name:'G'+i}))};startSetup();o.ko=[T.rounds.length,/undefined/.test(vTour()),/Runde 1/.test(vTour())];T=null;
+      SETUP={...defSetup(),lm:'bo',ln:5,parts:['A','B','C'].map(name=>({kind:'g',name}))};const h=vPlay();o.bo=[SETUP.lm,SETUP.ln,/data-v="bo"/.test(h)];
+      SETUP={...defSetup(),lm:'bo',ln:5,parts:['A','B'].map(name=>({kind:'g',name}))};o.bo2=[/data-v="bo"/.test(vPlay()),SETUP.lm];
+      return o});
+    ok(JSON.stringify(r.single)==='[0,0,0,101]','Single Out: kein Treffer ohne Checkout-Versuch in der Quote',r.single);
+    ok(JSON.stringify(r.dbl)==='[0,1,1]','Double Out: Versuch und Treffer gezählt',r.dbl);
+    ok(r.farm[0]===3&&r.farm[1]<=10,'Leeres „Weiter“ zählt weder als geworfen noch für den Trainingsbonus',r.farm);
+    ok(r.fair[0]===30&&r.fair[1],'Ehrliches Training zählt voll',r.fair);
+    ok(r.ach,'Ergebnis zeigt die gezahlten Münzen eines Erfolgs');
+    ok(r.ko[0]===5&&!r.ko[1]&&r.ko[2],'K.-o. mit 17 Teilnehmern ohne „undefined“',r.ko);
+    ok(r.bo[0]==='ft'&&r.bo[1]===3&&!r.bo[2]&&r.bo2[0]&&r.bo2[1]==='bo','Best of nur im Duell',[r.bo,r.bo2]);
+    // Speicher voll: Hinweis einmal, Lernaufnahmen werden gekürzt gespeichert
+    const f=await pg.evaluate(async()=>{const n=[],t=toast;toast=m=>n.push(m);const set=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(k,v){if(k==='180.rec'?v.length>2000:true)throw new DOMException('voll','QuotaExceededError');return set.call(this,k,v)};
+      REC.length=0;for(let i=0;i<40;i++)REC.push({id:'r'+i,img:'x'.repeat(100)});
+      try{saveG();saveG();recSave();await new Promise(r=>setTimeout(r,50))}finally{Storage.prototype.setItem=set;toast=t}
+      const s=JSON.parse(localStorage.getItem('180.rec')||'[]');return{n:n.length,s:s.length,last:s.at(-1)?.id}});
+    ok(f.n===1&&f.s>0&&f.last==='r39','Voller Speicher wird einmal gemeldet, neueste Lernaufnahmen bleiben',f);
+    await pg.context().close()}
+
+  // 10) Online ohne Server (Attrappe für den Kanal): Aufgabe im Cricket, Rückgängig, Neuaufbau aus dem Protokoll
+  {const pg=await fresh(b);
+    const r=await pg.evaluate(async()=>{SET.voice=false;SET.cheer=false;const o={},w=ms=>new Promise(r=>setTimeout(r,ms)),D=(n,m)=>({n,m}),B='bbbbbbbbbb',C='cccccccccc';let H;CL.sb={};
+      window.OnlineTransport={open:(c,h)=>{H=h;return{send(){},track(){},close(){}}}};
+      const begin=async opts=>{store.set('onO',{first:'list',clock:0,...opts});Online.create();H.status('SUBSCRIBED');H.pres({[B]:[{name:'Ben'}],[C]:[{name:'Cem'}]});H.msg({t:'hello',from:B,meta:{name:'Ben'}});H.msg({t:'hello',from:C,meta:{name:'Cem'}});ACT.onStart()};
+      let k=0;const prop=(by,e)=>H.msg({t:'prop',from:by,gid:ON.room.gid,base:ON.log.length,e:{by,pid:'pppppppp'+(++k),...e}});
+      // Cricket: Ben führt und gibt auf, Rundenlimit: Sieger muss ein verbliebener Spieler sein
+      await begin({mode:'cricket',rounds:15});
+      throwDart(D(1,1),'tap');next();prop(B,{k:'v',d:[D(20,3),D(20,3),D(20,3)]});prop(C,{k:'v',d:[D(19,1)]});
+      o.benSc=G.ps[1].sc;prop(B,{k:'r'});
+      const m=MODES.cricket.run(G,G.ps[0],[D(20,3),D(20,3)]);o.ghostPts=m.sc; // Cem hat die 20 noch offen: zählt
+      for(let i=0;i<40&&G.over===null;i++){if(G.cur===0){throwDart(D(1,1),'tap');next()}else prop(C,{k:'v',d:[D(1,1)]})}
+      o.crOver=G.over;
+      // Alles zu, aber weniger Punkte als der Ausgestiegene: gewonnen
+      const g2={cur:0,online:{seats:['a','b','c'],out:['b']},ps:[{mk:Object.fromEntries(CR.map(n=>[n,n===25?2:3])),sc:0},{mk:Object.fromEntries(CR.map(n=>[n,0])),sc:300},{mk:Object.fromEntries(CR.map(n=>[n,0])),sc:0}]};
+      o.win=!!MODES.cricket.run(g2,g2.ps[0],[D(25,1)]).win;g2.online=null;o.noWin=!!MODES.cricket.run(g2,g2.ps[0],[D(25,1)]).win;
+      await w(1100);Online.leave(true);
+      // X01: Rückgängig nimmt den Doppel-Versuch mit zurück, Neuaufbau behält Quote und Aufnahme-Zuordnung
+      await begin({mode:'x01',start:301,out:2,legs:2});
+      const others=()=>{prop(B,{k:'v',d:[]});prop(C,{k:'v',d:[]})};
+      for(const v of[[D(20,3),D(20,3),D(20,3)],[D(20,3),D(20,1),D(1,1)]]){v.forEach(d=>throwDart(d,'tap'));next();others()} // Rest 40
+      throwDart(D(1,1),'tap');undo();o.afterUndo=JSON.stringify(G.dbl?.[0]?.[20]||[0,0]);o.turn=G.turn.length;
+      throwDart(D(20,3),'tap');next();others(); // überworfen nach einem Pfeil
+      o.dbl=JSON.stringify(G.dbl?.[0]?.[20]);o.u=G.visits.filter(v=>v.p===0).map(v=>v.u);
+      const st=store.get('online'),live=JSON.stringify(G.ps);
+      H.msg({t:'state',from:B,room:{...ON.room,ver:ON.room.ver+1},log:ON.log}); // gleicher Stand
+      window.__live=live;o.saved=!!st&&ON.log.length;return o});
+    ok(r.benSc===120&&r.ghostPts===60&&r.crOver!==1&&r.crOver!==null,'Cricket online: wer aufgibt, gewinnt nicht am Rundenlimit',r);
+    ok(r.win&&!r.noWin,'Cricket online: Punkte des Ausgestiegenen blockieren den Sieg nicht',r);
+    ok(r.afterUndo==='[0,0]'&&r.turn===0&&r.dbl==='[1,0]','Online-Rückgängig nimmt den Doppel-Versuch zurück',r);
+    await pg.addInitScript(()=>{window.OnlineTransport={open:()=>({send(){},track(){},close(){}})}});
+    const ps=await pg.evaluate(()=>__live);await pg.reload();await pg.waitForFunction(()=>window.Online&&G&&G.online);
+    const q=await pg.evaluate(()=>({ps:JSON.stringify(G.ps),dbl:JSON.stringify(G.dbl?.[0]?.[20]),u:G.visits.filter(v=>v.p===0).map(v=>v.u)}));
+    ok(q.ps===ps&&JSON.stringify(q.u)==='[3,3,1]'&&q.dbl==='[1,0]','Neuladen im Online-Spiel: gleicher Stand, Pfeile je Aufnahme und Doppelquote erhalten',{...q,r});
+    await pg.context().close()}
+
   await b.close();
   console.log(`\n${passes} ok, ${fails} Fehler`);process.exit(fails?1:0);
 })();

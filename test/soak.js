@@ -2,13 +2,12 @@
 // Prüft, dass die Kamera nie in einem Zustand hängen bleibt und jede Aufnahme zählt. Aufruf: node test/soak.js [index.html] [Aufnahmen] [Seeds]
 const fs=require('fs'),path=require('path'),{chromium}=require('playwright');
 const file=process.argv[2]||path.join(__dirname,'..','index.html'),N=+(process.argv[3]||8),SEEDS=(process.argv[4]||'1,2,3').split(',').map(Number);
-const root=path.dirname(path.resolve(file)),src=fs.readFileSync(file,'utf8'),a=src.indexOf('/* ---------- Scheibe'),b=src.indexOf('/* ---------- ENDE ERKENNUNG');
-const tip=fs.existsSync(path.join(root,'js/tip.js'))&&/js\/tip\.js/.test(src)?fs.readFileSync(path.join(root,'js/tip.js'),'utf8'):'';
+const src=fs.readFileSync(file,'utf8'),a=src.indexOf('/* ---------- Scheibe'),b=src.indexOf('/* ---------- ENDE ERKENNUNG');
 const dir=path.join(__dirname,'bench/real');if(!fs.existsSync(dir)){console.log('keine echten Fotos vorhanden, übersprungen');process.exit(0)}
 const sets=fs.readdirSync(dir).filter(f=>f.endsWith('.json')).map(f=>{const j=JSON.parse(fs.readFileSync(path.join(dir,f)));const u=n=>'data:image/jpeg;base64,'+fs.readFileSync(path.join(dir,n)).toString('base64');return{id:f,imgs:[j.leer,...j.pfeile.map(p=>p.bild)].map(u),soll:j.pfeile.map(p=>p.feld)}});
 (async()=>{const br=await chromium.launch();let bad=0;
  for(const set of sets)for(const seed of SEEDS)for(const mode of ['ruhig','zittern','licht','schatten','alles']){
-  const pg=await br.newPage();pg.on('pageerror',e=>console.log('ERR',e.message));await pg.setContent('<canvas id=c></canvas>');if(tip)await pg.addScriptTag({content:tip});await pg.addScriptTag({content:src.slice(a,b)+'\nwindow.X={Vision,Watcher,hitAt}'});
+  const pg=await br.newPage();pg.on('pageerror',e=>console.log('ERR',e.message));await pg.setContent('<canvas id=c></canvas>');await pg.addScriptTag({content:src.slice(a,b)+'\nwindow.X={Vision,Watcher,hitAt}'});
   const r=await pg.evaluate(async({set,seed,mode,N,LS})=>{window.LS=LS;
    const{Vision,Watcher,hitAt}=X;let s=seed*7919;const R=()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296},gs=()=>(R()+R()+R()+R()-2)*1.7;
    const im=[];for(const u of set.imgs){const i=new Image;i.src=u;await i.decode();im.push(i)}

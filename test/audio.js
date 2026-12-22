@@ -44,7 +44,7 @@ async function page(browser,voices){
   await ctx.addInitScript(stub,voices);
   const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(String(e)));p.errs=errs;
   p.setDefaultTimeout(120000);await p.goto(URL,{waitUntil:'domcontentloaded',timeout:120000});await p.waitForFunction(()=>window.Caller&&window.ShotClock,null,{timeout:120000});
-  if(await p.locator('#eName').count()){await p.fill('#eName','Anna');await p.click('[data-act=esave]');await p.waitForTimeout(300)}
+  if(await p.locator('#eName').count()){await p.fill('#eName','Anna');await p.click('[data-act=esave]');await p.waitForFunction(()=>!!me(),null,{timeout:10000})}
   await p.waitForTimeout(200);if(!state)state=await ctx.storageState();p.ctx=ctx;return p}
 const until=(p,fn,arg)=>p.waitForFunction(fn,arg,{timeout:30000,polling:50}).then(()=>true,()=>false);
 // wartet, bis ein Timer mit ms Verzögerung (ab jetzt) gelaufen wäre

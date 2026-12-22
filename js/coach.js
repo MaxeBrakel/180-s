@@ -46,7 +46,7 @@ function metrics(p){const st=p.st,c=st.co||{},t=c.T20,dbl=Object.values(st.dbl||
   const av=(st.avgs||[]).map(a=>a[1]);const recent=av.slice(-10),early=av.slice(0,Math.min(10,av.length));
   const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
   return{
-    t20n:t?.n||0,nb20:t?.n?((t.nb[1]||0)+(t.nb[5]||0))/t.n:null,seg20:t?.n?t.sg/t.n:null,tr20:t?.n?t.ex/t.n:null,
+    t20n:t?.n||0,nb20:t?.n?((t.nb?.[1]||0)+(t.nb?.[5]||0))/t.n:null,seg20:t?.n?t.sg/t.n:null,tr20:t?.n?t.ex/t.n:null,
     mt:t?.n?t.st/t.n:0,mr:t?.n?t.sr/t.n:0,sdt:t?.n?Math.sqrt(Math.max(0,t.st2/t.n-(t.st/t.n)**2)):0,sdr:t?.n?Math.sqrt(Math.max(0,t.sr2/t.n-(t.sr/t.n)**2)):0,
     dbA:dbl[0],db:dbl[0]?dbl[1]/dbl[0]:null,coA:st.coA,co:st.coA?st.coH/st.coA:null,
     avg:mean(recent),avg0:mean(early),avgN:av.length,

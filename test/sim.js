@@ -6,9 +6,7 @@ const N=+(process.argv[3]||180);let seed=+(process.argv[4]||1);
 const src=fs.readFileSync(file,'utf8');
 const a=src.indexOf('/* ---------- Scheibe'),b=src.indexOf('/* ---------- ENDE ERKENNUNG');
 const b2=b>0?b:src.indexOf('/* ---------- Spielregeln');
-// js/tip.js (Pfeilspitze) mitladen, wenn die Seite ihn einbindet; NOTIP=1 schaltet ihn ab
-const tipF=path.join(path.dirname(file),'js','tip.js'),tip=!process.env.NOTIP&&/js\/tip\.js/.test(src)&&fs.existsSync(tipF)?fs.readFileSync(tipF,'utf8')+'\n':'';
-const code=(tip?'const window={};'+tip+';const Tip=window.Tip||globalThis.Tip;':'')+src.slice(a,b2);
+const code=src.slice(a,b2);
 const V=new Function(code+';return{ORDER,R,hitAt,Vision,Watcher}')();
 const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
 const gauss=()=>{let u=rnd()||1e-9,v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
