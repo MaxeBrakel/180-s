@@ -86,5 +86,14 @@ function bindSel(){const cv=$('camView');if(!cv||cv.dataset.sel)return;cv.datase
   cv.addEventListener('pointerdown',e=>{if(!Cam.pts)return;const r=cv.getBoundingClientRect(),p=[(e.clientX-r.left)/r.width*cv.width,(e.clientY-r.top)/r.height*cv.height];
     let b=1e9,bi=-1;Cam.pts.forEach((q,i)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<b){b=d;bi=i}});if(b<=60*cv.width/cv.clientWidth&&bi!==sel){sel=bi;panel()}})}
 
-const _draw=drawCam;drawCam=function(m){_draw(m);panel();bindSel();steps()};
+// Kleine Handys: das Bild so hoch, dass es samt der Leiste „Leere Scheibe übernehmen“ auf den Schirm passt.
+// Sonst liegt die Leiste über einem der vier Ziehpunkte. Während des Ziehens bleibt die Größe stehen.
+const klein=matchMedia('(max-width:500px),(max-height:500px)'),quer=matchMedia('(orientation:landscape) and (max-height:500px) and (min-width:560px)');
+function fit(){const b=$('camBox'),cv=$('camView'),t=$('cTools');if(!b||b.hidden||!cv||!t||drag>=0)return;
+  if(!klein.matches){cv.style.maxHeight='';return}
+  const top=b.getBoundingClientRect().top+scrollY;
+  cv.style.maxHeight=Math.max(160,Math.floor(innerHeight-top-(quer.matches?8:t.offsetHeight+(parseFloat(getComputedStyle(t).bottom)||8)+4)))+'px'}
+addEventListener('resize',()=>{if(view==='camera'){fit();if(Cam.stream&&Cam.pts)overlay()}});
+
+const _draw=drawCam;drawCam=function(m){_draw(m);panel();bindSel();steps();fit()};
 })();
