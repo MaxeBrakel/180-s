@@ -1,0 +1,13 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());
+await p.goto((process.argv[2]||'http://localhost:8099/')+'index.html',{waitUntil:'domcontentloaded'});await p.evaluate(()=>localStorage.setItem('180.tips','{"home":1,"game":1,"play":1,"pad":1}'));await p.reload({waitUntil:'domcontentloaded'});await p.waitForTimeout(1500);
+await p.fill('#eName','Maxi');await p.click('[data-act=esave]');await p.waitForTimeout(800);
+const run=src=>p.evaluate(src=>{SET.voice=false;SET.cheer=false;SET.intro=false;const P0=me();P0.ach={first:1,win1:1,t100:1,t140:1,m180:1,leg15:1};saveP();
+ startGame('x01',{start:501,out:2,legs:1},[{kind:'p',pid:P0.id,name:'Maxi'},{kind:'g',name:'Tom'}]);
+ const th=(n,m)=>throwDart({n,m,x:0,y:0},src);const c0=me().coins;
+ const v=(a)=>{for(const[n,m]of a)th(n,m);next()};
+ v([[20,3],[20,3],[20,3]]);v([[1,1],[1,1],[1,1]]);v([[20,3],[20,3],[20,3]]);v([[1,1],[1,1],[1,1]]);v([[20,3],[19,3],[12,2]]);
+ const r=lastRes&&lastRes.find(x=>x.p===P0.id);return{over:G.over,nine:!!me().ach.nine,paid:r?.newA?.find(a=>a.id==='nine')?.paid,cam:r?.s?.cam}},src);
+console.log('tap',JSON.stringify(await run('tap')));
+console.log('cam',JSON.stringify(await run('cam')));
+console.log(errs);await b.close()})();

@@ -506,6 +506,9 @@ function quests(p){const d=dayKey();if(p.q?.day!==d){const r=srand(hash(d+p.id))
       l.push(e)}
     p.q={day:d,l}}
   return p.q.l.map(x=>{const q={...QPOOL.find(q=>q.id===x.id),...x};if(x.g!=null&&QT(x.id,x.g))q.t=QT(x.id,x.g);if(x.lv)q.t=QBOT(x.lv);return q})}
+/* Große Leistungs-Erfolge zahlen die volle Summe nur mit Kamera. Eingetippt gibt es Erfolg und Titel, aber nur einen kleinen Festbetrag. */
+const ACH_FREE=new Set(['first','d1k','d10k','streak7']),ACH_TYPED=50;
+const achPay=(a,s)=>a.c<=ACH_TYPED||ACH_FREE.has(a.id)||s.cam?a.c:ACH_TYPED;
 const ACH=[
   {id:'first',n:'Erstes Match',d:'Spiele dein erstes Match oder Training.',c:50,ok:s=>s.m+s.prN>=1},
   {id:'win1',n:'Erster Sieg',d:'Gewinne ein Match.',c:80,ok:s=>s.w>=1},
@@ -731,6 +734,8 @@ function gameStats(G,i){
   s.avg=s.darts&&G.mode==='x01'?s.pts/s.darts*3:0;s.f9=s.f9d?s.f9p/s.f9d*3:0;
   // Zahleneingabe (src 'key') zerlegt nur die Summe in angenommene Pfeile: Triples/T20/Bull daraus sind geraten und zählen nicht,
   // ein Doppel nur als letzter Pfeil eines Legs (das Check-Doppel ist sicher).
+  // Kamerabestätigt: jeder eigene Pfeil kam von der Kamera (automatische Fehlpfeile zählen nicht)
+  {const own=ds.filter(d=>d.src!=='auto');s.cam=own.length>0&&own.every(d=>d.src==='cam')}
   const real=ds.filter(d=>d.src!=='key'),lastOfLeg=d=>{const k=G.log.indexOf(d),nx=G.log[k+1];return!nx||nx.leg!==d.leg};
   s.dbl=ds.filter(d=>d.m===2&&(d.src!=='key'||lastOfLeg(d))).length;s.trip=real.filter(d=>d.m===3).length;s.bull=real.filter(d=>d.n===25).length;s.t20=real.filter(d=>d.n===20&&d.m===3).length;s.thrown=ds.length;
   return s;
@@ -769,7 +774,7 @@ function recordGame(G){
     p.hist.unshift({t:Date.now(),mode:G.mode,label:MODES[G.mode].label(G),res:duel?(win?'Sieg':'Niederlage'):multi?(G.over===i?(G.mode==='x01'?'Gecheckt':'Geschafft'):'Beendet'):res?.txt,avg:G.mode==='x01'?+s.avg.toFixed(1):null,vs:duel?G.ps.filter((q,k)=>k!==i).map(q=>q.name).join(', '):null});p.hist=p.hist.slice(0,80);
     p.xp+=xp;const lv1=lvl(p.xp).l;if(lv1>lv0)coins+=(lv1-lv0)*50;
     // Erfolge
-    const newA=[];if(played)for(const a of ACH)if(!p.ach[a.id]&&a.ok(st,{avg:G.mode==='x01'&&s.darts>=15?s.avg:0},p)){p.ach[a.id]=Date.now();coins+=a.c;if(a.ti&&!p.own.includes(a.ti))p.own.push(a.ti);newA.push(a)}
+    const newA=[];if(played)for(const a of ACH)if(!p.ach[a.id]&&a.ok(st,{avg:G.mode==='x01'&&s.darts>=15?s.avg:0},p)){p.ach[a.id]=Date.now();const pay=achPay(a,s);coins+=pay;newA.push({...a,paid:pay});if(a.ti&&!p.own.includes(a.ti))p.own.push(a.ti)}
     p.coins+=coins;
     out.push({pt,s,p:p.id,xp,coins,lv0,lv1,newA,qDone,rec,res,streak:streakBonus?p.streak.n:0,win,fair,played});
   });
@@ -1083,7 +1088,7 @@ function vSummary(){
     <div class="lvl"><span class="num">LV ${L.l}</span>${r.lv1>r.lv0?'<b class="acc cond" style="font-size:20px">LEVEL UP!</b>':`<span class="soft">${L.rank}</span>`}</div><div class="bar"><i class="xpbar" data-w="${(L.cur/L.need*100).toFixed(1)}" style="width:0"></i></div>
     ${r.streak>1?`<small class="soft">Serie: ${r.streak} Tage am Stück</small>`:''}
     ${r.played===false?'<small class="soft">Kein Treffer eingetragen, dafür gibt es keine XP und Münzen.</small>':r.win&&r.fair===false?`<small class="soft">Kein Siegbonus: ${G.ps.some(q=>q.kind==='bot'&&(r.pt.hc||0)>(q.hc||0))?'Mit eigener Vorgabe gegen einen Bot zählt der Sieg nicht für Belohnungen.':'Der Gegner hat keinen Treffer eingetragen.'}</small>`:''}
-    ${r.newA.map(a=>`<div class="li" style="border-color:rgba(255,201,60,.5)"><div class="grow"><b class="gold">Erfolg: ${a.n}</b><small>${a.d}${a.ti?' · Titel freigeschaltet':''}</small></div><span class="chip gold">+${a.c}</span></div>`).join('')}
+    ${r.newA.map(a=>`<div class="li" style="border-color:rgba(255,201,60,.5)"><div class="grow"><b class="gold">Erfolg: ${a.n}</b><small>${a.d}${a.ti?' · Titel freigeschaltet':''}${a.paid!=null&&a.paid<a.c?` · ${a.paid} Münzen, mit Kamera wären es ${a.c}`:''}</small></div><span class="chip gold">+${a.c}</span></div>`).join('')}
     ${r.qDone.map(q=>`<div class="li"><div class="grow"><b>Aufgabe erledigt</b><small>${esc(q.t)}</small></div><span class="chip gold">+${q.c}</span></div>`).join('')}</section>`}).join('')}
   <div class="grid2">${G.tag&&T?`<button class="btn-acc" data-act="tour" style="grid-column:1/-1">Zum Turnier</button>`:`<button class="btn-acc" data-act="again" style="grid-column:1/-1">${multi&&G.ps.length>1?'Revanche':'Nochmal'}</button>`}<button data-act="tab" data-v="home">Startseite</button><button data-act="tab" data-v="profile">Statistik</button></div></div>`}
 function animSummary(){requestAnimationFrame(()=>setTimeout(()=>document.querySelectorAll('.xpbar').forEach(b=>b.style.width=b.dataset.w+'%'),120));if(lastRes?.some(r=>r.lv1>r.lv0)){setTimeout(()=>{flash('LEVEL UP','');confetti(120)},700)}}
