@@ -1,0 +1,99 @@
+/* 180's Spielerkarte im Stil einer TV-Einblendung. Nur Variablen aus brand.css. */
+@import url("brand.css");
+
+.pc{position:relative;background:var(--b-surface);color:var(--b-sisal);border-radius:var(--b-r);padding:var(--s3);padding-top:calc(var(--s3) + 4px);display:flex;flex-direction:column;gap:var(--s3);font-family:var(--f-body);min-width:0}
+.pc::before{content:"";position:absolute;left:0;top:0;width:100%;border-top:var(--oche);border-radius:var(--b-r) var(--b-r) 0 0;transform-origin:left center}
+.pc-head{display:flex;align-items:flex-end;gap:var(--s3);min-width:0}
+.pc-av{flex:none;width:72px;height:72px;background:var(--b-raise);border-radius:var(--b-r);overflow:hidden;display:block}
+.pc-av>*{width:100%;height:100%;display:block}
+.pc-id{display:flex;flex-direction:column;gap:var(--s1);min-width:0}
+.pc-nick{font:800 var(--t-h2)/1 var(--f-disp);color:var(--b-red);overflow-wrap:anywhere}
+.pc-nick::before{content:"\201E"}.pc-nick::after{content:"\201C"}
+.pc-name{margin:0;font:800 var(--t-h1)/.9 var(--f-disp);color:var(--b-sisal);overflow-wrap:anywhere;letter-spacing:0;text-transform:none}
+.pc-kit{display:flex;flex-direction:column;gap:2px;font-size:var(--t-body);line-height:1.35;min-width:0}
+.pc-kit:empty{display:none}
+.pc-kit b{font-weight:600;color:var(--b-sisal);overflow-wrap:anywhere}
+.pc-kit span{color:var(--b-sisal-2);overflow-wrap:anywhere}
+.pc-kit .pc-soft{color:var(--b-sisal-3);font-size:var(--t-small)}
+.pc-figs{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--b-wire);border-top:1px solid var(--b-wire);border-bottom:1px solid var(--b-wire)}
+.pc-figs>div{background:var(--b-surface);padding:var(--s2) var(--s2) var(--s2) 0;display:flex;flex-direction:column;justify-content:space-between;gap:var(--s1);min-width:0}
+.pc-figs>div:not(:nth-child(3n+1)){padding-left:var(--s2)}
+.pc-figs dt{font-size:var(--t-small);color:var(--b-sisal-2);line-height:1.2}
+.pc-figs dd{margin:0;font:800 clamp(22px,7.4vw,30px)/1 var(--f-disp);white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--b-sisal)}
+.pc-figs dd small{font:600 var(--t-small) var(--f-body);color:var(--b-sisal-2)}
+.pc-figs .none dd{font:400 var(--t-small)/1.9 var(--f-body);color:var(--b-sisal-3)}
+.pc-walk{margin:0;font-size:var(--t-small);color:var(--b-sisal-2);overflow-wrap:anywhere}
+.pc-walk span{color:var(--b-sisal-3);margin-right:var(--s1)}
+.pc-act{display:flex;gap:var(--s2);flex-wrap:wrap}
+.pc-act .btn-sm{flex:1 1 0;min-height:44px}
+#pcSlot{display:block}
+
+/* Spielerwechsel: Karte neben dem Namen */
+.pc-swrow{display:flex;align-items:center;background:var(--b-surface)}
+.pc-swrow>.li{flex:1;min-width:0}
+.pc-swrow>.pc-swcard{flex:none;margin:0 var(--s3) 0 0;min-height:44px}
+
+/* Formular Mein Setup */
+.pc-lead{margin:var(--s1) 0 var(--s3)}
+.pc-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3) var(--s2)}
+.pc-form .wide{grid-column:1/-1}
+.pc-f{display:flex;flex-direction:column;gap:var(--s1);min-width:0}
+.pc-f>span{font-size:var(--t-small);color:var(--b-sisal-2)}
+.pc-f input,.pc-f select{width:100%;min-width:0;min-height:48px}
+#pcMsg:empty{display:none}
+
+/* Bühne: Großansicht und Einlauf */
+.pc-stage{position:fixed;inset:0;z-index:90;background:var(--b-night);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--s4) + env(safe-area-inset-top,0px)) var(--s3) calc(var(--s4) + env(safe-area-inset-bottom,0px));overflow-x:hidden;overflow-y:auto;cursor:pointer;animation:pcFade var(--m-move) var(--m-ease)}
+.pc-stage.out{opacity:0;transition:opacity var(--m-move) var(--m-ease)}
+.pc-skip{margin:var(--s3) 0 0;font-size:var(--t-small);color:var(--b-sisal-3)}
+.pc-solo{width:100%;max-width:520px}
+.pc-big .pc-name{font-size:clamp(44px,13vw,72px)}
+.pc-duel{width:100%;max-width:980px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:var(--s2)}
+.pc-meta{grid-column:1/-1;margin:0 0 var(--s2);font:800 var(--t-h2)/1 var(--f-disp);color:var(--b-sisal-2);font-variant-numeric:tabular-nums;text-align:center}
+.pc-vs{align-self:center;font:800 var(--t-h2)/1 var(--f-disp);color:var(--b-sisal-3);writing-mode:vertical-rl;transform:rotate(180deg)}
+.pc-duel .pc{padding:var(--s3) var(--s2) var(--s2);gap:var(--s2)}
+.pc-duel .pc-head{flex-direction:column;align-items:flex-start;gap:var(--s2)}
+.pc-duel .pc-av{width:64px;height:64px}
+.pc-duel .pc-name{font-size:clamp(30px,9vw,60px)}
+.pc-duel .pc-nick{font-size:clamp(17px,4.6vw,var(--t-h2))}
+.pc-duel .pc-kit{font-size:var(--t-small)}
+.pc-duel .pc-figs{grid-template-columns:minmax(0,1fr);background:none;gap:0;border-bottom:0}
+.pc-duel .pc-figs>div{border-bottom:1px solid var(--b-wire)}
+.pc-duel .pc-figs>div{flex-direction:row;justify-content:space-between;align-items:baseline;gap:var(--s1);padding:6px 0!important}
+.pc-duel .pc-figs dd{font-size:20px;text-align:right}
+.pc-duel .pc-figs dd small{display:none}
+.pc-duel .pc-figs dt{min-width:0}
+.pc-duel .pc-figs dd{flex:none}
+.pc-duel .pc-figs .none dd{font:400 var(--t-small)/1.3 var(--f-body);color:var(--b-sisal-3)}
+.pc-duel .pc-r{text-align:right}
+.pc-duel .pc-r .pc-head{align-items:flex-end}
+.pc-duel .pc-r .pc-kit{align-items:flex-end}
+.pc-duel .pc-r::before{transform-origin:right center}
+.pc-duel .pc-l{animation:pcInL var(--m-move) var(--m-ease) both}
+.pc-duel .pc-r{animation:pcInR var(--m-move) var(--m-ease) 80ms both}
+.pc-duel .pc::before,.pc-solo .pc::before{animation:pcLine 480ms var(--m-ease) 160ms both}
+@media(min-width:640px){
+  .pc-duel{gap:var(--s4)}
+  .pc-duel .pc{padding:var(--s4) var(--s4) var(--s3)}
+  .pc-duel .pc-head{flex-direction:row;align-items:flex-end}
+  .pc-duel .pc-r .pc-head{flex-direction:row-reverse}
+  .pc-duel .pc-av{width:96px;height:96px}
+  .pc-duel .pc-figs dd{font-size:28px}
+  .pc-duel .pc-kit{font-size:var(--t-body)}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .pc-stage{justify-content:flex-start;padding-top:var(--s3)}
+  .pc-duel .pc-av{display:none}
+  .pc-duel .pc-name{font-size:40px}
+  .pc-duel .pc-figs{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--s3)}
+  .pc-duel .pc-figs>div{padding:4px 0!important}
+  .pc-meta{margin-bottom:0}
+}
+@keyframes pcFade{from{opacity:0}}
+@keyframes pcInL{from{opacity:0;transform:translateX(-24px)}}
+@keyframes pcInR{from{opacity:0;transform:translateX(24px)}}
+@keyframes pcLine{from{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){
+  .pc-duel .pc-l,.pc-duel .pc-r{animation:pcFade var(--m-move) linear both}
+  .pc-duel .pc::before,.pc-solo .pc::before{animation:none}
+}
