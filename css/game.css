@@ -122,9 +122,9 @@
 #play #hint.fin small.alt{flex-basis:100%;font:600 var(--t-small)/1.3 var(--f-body);color:var(--b-chalk);opacity:.85;letter-spacing:0}
 #play #hint.setup{display:block;background:var(--b-surface);color:var(--b-sisal-2);font-size:15px;line-height:1.45}
 #play #hint.setup b{font:800 22px/1 var(--f-disp);color:var(--b-sisal)}
-#play #hint.bust{color:var(--b-red);font:800 26px/1 var(--f-disp);text-transform:uppercase;box-shadow:inset 0 4px 0 var(--b-red)}
+#play #hint.bust{color:var(--b-red);font:800 26px/1 var(--f-disp);box-shadow:inset 0 4px 0 var(--b-red)}
 #play #hint.bust .soft{font:400 var(--t-small)/1.3 var(--f-body);text-transform:none;color:var(--b-sisal-2)}
-#play #hint.won{background:var(--b-green);color:var(--b-chalk);font:800 26px/1 var(--f-disp);text-transform:uppercase}
+#play #hint.won{background:var(--b-green);color:var(--b-chalk);font:800 26px/1 var(--f-disp)}
 #play #hint.won .soft{font:400 var(--t-small)/1.3 var(--f-body);text-transform:none;color:var(--b-chalk);opacity:.85}
 
 /* ---------- Wurfuhr ---------- */
