@@ -24,66 +24,69 @@ Toter Code entfernt: Altfassungen von `botModal` und `botTick` in index.html (be
 
 Bewusst stehen gelassen: `editorHtml` und die anderen Erstfassungen in index.html, die von js/*.js umhüllt werden. Der erste Aufruf von `go()` am Ende des Inline-Skripts läuft, bevor js/*.js geladen ist, und braucht sie (siehe Architektur). `js/catalog.js` wird nicht von der App geladen, ist aber die Quelle für `tools/seed.js`. Avatar-Texturen werden per Name zusammengesetzt und sind alle in Gebrauch.
 
+## Zweite Durchsicht (Dezember 2026)
+
+Behoben, wo nicht anders genannt mit Test in `test/revision.js` (Abschnitte 7 bis 10, 9b):
+
+| Bereich | Problem | Lösung |
+|---|---|---|
+| Einstieg | Antwortete die Online-Anmeldung erst, während der neue Spieler seinen Namen tippte, zeichnete js/cloud.js `refresh` den Einstieg neu: Name weg, Fokus weg. Das war auch die Ursache des flackernden `test/audio.js` (kein Spieler angelegt, `me()` leer, Absturz in `settingsModal`). | `refresh` lässt den Einstieg und ausgefüllte Eingabefelder stehen, `go` behält den getippten Namen. |
+| Spielerkarte | Einlauf setzte `body.intro` nicht, der Bot warf hinter der Einblendung. | Klasse wird beim Einlauf gesetzt und beim Schließen entfernt, auch die Wurfuhr wartet (Wurfuhr ohne eigenen Test). Bei Satzformaten zeigt der Einlauf das richtige Format (ohne eigenen Test). |
+| X01 | Single Out zählte Checkout-Treffer ohne Versuch (`coH` ohne `coA`) und hob so die Checkout-Quote. | Treffer nur, wenn es Versuche gab. Schon gespeicherte Werte werden nicht korrigiert. |
+| Cricket online | Wer aufgegeben hatte, konnte am Rundenlimit noch gewinnen, seine Punkte blockierten den Sieg der anderen, und auf seinen offenen Feldern wurde weiter gepunktet. | Ausgestiegene zählen in `run` und `crLimitWinner` nicht mehr mit. |
+| Online | „Rückgängig“ ließ den gezählten Doppel-Versuch stehen. | Stand vor dem Pfeil wird samt Doppelquote und Coach-Daten zurückgeholt. |
+| Online | Nach dem Neuladen fehlten Doppelquote und Coach-Daten, und die Pfeile je Aufnahme (`u`) waren nach Überworfen falsch zugeordnet. | `rebuild` übernimmt die Daten, `step` setzt `u`. |
+| Ökonomie | Farmen mit leerem „Weiter“. | Aufnahmen ganz ohne eigene Eingabe zählen nicht als geworfen. Trainingsbonus nur mit eigenen Pfeilen in mindestens der Hälfte der Aufnahmen. |
+| Ökonomie | Ergebnisseite zeigte beim Erfolg die volle Summe (+3000), gutgeschrieben wurden 50. | Zeigt den gezahlten Betrag. |
+| Ökonomie | Münz-Hilfe beschrieb auch ohne Konto die Server-Regeln. | Ohne Konto stehen dort die Regeln aus `recordGame` (ohne eigenen Test). |
+| Coach | Checkout-Quiz fror die App ein: Bei Resten wie 170 oder 167 fanden sich keine vier Antworten, `qNew` lief endlos. | Suche nach Nachbar-Finishes wird ausgeweitet und ist begrenzt. |
+| Turnier | „undefined“ über der Spalte ab 17 Teilnehmern. | „Runde 1“ als Rückfall. Gleiche Namen löst `uniqParts` in `startSetup` auf (Zweig team/bots). |
+| Formate | Best of mit mehr als zwei Spielern. | Nur noch im Duell und im Turnier, sonst First to. |
+| Speicher | Voller Speicher blieb unbemerkt, gekürzte Lernaufnahmen wurden nicht erneut gespeichert. | Ein Hinweis je Sitzung, `recSave` speichert nach dem Kürzen nochmal. |
+| Ansagen | Floskel „Los geht's“ beim Trainingsstart und auf den Startknöpfen unter Spielen. | Name der Übung, Knopf „Anwerfen“ (ohne eigenen Test). |
+| Aufräumen | `js/tip.js` und `test/tip.js` wurden nicht mehr gebraucht, die doppelte Vorgabe-Logik der Revanche in js/play.js auch nicht. | Entfernt. |
+
+Schon vorher erledigt, Befund gestrichen: Neun-Darter und andere große Erfolge zahlen eingetippt nur 50 Münzen (`achPay`), Dialoge führen den Fokus, Coach-Daten ohne `nb` werden beim Laden repariert (`fixStats`), Spielstand und Turnier werden beim Start auf Grundform geprüft, fast alle Textzeichen sind Icons.
+
 ## Offene Befunde
 
 ### Shop und Ökonomie
 
-1. **Neun-Darter per Hand zahlt 3000 Münzen** (hoch). index.html:483 (`ACH` `nine`), Wertung in `recordGame` index.html:734. Jeder getippte oder per Zahleneingabe eingegebene 501 in neun Pfeilen (180, 180, 141) zahlt den Erfolg aus. Gleiches Muster bei `co170` (1000), `avg100` (1500), `leg15` (250), `bot6` (1500). Die Münz-Hilfe in js/pro.js:149 verspricht sogar „9-Darter 5000, 10-Darter 1000 (nur mit Kamera)“.
-   Vorschlag für eine faire Regel: Rekord-Erfolge (`nine`, `leg15`, `co170`, `avg100`) werden immer freigeschaltet (Titel und Abzeichen, das ist Ehre und kostet nichts), die Münzen gibt es aber nur, wenn die entscheidenden Pfeile von der Kamera kamen (`src==='cam'`, höchstens eine Korrektur im Leg). Ohne Kamera zahlt der Erfolg einen kleinen Festbetrag (z. B. 100). Pfeile aus der Zahleneingabe (`src==='key'`) zählen für Rekord-Erfolge nie. Das passt zur bestehenden Münz-Hilfe und braucht kein neues Speicherformat, weil `G.log` die Quelle je Pfeil schon enthält.
-2. **Münz-Hilfe passt nicht zur lokalen Wertung** (mittel). js/pro.js:147 bis 150 beschreibt die Server-Ökonomie aus js/catalog.js (Finish 5 bis 300, Kamera 1,5-fach, Tageslimit 2000, Serie +10 % pro Tag). Die lokale Wertung in `recordGame` (index.html:722 bis 733) rechnet anders (XP/5, Siegbonus 25, Serie bis +70). Vorschlag: eine Quelle für die Regeln, Hilfe aus denselben Zahlen erzeugen.
-3. **Farmen mit „Weiter“ nach einem Treffer** (mittel). index.html:659 füllt fehlende Pfeile mit `src:'auto'` auf, `s.thrown` (index.html:697) zählt sie als geworfen. Gemessen: Scoring 30 mit einem einzigen Pfeil und zehnmal „Weiter“ bringt 70 XP (30 für „Pfeile“ plus 40 Trainingsbonus), ehrlich gespielt 130 XP. Aufgabe „Wirf 150 Pfeile“ und die Erfolge `d1k`/`d10k` lassen sich so abarbeiten. Vorschlag: Aufnahmen, in denen nichts eingetragen wurde (leerer Zug beim Drücken von „Weiter“), zählen nicht als geworfene Pfeile. Trainingsbonus nur, wenn mindestens die Hälfte der Aufnahmen eigene Pfeile enthält.
-4. **Training-Bonus bei Scoring schon mit Ø 2** (niedrig). `res.v>0` reicht für +40 XP. Vorschlag: Mindestwert je Übung.
+1. **Zwei Münz-Regelwerke** (mittel). Mit Konto rechnet der Server, ohne Konto `recordGame`. Die Hilfe trennt das jetzt, die Beträge unterscheiden sich aber weiter. Offen, weil eine gemeinsame Regel eine Produktentscheidung ist und die Datenbank betrifft.
+2. **Training-Bonus bei Scoring schon mit Ø 2** (niedrig). Leere Aufnahmen zählen nicht mehr, einen Mindestwert je Übung gibt es weiter nicht. Offen, weil ein Mindestwert Einsteiger treffen kann.
+3. **Coach-Erfolge für „Verbesserung“ lassen sich erzeugen** (mittel). js/coach.js `checkFix` und `CACH`: Wer am Anfang absichtlich daneben tippt und später sauber, bekommt bis zu 1600 Münzen. Offen, weil Mindestmenge und Belohnung festgelegt werden müssen und der Server dieselben Erfolge über `claim_bonus` auszahlt.
 
-### Modi und Spielablauf
+### Statistik
 
-1. **K.-o.-Turnier ab 17 Teilnehmern** (niedrig). index.html:1043: `nm(k)` kennt nur vier Rundennamen, ab der fünften Runde steht „undefined“ über der Spalte. Turniere haben keine Obergrenze. Vorschlag: Obergrenze 16 oder „Runde 1“, „Runde 2“ als Rückfall.
-2. **Gleiche Namen im Turnier** (niedrig). Turniere schlüsseln Teilnehmer über den Namen (`T.pp`, `tourResult`, index.html:754). `addprof` (index.html:1185) prüft nicht, ob ein Gast schon so heißt. Vorschlag: beim Hinzufügen gegen alle Namen prüfen.
-3. **Best of mit mehr als zwei Spielern** (niedrig). js/match.js `legsOf`: „Best of 5“ wird zu „First to 3“. Bei drei Spielern ist das kein Best of mehr. Vorschlag: Best of nur bei zwei Spielern anbieten.
+1. **Zu hohe Checkout-Quote in alten Profilen** (niedrig). Treffer aus früheren Single-Out-Spielen stecken in der Summe `coH` und lassen sich nicht mehr herausrechnen.
 
 ### Spielbildschirm
 
-1. **Textzeichen statt Icons** (niedrig). `★`, `▶`, `●`, `■`, `✕`, `↶`, `✓` werden als Textzeichen genutzt (index.html, js/caller.js:102, js/camauto.js). `▶` wird auf iOS als Emoji gezeichnet. Vorschlag: Icons aus dem Strich-Set.
-
-### Kamera
-
-1. **Speicher voll bei Lernaufnahmen** (niedrig). index.html:1055 `recSave`: Bei vollem Speicher werden Einträge gelöscht, aber nicht erneut gespeichert. Vorschlag: nach dem Kürzen nochmal speichern.
-
-### Ansagen
-
-1. „Los geht's“ als Füllsel (niedrig): index.html:638 (Trainingsstart) und der Startknopf index.html:879 „Los geht’s“. Der Leitfaden nennt genau diese Floskel. Vorschlag: „Anwerfen“ bzw. Ansage nur mit dem Namen der Übung.
-
-### Statistik und Coach
-
-1. **Coach stürzt bei unvollständigen Daten ab** (niedrig). js/coach.js:45 `metrics`: Fehlt in `st.co.T20` das Feld `nb` (z. B. nach einem alten oder beschädigten Backup), wirft die Startseite einen Fehler und bleibt leer. Vorschlag: `t?.nb?.[1]` statt `t.nb[1]`, Einträge ohne `n`/`nb` überspringen.
-
-2. **Coach-Erfolge für „Verbesserung“ lassen sich erzeugen** (mittel). js/coach.js `checkFix` und `CACH` (`fixdbl`, `fix45`, `fixco`, `fixtr`, je 400 Münzen): Die Grundlinie wird aus den ersten getippten Pfeilen gebildet. Wer am Anfang absichtlich daneben tippt und später sauber, bekommt 1600 Münzen. Vorschlag: Grundlinie erst ab einer Mindestmenge (z. B. 100 Pfeile auf das Ziel) festschreiben und nur Kamera- oder gemischte Daten werten, oder die Belohnung klein halten.
+1. **Textzeichen statt Icon** (niedrig). Nur noch der Stern im Jubel-Effekt `swirl` (js/cheer.js). Offen, gehört zur Darstellung.
 
 ### Design
 
-1. **Altes Stylesheet widerspricht dem Leitfaden** (mittel, gehört zur laufenden Design-Umstellung). css/app.css:11 `body::after` ist ein Rausch-Overlay, dazu Verläufe, Leuchten (`filter:drop-shadow(... rgba(47,224,139,.8))` in js/cheer.js), Lila (`--violet`), Neon-Farben in Katalog und Konfetti.
-2. **Schrift unter 13 px** (niedrig). css/app.css:38 `.label` 11 px, `.chip` 11 px, css/play.css `#scores.many ... 11.5px`, `table.ms td small` 11 px, dazu 12 px in js/coach.js, js/camzoom.js, js/camauto.js, index.html.
-3. **Platzhalter „–“ für „kein Wert“** (niedrig, Entscheidung nötig). Kacheln und Tabellen zeigen einen einzelnen Gedankenstrich, wenn es noch keinen Wert gibt. Kein Satzzeichen im Text, aber optisch genau das, was der Leitfaden vermeiden will. Vorschlag: leeres Feld oder „noch nichts“.
-4. **Ergebnis-Tabelle mit 4 Spielern** (niedrig). Nach der Reparatur passt sie auf 320 px, die Namen sind aber auf zwei Buchstaben gekürzt. Vorschlag: Spaltenkopf mit Figur oder Kürzel, voller Name darunter, oder die Tabelle bei vielen Spielern drehen (Spieler als Zeilen).
+1. **Altes Stylesheet widerspricht dem Leitfaden** (mittel, gehört zur laufenden Design-Umstellung). Das Rausch-Overlay und das Lila (`--violet`) in css/app.css sind weg, übrig sind Leuchten in js/cheer.js und Neon-Farben im Konfetti (`confetti`).
+2. **Schrift unter 13 px** (niedrig). Einzelne Beschriftungen in css/ und in js/coach.js.
+3. **Platzhalter „–“ für „kein Wert“** (niedrig, Entscheidung nötig).
+4. **Ergebnis-Tabelle mit 4 Spielern** (niedrig). Namen sind auf 320 px stark gekürzt.
+
+Design-Punkte wurden in dieser Durchsicht nicht einzeln nachgemessen und nicht geändert, weil parallel an der Darstellung gearbeitet wird.
 
 ### Barrierefreiheit
 
-1. **Dialoge ohne Fokusführung** (mittel). index.html:824 `openModal`: Fokus bleibt hinter dem Dialog, Tab läuft in die Seite dahinter, nach dem Schließen springt der Fokus nicht zurück. Vorschlag: ersten Knopf fokussieren, Fokus im Dialog halten, beim Schließen zurückgeben. Escape schließt bereits.
-2. **Scheibe nur mit Zeiger bedienbar** (niedrig). `#board` ist ein Bild mit Klick. Tastatur geht nur über die Zahleneingabe. Vorschlag: im Hinweis auf die Zahleneingabe verweisen, wenn eine Taste gedrückt wird.
+1. **Scheibe nur mit Zeiger bedienbar** (niedrig). Tastatur geht nur über die Zahleneingabe.
 
 ### Sicherheit
 
-1. **Backup überschreibt beliebige `180.*`-Schlüssel** (niedrig). js/cloud.js:269 `restore`: Spielstand (`180.game`), Turnier und Einstellungen kommen ungeprüft zurück. Profile laufen jetzt durch `cleanProfile`/`cleanStats`. Vorschlag: auch `180.game` und `180.tour` beim Laden prüfen (Namen sind beim Anzeigen schon mit `esc()` geschützt, es geht um kaputte Daten, nicht um HTML).
-2. **Speicherfehler werden verschluckt** (niedrig). index.html:273 `store.set`: Ist der Speicher voll, gehen Profiländerungen still verloren. Vorschlag: einmal pro Sitzung einen Hinweis zeigen.
+1. **Backup überschreibt beliebige `180.*`-Schlüssel** (niedrig). Anmeldung, Warteschlange und Spielstation sind ausgenommen, Spielstand und Turnier werden beim Start nur grob geprüft (zum Beispiel nicht `T.pp` und `T.o`).
+2. **Server-Härtung** (hoch, Entscheidung und Eingriff in die Datenbank nötig). Ob `supabase/proposals/security_hardening.sql` eingespielt ist, wurde nicht geprüft.
 
 ### Architektur
 
-1. **Erster Bildschirm wird mit den Altfassungen gezeichnet** (mittel). index.html:1232 ruft `go()` am Ende des Inline-Skripts auf, also bevor js/*.js geladen ist. Der erste Bildschirm (Startseite oder Einstieg) entsteht mit den Erstfassungen aus index.html und wird von js/look.js, js/pro.js usw. danach neu gezeichnet. Deshalb müssen `editorHtml`, `vHome` und Co. in index.html erhalten bleiben, obwohl sie später umhüllt oder ersetzt werden, und zwischen den Skripten kann kurz der alte Editor aufblitzen. Vorschlag: den Start in `document.addEventListener('DOMContentLoaded',()=>go(...))` verschieben, den erneuten `go()`-Aufruf beim Laden in js/look.js:100 entfernen, danach die Erstfassungen, die nur noch umhüllt werden, verkleinern.
-2. **Umhüllungsketten** (niedrig). `go` wird sechsmal umhüllt, `throwDart` fünfmal, `updPlay` viermal, `settingsModal` fünfmal. Die Reihenfolge der Skript-Tags bestimmt die Logik. Vorschlag: kleine Ereignis-Haken (`on('dart')`, `on('view')`) statt immer neuer Hüllen, wenn ohnehin umgebaut wird.
-
-### Online
-
-Im Revisionsstand gibt es noch keinen Online-Spielmodus (nur Konto, Spielstation, Ergebnis-Abgleich). Für den Online-Agenten relevant: Daten anderer Spieler immer durch `cleanAv`/`cleanStats` schicken und Namen mit `esc()` ausgeben. Die Server-Härtung aus `supabase/proposals` ist noch nicht eingespielt, Münzen und Statistik können also vom Client gesetzt werden.
+1. **Erster Bildschirm wird mit den Altfassungen gezeichnet** (mittel). `go()` läuft am Ende des Inline-Skripts, bevor js/*.js geladen ist. Offen, weil der Umbau die Ladereihenfolge aller Skripte betrifft.
+2. **Umhüllungsketten** (niedrig). `go`, `throwDart`, `updPlay` und `settingsModal` werden mehrfach umhüllt, die Reihenfolge der Skript-Tags bestimmt die Logik.
 
 ## Prüfstände
 
-`node test/revision.js http://localhost:8141/index.html` prüft die Reparaturen oben. Die Prüfungen „Zurück nach Spielende“ in test/economy.js sind veraltet, weil js/play.js das Zurück nach Spielende absichtlich sperrt.
+`node test/revision.js http://localhost:8141/index.html` prüft die Reparaturen oben. `test/economy.js` prüft beim Zurück nach Spielende, dass js/play.js es sperrt und die Wertung genau einmal zählt.

@@ -142,7 +142,7 @@ function thSay(t,rate,pitch,queue){
   if(/^No score/.test(t))return one('noscore','Keine Punkte');
   if(/^\d+$/.test(t)){const n=+t;if(inScore&&n>=0&&n<=180)return one(n?'s'+p3(n):'noscore');if(!x01)thPlay([{text:t,rate,pitch}],queue);return}
   if(t==='Bull')return one('bull');
-  if(/^Game on|Los geht/.test(t)){TH.leg=G?G.leg:0;return one('start','Spielbeginn')}
+  if(/^Game on/.test(t)||G&&t===MODES[G.mode]?.name){TH.leg=G?G.leg:0;return one('start','Spielbeginn')}
   if(/^Game shot/.test(t)||(!x01&&/ gewinnt$/.test(t))){const k=shotKey();try{sfx('leg')}catch(e){}
     return thPlay([{key:k,text:{leg:'Game Shot und das Leg',set:'Game Shot und der Satz',match:'Game Shot und das Match'}[k]}],false)}
   if(/^Überworfen/.test(t))return one('bust','Überworfen');

@@ -34,21 +34,17 @@ async function fresh(b){
   {const pg=await fresh(b);
     const r=await pg.evaluate(()=>{const p0=snapP();vsBot(1);win301();const p1=snapP();
       ACT.equip({dataset:{id:'ti_max'}});const titled=me().eq.title;
-      undo();clearTimeout(botTimer);const p2=snapP();
+      const over=G.over,vis=G.visits.length;
+      undo();clearTimeout(botTimer);const p2=snapP();const still=G.over===over&&G.visits.length===vis&&G.rec;updPlay();const btn=document.getElementById('bUndo')?.disabled;
       visit([{n:20,m:2}]);const p3=snapP();
-      return{p0,p1,p2,p3,titled,rec:G.rec}});
+      return{p0,p1,p2,p3,titled,still,btn}});
     ok(r.p1.coins>r.p0.coins&&r.p1.xp>0,'Sieg bringt Münzen und XP',[r.p0.coins,r.p1.coins,r.p1.xp]);
     ok(r.p1.own.includes('ti_max')&&r.titled==='ti_max','Maximum-Titel freigeschaltet und anlegbar');
-    ok(r.p2.coins===r.p0.coins&&r.p2.xp===r.p0.xp,'Zurück nimmt Münzen und XP zurück',[r.p2.coins,r.p2.xp]);
-    ok(r.p2.st.m===0&&r.p2.st.w===0&&r.p2.st.v180===0&&!r.p2.ach.m180&&r.p2.botMax===r.p0.botMax,'Zurück nimmt Statistik, Erfolge, Bot-Bestwert zurück',r.p2.st);
-    ok(!r.p2.own.includes('ti_max')&&r.p2.eq.title==null,'Titel aus dem Erfolg wird wieder entfernt und abgelegt',[r.p2.own,r.p2.eq.title]);
-    ok(r.p3.coins===r.p1.coins&&r.p3.xp===r.p1.xp&&r.p3.st.m===1&&r.p3.st.w===1,'Erneutes Beenden wertet genau einmal',[r.p3.coins,r.p3.xp,r.p3.st.m]);
-    // Kauf zwischen Spielende und Zurück bleibt, Münzen werden korrekt verrechnet
-    const k=await pg.evaluate(()=>{undo();clearTimeout(botTimer);const c0=me().coins;visit([{n:20,m:2}]);const c1=me().coins,earned=c1-c0;
-      const it=ITEMS.find(i=>i.t==='flight'&&i.p>0&&i.p<=c1&&!i.lv&&collOpen(i.c)&&!me().own.includes(i.id));
-      ACT.buy({dataset:{id:it.id}});const afterBuy=me().coins;undo();clearTimeout(botTimer);
-      return{c0,earned,price:it.p,afterBuy,after:me().coins,own:me().own.includes(it.id)}});
-    ok(k.own&&k.after===k.afterBuy-k.earned,'Gekaufter Artikel bleibt, nur der Spielgewinn wird abgezogen',k);
+    // js/play.js sperrt „Rückgängig“, sobald ein Spiel gewertet ist
+    ok(r.still&&r.btn===true,'Gewertetes Spiel lässt sich nicht wieder öffnen, Knopf gesperrt',[r.still,r.btn]);
+    const same=(a,b)=>['coins','xp','st','ach','own','botMax','streak','hist'].every(k=>JSON.stringify(a[k])===JSON.stringify(b[k]));
+    ok(same(r.p1,r.p2)&&r.p2.eq.title==='ti_max','Zurück nach Spielende ändert Münzen, XP, Statistik und Titel nicht');
+    ok(same(r.p1,r.p3)&&r.p3.st.m===1&&r.p3.st.w===1,'Weitere Pfeile nach Spielende werten nicht nochmal',[r.p3.coins,r.p3.xp,r.p3.st.m]);
     await pg.close()}
 
   console.log('Nur „Weiter“ drücken / leere Trainings');

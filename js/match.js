@@ -4,26 +4,30 @@
 /* ---------- Formate ---------- */
 const FT=[1,2,3,4,5,6,7,8,9,10,11],BO=[3,5,7,9,11,13,15,17,19,21],SETS=[0,2,3,4,5,6,7];
 const legsOf=S=>S.lm==='bo'?Math.ceil((S.ln||3)/2):(S.ln||S.legs||1);
+// Best of gibt es nur im Duell (oder im Turnier, dort sind es Duelle). Ab drei Spielern wird daraus First to.
+const duel=S=>S.fmt!=='single'||(S.parts||[]).length<3;
+const noBo=S=>{if(S.lm==='bo'&&!duel(S)){S.ln=legsOf(S);S.lm='ft'}};
 const _def=defSetup;
 defSetup=function(){return{..._def(),lm:'ft',ln:1,sets:0}};
 const fmtLabel=o=>{const lg=o.bo?`Best of ${o.bo}`:o.legs>1?`First to ${o.legs}`:'1 Leg';return o.sets?`Sätze: First to ${o.sets} · Legs je Satz: ${o.bo?'Best of '+o.bo:'First to '+o.legs}`:lg};
 const _vPlay=vPlay;
 vPlay=function(){const S=SETUP||(SETUP=defSetup());if(S.lm==null){S.lm='ft';S.ln=S.legs||1;S.sets=0}
+  noBo(S);const two=duel(S);
   let h=_vPlay();const i=h.indexOf('<span class="label">Legs zum Sieg</span>');if(i<0)return h;
   const a=h.lastIndexOf('<div class="col"',i),b=h.indexOf('</div></div>',i)+12;
   const opt=(k,vals,lbl,sub)=>`<div class="col" style="gap:6px"><span class="label">${lbl}${sub?` <span class="soft" style="text-transform:none;letter-spacing:0">${sub}</span>`:''}</span><div class="opts">${vals.map(([v,n])=>`<button data-act="setopt" data-k="${k}" data-v="${v}" aria-pressed="${S[k]==v}">${n}</button>`).join('')}</div></div>`;
   const list=S.lm==='bo'?BO:FT;if(!list.includes(+S.ln))S.ln=list[0];
-  const box=`<div class="col fmtbox" style="gap:12px">${opt('lm',[['ft','First to'],['bo','Best of']],S.sets?'Legs je Satz':'Spiellänge')}
-    ${opt('ln',list.map(v=>[v,v===1&&S.lm==='ft'?'1 Leg':v]),'Legs',S.lm==='bo'?`= wer zuerst ${Math.ceil(S.ln/2)} Legs hat`:S.ln>1?`= Best of ${S.ln*2-1}`:'')}
+  const box=`<div class="col fmtbox" style="gap:12px">${opt('lm',two?[['ft','First to'],['bo','Best of']]:[['ft','First to']],S.sets?'Legs je Satz':'Spiellänge')}
+    ${opt('ln',list.map(v=>[v,v===1&&S.lm==='ft'?'1 Leg':v]),'Legs',S.lm==='bo'?`= wer zuerst ${Math.ceil(S.ln/2)} Legs hat`:two&&S.ln>1?`= Best of ${S.ln*2-1}`:'')}
     ${opt('sets',SETS.map(v=>[v,v?v:'Aus']),'Sätze',S.sets?`wer zuerst ${S.sets} Sätze hat, wie bei der WM`:'Aus = nur Legs zählen')}
-    <div class="opts presets"><span class="label" style="width:100%">Schnellwahl</span>${[['ft',3,0,'First to 3'],['bo',5,0,'Best of 5'],['ft',5,0,'First to 5'],['ft',10,0,'First to 10'],['ft',3,3,'3 Sätze (WM)'],['ft',3,7,'7 Sätze (WM-Finale)']].map(([lm,ln,st,n])=>`<button data-act="fmtpre" data-lm="${lm}" data-ln="${ln}" data-s="${st}" aria-pressed="${S.lm===lm&&S.ln==ln&&S.sets==st}">${n}</button>`).join('')}</div></div>`;
+    <div class="opts presets"><span class="label" style="width:100%">Schnellwahl</span>${[['ft',3,0,'First to 3'],...(two?[['bo',5,0,'Best of 5']]:[]),['ft',5,0,'First to 5'],['ft',10,0,'First to 10'],['ft',3,3,'3 Sätze (WM)'],['ft',3,7,'7 Sätze (WM-Finale)']].map(([lm,ln,st,n])=>`<button data-act="fmtpre" data-lm="${lm}" data-ln="${ln}" data-s="${st}" aria-pressed="${S.lm===lm&&S.ln==ln&&S.sets==st}">${n}</button>`).join('')}</div></div>`;
   return h.slice(0,a)+box+h.slice(b)};
 ACT.fmtpre=el=>{Object.assign(SETUP,{lm:el.dataset.lm,ln:+el.dataset.ln,sets:+el.dataset.s});go('play')};
 let PEND=null;window.fmtPend=()=>PEND;
 const _sg=startGame;
 startGame=function(mode,o,parts,tag){if(mode==='x01'&&PEND){o={...o,...PEND}}return _sg(mode,o,parts,tag)};
 const _ss=startSetup;
-startSetup=function(){const S=SETUP;if(S&&S.mode==='x01'){S.legs=legsOf(S);PEND={sets:S.sets||0,bo:S.lm==='bo'?S.ln:0}}
+startSetup=function(){const S=SETUP;if(S&&S.mode==='x01'){noBo(S);S.legs=legsOf(S);PEND={sets:S.sets||0,bo:S.lm==='bo'?S.ln:0}}
   try{_ss()}finally{const p=PEND;PEND=null;if(T&&p&&!G&&view==='tour'){T.o={...T.o,...p};store.set('tour',T);go('tour')}}};
 /* Turnierspiele: Satz-Info weitergeben */
 const _again=again;

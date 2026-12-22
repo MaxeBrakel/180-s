@@ -39,6 +39,9 @@ async function refresh(){
   else CL.me=null;
   if(!CL.prices){try{const{data}=await sb.from('items').select('id,price,min_level');(data||[]).forEach(r=>{const i=item(r.id);if(i){i.p=r.price;if(r.min_level)i.lv=r.min_level}});CL.prices=true}catch{}}
   CL.ready=true;await flush();await pendingCheckin();
+  // Beim Einstieg nicht neu zeichnen: Eingabe, Fokus und Tastatur blieben sonst nicht erhalten
+  if(view==='onboard'){if(P.length&&!$('eName')?.value)go('home');return}
+  const f=document.activeElement;if(f?.value&&f.matches('#app input'))return drawTop();  // z. B. Raumcode oder Gastname
   if(!['game','camera'].includes(view))go(view);else drawTop();
 }
 sb?.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>ACT.cPw(),300);if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(refresh,0)});

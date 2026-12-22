@@ -19,7 +19,7 @@ function tick(){
   // Andere Ansicht (Kamera, Menü): Uhr hält an und läuft beim Zurückkommen weiter, statt neu zu starten
   if(view!=='game')return;
   const k=turnKey();if(k!==key){key=k;left=SET.clock;beeped=-1;expired=false}
-  const paused=document.hidden||!$('modal').hidden||(G.turn.length&&judge().done);
+  const paused=document.hidden||!$('modal').hidden||document.body.classList.contains('intro')||(G.turn.length&&judge().done);
   if(!paused&&left>0){left-=dt;const s=Math.ceil(left);
     if(s<=10&&s>0&&s!==beeped){beeped=s;beep(s<=3?990:740,.09,s<=3?.25:.15)}
     if(left<=0&&!expired){expired=true;beep(330,.5,.3);

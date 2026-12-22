@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="261222194833">
+<meta name="build" content="261222195946">
 <title>180's</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e0f0d">
@@ -14,21 +14,21 @@
 <meta name="description" content="180's: Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
 <link rel="preload" href="css/fonts/SofiaSans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="css/fonts/SofiaSansExtraCondensed-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/brand.css?v=261222194833">
-<link rel="stylesheet" href="css/fonts.css?v=261222194833">
-<link rel="stylesheet" href="css/app.css?v=261222194833">
-<link rel="stylesheet" href="css/components.css?v=261222194833">
-<link rel="stylesheet" href="css/play.css?v=261222194833">
-<link rel="stylesheet" href="css/playercard.css?v=261222194833">
-<link rel="stylesheet" href="css/home.css?v=261222194833">
-<link rel="stylesheet" href="css/icons.css?v=261222194833">
-<link rel="stylesheet" href="css/game.css?v=261222194833">
-<link rel="stylesheet" href="css/caller.css?v=261222194833">
-<link rel="stylesheet" href="css/shop.css?v=261222194833">
-<link rel="stylesheet" href="css/online.css?v=261222194833">
-<link rel="stylesheet" href="css/camlink.css?v=261222194833">
-<link rel="stylesheet" href="css/einwerfen.css?v=261222194833">
-<link rel="stylesheet" href="css/klein.css?v=261222194833">
+<link rel="stylesheet" href="css/brand.css?v=261222195946">
+<link rel="stylesheet" href="css/fonts.css?v=261222195946">
+<link rel="stylesheet" href="css/app.css?v=261222195946">
+<link rel="stylesheet" href="css/components.css?v=261222195946">
+<link rel="stylesheet" href="css/play.css?v=261222195946">
+<link rel="stylesheet" href="css/playercard.css?v=261222195946">
+<link rel="stylesheet" href="css/home.css?v=261222195946">
+<link rel="stylesheet" href="css/icons.css?v=261222195946">
+<link rel="stylesheet" href="css/game.css?v=261222195946">
+<link rel="stylesheet" href="css/caller.css?v=261222195946">
+<link rel="stylesheet" href="css/shop.css?v=261222195946">
+<link rel="stylesheet" href="css/online.css?v=261222195946">
+<link rel="stylesheet" href="css/camlink.css?v=261222195946">
+<link rel="stylesheet" href="css/einwerfen.css?v=261222195946">
+<link rel="stylesheet" href="css/klein.css?v=261222195946">
 </head>
 <body>
 <header id="top">
@@ -43,7 +43,7 @@
 <div id="toast" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 <video id="video" playsinline muted autoplay disablepictureinpicture style="position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none"></video>
-<script src="js/icons.js?v=261222194833"></script>
+<script src="js/icons.js?v=261222195946"></script>
 <script>
 /* ---------- Scheibe ---------- */
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -594,7 +594,7 @@ function edgeDist(x,y){
 
 /* ---------- Grundlagen ---------- */
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const store={get(k,d){try{return JSON.parse(localStorage.getItem('180.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('180.'+k,JSON.stringify(v))}catch{}}};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('180.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('180.'+k,JSON.stringify(v))}catch{if(!store.full){store.full=true;setTimeout(()=>toast('Der Speicher auf diesem Gerät ist voll. Neue Spielstände gehen beim Schließen verloren.',7000),0)}}}};
 const dec=(v,n=1)=>Number(v).toFixed(n).replace('.',',');
 const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const yday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dayKey(d)};
@@ -864,10 +864,11 @@ const SEQ=[...Array(20)].map((_,i)=>i+1).concat(25);
 const HALVE=[{t:'20',f:d=>d.n===20},{t:'16',f:d=>d.n===16},{t:'Double',f:d=>d.m===2},{t:'17',f:d=>d.n===17},{t:'Triple',f:d=>d.m===3},{t:'18',f:d=>d.n===18},{t:'Bull',f:d=>d.n===25},{t:'19',f:d=>d.n===19}];
 // Cricket am Rundenlimit: mehr Punkte, dann mehr Marks; bei Gleichstand gewinnt, wer diesen Punktestand
 // zuerst erreicht hat, danach wer seine Marks zuerst voll hatte (aus dem Pfeil-Log nachgespielt).
+const crOut=(G,i)=>!!G.online?.out?.includes(G.online.seats[i]);  // online aufgegeben: Punkte und offene Felder zählen nicht mehr
 function crLimitWinner(G){const n=G.ps.length,mk=G.ps.map(()=>Object.fromEntries(CR.map(c=>[c,0]))),lastSc=G.ps.map(()=>-1),lastMk=G.ps.map(()=>-1);
   G.log.forEach((d,ix)=>{const p=d.p;if(p==null||p>=n||!CR.includes(d.n))return;for(let k=0;k<d.m;k++){
     if(mk[p][d.n]<3){mk[p][d.n]++;lastMk[p]=ix}else if(mk.some((o,q)=>q!==p&&o[d.n]<3)){lastMk[p]=ix;lastSc[p]=ix}}});
-  let b=0;for(let i=1;i<n;i++){const q=G.ps[i],w=G.ps[b];
+  let b=Math.max(0,G.ps.findIndex((_,i)=>!crOut(G,i)));for(let i=b+1;i<n;i++){if(crOut(G,i))continue;const q=G.ps[i],w=G.ps[b];
     if(q.sc!==w.sc){if(q.sc>w.sc)b=i;continue}if(q.marks!==w.marks){if(q.marks>w.marks)b=i;continue}
     if(lastSc[i]!==lastSc[b]){if(lastSc[i]<lastSc[b])b=i;continue}if(lastMk[i]<lastMk[b])b=i}
   return b}
@@ -886,7 +887,7 @@ const MODES={
     apply(G,p,j){
       const ds=G.turn.slice(0,j.used);let rem=p.rem,coA=0;for(const d of ds){if(oneOut(rem,G.o.out))coA++;rem-=val(d)}
       const n=j.win?j.used:3;p.darts+=n;p.ld+=n;p.lv++;p.pts+=j.sum;p.last=j.bust?'Überworfen':j.sum;
-      G.visits.push({p:G.cur,sum:j.sum,n,leg:G.leg,f9:p.lv<=3,coA,coH:j.win?1:0,co:j.win?j.sum:0,bust:!!j.bust});
+      G.visits.push({p:G.cur,sum:j.sum,n,leg:G.leg,f9:p.lv<=3,coA,coH:j.win&&coA?1:0,co:j.win?j.sum:0,bust:!!j.bust});
       if(j.win){p.legs++;G.legLog.push({p:G.cur,darts:p.ld,start:(p.hc?Math.max(101,G.o.start-p.hc):G.o.start)});if(p.legs>=G.o.legs){p.rem=0;G.over=G.cur;return}
         G.leg++;G.ps.forEach(q=>{q.rem=(q.hc?Math.max(101,G.o.start-q.hc):G.o.start);q.ld=0;q.lv=0});G.cur=G.leg%G.ps.length;return}
       p.rem=j.rem;G.cur=(G.cur+1)%G.ps.length},
@@ -898,8 +899,8 @@ const MODES={
   cricket:{name:'Cricket',multi:true,
     init(G){for(const p of G.ps)Object.assign(p,{mk:Object.fromEntries(CR.map(n=>[n,0])),sc:0,marks:0,rounds:0})},
     run(G,p,ds){const mk={...p.mk};let sc=p.sc,marks=0;
-      for(let i=0;i<ds.length;i++){const d=ds[i];if(CR.includes(d.n))for(let k=0;k<d.m;k++){if(mk[d.n]<3){mk[d.n]++;marks++}else if(G.ps.some((q,o)=>o!==G.cur&&q.mk[d.n]<3)){sc+=d.n;marks++}}
-        if(CR.every(n=>mk[n]>=3)&&G.ps.every((q,o)=>o===G.cur||q.sc<=sc))return{mk,sc,marks,win:true,done:true,used:i+1,sum:marks}}
+      for(let i=0;i<ds.length;i++){const d=ds[i];if(CR.includes(d.n))for(let k=0;k<d.m;k++){if(mk[d.n]<3){mk[d.n]++;marks++}else if(G.ps.some((q,o)=>o!==G.cur&&!crOut(G,o)&&q.mk[d.n]<3)){sc+=d.n;marks++}}
+        if(CR.every(n=>mk[n]>=3)&&G.ps.every((q,o)=>o===G.cur||crOut(G,o)||q.sc<=sc))return{mk,sc,marks,win:true,done:true,used:i+1,sum:marks}}
       return{mk,sc,marks,done:ds.length>=3,used:ds.length,sum:marks}},
     apply(G,p,j){p.mk=j.mk;p.sc=j.sc;p.marks+=j.marks;p.rounds++;G.visits.push({p:G.cur,marks:j.marks,n:j.win?j.used:3});
       if(j.win){G.over=G.cur;return}G.cur=(G.cur+1)%G.ps.length;
@@ -987,7 +988,7 @@ function newGame(mode,o,parts,tag){
   return{mode,o:{...o},ps:parts.map(p=>({kind:p.kind,pid:p.pid,bot:p.bot,name:p.name,hc:mode==='x01'&&p.hc?p.hc:0})),cur:0,turn:[],over:null,leg:0,log:[],visits:[],legLog:[],tag:tag??null,t0:Date.now(),rec:false};
 }
 function startGame(mode,o,parts,tag){G=newGame(mode,o,parts,tag);MODES[mode].init(G);HIST=[];sel=null;Cam.ready();saveG();go('game');
-  say(MODES[mode].multi?`Game on! ${cur().name} beginnt`:`${MODES[mode].name}. Los geht's`);botTick()}
+  say(MODES[mode].multi?`Game on! ${cur().name} beginnt`:`${MODES[mode].name}`);botTick()}
 function aimPoint(d){if(d.n===25)return d.m===2?[0,0]:[0,11];const a=ORDER.indexOf(d.n)*18*Math.PI/180,r=d.m===3?103:d.m===2?166:136;return[r*Math.sin(a),r*Math.cos(a)]}
 function throwDart(d,src){
   if(!G||G.over!==null)return;
@@ -1048,7 +1049,10 @@ function gameStats(G,i){
   // Kamerabestätigt: jeder eigene Pfeil kam von der Kamera (automatische Fehlpfeile zählen nicht)
   {const own=ds.filter(d=>d.src!=='auto');s.cam=own.length>0&&own.every(d=>d.src==='cam')}
   const real=ds.filter(d=>d.src!=='key'),lastOfLeg=d=>{const k=G.log.indexOf(d),nx=G.log[k+1];return!nx||nx.leg!==d.leg};
-  s.dbl=ds.filter(d=>d.m===2&&(d.src!=='key'||lastOfLeg(d))).length;s.trip=real.filter(d=>d.m===3).length;s.bull=real.filter(d=>d.n===25).length;s.t20=real.filter(d=>d.n===20&&d.m===3).length;s.thrown=ds.length;
+  s.dbl=ds.filter(d=>d.m===2&&(d.src!=='key'||lastOfLeg(d))).length;s.trip=real.filter(d=>d.m===3).length;s.bull=real.filter(d=>d.n===25).length;s.t20=real.filter(d=>d.n===20&&d.m===3).length;
+  // Aufnahmen, in denen nur „Weiter“ gedrückt wurde (alle Pfeile 'auto'), zählen nicht als geworfen. own/of: Aufnahmen mit eigenen Pfeilen von allen.
+  let k=0;s.thrown=0;s.own=0;s.of=vs.length;for(const v of vs){const n=v.u??v.n??3,c=ds.slice(k,k+n);k+=n;if(c.some(d=>d.src!=='auto')){s.own++;s.thrown+=c.length}}
+  s.thrown+=ds.slice(k).filter(d=>d.src!=='auto').length;
   return s;
 }
 function recordGame(G){
@@ -1072,8 +1076,8 @@ function recordGame(G){
     const hits=k=>G.log.some(d=>d.p===k&&d.m>0),played=hits(i);
     const fair=win&&G.ps.every((q,k)=>k===i||hits(k))&&!G.ps.some(q=>q.kind==='bot'&&(pt.hc||0)>(q.hc||0));
     let botWin=0;if(fair)G.ps.forEach(q=>{if(q.kind==='bot')botWin=Math.max(botWin,q.bot)});if(botWin)p.botMax=Math.max(p.botMax||0,botWin);
-    // XP und Münzen (Trainings-Bonus nur mit gültigem Ergebnis > 0, z. B. nicht für ein „verhungertes“ Bob's 27)
-    let xp=played?s.thrown+s.v100*10+s.v140*15+s.v180*40+Math.round(s.hiCo/2)+s.legsW*15+(fair?60:0)+(res&&res.v>0?40:0)+(rec?60:0)+(G.mode==='cricket'?s.marks:0)+Math.round(botWin*4.5):0;
+    // XP und Münzen (Trainings-Bonus nur mit gültigem Ergebnis > 0 und eigenen Pfeilen in mindestens der Hälfte der Aufnahmen, z. B. nicht für ein „verhungertes“ Bob's 27)
+    let xp=played?s.thrown+s.v100*10+s.v140*15+s.v180*40+Math.round(s.hiCo/2)+s.legsW*15+(fair?60:0)+(res&&res.v>0&&s.own*2>=s.of?40:0)+(rec?60:0)+(G.mode==='cricket'?s.marks:0)+Math.round(botWin*4.5):0;
     let coins=Math.round(xp/5)+(fair?25:0)+botWin*3;
     // Serie
     const today=dayKey(),yest=yday();let streakBonus=0;
@@ -1162,6 +1166,7 @@ const icon=k=>Icons.svg(k);
 const TABS=[['home','Start'],['play','Spielen'],['train','Training'],['shop','Shop'],['profile','Profil']];
 const boardTheme=()=>item(me()?.eq.board)?.th||null;
 function go(v,arg){
+  if(view==='onboard'&&EDIT){const n=$('eName')?.value;if(n!=null)EDIT.name=n}  // getippten Namen beim Neuzeichnen behalten
   view=v;if(TABS.some(t=>t[0]===v))tab=v;clearTimeout(botTimer);
   if(!P.length&&v!=='camera'){view='onboard';EDIT=EDIT||{name:'',av:{skin:1,hair:'kurz',hc:0,beard:'ohne',eyes:'ohne'},shirt:'sh_black'}}
   document.body.classList.toggle('playing',['game','camera','onboard','einwerfen'].includes(view));
@@ -1244,7 +1249,7 @@ function vPlay(){
     <form class="row" data-form="guest"><input id="guest" class="grow" placeholder="Gast ohne Profil" maxlength="16" autocomplete="off" aria-label="Gastname" style="width:auto"><button>Hinzufügen</button></form>
   </section>
   <p id="setMsg" class="hot" role="status"></p>
-  <button class="btn-acc" data-act="start">Los geht’s</button>
+  <button class="btn-acc" data-act="start">Anwerfen</button>
   </div>`}
 function startSetup(){
   const S=SETUP,msg=t=>{const m=$('setMsg');if(m)m.textContent=t;else toast(t)};
@@ -1407,7 +1412,7 @@ function vSummary(){
     <div class="lvl"><span class="num">LV ${L.l}</span>${r.lv1>r.lv0?'<b class="acc cond" style="font-size:20px">LEVEL UP!</b>':`<span class="soft">${L.rank}</span>`}</div><div class="bar"><i class="xpbar" data-w="${(L.cur/L.need*100).toFixed(1)}" style="width:0"></i></div>
     ${r.streak>1?`<small class="soft">Serie: ${r.streak} Tage am Stück</small>`:''}
     ${r.played===false?'<small class="soft">Kein Treffer eingetragen, dafür gibt es keine XP und Münzen.</small>':r.win&&r.fair===false?`<small class="soft">Kein Siegbonus: ${G.ps.some(q=>q.kind==='bot'&&(r.pt.hc||0)>(q.hc||0))?'Mit eigener Vorgabe gegen einen Bot zählt der Sieg nicht für Belohnungen.':'Der Gegner hat keinen Treffer eingetragen.'}</small>`:''}
-    ${r.newA.map(a=>`<div class="li" style="border-color:rgba(255,201,60,.5)"><div class="grow"><b class="gold">Erfolg: ${a.n}</b><small>${a.d}${a.ti?' · Titel freigeschaltet':''}${a.paid!=null&&a.paid<a.c?` · ${a.paid} Münzen, mit Kamera wären es ${a.c}`:''}</small></div><span class="chip gold">+${a.c}</span></div>`).join('')}
+    ${r.newA.map(a=>`<div class="li" style="border-color:rgba(255,201,60,.5)"><div class="grow"><b class="gold">Erfolg: ${a.n}</b><small>${a.d}${a.ti?' · Titel freigeschaltet':''}${a.paid!=null&&a.paid<a.c?` · ${a.paid} Münzen, mit Kamera wären es ${a.c}`:''}</small></div><span class="chip gold">+${a.paid??a.c}</span></div>`).join('')}
     ${r.qDone.map(q=>`<div class="li"><div class="grow"><b>Aufgabe erledigt</b><small>${esc(q.t)}</small></div><span class="chip gold">+${q.c}</span></div>`).join('')}</section>`}).join('')}
   <div class="grid2">${G.tag&&T?`<button class="btn-acc" data-act="tour" style="grid-column:1/-1">Zum Turnier</button>`:`<button class="btn-acc" data-act="again" style="grid-column:1/-1">${multi&&G.ps.length>1?'Revanche':'Nochmal'}</button>`}<button data-act="tab" data-v="home">Startseite</button><button data-act="tab" data-v="profile">Statistik</button></div></div>`}
 function animSummary(){requestAnimationFrame(()=>setTimeout(()=>document.querySelectorAll('.xpbar').forEach(b=>b.style.width=b.dataset.w+'%'),120));if(lastRes?.some(r=>r.lv1>r.lv0)){setTimeout(()=>{flash('LEVEL UP','');confetti(120)},700)}}
@@ -1418,7 +1423,7 @@ function card(g,tag){const live=G&&G.over===null&&G.tag&&String(G.tag)===String(
   const ln=(n,s)=>`<span class="${g.w?(g.w===n?'w':'l'):''}">${n?esc(n):g.bye?'Freilos':'noch offen'}</span><span class="num">${s??''}</span>`;
   return`<div class="m">${ln(g.a,g.sa)}${ln(g.b,g.sb)}${!g.w&&g.a&&g.b?`<button data-act="tplay" data-tag="${tag}" class="${live?'btn-acc':''}">${live?'Fortsetzen':'Spielen'}</button>`:''}</div>`}
 function vTour(){if(!T)return vHome();let ch=null,body='';
-  if(T.mode==='ko'){const N=T.rounds.length,nm=k=>['Finale','Halbfinale','Viertelfinale','Achtelfinale'][N-1-k];body=`<div id="rounds">${T.rounds.map((r,k)=>`<div><span class="label">${nm(k)}</span>${r.map((g,i)=>card(g,[k,i])).join('')}</div>`).join('')}</div>`;ch=T.rounds[N-1][0].w}
+  if(T.mode==='ko'){const N=T.rounds.length,nm=k=>['Finale','Halbfinale','Viertelfinale','Achtelfinale'][N-1-k]||'Runde '+(k+1);body=`<div id="rounds">${T.rounds.map((r,k)=>`<div><span class="label">${nm(k)}</span>${r.map((g,i)=>card(g,[k,i])).join('')}</div>`).join('')}</div>`;ch=T.rounds[N-1][0].w}
   else{const t=rrTable(T);body=`<section class="card"><table class="t"><tr><th>#</th><th>Name</th><th>Sp.</th><th>S</th><th>+/−</th></tr>${t.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td>${r.g}</td><td>${r.w}</td><td>${r.d>0?'+':''}${r.d}</td></tr>`).join('')}</table></section><div class="list">${T.games.map((g,i)=>card(g,[i])).join('')}</div>`;
     if(T.games.every(g=>g.w)){const top=t.filter(r=>r.w===t[0].w&&r.d===t[0].d);ch=top.map(r=>r.n).join(' und ')}}
   return`<div class="wrap col"><div class="row"><h1 class="grow" style="font-size:40px">${T.mode==='ko'?'K.-o.-Turnier':'Jeder gegen jeden'}</h1><button class="btn-sm" data-act="tend">Beenden</button></div>
@@ -1430,7 +1435,7 @@ function tplay(t){const tag=t.split(',').map(Number),g=tGame(tag);if(G&&G.over==
 /* ---------- Kamera ---------- */
 let camFrom='home';const video=$('video'),work=document.createElement('canvas'),wx=work.getContext('2d',{willReadFrequently:true});
 const REC=(()=>{try{return JSON.parse(localStorage.getItem('180.rec')||'[]')}catch{return[]}})();// Lernaufnahmen: erkannte Pfeile mit Bildausschnitt und Korrektur (bleiben bis zum Senden gespeichert)
-const recSave=()=>{try{while(REC.length>80)REC.shift();localStorage.setItem('180.rec',JSON.stringify(REC))}catch{REC.splice(0,Math.ceil(REC.length/3))}};
+const recSave=()=>{while(REC.length>80)REC.shift();for(;;){try{localStorage.setItem('180.rec',JSON.stringify(REC));return}catch{if(!REC.length)return;REC.splice(0,Math.ceil(REC.length/3))}}};  // Speicher voll: älteste löschen und nochmal speichern
 const STATE={ready:'Bereit',move:'Bewegung',pull:'Pfeile ziehen',blocked:'Sicht verdeckt',init:'Scheibe wird erkannt',shift:'Kamera verrutscht'};
 // Kamera wurde angestoßen und steht verschoben: Punkte nachgeführt (gilt auch für das Kamera-Handy)
 Watcher.recal=(pts,cal,info)=>{Cam.pts=pts;Cam.cal=cal;store.set('cal',{w:cal.w,h:cal.h,pts});const by=store.get('calBy',{});by[cal.w+'x'+cal.h]=pts;store.set('calBy',by);
@@ -1655,27 +1660,27 @@ go(P.length?'home':'onboard');
 <script src="vendor/supabase.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/three.min.js"></script>
-<script src="js/avatar3d.js?v=261222194833"></script>
-<script src="js/human.js?v=261222194833"></script>
-<script src="js/look.js?v=261222194833"></script>
-<script src="js/game.js?v=261222194833"></script>
-<script src="js/pro.js?v=261222194833"></script>
-<script src="js/coach.js?v=261222194833"></script>
-<script src="js/bots.js?v=261222194833"></script>
-<script src="js/camcheck.js?v=261222194833"></script>
-<script src="js/camzoom.js?v=261222194833"></script>
-<script src="js/camauto.js?v=261222194833"></script>
-<script src="js/match.js?v=261222194833"></script>
-<script src="js/cheer.js?v=261222194833"></script>
-<script src="js/cloud.js?v=261222194833"></script>
-<script src="js/caller.js?v=261222194833"></script>
-<script src="js/shotclock.js?v=261222194833"></script>
-<script src="js/play.js?v=261222194833"></script>
-<script src="js/playercard.js?v=261222194833"></script>
-<script src="js/online.js?v=261222194833"></script>
-<script src="js/camlink.js?v=261222194833"></script>
-<script src="js/camlog.js?v=261222194833"></script>
-<script src="js/einwerfen.js?v=261222194833"></script>
-<script src="js/nav.js?v=261222194833"></script>
+<script src="js/avatar3d.js?v=261222195946"></script>
+<script src="js/human.js?v=261222195946"></script>
+<script src="js/look.js?v=261222195946"></script>
+<script src="js/game.js?v=261222195946"></script>
+<script src="js/pro.js?v=261222195946"></script>
+<script src="js/coach.js?v=261222195946"></script>
+<script src="js/bots.js?v=261222195946"></script>
+<script src="js/camcheck.js?v=261222195946"></script>
+<script src="js/camzoom.js?v=261222195946"></script>
+<script src="js/camauto.js?v=261222195946"></script>
+<script src="js/match.js?v=261222195946"></script>
+<script src="js/cheer.js?v=261222195946"></script>
+<script src="js/cloud.js?v=261222195946"></script>
+<script src="js/caller.js?v=261222195946"></script>
+<script src="js/shotclock.js?v=261222195946"></script>
+<script src="js/play.js?v=261222195946"></script>
+<script src="js/playercard.js?v=261222195946"></script>
+<script src="js/online.js?v=261222195946"></script>
+<script src="js/camlink.js?v=261222195946"></script>
+<script src="js/camlog.js?v=261222195946"></script>
+<script src="js/einwerfen.js?v=261222195946"></script>
+<script src="js/nav.js?v=261222195946"></script>
 </body>
 </html>

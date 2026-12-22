@@ -152,7 +152,7 @@ const TIPS={
   pad:['Zahleneingabe','Summe der drei Pfeile eintippen und OK oder eine Schnelltaste. Beim Finish auf <b>Gecheckt</b>. Die Doppelquote zählt nur, wenn du auf der Scheibe tippst.'],
   play:['Spiel einrichten','Modus und Länge wählen, dann Mitspieler dazu: Gäste, Bots oder Freunde mit Konto über <b>Einchecken</b>. Ungleich stark? Mit <b>Vorgabe</b> startet der Schwächere mit weniger Punkten.'],
   shop:['Der Shop','Neue Kollektionen kommen und gehen. Jedes Teil siehst du vorher in 3D an deiner Figur. Münzen verdienst du beim Spielen. Mehr dazu unten unter „Wie verdiene ich Münzen?“.'],
-  train:['Training','Jede Übung hat einen Bestwert. Ein neuer Bestwert bringt 100 Münzen extra.']};
+  train:['Training','Jede Übung hat einen Bestwert. Ein neuer Bestwert bringt Münzen extra.']};
 const seen=()=>store.get('tips')||{};
 function tip(k){const s=seen();if(s[k]||document.getElementById('coach')?.dataset.k===k||!TIPS[k]||!document.getElementById('modal')?.hidden)return;
   document.getElementById('coach')?.remove();
@@ -165,10 +165,13 @@ ACT.tipreset=()=>{store.set('tips',{});toast('Tipps werden wieder angezeigt.')};
 const _go=go;go=function(v,a){_go(v,a);const c=document.getElementById('coach');if(c&&c.dataset.k!==view&&!(c.dataset.k==='pad'&&view==='game'))c.remove();if(['home','game','play','shop','train'].includes(view))setTimeout(()=>{if(['home','game','play','shop','train'].includes(view))tip(view)},700)};
 
 /* ---------- Münz-Hilfe ---------- */
-ACT.coinhelp=()=>openModal(`<h2>Münzen verdienen</h2><p class="soft" style="margin:6px 0 14px">Alles, was im echten Spiel zählt, bringt Münzen. Mit Kamera gezählte Spiele bringen das 1,5-fache.</p>
+/* Mit Online-Konto rechnet der Server ab, ohne Konto recordGame in index.html. Beide Regeln stehen hier getrennt. */
+const COIN_ON=[['Finish','5 bis 300, je höher das Finish, desto mehr. 170 bringt 300.'],['Aufnahmen','100+: 5 · 140+: 15 · 180: 50 · drei 180er in einem Leg: +200'],['Legs & Siege','Jedes Leg 10, jeder Matchsieg 25'],['Bots','Einen Bot zum ersten Mal schlagen: 50 × Stufe'],['Training','Übung beenden 40, neuer Bestwert 100'],['Tagesaufgaben','Drei Aufgaben jeden Tag auf der Startseite'],['Serie','Jeden Tag spielen: +10 % pro Tag, bis +50 %'],['Level','Jedes Level-Up: +50 pro Level'],['Rekord-Darts','9-Darter 5000, 10-Darter 1000 (nur mit Kamera)']];
+const coinLocal=()=>[['Spielen','Je 5 XP eine Münze. XP gibt es für jeden eingetragenen Pfeil, für Aufnahmen ab 100, Finishes und gewonnene Legs.'],['Siege','Jeder Matchsieg 25 extra'],['Bots','Sieg gegen einen Bot: 3 × Stufe extra'],['Training','Übung beenden 40 XP, neuer Bestwert 60 XP extra'],['Tagesaufgaben','Drei Aufgaben jeden Tag auf der Startseite'],['Serie','Jeden Tag spielen: 10 pro Tag der Serie, bis 70'],['Level','Jedes Level-Up 50'],['Erfolge',`Einmalig bis ${Math.max(...ACH.map(a=>a.c))}. Große Leistungen zahlen nur mit Kamera voll, eingetippt gibt es ${ACH_TYPED}.`]];
+ACT.coinhelp=()=>{const on=!!me()?.cloud;openModal(`<h2>Münzen verdienen</h2><p class="soft" style="margin:6px 0 14px">Alles, was im echten Spiel zählt, bringt Münzen.${on?' Mit Kamera gezählte Spiele bringen das 1,5-fache.':''}</p>
 <div class="list">
-${[['Finish','5 bis 300, je höher das Finish, desto mehr. 170 bringt 300.'],['Aufnahmen','100+: 5 · 140+: 15 · 180: 50 · drei 180er in einem Leg: +200'],['Legs & Siege','Jedes Leg 10, jeder Matchsieg 25'],['Bots','Einen Bot zum ersten Mal schlagen: 50 × Stufe'],['Training','Übung beenden 40, neuer Bestwert 100'],['Tagesaufgaben','Drei Aufgaben jeden Tag auf der Startseite'],['Serie','Jeden Tag spielen: +10 % pro Tag, bis +50 %'],['Level','Jedes Level-Up: +50 pro Level'],['Rekord-Darts','9-Darter 5000, 10-Darter 1000 (nur mit Kamera)']].map(([a,b])=>`<div class="li"><div class="grow"><b>${a}</b><small>${b}</small></div></div>`).join('')}
-</div><p class="soft" style="font-size:13px;margin-top:10px">Ab 2000 Münzen am Tag zählt alles nur noch halb, damit es spannend bleibt.</p>`);
+${(on?COIN_ON:coinLocal()).map(([a,b])=>`<div class="li"><div class="grow"><b>${a}</b><small>${b}</small></div></div>`).join('')}
+</div>${on?'<p class="soft" style="font-size:13px;margin-top:10px">Ab 2000 Münzen am Tag zählt alles nur noch halb, damit es spannend bleibt.</p>':''}`)};
 const _vShop=vShop;
 vShop=function(){return _vShop()+`<div class="wrap" style="padding-top:0"><button class="btn-ghost" data-act="coinhelp" style="width:100%">Wie verdiene ich Münzen?</button></div>`};
 const _set=settingsModal;

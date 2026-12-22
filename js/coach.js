@@ -46,7 +46,7 @@ function metrics(p){const st=p.st,c=st.co||{},t=c.T20,dbl=Object.values(st.dbl||
   const av=(st.avgs||[]).map(a=>a[1]);const recent=av.slice(-10),early=av.slice(0,Math.min(10,av.length));
   const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
   return{
-    t20n:t?.n||0,nb20:t?.n?((t.nb[1]||0)+(t.nb[5]||0))/t.n:null,seg20:t?.n?t.sg/t.n:null,tr20:t?.n?t.ex/t.n:null,
+    t20n:t?.n||0,nb20:t?.n?((t.nb?.[1]||0)+(t.nb?.[5]||0))/t.n:null,seg20:t?.n?t.sg/t.n:null,tr20:t?.n?t.ex/t.n:null,
     mt:t?.n?t.st/t.n:0,mr:t?.n?t.sr/t.n:0,sdt:t?.n?Math.sqrt(Math.max(0,t.st2/t.n-(t.st/t.n)**2)):0,sdr:t?.n?Math.sqrt(Math.max(0,t.sr2/t.n-(t.sr/t.n)**2)):0,
     dbA:dbl[0],db:dbl[0]?dbl[1]/dbl[0]:null,coA:st.coA,co:st.coA?st.coH/st.coA:null,
     avg:mean(recent),avg0:mean(early),avgN:av.length,
@@ -140,7 +140,8 @@ let Q=null;
 function qNew(){const r=Math.random;let rem;do{rem=r()<.15?2+Math.floor(r()*39):41+Math.floor(r()*130)}while(BOGEY.includes(rem)||!finish(rem,3,2));
   const ok=finish(rem,3,2).map(lab).join(' · '),opts=new Set([ok]);let g=0;
   while(opts.size<4&&g++<60){const d=[-8,-6,-4,-2,2,4,6,8,10,-10][Math.floor(r()*10)],f=finish(rem+d,3,2);if(f&&rem+d>1)opts.add(f.map(lab).join(' · '))}
-  while(opts.size<4)opts.add(ok.replace(/D(\d+)$/,(m,n)=>'D'+(+n+1)));
+  // Bei 170 oder 167 gibt es kaum Nachbarn mit Finish: weiter weg suchen (vorher Endlosschleife)
+  for(let d=1;opts.size<4&&d<170;d++)for(const r of[rem-d,rem+d]){const f=opts.size<4&&r>1&&r<=170&&finish(r,3,2);if(f)opts.add(f.map(lab).join(' · '))}
   return{rem,ok,opts:[...opts].sort(()=>r()-.5)}}
 function qShow(){const q=Q.q;openModal(`<div class="row"><h2 class="grow">Checkout-Quiz</h2><span class="chip">${Q.k+1}/10</span><span class="chip acc">${Q.ok} richtig</span></div>
   <p class="soft" style="margin:6px 0 10px">Welcher Weg checkt diesen Rest mit Double Out?</p><div class="qrem num">${q.rem}</div>
