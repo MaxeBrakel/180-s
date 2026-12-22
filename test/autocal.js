@@ -35,12 +35,18 @@ cases.push({ang:35,el:10,dist:1000,roll:0,fov:.95,light:.45,noise:6,cl:0,grad:0}
 cases.push({ang:30,el:10,dist:1000,roll:5,fov:.95,light:1,noise:3,cl:1,grad:0},{ang:-40,el:12,dist:1100,roll:-5,fov:.95,light:.8,noise:5,cl:1,grad:.3});
 cases.push({ang:55,el:5,dist:1000,roll:0,fov:.95,light:1,noise:3,cl:0,grad:0},{ang:-50,el:20,dist:1000,roll:3,fov:.95,light:.7,noise:4,cl:0,grad:.2});
 cases.push({ang:15,el:5,dist:2600,roll:0,fov:.95,light:1,noise:3,cl:1,grad:0},{ang:0,el:25,dist:1000,roll:0,fov:.95,light:1,noise:3,cl:0,grad:0});
+// Angeschnitten (cut: Anteil des Double-Rings im Durchmesser außerhalb, Seite), dunkel, zu nah (oben und unten zugleich hinaus)
+for(const[side,cut]of[['links',.15],['rechts',.15],['oben',.2],['unten',.2]])cases.push({ang:20,el:8,dist:900,roll:0,fov:.95,light:1,noise:3,cl:0,grad:0,side,cut});
+cases.push({ang:20,el:8,dist:390,roll:0,fov:.95,light:1,noise:3,cl:0,grad:0,nah:1},{ang:20,el:8,dist:1000,roll:0,fov:.95,light:.18,noise:3,cl:0,grad:0},{ang:-30,el:8,dist:1000,roll:0,fov:.95,light:.12,noise:3,cl:0,grad:.2});
 let ok=0,res=[];
 for(const c of cases){const cam=camera(c.ang,c.el,c.dist,c.roll,c.fov);
   const clutter=c.cl?[[-330,120,60,[200,30,30]],[320,-200,70,[30,150,60]],[300,250,45,[210,50,40]]]:[];
+  if(c.side){const R0=[...Array(72)].map((_,i)=>cam.proj([170*Math.sin(i*Math.PI/36),170*Math.cos(i*Math.PI/36),0])),xs=R0.map(p=>p[0]),ys=R0.map(p=>p[1]),dx=Math.max(...xs)-Math.min(...xs),dy=Math.max(...ys)-Math.min(...ys),p0=cam.proj,r0=cam.ray;
+    const mx=c.side==='links'?-Math.min(...xs)-c.cut*dx:c.side==='rechts'?W-Math.max(...xs)+c.cut*dx:0,my=c.side==='oben'?-Math.min(...ys)-c.cut*dy:c.side==='unten'?H-Math.max(...ys)+c.cut*dy:0;
+    cam.proj=P=>{const p=p0(P);return[p[0]+mx,p[1]+my]};cam.ray=(x,y)=>r0(x-mx,y-my)}
   const img=render(cam,c.light,c.noise,clutter,c.grad),truth=V.Vision.ref.map(([x,y])=>cam.proj([x,y,0]));
   const t0=Date.now(),r=V.Vision.auto(img,W,H),ms=Date.now()-t0;
   const err=r.ok?Math.max(...r.pts.map((p,i)=>Math.hypot(p[0]-truth[i][0],p[1]-truth[i][1]))):null;
-  const good=r.ok&&err<3;if(good)ok++;
-  res.push(`${good?'OK ':'XX '} ang ${c.ang} el ${c.el} d ${c.dist} roll ${c.roll} light ${c.light} noise ${c.noise} clutter ${c.cl} grad ${c.grad} -> ${r.ok?'err '+err.toFixed(2)+'px fine '+r.fine+' rot '+r.rot:'FAIL '+r.why} (${ms}ms)`)}
-console.log(res.join('\n'));console.log(`gefunden ${ok}/${cases.length}`);
+  const ab=r.ok&&V.Vision.cut(r.pts,W,H),sides=ab?['links','rechts','oben','unten'].filter(k=>ab[k]>.004).join(' '):'',good=r.ok&&err<3&&sides===(c.side||(c.nah?'oben unten':''));if(good)ok++;
+  res.push(`${good?'OK ':'XX '} ang ${c.ang} el ${c.el} d ${c.dist} roll ${c.roll} light ${c.light} noise ${c.noise} clutter ${c.cl} grad ${c.grad}${c.side?' '+c.side+' '+c.cut+' ab':''}${c.nah?' zu nah':''} -> ${r.ok?'err '+err.toFixed(2)+'px fine '+r.fine+' rot '+r.rot:'FAIL '+r.why} (${ms}ms)`)}
+console.log(res.join('\n'));console.log(`gefunden ${ok}/${cases.length}`);process.exitCode=ok===cases.length?0:1;
