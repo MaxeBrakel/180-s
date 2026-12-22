@@ -67,30 +67,41 @@ const linkFor=c=>location.origin+location.pathname+'?cam='+c;
 const gateNow=()=>window.Einwerfen?.on()?'play':!G||G.over!==null?'idle':human()?'play':'bot';
 function hb(force){if(!M.link)return;const g=gateNow(),want=!!($('clModal')||view==='camera');
   if(!force&&g===M.gate&&Date.now()-M.hbT<HB)return;M.gate=g;M.hbT=Date.now();
-  M.link.send({k:'hb',gate:g,img:want,ack:M.cid?{cid:M.cid,seq:M.last}:null})}
+  M.link.send({k:'hb',gate:g,img:want,ack:M.cid?{cid:M.cid,seq:M.last}:null,...(M.fix&&Object.keys(M.fix).length?{fix:{cid:M.cid,l:M.fix}}:{})})}
 function mainMsg(p){
   if(p.k==='ev'){M.peer=true;
     if(p.cid!==M.cid){M.cid=p.cid;M.last=0;M.buf={}}
     if(p.seq<=M.last){M.link.send({k:'ack',cid:M.cid,seq:M.last});return}
     M.buf[p.seq]=p.e;
-    while(M.buf[M.last+1]){const e=M.buf[M.last+1];delete M.buf[M.last+1];M.last++;saveM();apply(e)}
+    while(M.buf[M.last+1]){const e=M.buf[M.last+1];delete M.buf[M.last+1];M.last++;saveM();apply(e,M.last)}
     for(const k in M.buf)if(+k<=M.last)delete M.buf[k];
     M.link.send({k:'ack',cid:M.cid,seq:M.last});mainUi();return}
   if(p.k==='st'){M.st=p;if(p.cid&&p.cid!==M.cid&&p.seq===0){M.cid=p.cid;M.last=0;M.buf={};saveM()}
     if(M.cid===p.cid&&p.seq>M.last&&!M.buf[M.last+1])M.link.send({k:'ack',cid:M.cid,seq:M.last});mainUi();return}
   if(p.k==='img'){M.img=p.d;const im=$('clImg');if(im){im.src=p.d;im.hidden=false}return}
+  if(p.k==='fixok'){if(p.cid===M.cid&&M.fix)for(const[k,l]of Object.entries(p.l||{}))if(M.fix[k]===l)delete M.fix[k];return}
   if(p.k==='hello'){hb(true);return}}
+// Änderungen am Hauptgerät gehen zurück ans Kamera-Handy: dort liegen die Bilder für die Kamera-Datei. Wird mit jedem Lebenszeichen wiederholt, bis es bestätigt ist
+const recOf=new Map();let blindEv=null;
+function fixBack(ev,l){if(!M.room||!ev||ev.cid!==M.cid)return;(M.fix=M.fix||{})[ev.seq]=l;hb(true)}
+const _rm=recMark;recMark=function(id,w){_rm.apply(this,arguments);if(id!=null)fixBack(recOf.get(id),lab(w))};
+function fixBlind(l){if(blindEv&&Date.now()-blindEv.t<180000){fixBack(blindEv,l);blindEv=null}}
+const _td=throwDart;throwDart=function(d,src){if(src==='tap'&&sel===null&&d&&!DEV)fixBlind(lab(d));return _td.apply(this,arguments)};
 // Pfeile genau dort einspeisen, wo auch die eigene Kamera sie abliefert (vgl. Cam.arm)
-function apply(e){
+function apply(e,seq){
   if(e.at&&Date.now()-e.at>STALE)return;
   const ew=window.Einwerfen?.on();
+  if(e.t==='blind')blindEv={cid:M.cid,seq,t:Date.now()};else blindEv=null;
   if(ew&&e.t==='blind')return ew.blind();if(ew&&e.t==='pull')return ew.pull();
-  if(e.t==='dart'){if(!ew&&!human())return;const h=Number.isFinite(e.x)&&Number.isFinite(e.y)?hitAt(e.x,e.y):{n:e.n,m:e.m};
-    if(ew)return ew.dart({...h,rec:recShot(e,h),conf:e.conf,plen:e.plen});
-    if(Cam.dupe(h))return;throwDart({...h,rec:recShot(e,h),edge:h.x!=null?edgeDist(h.x,h.y):undefined},'cam');return}
+  if(e.t==='dart'){if(!ew&&!human())return;const xy=Number.isFinite(e.x)&&Number.isFinite(e.y),[sx,sy]=window.CamLearn?.s||[0,0],h=xy?hitAt(e.x+sx,e.y+sy):{n:e.n,m:e.m};
+    if(!ew&&Cam.dupe(h))return;const rec=recShot(e,h),d={...h,rec,conf:e.conf,edge:xy?edgeDist(e.x+sx,e.y+sy):undefined};
+    if(rec!=null){recOf.set(rec,{cid:M.cid,seq});if(recOf.size>60)recOf.delete(recOf.keys().next().value)}
+    if(ew)ew.dart({...d,plen:e.plen});else throwDart(d,'cam');return}
   if(e.t==='blind'){if(human()){Cam.turnSync();Cam.blindN++}return}
-  if(e.t==='pull'){if(!human()||!G.turn.length)return;Cam.turnSync();const open=Cam.blindN-G.turn.filter(d=>d.src==='tap'&&d.x!=null&&!d.cc).length;
+  if(e.t==='pull'){if(G&&view==='game'&&G.over===null)sfx('frei');if(!human()||!G.turn.length)return;Cam.turnSync();const open=Cam.blindN-G.turn.filter(d=>d.src==='tap'&&d.x!=null&&!d.cc).length;
     if(open>0&&!judge().done){toast('Ein Pfeil wurde nicht erkannt: bitte aufs Brett tippen (oder „Daneben“) und dann „Weiter“.',6000);return}next()}}
+// Kamera steht: das Spielhandy sagt es deutlich und führt direkt zum Spiel
+const ready4=()=>!!(M.peer&&M.st&&M.st.armed&&!M.st.lost);let was4=false;
 const remoteOn=()=>!!(M.room&&M.peer&&M.st&&M.st.armed);
 function stText(){if(!M.room)return'';if(M.conn!=='on')return'Keine Verbindung zum Server, versuche es weiter';if(!M.peer)return'Wartet auf das Kamera-Gerät';
   const s=M.st;if(!s)return'Verbunden';if(s.lost)return LBL.lost;if(!s.armed)return'Verbunden, Einrichtung läuft';return LBL[s.w]||'Verbunden'}
@@ -98,6 +109,8 @@ function stCls(){if(!M.room||!M.peer)return'off';const s=M.st;if(!s||s.lost||!s.
 function mainUi(){
   drawPill();
   const st=$('clStat');if(st){st.textContent=stText();st.dataset.s=stCls()}
+  const r4=ready4(),go4=$('clGo');$('clModal')?.classList.toggle('steht',r4);if(go4){go4.textContent=r4?'Los geht es':'Fertig';go4.classList.toggle('btn-acc',r4)}
+  if(r4!==was4){was4=r4;if(r4&&!go4)toast('Die Kamera steht. Du kannst spielen.')}
   const c=$('clCard');if(c)c.outerHTML=cardHtml();
   const b=$('clRemote');if(b)b.hidden=!M.peer;
   const im=$('clImg');if(im&&M.img&&im.getAttribute('src')!==M.img){im.src=M.img;im.hidden=false}
@@ -108,15 +121,15 @@ function cardHtml(){return`<section class="card cl-card" id="clCard"><div class=
 function pairModal(){
   if(!M.room)mainOpen(newCode());
   const link=linkFor(M.room);let q='';try{const r=qrcode(0,'M');r.addData(link);r.make();q=r.createSvgTag({cellSize:6,margin:2,scalable:true})}catch{}
-  openModal(`<div id="clModal" class="cl-pair"><h2>Zweites Handy als Kamera</h2>
-    <p class="soft">Scanne den Code mit dem Handy, das vor der Scheibe stehen soll, oder schick ihm den Link. Die Einrichtung machst du dort, gespielt und korrigiert wird hier.</p>
+  openModal(`<div id="clModal" class="cl-pair${ready4()?' steht':''}"><h2>Zweites Handy als Kamera</h2>
+    <p class="soft">Scanne den Code mit dem Handy, das vor der Scheibe stehen soll, oder schick ihm den Link. Die Einrichtung machst du dort, gespielt und korrigiert wird hier.</p><p class="cl-ok">Die Kamera steht und ist verbunden. Alles Weitere machst du auf diesem Handy.</p>
     <div class="qr">${q}</div>
     <div class="cl-code num" aria-label="Code ${M.room.split('').join(' ')}">${fmt(M.room)}</div>
     <div class="cl-live"><img id="clImg" alt="Standbild der Kamera" ${M.img?`src="${M.img}"`:'hidden'}><div class="grow"><span class="label">Status</span><b id="clStat" class="cl-st" data-s="${stCls()}" role="status">${esc(stText())}</b></div></div>
-    <div class="row" style="gap:8px"><button class="btn-acc grow" data-act="clShare">${ico('share',18)} Link teilen</button><button class="grow" data-act="clCopy">Link kopieren</button></div>
+    <div class="row cl-teil" style="gap:8px"><button class="btn-acc grow" data-act="clShare">${ico('share',18)} Link teilen</button><button class="grow" data-act="clCopy">Link kopieren</button></div>
     <div class="col" id="clRemote" style="gap:8px" ${M.peer?'':'hidden'}><span class="label">Kamera-Gerät fernsteuern</span>
       <div class="row" style="gap:8px"><button class="grow btn-sm" data-act="clCmd" data-c="rearm">Leere Scheibe neu übernehmen</button><button class="grow btn-sm" data-act="clCmd" data-c="restart">Kamera neu starten</button></div></div>
-    <div class="row" style="gap:8px"><button class="btn-ghost grow" data-act="clEnd">Trennen</button><button class="grow" data-act="closeM">Fertig</button></div></div>`);
+    <div class="row" style="gap:8px"><button class="btn-ghost grow" data-act="clEnd">Trennen</button><button class="grow${ready4()?' btn-acc':''}" id="clGo" data-act="clGo">${ready4()?'Los geht es':'Fertig'}</button></div></div>`);
   hb(true)}
 async function share(){const link=linkFor(M.room);
   if(navigator.share){try{await navigator.share({title:"180's Kamera",text:`Kamera für 180's. Code ${fmt(M.room)}`,url:link});return}catch(e){if(e&&e.name==='AbortError')return}}
@@ -127,7 +140,7 @@ async function copy(){const link=linkFor(M.room);try{await navigator.clipboard.w
 /* ======================================================================
    KAMERA-GERÄT
    ====================================================================== */
-const D={code:devCode,me:rid(),link:null,cid:null,seq:0,acked:0,out:[],gate:'idle',wantImg:false,imgT:0,main:false,conn:'off',w:null,wst:'init',darts:[],locked:true,lockT:0,stT:0,sent:'',bye:false};
+const D={code:devCode,me:rid(),link:null,cid:null,seq:0,acked:0,out:[],gate:'idle',wantImg:false,imgT:0,main:false,conn:'off',w:null,wst:'init',darts:[],locked:true,lockT:0,stT:0,sent:'',bye:false,fixed:{}};
 function devSave(){ss.set('camlink.dev',{code:D.code,cid:D.cid,seq:D.seq,acked:D.acked,out:D.out.slice(-60)})}
 function devInit(){
   const s=ss.get('camlink.dev');if(s&&s.code===D.code){D.cid=s.cid;D.seq=s.seq||0;D.acked=s.acked||0;D.out=s.out||[]}else{D.cid=rid();devSave()}
@@ -138,6 +151,7 @@ function devInit(){
 function devMsg(p){
   if(p.k==='ack'){if(p.cid===D.cid){if(p.seq>D.acked){D.acked=p.seq;D.out=D.out.filter(e=>e.seq>D.acked);devSave()}else if(p.seq<D.seq)resend(true,p.seq)}return}
   if(p.k==='hb'){D.main=true;const g=p.gate||'idle';if(g!==D.gate){D.gate=g;devUi()}D.wantImg=!!p.img;
+    if(p.fix&&p.fix.cid===D.cid){for(const[k,l]of Object.entries(p.fix.l||{}))if(D.fixed[k]!==l){D.fixed[k]=l;window.CamLog?.markEv(+k,String(l))}D.link.send({k:'fixok',cid:D.cid,l:p.fix.l});devUi()}
     if(p.ack&&p.ack.cid===D.cid&&p.ack.seq>D.acked){D.acked=p.ack.seq;D.out=D.out.filter(e=>e.seq>D.acked);devSave()}return}
   if(p.k==='cmd'){if(p.c==='rearm')rearm(true);else if(p.c==='restart')restart(true);return}
   if(p.k==='bye'){D.bye=true;devUi()}}
@@ -168,13 +182,13 @@ function vLink(){const armed=Cam.on&&D.w;
   if(!Cam.stream&&!Cam.lost)return`<div class="cl-dev-start wrap col"><span class="label">Kamera-Gerät</span><h1>Dieses Handy filmt die Scheibe</h1>
     <p class="soft">Gekoppelt mit Code <b class="num">${fmt(D.code)}</b>. Gespielt, gezählt und korrigiert wird auf dem anderen Handy.</p>
     <div class="cl-conn" id="clDConn"></div>
-    <ol class="steps"><li>Handy fest hinstellen, etwa 1 m vor der Scheibe und seitlich außerhalb der Flugbahn.</li><li>Kamera starten und die Scheibe finden lassen.</li><li>Leere Scheibe übernehmen. Danach sperrt sich der Bildschirm gegen versehentliches Antippen.</li></ol>
+    <ol class="steps"><li>Handy fest hinstellen, etwa 1 bis 1,5 m vor der Scheibe und seitlich außerhalb der Flugbahn.</li><li>Kamera starten und die Scheibe finden lassen.</li><li>Leere Scheibe übernehmen. Danach sperrt sich der Bildschirm gegen versehentliches Antippen.</li></ol>
     <button class="btn-acc" data-act="clDStart">${ico('cam',20)} Kamera starten</button><p class="soft" id="clDErr" role="status"></p></div>`;
   return`<div class="cl-run${D.locked&&armed?' locked':''}" id="clRun">
     <div class="cl-top"><span class="cl-dot" id="clDDot"></span><span id="clDConn"></span><span class="grow"></span><span class="num soft">${fmt(D.code)}</span></div>
     <div class="cl-big"><b id="clDBig"></b><small id="clDSub"></small></div>
     <div class="cl-darts" id="clDDarts"></div>
-    <div class="cl-ctl" id="clDCtl"><button data-act="clDSetup">Einrichtung</button><button data-act="clDRearm">Leere Scheibe übernehmen</button><button data-act="clDRestart">Kamera neu starten</button><button class="btn-acc" data-act="clDLock">${ico('lock',18)} Sperren</button></div>
+    <div class="cl-ctl" id="clDCtl"><button data-act="clDSetup">Einrichtung</button><button data-act="clDRearm">Leere Scheibe übernehmen</button><button data-act="clDRestart">Kamera neu starten</button><button data-act="camLog" id="clDLog" hidden>Kamera-Datei erstellen</button><button class="btn-acc" data-act="clDLock">${ico('lock',18)} Sperren</button></div>
     <div class="cl-lock" id="clLock" aria-label="Bildschirm gesperrt. Zum Entsperren 1,5 Sekunden gedrückt halten."><div class="cl-hold"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="p" cx="22" cy="22" r="19"/></svg>${ico('lock',18)}</div><span>Gesperrt. Zum Entsperren 1,5 s gedrückt halten.</span></div></div>`}
 function devUi(){if(!DEV)return;drawPill();
   const cn=$('clDConn');if(cn)cn.textContent=D.bye?'Das Hauptgerät hat die Kopplung beendet':D.conn!=='on'?'Keine Verbindung, versuche es weiter':D.main?'Verbunden mit dem Hauptgerät':'Wartet auf das Hauptgerät';
@@ -185,6 +199,7 @@ function devUi(){if(!DEV)return;drawPill();
   const dot=$('clDDot');dot.dataset.s=D.conn==='on'&&D.main?'on':'off';
   const wait=armed&&D.gate!=='play'&&D.wst!=='pull';
   const big=Cam.lost?'Kamera verloren':!armed?'Einrichtung nötig':wait?'Pause':LBL[D.wst]||'Bereit',sub=Cam.lost?'Tippe auf „Kamera neu starten“ oder starte sie am Hauptgerät neu.':!armed?'Tippe auf „Einrichtung“ und übernimm die leere Scheibe.':D.wst==='shift'?'Das Handy hat sich stark bewegt. Stell es fest hin und tippe auf „Einrichtung“.':D.gate==='play'?(D.wst==='pull'?'Danach geht es auf dem Hauptgerät weiter.':'Die Kamera zählt mit.'):D.gate==='bot'?'Ein Bot ist dran. Die Kamera wartet.':'Wartet, bis auf dem Hauptgerät ein Spiel läuft.';
+  const lg=$('clDLog'),nl=window.CamLog?.fixes()||0;if(lg){lg.hidden=!nl;lg.textContent=`Kamera-Datei erstellen (${nl})`}
   $('clDBig').textContent=big;$('clDBig').dataset.s=Cam.lost?'lost':armed&&!wait?D.wst:'setup';$('clDSub').textContent=sub;
   $('clDDarts').innerHTML=[0,1,2].map(i=>{const d=D.darts.slice().reverse()[i];return`<span class="${d?'has':''}">${d?esc(d):'·'}</span>`}).join('')}
 // Sperre: alles Antippen wird geschluckt, nur langes Drücken (1,5 s) entsperrt; nach 20 s ohne Bedienung sperrt sie sich wieder
@@ -233,7 +248,7 @@ ACT.camBack=function(){if(DEV){if(!Cam.on)Cam.stop();go('camlink');return}return
 const _cam=ACT.camera;
 ACT.camera=function(){if(DEV){if(view==='camlink'&&!Cam.on)go('camera');return}if(M.room&&!Cam.stream){closeModal();pairModal();return}return _cam.apply(this,arguments)};
 Object.assign(ACT,{
-  clPair:()=>{closeModal();pairModal()},clShare:()=>share(),clCopy:()=>copy(),
+  clPair:()=>{closeModal();pairModal()},clGo:()=>{closeModal();if(ready4()&&view!=='einwerfen'&&view!=='game')go(G&&G.over===null?'game':'play')},clShare:()=>share(),clCopy:()=>copy(),
   clEnd:()=>{mainClose();closeModal();toast('Kamera-Handy getrennt.')},
   clCmd:el=>{if(!M.link||!M.peer)return toast('Das Kamera-Handy ist nicht verbunden.');M.link.send({k:'cmd',c:el.dataset.c});toast(el.dataset.c==='rearm'?'Kamera übernimmt die leere Scheibe neu. Scheibe frei lassen.':'Kamera wird neu gestartet.')},
   clDStart:async()=>{full();wake();camFrom='camlink';try{await Cam.start();go('camera')}catch(e){Cam.stream=null;const el=$('clDErr');if(el)el.textContent=!isSecureContext||!navigator.mediaDevices?'Die Kamera läuft nur über eine https-Adresse.':e?.name==='NotAllowedError'?'Kein Zugriff auf die Kamera. Erlaube sie in den Browser-Einstellungen und versuch es erneut.':'Es wurde keine nutzbare Kamera gefunden.'}},
@@ -242,7 +257,7 @@ Object.assign(ACT,{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(DEV){D.link?.wake();if(Cam.lost&&!Cam.stream)Cam.revive().then(()=>devUi());wake()}else M.link?.wake()});
 setInterval(()=>{if(!DEV&&M.link)hb(false)},300);
 
-CL.main=M;CL.devState=D;CL.open=c=>mainOpen(c||newCode());CL.close=mainClose;CL.pair=pairModal;
+CL.fixBlind=fixBlind;CL.inject=e=>apply(e,0);CL.main=M;CL.devState=D;CL.open=c=>mainOpen(c||newCode());CL.close=mainClose;CL.pair=pairModal;
 if(DEV)devInit();
 else{const s=store.get('camlink',null);if(s&&s.room)mainOpen(s.room)}
 })();

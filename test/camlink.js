@@ -118,7 +118,9 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(await c.evaluate(()=>view==='camlink'&&Cam.on&&!!CamLink.devState.w),'Leere Scheibe übernommen, ruhiger Modus');
   ok(await c.evaluate(()=>document.getElementById('clRun').classList.contains('locked')),'Bildschirm ist gesperrt');
   ok(await until(m,()=>CamLink.main.st&&CamLink.main.st.armed,8000),'Hauptgerät: Kamera eingerichtet');
-  await m.evaluate(()=>closeModal());
+  ok(await m.evaluate(()=>$('clGo').textContent==='Los geht es'),'Spielhandy sagt: Los geht es');
+  await shot(m,'2b-haupt-bereit');await m.click('#clGo');await sleep(300);ok(await m.evaluate(()=>view==='play'),'und führt zum Spielstart');
+  await m.evaluate(()=>{window.__s=[];const f=sfx;sfx=k=>{__s.push(k);return f(k)}});
 
   console.log('2) Ganzes 301-Leg nur über das Kamera-Gerät');
   await m.evaluate(()=>startGame('x01',{start:301,out:2,legs:1},[{kind:'p',pid:me().id,name:me().name},{kind:'g',name:'Tom'}]));
@@ -140,7 +142,9 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await dart(20,3,-4,'T20');await shot(m,'4-haupt-spiel');
   await dart(20,3,0,'T20');await dart(20,3,4,'T20');
   ok(await m.evaluate(()=>/Pfeile ziehen/.test($('hint').textContent)),'Hinweis am Hauptgerät: Pfeile ziehen');
-  ok(await pull(),'Ziehen schaltet weiter');let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.rem} cur ${s.cur})`);
+  ok(await m.evaluate(()=>G.turn.filter(d=>d.src==='cam').every(d=>d.conf>0)),'Sicherheit der Kamera kommt mit an');
+  ok(await pull(),'Ziehen schaltet weiter');ok(await m.evaluate(()=>__s.filter(k=>k==='frei').length===1),'zwei Töne am Spielhandy, sobald die Scheibe frei ist');
+let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.rem} cur ${s.cur})`);
   await ready();
 
   console.log('3) Verbindungsabbruch am Kamera-Gerät mitten in der Aufnahme');
@@ -210,6 +214,16 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   s=await st();ok(s.turn.length===1,`kein Pfeil doppelt (${s.turn.join(' ')})`);
   await ready();await dart(1,1,0,'1');
   await shot(m,'4b-haupt-spiel-verbunden');
+  const fx0=await c.evaluate(()=>CamLog.fixes());
+  await m.evaluate(p=>{ACT.sel({dataset:{i:1}});throwDart(hitAt(...p),'tap')},at(18,3,0));
+  ok(await until(c,`CamLog.fixes()===${fx0+1}`,8000),'Änderung kommt am Kamera-Handy an, Bilder sind gesichert');
+  ok(await until(m,()=>!Object.keys(CamLink.main.fix||{}).length,8000),'und ist bestätigt');
+  const v=await c.evaluate(async()=>{const d=await new Promise(r=>{const o=indexedDB.open('180kamera',1);o.onsuccess=()=>r(o.result)}),l=await new Promise(r=>{const q=d.transaction('v').objectStore('v').getAll();q.onsuccess=()=>r(q.result)});return l.sort((a,b)=>b.t-a.t)[0].d.map(q=>[q.read,q.true,(q.b||'').slice(0,15)])});
+  ok(v[v.length-1][1]==='T18'&&v[v.length-1][2].startsWith('data:image'),'richtiger Pfeil markiert: '+JSON.stringify(v));
+  await c.evaluate(()=>{CamLink.devState.locked=false;CamLink.devState.lockT=Date.now();go('camlink')});await sleep(500);
+  ok(await c.evaluate(()=>!$('clDLog').hidden),'Kamera-Datei lässt sich am Kamera-Handy erstellen');await shot(c,'5-kamera-datei');
+  // Gelernter Versatz gilt auch für das zweite Handy: 6 mm nach rechts macht aus einem Rand-Treffer der 20 eine 1
+  ok(await m.evaluate(p=>{const M=CamLink.main,n=G.turn.length;store.set('camShift',{k:store.get('ewSetup',0),dx:4,dy:0,n:12,up:2});const want=lab(hitAt(p[0]+4,p[1])),raw=lab(hitAt(...p));M.link=M.link;CamLink.inject({t:'dart',x:p[0],y:p[1],conf:.9,at:Date.now()});store.set('camShift',null);return raw!==want&&G.turn.length===n+1&&lab(G.turn[n])===want},at(20,1,8)),'gelernter Versatz wirkt');
 
   console.log('9) Trennen');
   await m.evaluate(()=>{ACT.clPair();ACT.clEnd()});
