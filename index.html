@@ -296,7 +296,7 @@ class Stab{
       return{n,X,Y,T:Float32Array.from(T),SD,cx,cy,sc}});
     // Kantenstärke je Rasterpunkt: dort darf das ausgerichtete Bild um Bruchteile eines Punkts abweichen
     {const{I,w}=L[0];this.GG=Float32Array.from(this.GX,(x,k)=>{const i=this.GY[k]*w+x;return Math.max(Math.abs(I[i+1]-I[i-1]),Math.abs(I[i+w]-I[i-w]))/2})}
-    this.H=[1,0,0,0,1,0,0,0,1];this.hist=[];this.disp=0;this.ok=true;this.q=1}
+    this.H=[1,0,0,0,1,0,0,0,1];this.hist=[];this.disp=0;this.dd=9;this.ok=true;this.q=1}
   toL(H,v){const S=[v.s,0,v.ox,0,v.s,v.oy,0,0,1],Si=[1/v.s,0,-v.ox/v.s,0,1/v.s,-v.oy/v.s,0,0,1];return Stab.mul(Si,Stab.mul(H,S))}
   fromL(Hl,v){const S=[v.s,0,v.ox,0,v.s,v.oy,0,0,1],Si=[1/v.s,0,-v.ox/v.s,0,1/v.s,-v.oy/v.s,0,0,1];const H=Stab.mul(S,Stab.mul(Hl,Si));return H.map(x=>x/H[8])}
   // Gauss-Newton auf einer Stufe; liefert Anteil gut passender Vorlagenpunkte
@@ -337,7 +337,7 @@ class Stab{
     if(r.q>=.35){const r0=run(r.H,0,6);if(r0.q>=.35){H=r0.H;q=r0.q}else q=0}
     this.q=q;this.ok=q>=.5;
     if(this.ok){this.H=H;const[x0,y0,x1,y1]=this.roi,c=[[x0,y0],[x1,y0],[x0,y1],[x1,y1]].map(([x,y])=>{const p=Stab.ap(H,x,y);return[p[0]-x,p[1]-y]});
-      this.disp=Math.max(...c.map(([a,b])=>Math.hypot(a,b)));this.hist.push(c);if(this.hist.length>6)this.hist.shift()}
+      this.disp=Math.max(...c.map(([a,b])=>Math.hypot(a,b)));const z=this.hist[this.hist.length-1];this.dd=z?Math.max(...c.map((p,i)=>Math.hypot(p[0]-z[i][0],p[1]-z[i][1]))):9;this.hist.push(c);if(this.hist.length>6)this.hist.shift()}
     return this}
   // Lage hat sich über die letzten Bilder nicht mehr verändert (bleibende Verschiebung statt Nachschwingen)
   stable(){const h=this.hist;if(h.length<5)return false;const z=h[h.length-1];return h.every(c=>c.every((p,i)=>Math.hypot(p[0]-z[i][0],p[1]-z[i][1])<.4))}
@@ -355,7 +355,7 @@ class Stab{
 
 class Watcher{
   constructor(cal,cb){this.cal=cal;this.cb=cb;this.reset()}
-  reset(){this.empty=this.refI=this.prev=null;this.nz=null;this.moveN=0;this.quiet=0;this.darts=0;this.seen=0;this.pull=false;this.big=0;
+  reset(){this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.darts=0;this.seen=0;this.pull=false;this.big=0;
     this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0}
   // Bild der Scheibe in der Lage der Einrichtung (Kamera verrutscht: zurückgerechnet) und ob es dafür umgerechnet wurde
   aligned(d){const S=this.stab;return S.disp<.15?{c:d,raw:true}:{c:Stab.warp(d,S.w,S.h,S.H,this.cal.roi),raw:false}}
@@ -365,19 +365,25 @@ class Watcher{
     if(!pts){pts=Vision.ref.map(([x,y])=>Stab.ap(S.H,...Vision.map(old.H,x,y)));
       try{const r=Vision.refine(pts,d,w,h);if(r&&r.ok&&r.shift<1.5)pts=r.pts}catch(e){}}
     const moved=Vision.ref.reduce((a,[x,y],i)=>Math.max(a,Math.hypot(pts[i][0]-Vision.map(old.H,x,y)[0],pts[i][1]-Vision.map(old.H,x,y)[1])),0);
-    this.cal=Vision.calibrate(pts,w,h);this.stab=new Stab(this.cal);const L=this.stab.level(d);this.stab.anchor(L);this.prev=this.stab.grid(L);
+    this.cal=Vision.calibrate(pts,w,h);this.stab=new Stab(this.cal);const L=this.stab.level(d);this.stab.anchor(L);this.prev=this.stab.grid(L);this.prevR=null;
     (this.cb.recal||Watcher.recal)?.(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]),this.cal,{moved});return old}
   // full: d ist nur der Ausschnitt aus stab.box(); full() liefert das volle Bild, wenn es gebraucht wird (spart Speicher und Zeit je Bild)
+  // Grobes Bild: 2x2-Mittel je 8er-Raster (dämpft Sensorrauschen echter Handykameras); box: d ist nur dieser Ausschnitt
+  small(d,box){const{roi:[x0,y0,x1,y1]}=this.cal,[bx,by,bw,bh]=box||[0,0,this.cal.w,this.cal.h],o=[],W4=bw*4,L=i=>d[i]+d[i+1]*2+d[i+2];
+    for(let y=y0;y<Math.min(y1,by+bh)-1;y+=8)for(let x=x0;x<Math.min(x1,bx+bw)-1;x+=8){const i=((y-by)*bw+x-bx)*4;o.push((L(i)+L(i+4)+L(i+W4)+L(i+W4+4))>>4)}return o}
   feed(d,full,now=Date.now()){
     let S=this.stab;const L=S.level(d,!!full);if(!S.P)S.anchor(L);S.track(L);
-    const s=S.grid(L);
+    // Bewegungsprüfung: steht die Kamera still, auf dem Originalbild (empfindlich wie bisher), sonst auf dem ausgerichteten Bild
+    const s=S.grid(L),r=this.small(d,full?S.box():null),pr=this.prevR;this.prevR=r;
     if(!this.prev){this.prev=s;return}
+    const still=S.ok&&S.disp<.15&&S.dd<.1&&pr&&pr.length===r.length,a=still?r:s,b=still?pr:this.prev;this.prev=s;
     // Helligkeitsschwankung der ganzen Szene (Lichtflackern, Belichtungsautomatik) herausrechnen
-    const n=s.length,df=new Array(n);for(let i=0;i<n;i++)df[i]=s[i]-this.prev[i];this.prev=s;
+    const n=a.length,df=new Array(n);for(let i=0;i<n;i++)df[i]=a[i]-b[i];
     const st=df.slice(0,Math.min(n,600)).sort((a,b)=>a-b),med=st[st.length>>1],mad=Math.abs(st[st.length>>2]-med)+Math.abs(st[(st.length*3)>>2]-med);
     // Rauschpegel lernen, Schwelle daran anpassen
     this.nz=this.nz==null?mad:this.nz;const th=Math.max(16,Math.min(40,this.nz*3.2+8));
-    const GG=S.GG;let mv=0;for(let i=0;i<n;i++)if(Math.abs(df[i]-med)>th+.6*GG[i])mv++;
+    // Ausgerichtetes Bild: an Kanten etwas Spielraum für Bruchteile eines Bildpunkts
+    const GG=S.GG;let mv=0;if(still){for(let i=0;i<n;i++)if(Math.abs(df[i]-med)>th)mv++}else for(let i=0;i<n;i++)if(Math.abs(df[i]-med)>th+.6*GG[i])mv++;
     this.last={mv,n,th:+th.toFixed(1),q:+S.q.toFixed(2),disp:+S.disp.toFixed(2)};
     if(mv>Math.max(4,n*.003)){
       // Hängt die Unruhe lange, ändert sich aber nur wenig (Flackern, Rauschen, Nachschwingen): nicht ewig warten
