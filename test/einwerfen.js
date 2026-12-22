@@ -94,12 +94,12 @@ const SLOW=+(process.env.SLOW||2.5);
   await p.click('[data-act=ewSkip]');await nap(400);await p.goBack().catch(()=>{});await nap(400);ok(await E(()=>view==='game'&&!$('modal').hidden),'im Spiel danach: Pausenmenü');await E(()=>closeModal());
 
   console.log('6) Zwei Spieler, Satzformat bleibt erhalten');
-  await setup([{kind:'g',name:'Tom'},{kind:'bot',bot:3,name:'Bot'}]);await rearm();await E(()=>{Object.assign(SETUP,{lm:'bo',ln:5,sets:2})});await start();
+  await setup([{kind:'g',name:'Tom'},{kind:'bot',bot:3,name:'Bot'}]);await rearm();await E(()=>{Object.assign(SETUP,{lm:'ft',ln:3,sets:2})});await start();
   ok(/Maxi/.test(await text())&&await E(()=>Einwerfen.state().who.length===2),'Maxi zuerst, Bot wirft nicht ein');
   for(let i=0;i<3;i++){await dart(20,1);await p.click('.fx-ok')}ok(/Weiter mit Tom/.test(await text()),'Knopf zum nächsten Spieler');
   await pull();ok(await until(()=>Einwerfen.state()?.i===1,3000),'nach dem Ziehen ist Tom dran');
   await dart(20,1);await p.click('.fx-ok');await p.click('[data-act=ewSkip]');await nap(200);
-  r=await E(()=>({v:view,ps:G.ps.length,sets:G.o.sets,bo:G.o.bo,n:me().ew.n}));ok(r.v==='game'&&r.ps===3&&r.sets===2&&r.bo===5,'Spiel mit allen und richtigem Format',r);
+  r=await E(()=>({v:view,ps:G.ps.length,sets:G.o.sets,legs:G.o.legs,n:me().ew.n}));ok(r.v==='game'&&r.ps===3&&r.sets===2&&r.legs===3,'Spiel mit allen und richtigem Format',r);
 
   console.log('7) Einlernen mit Zwischenstand');
   await setup();await rearm();await start();const d0=await E(()=>me().ew.d);await until(()=>Cam.st==='ready');await p.click('[data-act=ewGo][data-n="15"]');

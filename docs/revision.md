@@ -26,7 +26,7 @@ Bewusst stehen gelassen: `editorHtml` und die anderen Erstfassungen in index.htm
 
 ## Zweite Durchsicht (Dezember 2026)
 
-Behoben, wo nicht anders genannt mit Test in `test/revision.js` (Abschnitte 7 bis 10):
+Behoben, wo nicht anders genannt mit Test in `test/revision.js` (Abschnitte 7 bis 10, 9b):
 
 | Bereich | Problem | Lösung |
 |---|---|---|
@@ -39,6 +39,7 @@ Behoben, wo nicht anders genannt mit Test in `test/revision.js` (Abschnitte 7 bi
 | Ökonomie | Farmen mit leerem „Weiter“. | Aufnahmen ganz ohne eigene Eingabe zählen nicht als geworfen. Trainingsbonus nur mit eigenen Pfeilen in mindestens der Hälfte der Aufnahmen. |
 | Ökonomie | Ergebnisseite zeigte beim Erfolg die volle Summe (+3000), gutgeschrieben wurden 50. | Zeigt den gezahlten Betrag. |
 | Ökonomie | Münz-Hilfe beschrieb auch ohne Konto die Server-Regeln. | Ohne Konto stehen dort die Regeln aus `recordGame` (ohne eigenen Test). |
+| Coach | Checkout-Quiz fror die App ein: Bei Resten wie 170 oder 167 fanden sich keine vier Antworten, `qNew` lief endlos. | Suche nach Nachbar-Finishes wird ausgeweitet und ist begrenzt. |
 | Turnier | „undefined“ über der Spalte ab 17 Teilnehmern. | „Runde 1“ als Rückfall. Gleiche Namen löst `uniqParts` in `startSetup` auf (Zweig team/bots). |
 | Formate | Best of mit mehr als zwei Spielern. | Nur noch im Duell und im Turnier, sonst First to. |
 | Speicher | Voller Speicher blieb unbemerkt, gekürzte Lernaufnahmen wurden nicht erneut gespeichert. | Ein Hinweis je Sitzung, `recSave` speichert nach dem Kürzen nochmal. |

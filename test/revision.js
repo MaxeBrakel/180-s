@@ -169,6 +169,17 @@ async function fresh(b,ls){
     ok(f.n===1&&f.s>0&&f.last==='r39','Voller Speicher wird einmal gemeldet, neueste Lernaufnahmen bleiben',f);
     await pg.context().close()}
 
+  // 9b) Checkout-Quiz: jeder Rest von 2 bis 170 bekommt vier verschiedene Antworten, genau eine ist richtig (170 und 167 hängten die App auf)
+  {const pg=await fresh(b);
+    const r=await Promise.race([pg.evaluate(()=>{const R=Math.random,val=s=>s.trim().split(' · ').reduce((a,t)=>a+(t==='Bull'?50:t==='25'?25:t[0]==='T'?3*t.slice(1):t[0]==='D'?2*t.slice(1):+t),0),bad=[];let n=0,s=7;
+      try{for(let rem=2;rem<=170;rem++){if(!finish(rem,3,2)||BOGEY.includes(rem))continue;
+        const q=rem<41?[.1,(rem-1.5)/39]:[.5,(rem-40.5)/130];Math.random=()=>q.length?q.shift():(s=(s*16807)%2147483647)/2147483647;
+        ACT.quiz();const o=[...document.querySelectorAll('.qopt')].map(b=>b.textContent),w=+document.querySelector('.qrem').textContent;n++;
+        if(w!==rem||o.length!==4||new Set(o).size!==4||o.filter(x=>val(x)===rem).length!==1)bad.push([rem,w,o])}}finally{Math.random=R;closeModal()}
+      return{n,bad:bad.slice(0,3)}}),wait(30000).then(()=>({hang:true}))]);
+    ok(r.n>150&&!r.bad.length,'Checkout-Quiz hängt bei keinem Rest und hat genau eine richtige Antwort',r);
+    if(!r.hang)await pg.context().close()}
+
   // 10) Online ohne Server (Attrappe für den Kanal): Aufgabe im Cricket, Rückgängig, Neuaufbau aus dem Protokoll
   {const pg=await fresh(b);
     const r=await pg.evaluate(async()=>{SET.voice=false;SET.cheer=false;const o={},w=ms=>new Promise(r=>setTimeout(r,ms)),D=(n,m)=>({n,m}),B='bbbbbbbbbb',C='cccccccccc';let H;CL.sb={};

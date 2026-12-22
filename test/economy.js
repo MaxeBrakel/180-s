@@ -35,9 +35,9 @@ async function fresh(b){
     const r=await pg.evaluate(()=>{const p0=snapP();vsBot(1);win301();const p1=snapP();
       ACT.equip({dataset:{id:'ti_max'}});const titled=me().eq.title;
       const over=G.over,vis=G.visits.length;
-      undo();clearTimeout(botTimer);const p2=snapP();const still=G.over===over&&G.visits.length===vis&&G.rec;
-      visit([{n:20,m:2}]);const p3=snapP();updPlay();
-      return{p0,p1,p2,p3,titled,still,btn:document.getElementById('bUndo')?.disabled}});
+      undo();clearTimeout(botTimer);const p2=snapP();const still=G.over===over&&G.visits.length===vis&&G.rec;updPlay();const btn=document.getElementById('bUndo')?.disabled;
+      visit([{n:20,m:2}]);const p3=snapP();
+      return{p0,p1,p2,p3,titled,still,btn}});
     ok(r.p1.coins>r.p0.coins&&r.p1.xp>0,'Sieg bringt Münzen und XP',[r.p0.coins,r.p1.coins,r.p1.xp]);
     ok(r.p1.own.includes('ti_max')&&r.titled==='ti_max','Maximum-Titel freigeschaltet und anlegbar');
     // js/play.js sperrt „Rückgängig“, sobald ein Spiel gewertet ist
