@@ -7,7 +7,7 @@
    ein Zurück ab, solange ein Spiel läuft („Nochmal Zurück zum Verlassen“).
    Dieser Teil ändert nur den Verlauf. Der Knopf „Rückgängig“ im Spiel ist etwas anderes und nimmt Würfe zurück. */
 (()=>{
-const KEY='180.nav',isTab=v=>TABS.some(t=>t[0]===v),SUB_REPL=[['game','summary'],['summary','game'],['game','game']];
+const KEY='180.nav',isTab=v=>TABS.some(t=>t[0]===v),SUB_REPL=[['game','summary'],['summary','game'],['game','game'],['einwerfen','game'],['summary','einwerfen']];
 const N={ready:false,I:1,S:[],skip:0,skipT:0,pend:null,silent:0,depth:0,prev:false};
 const st=(i,v)=>({nav:1,i,v});
 const persist=()=>{try{sessionStorage.setItem(KEY,JSON.stringify({S:N.S.slice(0,N.I+1),I:N.I,prev:N.prev}))}catch{}};
@@ -47,6 +47,7 @@ function allowed(v){
   if(v==='summary')return G&&G.over!==null?'summary':'home';
   if(v==='tour')return T?'tour':'home';
   if(v==='onboard')return'home';
+  if(v==='einwerfen')return window.Einwerfen?.active()?'einwerfen':'home';
   return v||'home'}
 function show(v,i){N.silent++;try{N.I=i;N.S.length=Math.max(N.S.length,i+1);
   if(v==='camera'){const below=N.S[i-1];camFrom=below&&below!=='camera'?below:'home'}
@@ -105,7 +106,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();els
 
 /* ---------- Bildschirm bleibt im Spiel an (auch ohne Kamera) ---------- */
 let lock=null,want=false;
-async function wakeSync(){want=view==='game'&&running()&&!document.hidden;
+async function wakeSync(){want=(view==='game'&&running()||view==='einwerfen')&&!document.hidden;
   try{if(want&&!lock&&navigator.wakeLock){lock=await navigator.wakeLock.request('screen');lock.addEventListener?.('release',()=>{lock=null});if(!want){lock.release();lock=null}}
     else if(!want&&lock){const l=lock;lock=null;await l.release()}}catch{lock=null}}
 

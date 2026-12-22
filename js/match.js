@@ -19,7 +19,7 @@ vPlay=function(){const S=SETUP||(SETUP=defSetup());if(S.lm==null){S.lm='ft';S.ln
     <div class="opts presets"><span class="label" style="width:100%">Schnellwahl</span>${[['ft',3,0,'First to 3'],['bo',5,0,'Best of 5'],['ft',5,0,'First to 5'],['ft',10,0,'First to 10'],['ft',3,3,'3 Sätze (WM)'],['ft',3,7,'7 Sätze (WM-Finale)']].map(([lm,ln,st,n])=>`<button data-act="fmtpre" data-lm="${lm}" data-ln="${ln}" data-s="${st}" aria-pressed="${S.lm===lm&&S.ln==ln&&S.sets==st}">${n}</button>`).join('')}</div></div>`;
   return h.slice(0,a)+box+h.slice(b)};
 ACT.fmtpre=el=>{Object.assign(SETUP,{lm:el.dataset.lm,ln:+el.dataset.ln,sets:+el.dataset.s});go('play')};
-let PEND=null;
+let PEND=null;window.fmtPend=()=>PEND;
 const _sg=startGame;
 startGame=function(mode,o,parts,tag){if(mode==='x01'&&PEND){o={...o,...PEND}}return _sg(mode,o,parts,tag)};
 const _ss=startSetup;
