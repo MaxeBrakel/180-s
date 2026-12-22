@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="261222182628">
+<meta name="build" content="261222191202">
 <title>180's</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e0f0d">
@@ -14,19 +14,19 @@
 <meta name="description" content="180's: Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
 <link rel="preload" href="css/fonts/SofiaSans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="css/fonts/SofiaSansExtraCondensed-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/brand.css?v=261222182628">
-<link rel="stylesheet" href="css/fonts.css?v=261222182628">
-<link rel="stylesheet" href="css/app.css?v=261222182628">
-<link rel="stylesheet" href="css/components.css?v=261222182628">
-<link rel="stylesheet" href="css/play.css?v=261222182628">
-<link rel="stylesheet" href="css/playercard.css?v=261222182628">
-<link rel="stylesheet" href="css/home.css?v=261222182628">
-<link rel="stylesheet" href="css/icons.css?v=261222182628">
-<link rel="stylesheet" href="css/game.css?v=261222182628">
-<link rel="stylesheet" href="css/caller.css?v=261222182628">
-<link rel="stylesheet" href="css/shop.css?v=261222182628">
-<link rel="stylesheet" href="css/online.css?v=261222182628">
-<link rel="stylesheet" href="css/camlink.css?v=261222182628">
+<link rel="stylesheet" href="css/brand.css?v=261222191202">
+<link rel="stylesheet" href="css/fonts.css?v=261222191202">
+<link rel="stylesheet" href="css/app.css?v=261222191202">
+<link rel="stylesheet" href="css/components.css?v=261222191202">
+<link rel="stylesheet" href="css/play.css?v=261222191202">
+<link rel="stylesheet" href="css/playercard.css?v=261222191202">
+<link rel="stylesheet" href="css/home.css?v=261222191202">
+<link rel="stylesheet" href="css/icons.css?v=261222191202">
+<link rel="stylesheet" href="css/game.css?v=261222191202">
+<link rel="stylesheet" href="css/caller.css?v=261222191202">
+<link rel="stylesheet" href="css/shop.css?v=261222191202">
+<link rel="stylesheet" href="css/online.css?v=261222191202">
+<link rel="stylesheet" href="css/camlink.css?v=261222191202">
 </head>
 <body>
 <header id="top">
@@ -41,7 +41,7 @@
 <div id="toast" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 <video id="video" playsinline muted autoplay disablepictureinpicture style="position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none"></video>
-<script src="js/icons.js?v=261222182628"></script>
+<script src="js/icons.js?v=261222191202"></script>
 <script>
 /* ---------- Scheibe ---------- */
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -80,7 +80,8 @@ const Vision={
     const H=this.homog(this.ref,pts),inv=this.homog(pts,this.ref);
     // Fußpunkt der Kamera auf der Scheibenebene: dorthin zeigt die Spitze, davon weg der Flight
     const cx=w/2,cy=h/2,L=Math.max(w,h),c=j=>[H[j]-cx*H[6+j],H[3+j]-cy*H[6+j],H[6+j]],a=c(0),b=c(1),t=c(2);
-    let f2=-(a[0]*b[0]+a[1]*b[1])/(a[2]*b[2]),f=Math.sqrt(f2);if(!(f>.5*L&&f<2*L))f=.8*L;
+    let f2=-(a[0]*b[0]+a[1]*b[1])/(a[2]*b[2]),f=Math.sqrt(f2);if(!(f>.5*L&&f<4.5*L))f=.8*L; // Zoom: lange Brennweite
+
     const k=v=>[v[0]/f,v[1]/f,v[2]],n=v=>Math.hypot(...v),dot=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2];
     let A=k(a),B=k(b),T=k(t);const s=(T[2]<0?-1:1)*2/(n(A)+n(B));A=A.map(v=>v*s);B=B.map(v=>v*s);T=T.map(v=>v*s);
     const foot=[-dot(A,T),-dot(B,T)];
@@ -109,7 +110,8 @@ const Vision={
     for(const r of[170,162,107,99,15.9])for(let i=0;i<20;i++)for(const o of(r<20?[0]:[-5,0,5])){const a=(i*18+o+(r<20?9:0))*D2R;F.push([r*Math.sin(a),r*Math.cos(a),Math.sin(a),Math.cos(a)])}
     for(let i=0;i<20;i++){const b=(i*18+9)*D2R;for(const r of[32,48,64,80,92,118,132,146,156])F.push([r*Math.sin(b),r*Math.cos(b),Math.cos(b),-Math.sin(b)])}
     let C=[],med=0;
-    for(const range of[9,6,4,3]){C=[];
+    const pm=Math.sqrt(Math.abs((pts[2][0]-pts[0][0])*(pts[3][1]-pts[1][1])-(pts[2][1]-pts[0][1])*(pts[3][0]-pts[1][0]))/2)/240,rs=Math.max(1,Math.min(2.5,pm/1.4)); // große Scheibe im Bild: Suchweite wächst mit
+    for(const range of[9*rs,6*rs,4*rs,3]){C=[];
       for(const[X,Y,nx,ny]of F){const p=this.map(H,X,Y),q=this.map(H,X+nx,Y+ny);let ux=q[0]-p[0],uy=q[1]-p[1];const L=Math.hypot(ux,uy);if(L<.15)continue;ux/=L;uy/=L;
         const g=[];for(let s=-range;s<=range+1e-9;s+=.5){const a=[0,1,2].map(c=>px(p[0]+ux*(s-.5),p[1]+uy*(s-.5),c)),b=[0,1,2].map(c=>px(p[0]+ux*(s+.5),p[1]+uy*(s+.5),c));
           g.push(a[0]<0||b[0]<0?0:Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]))}
@@ -156,7 +158,15 @@ const Vision={
     let E=null;
     for(let it=0;it<3;it++){E=this.fitEllipse(P);if(!E)return{ok:false,why:'Ellipse'};
       const res=P.map(p=>Math.abs(this.ellR(E,p)-1)),srt=[...res].sort((a,b)=>a-b),lim=Math.max(.02,srt[srt.length>>1]*3);P=P.filter((p,i)=>res[i]<=lim);if(P.length<30)return{ok:false,why:'Ellipse'}}
-    const map=(X,Y)=>[E.c[0]+(E.M[0]*X-E.M[1]*Y)/170,E.c[1]+(E.M[2]*X-E.M[3]*Y)/170];
+    // Bull suchen (rot in grün, außen farblos). Von schräg und nah liegt die Mitte der Ellipse deutlich neben dem Bull:
+    // erst Rand UND Bull zusammen legen die Perspektive fest, sonst rastet das Netz innen falsch ein
+    const em=(X,Y)=>[E.c[0]+E.M[0]*X-E.M[1]*Y,E.c[1]+E.M[2]*X-E.M[3]*Y],kl=(X,Y)=>{const[x,y]=em(X,Y),gx=Math.round(x/S),gy=Math.round(y/S);return gx<0||gy<0||gx>=gw||gy>=gh?0:cls[gy*gw+gx]};
+    let bu=[0,0],bb=0;const T8=[...Array(12)].map((_,i)=>[Math.cos(i*Math.PI/6),Math.sin(i*Math.PI/6)]);
+    for(let Y=-.42;Y<=.421;Y+=.01)for(let X=-.42;X<=.421;X+=.01){let q=0;if(kl(X,Y)===1)q+=2;for(const[c,z]of T8){if(kl(X+c*.022,Y+z*.022)===1)q++;if(kl(X+c*.066,Y+z*.066)===2)q++;if(!kl(X+c*.125,Y+z*.125))q++}if(q>bb+1e-9){bb=q;bu=[X,Y]}}
+    if(bb>=26){let sx=0,sy=0,n=0;for(let Y=-.05;Y<=.051;Y+=.005)for(let X=-.05;X<=.051;X+=.005)if(kl(bu[0]+X,bu[1]+Y)===1){sx+=X;sy+=Y;n++}if(n>8){bu=[bu[0]+sx/n,bu[1]+sy/n]}}else bu=[0,0];
+    const bv0=Math.hypot(...bu),be=bv0>1e-6?[bu[0]/bv0,bu[1]/bv0]:[1,0],bq=Math.sqrt(1-bv0*bv0);
+    // Kreis bleibt Kreis, Mitte wandert auf das Bull
+    const map=(X,Y)=>{X/=170;Y/=170;const a=X*be[0]+Y*be[1],b=Y*be[0]-X*be[1],k=1+bv0*a,A=(a+bv0)/k,B=b*bq/k;return em(A*be[0]-B*be[1],A*be[1]+B*be[0])};
     // Farbmuster rund um Doppel- und Triple-Ring auswerten
     const sg=[];for(let a=0;a<360;a++){let v=0;for(const r of[156,160,164,167,170,173,98,101,104,107,110]){const t=a*Math.PI/180,[x,y]=map(r*Math.sin(t),r*Math.cos(t)),gx=Math.round(x/S),gy=Math.round(y/S);if(gx>=0&&gy>=0&&gx<gw&&gy<gh){const c=cls[gy*gw+gx];v+=c===1?1:c===2?-1:0}}sg.push(v)}
     let bd=0,bv=-1e9;for(let dl=0;dl<36;dl+=.5){let v=0;for(let a=0;a<360;a++){const k=Math.floor(((a-dl+9)%360+360)%360/18);v+=sg[a]*(k%2===0?1:-1)}if(v>bv){bv=v;bd=dl}}
@@ -201,6 +211,9 @@ const Vision={
     for(let c=0;c<3;c++)o[c]=(G[k00+c]*(1-ax)+G[k10+c]*ax)*(1-ay)+(G[k01+c]*(1-ax)+G[k11+c]*ax)*ay;return o},
   // Schatten/Lichtwechsel = alle Kanäle gleichmäßig dunkler (oder heller, wenn ein Schatten verschwindet). Auf dunklen Feldern ist das Verhältnis stark verrauscht: dort Toleranz aus dem Rauschpegel tn
   shade(r0,g0,b0,r1,g1,b1,tn){const ur=Math.max(0,tn/(r0+6)-.05),ug=Math.max(0,tn/(g0+6)-.05),ub=Math.max(0,tn/(b0+6)-.05),qr=(r1+6)/(r0+6),qg=(g1+6)/(g0+6),qb=(b1+6)/(b0+6);
+    // Rot und Grün: bleibt der Farbton, ist es Schatten oder die Struktur der Borsten, denn Metall und Flights sind dort farblos
+    const a0=Math.max(r0,g0,b0),i0=Math.min(r0,g0,b0),a1=Math.max(r1,g1,b1),i1=Math.min(r1,g1,b1);
+    if(a0>70&&a0-i0>a0*.55&&a1>a0*.3&&a1<a0*1.3&&a1-i1>a1*.5&&(r0===a0)===(r1===a1)&&(g0===a0)===(g1===a1))return 2;
     const hi=Math.max(qr-ur,qg-ug,qb-ub),lo=Math.min(qr+ur,qg+ug,qb+ub);return hi<.97&&lo>.4&&hi-lo<.16||r0+g0+b0>150&&lo>1.03&&hi<1.8&&hi<lo*1.1},
   // Maske: 0 gleich, 1 nur Schatten, 2 echtes Objekt
   // tol: Bilder wurden gegeneinander verschoben (Stabilisierung): Abweichungen, die sich durch einen Nachbarpunkt der Referenz erklären, zählen nicht
@@ -210,7 +223,8 @@ const Vision={
     {const sm=[];for(let k=0;k<1500;k++){const x=x0+((k*7919)%W),y=y0+((k*104729)%Hh),i=(y*cal.w+x)*4;sm.push(Math.abs(ref[i+1]-cur[i+1]*g[1]))}sm.sort((a,b)=>a-b);tn=sm[750]*1.48*2;thr=Math.max(thr,Math.min(70,sm[750]*1.48*4.2))}
     for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){
       if(!(x&7))this.gAt(M,x+x0+4,y+y0,gl);
-      const i=((y+y0)*cal.w+x+x0)*4,r0=ref[i],g0=ref[i+1],b0=ref[i+2],r1=cur[i]*gl[0],g1=cur[i+1]*gl[1],b1=cur[i+2]*gl[2];
+      const i=((y+y0)*cal.w+x+x0)*4;if(!ref[i+3]||!cur[i+3])continue; // nach dem Ausrichten außerhalb des Bilds
+      const r0=ref[i],g0=ref[i+1],b0=ref[i+2],r1=cur[i]*gl[0],g1=cur[i+1]*gl[1],b1=cur[i+2]*gl[2];
       const d=Math.max(Math.abs(r0-r1),Math.abs(g0-g1),Math.abs(b0-b1));if(d<thr)continue;
       // Umgerechnete Bilder: Abweichungen an Kanten der Referenz, die ein Nachbarpunkt des anderen Bilds erklärt, gelten nur als „vielleicht“ (3)
       let soft=false;
@@ -246,13 +260,37 @@ const Vision={
     let bi=0;comps.forEach((c,i)=>{if(c.n>comps[bi].n)bi=i});
     if(comps[bi].n<cal.area*.0015)return null;
     // Pfeil zerfällt oft in Flight, Barrel und Spitze (schwarz auf schwarz): nahe Teile wieder zusammenfügen
+    const pmm=Math.sqrt(cal.area/90792),near=c=>{let d=1e9;for(const i of c.q)for(let k=0;k<comps[bi].q.length;k+=3){const j=comps[bi].q[k],e=Math.hypot(i%cw-j%cw,(i/cw|0)-(j/cw|0));if(e<d)d=e}return d*C};
     const mid=c=>{let a=0,b=0;for(const i of c.q){a+=i%cw;b+=i/cw|0}return[a/c.q.length*C,b/c.q.length*C]},M0=mid(comps[bi]),reach=Math.sqrt(cal.area)*.75;
-    const cells=comps.filter((c,i)=>{if(i===bi)return true;if(c.n<Math.max(14,cal.area*.00012))return false;const p=mid(c);return Math.hypot(p[0]-M0[0],p[1]-M0[1])<reach}).flatMap(c=>c.q);
+    const cells=comps.filter((c,i)=>{if(i===bi)return true;if(c.n<Math.max(14,cal.area*.00012,comps[bi].n*(c.q.length>400?.01:near(c)<25*pmm?.0025:.01))||c.n<c.q.length*C*C*.38&&near(c)>25*pmm)return false; // Krümel und Kantenreste gehören nicht zum Pfeil
+      const p=mid(c);return Math.hypot(p[0]-M0[0],p[1]-M0[1])<reach}).flatMap(c=>c.q);
     const px=[];for(const c of cells){const X=c%cw*C,Y=(c/cw|0)*C;for(let y=Y;y<Math.min(Y+C,Hh);y++)for(let x=X;x<Math.min(X+C,W);x++)if(m[y*W+x]===2)px.push(x,y)}
     const pca=P=>{let mx=0,my=0,n=P.length/2;for(let i=0;i<P.length;i+=2){mx+=P[i];my+=P[i+1]}mx/=n;my/=n;let a=0,b=0,c=0;for(let i=0;i<P.length;i+=2){const u=P[i]-mx,v=P[i+1]-my;a+=u*u;b+=u*v;c+=v*v}const t=.5*Math.atan2(2*b,a-c);return{mx,my,dx:Math.cos(t),dy:Math.sin(t)}};
     const ends=(P,L)=>{let lo=1e9,hi=-1e9;for(let i=0;i<P.length;i+=2){const s=(P[i]-L.mx)*L.dx+(P[i+1]-L.my)*L.dy;if(s<lo)lo=s;if(s>hi)hi=s}return[lo,hi]};
     const mm=(L,s)=>this.map(cal.inv,L.mx+L.dx*s+D.x0,L.my+L.dy*s+D.y0);
-    let L=pca(px),[lo,hi]=ends(px,L);
+    const sk=Math.max(1,pmm/1.3); // Bildpunkte je mm; sk: Maße in Bildpunkten wachsen mit einer großen Scheibe im Bild
+    // Pfeile stecken fast senkrecht: im Bild zeigen sie auf den Fußpunkt der Kamera (oder davon weg). Andere Richtungen sind unwahrscheinlicher, umso mehr, je schräger die Kamera steht
+    const pw=(()=>{const c0=pca(px),V=this.map(cal.H,cal.foot[0],cal.foot[1]),P=mm(c0,0),vx=V[0]-D.x0-c0.mx,vy=V[1]-D.y0-c0.my,vl=Math.hypot(vx,vy),k=Math.min(1,Math.max(0,(Math.hypot(P[0]-cal.foot[0],P[1]-cal.foot[1])-120)/250));
+      const f=(c,q)=>{const z=Math.acos(Math.min(1,Math.abs(c*vx+q*vy)/vl))*180/Math.PI;return 1-k*.55*Math.min(1,Math.max(0,(z-14)/30))};f.dbg=L=>'schief '+(Math.acos(Math.min(1,Math.abs(L.dx*vx+L.dy*vy)/vl))*180/Math.PI).toFixed(0)+' k '+k.toFixed(2);return f})();
+    // Achse: die Gerade, die den Pfeil auf der größten Länge trifft (Flight, Schaft, Barrel, Spitze). Ein breiter Flight oder Krümel kippen sie nicht
+    const axis=()=>{const L0=pca(px),st=Math.max(1,Math.floor(px.length/2/5000)),Q=[];for(let i=0;i<px.length;i+=2*st)Q.push(px[i]-L0.mx,px[i+1]-L0.my);
+      const bw=3*sk,bl=2.5*sk,NO=Math.ceil(2*Math.hypot(W,Hh)/bw)+4,NA=Math.ceil(2*Math.hypot(W,Hh)/bl)+4,o0=NO>>1,a0=NA>>1,seen=new Int32Array(NO*NA),cov=new Int32Array(NO);let tag=0,bs=0,bt=0,bo=0;const K=[];
+      const go=(t)=>{tag++;cov.fill(0);const c=Math.cos(t),q=Math.sin(t);let mb=0,mo=0;for(let i=0;i<Q.length;i+=2){const o=Math.round((Q[i+1]*c-Q[i]*q)/bw)+o0,k=Math.round((Q[i]*c+Q[i+1]*q)/bl)+a0,j=o*NA+k;if(seen[j]!==tag){seen[j]=tag;if(++cov[o]>mb){mb=cov[o];mo=o}}}const o=(mo-o0)*bw,sc=mb*pw(c,q);K.push([sc,t,o]);if(sc>bs){bs=sc;bt=t;bo=o}};
+      for(let k=0;k<60;k++)go(k*Math.PI/60);const t1=bt;for(let k=-3;k<=3;k++)if(k)go(t1+k*Math.PI/240);
+      const mk=(t,o)=>({mx:L0.mx-Math.sin(t)*o,my:L0.my+Math.cos(t)*o,dx:Math.cos(t),dy:Math.sin(t)});let bL=mk(bt,bo);
+      // Steckt schon ein Pfeil: ein von ihm verdecktes Stück zählt für die Länge halb mit
+      if(occ){let z0=0;for(const[,t,o]of K.filter(k=>k[0]>bs*.6)){const l=mk(t,o),[a,b,v]=span(l);let hd=0;for(let q=a;q<b;q++)if(hid(l.mx+l.dx*q,l.my+l.dy*q))hd++;const z=(v+hd*.5)*pw(l.dx,l.dy);if(z>z0){z0=z;bL=l}}}
+      return bL};
+    // Durchgehende Stücke auf der Achse; vom größten aus nach außen. Von einem früheren Pfeil verdeckte Stellen zählen nicht als Lücke
+    const occ=D.occ,hid=(x,y)=>{x=Math.round(x);y=Math.round(y);return!!occ&&x>=0&&y>=0&&x<W&&y<Hh&&occ[y*W+x]===2&&m[y*W+x]!==2};
+    // Dunkler Barrel auf schwarzem Feld ist unsichtbar: solche Stellen zählen kaum als Lücke
+    const dark=(x,y)=>{if(!IA)return false;const i=((Math.round(y)+D.y0)*cal.w+Math.round(x)+D.x0)*4;return IA[i]+IA[i+1]+IA[i+2]<200};
+    const span=L=>{const[a,b]=ends(px,L),n=Math.ceil(b-a)+1,c=new Uint8Array(n),hw=2.2*sk;for(let i=0;i<px.length;i+=2){const u=px[i]-L.mx,v=px[i+1]-L.my;if(Math.abs(v*L.dx-u*L.dy)<=hw)c[Math.round(u*L.dx+v*L.dy-a)]=1}
+      const R=[];let g=9e9;for(let i=0;i<n;i++){if(c[i]){if(g>3*sk)R.push([i,i,0]);const r=R[R.length-1];r[1]=i;r[2]++;g=0}else g++}
+      const G=R.filter(r=>r[1]-r[0]>=5*sk&&r[2]>=(r[1]-r[0])*.4);if(!G.length)return[a,b,0];let k=0;G.forEach((r,i)=>{if(r[2]>G[k][2])k=i});let l=k,h=k;const all=G.reduce((t,r)=>t+r[2],0);
+      const gap=(i,j)=>{let z=0;for(let q=i;q<j;q++){const x=L.mx+L.dx*(q+a),y=L.my+L.dy*(q+a);if(!hid(x,y))z+=dark(x,y)?.25:1}return z};
+      while(l>0&&gap(G[l-1][1],G[l][0])<Math.max(all*.3,14*pmm))l--;while(h<G.length-1&&gap(G[h][1],G[h+1][0])<Math.max(all*.3,14*pmm))h++;return[G[l][0]+a,G[h][1]+a,G.slice(l,h+1).reduce((t,r)=>t+r[2],0)]};
+    let L=axis(),[lo,hi]=span(L);const L1=L,worth=l=>{const[a,b,v]=span(l);let h=0;for(let q=a;q<b;q++)if(hid(l.mx+l.dx*q,l.my+l.dy*q))h++;return v+h*.5};
     const len=hi-lo,A=mm(L,lo),B=mm(L,hi),dist=p=>Math.hypot(p[0]-cal.foot[0],p[1]-cal.foot[1]);
     let dir; // +1: Spitze am hohen Ende
     const da=dist(A),db=dist(B);
@@ -261,30 +299,55 @@ const Vision={
     // Achse nur aus der schlanken vorderen Hälfte neu bestimmen
     for(let k=0;k<3;k++){const P=[],[l,h]=ends(px,L),tip=dir>0?h:l;for(let i=0;i<px.length;i+=2){const u=px[i]-L.mx,v=px[i+1]-L.my,s=u*L.dx+v*L.dy,o=Math.abs(v*L.dx-u*L.dy);if((tip-s)*dir<len*.55&&o<(k?len*.06+2:len*.15))P.push(px[i],px[i+1])}
       if(P.length<40)break;const Q=pca(P);if(Q.dx*L.dx+Q.dy*L.dy<0){Q.dx*=-1;Q.dy*=-1}L=Q}
+    // Zieht der Feinschritt die Achse von Barrel oder Spitze weg (verdeckter Pfeil, breiter Flight), bleibt die erste
+    if(worth(L)<worth(L1)*.88)L=L1;[lo,hi]=span(L);
     // entlang der Achse bis zum letzten veränderten Bildpunkt laufen
     const on=s=>{let c=0;for(let o=-2;o<=2;o++){const x=Math.round(L.mx+L.dx*s-L.dy*o),y=Math.round(L.my+L.dy*s+L.dx*o);if(x>=0&&y>=0&&x<W&&y<Hh&&m[y*W+x]===2)c++}return c>=2};
-    let last=-1e9;for(let i=0;i<px.length;i+=2){const u=px[i]-L.mx,v=px[i+1]-L.my;if(Math.abs(v*L.dx-u*L.dy)<3)last=Math.max(last,(u*L.dx+v*L.dy)*dir)}
-    if(last===-1e9)return null;last*=dir;
+    let last=dir>0?hi:lo;
     let fine=0;
     if(IA&&IB){ // feines Profil entlang der Achse auf den Originalbildern
       const w=cal.w,hh=cal.h,tn=D.tn||0,gl=[1,1,1],g=D.g||gl;
       const smp=(img,x,y,c)=>{const X=Math.floor(x),Y=Math.floor(y);if(X<0||Y<0||X>=w-1||Y>=hh-1)return 0;const fx=x-X,fy=y-Y,i=(Y*w+X)*4+c;return img[i]*(1-fx)*(1-fy)+img[i+4]*fx*(1-fy)+img[i+w*4]*(1-fx)*fy+img[i+w*4+4]*fx*fy};
-      const ev=s=>{let best=0;for(let o=-1.25;o<=1.26;o+=.625){const x=L.mx+L.dx*s-L.dy*o+D.x0,y=L.my+L.dy*s+L.dx*o+D.y0;
-          const q=D.M?this.gAt(D.M,x,y,gl):g,r0=smp(IA,x,y,0),g0=smp(IA,x,y,1),b0=smp(IA,x,y,2),r1=smp(IB,x,y,0)*q[0],g1=smp(IB,x,y,1)*q[1],b1=smp(IB,x,y,2)*q[2];
-          const d=Math.max(Math.abs(r0-r1),Math.abs(g0-g1),Math.abs(b0-b1));if(d<=best)continue;
-          if(this.shade(r0,g0,b0,r1,g1,b1,tn)){ // Schatten sind breit, die Metallspitze ist schmal: nur verwerfen, wenn es daneben ähnlich dunkler ist
-            const sd=z=>{const X=x-L.dy*z,Y=y+L.dx*z;return Math.max(Math.abs(smp(IA,X,Y,0)-smp(IB,X,Y,0)*q[0]),Math.abs(smp(IA,X,Y,1)-smp(IB,X,Y,1)*q[1]))};
-            if(d<22||Math.max(sd(5),sd(-5))>d*.27)continue}best=d}return best};
-      {let s=last,gap=0;const maxGap=Math.max(6,len*.06);while(gap<maxGap&&Math.abs(s)<3000){if(on(s)){last=s;gap=0}else gap++;s+=dir}}
-      const s0=last-dir*Math.min(len*.15,12),run=thr=>{let s=s0,lastS=null,weak=0;const vals=[];while(weak<6&&(s-s0)*dir<40){const e=ev(s);if(e>=thr){lastS=s;weak=0;vals.push(e)}else weak++;s+=dir*.5}return{lastS,vals}};
-      const t0=Math.max(8,tn*2.5);let r=run(Math.max(t0,18));if(r.lastS!=null){const v=[...r.vals].sort((a,b)=>a-b),med=v[v.length>>1]||40;r=run(Math.max(t0,Math.min(35,med*.2)));if(r.lastS!=null&&(r.lastS-last)*dir>-6&&(r.lastS-last)*dir<20){last=r.lastS-dir*.75;fine=1}}
+      // Der Spitze auch seitlich folgen: von der Barrelmitte aus alle zusammenhängenden veränderten Punkte in einem schmalen Streifen um die Achse
+      const hw=Math.ceil(4.5*pmm),back=Math.ceil(16*pmm),fw=Math.ceil(26*pmm),SN=back+fw,ON=2*hw+1,E=new Float32Array(SN*ON),s0=last-dir*back;
+      const px1=(x,y)=>{const q=D.M?this.gAt(D.M,x,y,gl):g,r0=smp(IA,x,y,0),g0=smp(IA,x,y,1),b0=smp(IA,x,y,2),r1=smp(IB,x,y,0)*q[0],g1=smp(IB,x,y,1)*q[1],b1=smp(IB,x,y,2)*q[2],d=Math.max(Math.abs(r0-r1),Math.abs(g0-g1),Math.abs(b0-b1));
+        if(d<12)return 0;
+        // Drahtkanten, die nur um einen Bruchteil verschoben sind: erklärt ein Nachbarpunkt im Bild davor die Farbe, ist es kein Pfeil
+        for(const[ax,ay]of[[1,0],[-1,0],[0,1],[0,-1]])if(Math.max(Math.abs(smp(IA,x+ax,y+ay,0)-r1),Math.abs(smp(IA,x+ax,y+ay,1)-g1),Math.abs(smp(IA,x+ax,y+ay,2)-b1))<Math.min(16,d*.4))return 0;
+        const z=this.shade(r0,g0,b0,r1,g1,b1,tn);if(!z)return d;if(d<22)return 0;
+        // die Nadel spiegelt Rot und Grün: hier entscheidet nur, ob es daneben ähnlich dunkler ist
+        const sd=z=>{const X=x-L.dy*z,Y=y+L.dx*z;return Math.max(Math.abs(smp(IA,X,Y,0)-smp(IB,X,Y,0)*q[0]),Math.abs(smp(IA,X,Y,1)-smp(IB,X,Y,1)*q[1]))};return Math.max(sd(5*sk),sd(-5*sk))>d*.27?0:d};
+      for(let a=0;a<SN;a++)for(let o=-hw;o<=hw;o++){const q=s0+dir*a;E[a*ON+o+hw]=px1(L.mx+L.dx*q-L.dy*o+D.x0,L.my+L.dy*q+L.dx*o+D.y0)}
+      const v=[];for(let a=0;a<back;a++)for(let o=0;o<ON;o++)if(E[a*ON+o]>18)v.push(E[a*ON+o]);v.sort((a,b)=>a-b);const med=v[v.length>>1]||40,T=Math.max(12,tn*2.5,Math.min(34,med*.25));
+      // Einzelne Körnchen zählen nicht: ein Punkt braucht mindestens zwei Nachbarn
+      const K=new Uint8Array(SN*ON);for(let a=0;a<SN;a++)for(let o=0;o<ON;o++){if(E[a*ON+o]<T)continue;let c=0;for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++)if((x||y)&&a+y>=0&&a+y<SN&&o+x>=0&&o+x<ON&&E[(a+y)*ON+o+x]>=T)c++;if(c>=2)K[a*ON+o]=1}
+      const mn=Math.max(3,1.1*pmm*pmm);{const S=new Uint8Array(SN*ON);for(let k=0;k<K.length;k++){if(!K[k]||S[k])continue;const q=[k];S[k]=1;for(let i=0;i<q.length;i++){const A=q[i]/ON|0,B=q[i]%ON;for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){const c=A+y,d=B+x,e=c*ON+d;if(c>=0&&d>=0&&c<SN&&d<ON&&K[e]&&!S[e]){S[e]=1;q.push(e)}}}if(q.length<mn)for(const e of q)K[e]=q.length<mn*.5?0:2}}
+      const gp=Math.max(2,Math.round(1.3*pmm)),st=[],R=new Uint8Array(SN*ON);for(let a=0;a<back*.6;a++)for(let o=0;o<ON;o++)if(K[a*ON+o]&&Math.abs(o-hw)<=hw*.8){R[a*ON+o]=1;st.push(a*ON+o)}
+      let top=-1;const grow=()=>{while(st.length){const k=st.pop(),a=k/ON|0,o=k%ON;if(a>top)top=a;for(let y=-gp;y<=gp;y++)for(let x=-gp;x<=gp;x++){const A=a+y,B=o+x;if(A<0||B<0||A>=SN||B>=ON||y*y+x*x>gp*gp)continue;const e=A*ON+B;if(K[e]===1&&!R[e]){R[e]=1;st.push(e)}}}};grow();
+      // Lücke zwischen Barrel und Nadel (gleiche Farbe wie das Feld): einen deutlichen Fleck kurz davor, in Verlängerung der Achse, noch mitnehmen
+      for(let h=0;h<2&&top>=0;h++){
+        // Endet der Pfeil schon in einer schmalen Nadel vor dem breiten Barrel, ist die Spitze gefunden
+        const wd=(a,b)=>{let m=0;for(let y=Math.max(0,a|0);y<=Math.min(SN-1,b);y++){let l=-1,r=-1;for(let o=0;o<ON;o++)if(R[y*ON+o]){if(l<0)l=o;r=o}if(l>=0)m=Math.max(m,r-l+1)}return m};
+        if(wd(top-4*pmm,top)<=3.4*pmm&&wd(top-14*pmm,top-6*pmm)>4.5*pmm)break;
+        const S=new Uint8Array(SN*ON);let add=null;
+        for(let a=top+1;a<Math.min(SN,top+7*pmm)&&!add;a++)for(let o=0;o<ON&&!add;o++){const k=a*ON+o;if(!K[k]||R[k]||S[k]||Math.abs(o-hw)>3*pmm)continue;const q=[k];S[k]=1;for(let i=0;i<q.length;i++){const A=q[i]/ON|0,B=q[i]%ON;for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){const c=A+y,d=B+x,e=c*ON+d;if(c>=0&&d>=0&&c<SN&&d<ON&&K[e]&&!S[e]&&!R[e]){S[e]=1;q.push(e)}}}if(q.length>=mn*.5&&q.reduce((t,e)=>t+E[e],0)/q.length>med*.35)add=q}
+        if(!add)break;for(const k of add){R[k]=1;st.push(k)}grow()}
+      if(top>=0){let so=0,n=0;const q=Math.max(1,Math.round(.8*pmm));for(let a=Math.max(0,top-q);a<=top;a++)for(let o=0;o<ON;o++)if(R[a*ON+o]){so+=o-hw;n++}
+        const o=so/n;last=s0+dir*(top-.5);L={mx:L.mx-L.dy*o,my:L.my+L.dx*o,dx:L.dx,dy:L.dy};fine=1}
     }else{let s=last,gap=0;const maxGap=Math.max(6,len*.06);while(gap<maxGap&&Math.abs(s)<3000){if(on(s)){last=s;gap=0}else gap++;s+=dir}}
+    // Spitze hinter einem früheren Pfeil verdeckt: über die Länge der bisherigen Pfeile schätzen und als unsicher melden
+    const tail=mm(L,dir>0?lo:hi);let guess=false;
+    if(occ&&D.lens&&D.lens.length){const at=s=>hid(L.mx+L.dx*s,L.my+L.dy*s);let c=0,n=0;for(let s=2*sk;s<=5*pmm;s++){n++;if(at(last+dir*s))c++}
+      if(n&&c>n*.6){ // Wäre die Spitze länger als das verdeckte Stück, käme sie wieder zum Vorschein: also zwischen hier und dessen Ende
+        const l=[...D.lens].sort((a,b)=>a-b)[D.lens.length>>1];let s=last,free=0,end=last;while(free<3*pmm&&Math.abs(s-last)<60*pmm){s+=dir;if(at(s)){free=0;end=s}else free++}
+        let q=last;while((end-q)*dir>0){const z=mm(L,q);if(Math.hypot(z[0]-tail[0],z[1]-tail[1])>=l)break;q+=dir}
+        last=Math.abs(q-last)>Math.abs(end-last)/2?q:(last+end)/2;guess=true}}
     const p=mm(L,last),img=[L.mx+L.dx*last+D.x0,L.my+L.dy*last+D.y0];
     // Sicherheit: geschätzte Ungenauigkeit (mm) aus Bildmaßstab an der Spitze und Güte der Spitzenfindung, verglichen mit dem Abstand zur nächsten Feldgrenze
     const pa=mm(L,last+dir),pp=this.map(cal.inv,img[0]-L.dy,img[1]+L.dx),sa=Math.hypot(pa[0]-p[0],pa[1]-p[1]),sp=Math.hypot(pp[0]-p[0],pp[1]-p[1]);
     const unc=Math.sqrt((sa*(fine?1.3:3))**2+(sp*.9)**2+(Math.abs(da-db)>25?0:1.5)**2+1);
-    const conf=this.phi(edgeDist(p[0],p[1])/unc);
-    return{x:p[0],y:p[1],img,size:comps[bi].n/cal.area,unc,conf,fine};
+    const conf=guess?.4:this.phi(edgeDist(p[0],p[1])/unc),plen=Math.hypot(p[0]-tail[0],p[1]-tail[1]);
+    return{x:p[0],y:p[1],img,size:comps[bi].n/cal.area,unc,conf,fine,plen,guess,ax:pw.dbg&&pw.dbg(L)};
   }
 };
 
@@ -408,7 +471,14 @@ class Watcher{
     if(fr.length<2)return d;const o=d.slice(),k=fr.length;
     for(let y=y0;y<y1;y++){const a=ix(x0,y),b=ix(x1,y);let j=(y*w+x0)*4;for(let i=a;i<b;i++,j++){let t=0;for(let q=0;q<k;q++)t+=fr[q][i];o[j]=t/k}}return o}
   // Bild der Scheibe in der Lage der Einrichtung (Kamera verrutscht: zurückgerechnet) und ob es dafür umgerechnet wurde
-  aligned(d){const S=this.stab;return S.disp<.15?{c:d,raw:true}:{c:Stab.warp(d,S.w,S.h,S.H,this.cal.roi),raw:false}}
+  aligned(d){const S=this.stab;if(S.disp<.15)return{c:d,raw:true};let H=S.H;
+    // Genau an den Drähten ausrichten: die geschätzte Bewegung ist am Rand oft einige Punkte daneben, und jeder Rest sieht aus wie ein Pfeil.
+    // Vergleich gegen die Drähte im Leerbild (nicht gegen die Einrichtung, die von Hand gesetzt sein kann)
+    try{const{w,h}=S,q=this.wires();if(q){const r=Vision.refine(q.map(p=>Stab.ap(S.H,p[0],p[1])),d,w,h);if(r&&r.ok&&r.shift<14&&r.res<1.5){const M=Vision.homog(q,r.pts);H=M.length===8?[...M,1]:M}}}catch(e){}
+    return{c:Stab.warp(d,S.w,S.h,H,this.cal.roi),raw:false}}
+  // Drahtlage im Leerbild, einmal je Leerbild
+  wires(){if(!this.empty)return null;if(this.wE!==this.empty||this.wC!==this.cal){this.wE=this.empty;this.wC=this.cal;const c=this.cal;let p=Vision.ref.map(([x,y])=>Vision.map(c.H,x,y)),ok=false;
+      for(let k=0;k<3;k++){const r=Vision.refine(p,this.empty,c.w,c.h);if(!r||!r.ok)break;ok=true;p=r.pts;if(r.shift<.2)break}this.wP=ok?p:null}return this.wP}
   keep(a){return a.raw?a.c.slice():a.c}
   // Einrichtung nachführen: Punkte mit der gemessenen Verschiebung mitziehen, an den Drähten fein einrasten, neue Vorlage
   rebase(d,pts){const old=this.cal,S=this.stab,w=old.w,h=old.h;this.evD=0;
@@ -481,7 +551,7 @@ class Watcher{
       else if(e.n>this.peak+size*.4)this.pull=false;                               // es wurde gar nichts gezogen: Wurf gehört zu dieser Aufnahme
       else{this.keepRef(A);this.cb.state('pull');return}
     }else if(this.pull||af<.45){if(this.darts||af<.45)this.pull=true;this.seen=e.n;this.keepRef(A);this.cb.state('pull');return}
-    const t=Vision.dart(D,cal,this.refI,A.c);this.keepRef(A);this.seen=e.n;this.peak=Math.max(this.peak,e.n);this.big=0;
+    D.occ=e.m;D.lens=this.lens;const t=Vision.dart(D,cal,this.refI,A.c);if(t&&t.plen&&!t.guess)(this.lens=this.lens||[]).push(t.plen),this.lens=this.lens.slice(-9);this.keepRef(A);this.seen=e.n;this.peak=Math.max(this.peak,e.n);this.big=0;
     if(t){this.darts++;this.sz=this.sz?Math.min(this.sz,D.n):D.n;this.cb.dart(t);this.note('pfeil',{x:+t.x.toFixed(1),y:+t.y.toFixed(1),img:t.img.map(v=>Math.round(v)),conf:+(t.conf||0).toFixed(2)})}else{this.cb.blind?.();this.note('unklar',{D:D.n})}this.cb.state('ready');
   }
   keepRef(A){this.refI=this.keep(A);this.softR=!A.raw}
@@ -1565,26 +1635,26 @@ go(P.length?'home':'onboard');
 <script src="vendor/supabase.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/three.min.js"></script>
-<script src="js/avatar3d.js?v=261222182628"></script>
-<script src="js/human.js?v=261222182628"></script>
-<script src="js/look.js?v=261222182628"></script>
-<script src="js/game.js?v=261222182628"></script>
-<script src="js/pro.js?v=261222182628"></script>
-<script src="js/coach.js?v=261222182628"></script>
-<script src="js/bots.js?v=261222182628"></script>
-<script src="js/camcheck.js?v=261222182628"></script>
-<script src="js/camzoom.js?v=261222182628"></script>
-<script src="js/camauto.js?v=261222182628"></script>
-<script src="js/match.js?v=261222182628"></script>
-<script src="js/cheer.js?v=261222182628"></script>
-<script src="js/cloud.js?v=261222182628"></script>
-<script src="js/caller.js?v=261222182628"></script>
-<script src="js/shotclock.js?v=261222182628"></script>
-<script src="js/play.js?v=261222182628"></script>
-<script src="js/playercard.js?v=261222182628"></script>
-<script src="js/online.js?v=261222182628"></script>
-<script src="js/camlink.js?v=261222182628"></script>
-<script src="js/camlog.js?v=261222182628"></script>
-<script src="js/nav.js?v=261222182628"></script>
+<script src="js/avatar3d.js?v=261222191202"></script>
+<script src="js/human.js?v=261222191202"></script>
+<script src="js/look.js?v=261222191202"></script>
+<script src="js/game.js?v=261222191202"></script>
+<script src="js/pro.js?v=261222191202"></script>
+<script src="js/coach.js?v=261222191202"></script>
+<script src="js/bots.js?v=261222191202"></script>
+<script src="js/camcheck.js?v=261222191202"></script>
+<script src="js/camzoom.js?v=261222191202"></script>
+<script src="js/camauto.js?v=261222191202"></script>
+<script src="js/match.js?v=261222191202"></script>
+<script src="js/cheer.js?v=261222191202"></script>
+<script src="js/cloud.js?v=261222191202"></script>
+<script src="js/caller.js?v=261222191202"></script>
+<script src="js/shotclock.js?v=261222191202"></script>
+<script src="js/play.js?v=261222191202"></script>
+<script src="js/playercard.js?v=261222191202"></script>
+<script src="js/online.js?v=261222191202"></script>
+<script src="js/camlink.js?v=261222191202"></script>
+<script src="js/camlog.js?v=261222191202"></script>
+<script src="js/nav.js?v=261222191202"></script>
 </body>
 </html>
