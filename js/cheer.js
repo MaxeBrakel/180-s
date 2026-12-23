@@ -14,6 +14,9 @@ const CELS=[
   {id:'cel_ice',n:'Eiskalt',c:'nordic',p:5500,r:2,d:'Gleitet eiskalt durchs Bild, Frost überzieht den Rand.'},
   {id:'cel_snow',n:'Schneegestöber',c:'gala',p:1800,r:1,d:'Tanzt Walzer im Schneegestöber. Nur zur Winter-Gala.'},
   {id:'cel_crown',n:'Krönung',c:'masters',p:16000,r:3,lv:10,d:'Schwebt in die Mitte, eine goldene Krone senkt sich herab.'}];
+const RUND=!!window.A3D_H?.rund;
+// Beschreibungen für die runde Figur
+if(RUND){const D={"cel_fist": "Holt tief aus, reißt die Faust hoch und zieht sie zum Körper.", "cel_nod": "Arme verschränkt, Kinn hoch, drei lässige Nicker.", "cel_jump": "Tief in die Knie, dann ein Hampelmann in der Luft.", "cel_spin": "Drei Drehungen auf einem Bein, am Ende etwas schwindelig.", "cel_flex": "Luft holen, beide Bizeps wachsen, dann plumpst der Bauch zurück.", "cel_crowd": "Hand ans Ohr, dann holt die Figur das ganze Publikum dazu.", "cel_slide": "Rutscht auf den Knien herein und schreit die Freude raus.", "cel_fire": "Rechts zünden, links zünden, dann geht alles auf einmal hoch.", "cel_ice": "Kurz bibbern, kalten Atem über die Hand pusten, eiskalt schauen.", "cel_snow": "Tanzt Walzer im Schnee und verbeugt sich. Nur zur Winter-Gala.", "cel_crown": "Eine Krone fällt auf den Kopf, danach wird würdevoll gewinkt."};for(const c of CELS)c.d=D[c.id]||c.d}
 for(const c of CELS)if(!item(c.id))ITEMS.push({...c,t:'cel'});
 const FREE=['cel_fist','cel_nod'];
 /* Bestehende und neue Profile bekommen die Gratis-Jubel */
@@ -25,11 +28,11 @@ if(SET.cheer==null){SET.cheer=true;saveS()}
 /* ---------- Bühne ---------- */
 const css=`
 #cheer{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden}
-#cheer .dim{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 60%,rgba(0,0,0,.15),rgba(0,0,0,.78));animation:chDim var(--T) ease both}
+#cheer .dim{position:absolute;inset:0;background:rgba(14,15,13,.80);animation:chDim var(--T) ease both}
 #cheer .spot{position:absolute;left:50%;top:-10%;width:90vmin;height:130vh;transform:translateX(-50%);background:conic-gradient(from 160deg at 50% 0,transparent 0 10deg,rgba(255,255,230,.16) 18deg 42deg,transparent 50deg);filter:blur(6px);animation:chSpot var(--T) ease-in-out both}
-#cheer .cap{position:absolute;left:0;right:0;top:9%;text-align:center;font-family:var(--disp);font-weight:900;line-height:.85;text-transform:uppercase;color:var(--acc);text-shadow:0 6px 0 rgba(0,0,0,.45),0 0 40px rgba(47,224,139,.35);font-size:clamp(84px,24vw,220px);animation:chCap var(--T) cubic-bezier(.2,1.4,.4,1) both}
+#cheer .cap{position:absolute;left:0;right:0;top:9%;text-align:center;font-family:var(--disp);font-weight:900;line-height:.85;text-transform:uppercase;color:var(--acc);text-shadow:0 6px 0 rgba(0,0,0,.45);font-size:clamp(84px,24vw,220px);animation:chCap var(--T) cubic-bezier(.2,1.4,.4,1) both}
 #cheer .cap small{display:block;font-size:.26em;letter-spacing:.08em;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.5);margin-top:.25em}
-#cheer .cap.gold{color:var(--gold);text-shadow:0 6px 0 rgba(0,0,0,.45),0 0 40px rgba(255,201,60,.5)}
+#cheer .cap.gold{color:var(--gold);text-shadow:0 6px 0 rgba(0,0,0,.45)}
 #cheer .dancer{position:absolute;left:0;bottom:4vh;width:min(62vw,360px);aspect-ratio:10/11;animation:var(--path) var(--T) cubic-bezier(.45,.05,.4,1) both}
 #cheer .body{width:100%;height:100%;transform-origin:50% 90%;animation:var(--move) var(--beat) ease-in-out infinite}
 #cheer .body svg{width:100%;height:100%;filter:drop-shadow(0 18px 18px rgba(0,0,0,.55))}
@@ -51,7 +54,7 @@ const css=`
 @keyframes mNod{0%,100%{transform:rotate(0)}30%{transform:rotate(-6deg) translateY(2%)}60%{transform:rotate(4deg)}}
 @keyframes mSquash{0%,100%{transform:scale(1.12,.86)}40%{transform:scale(.92,1.1) translateY(-6%)}70%{transform:scale(1,1)}}
 @keyframes mSpin{0%{transform:rotateY(0) rotate(-6deg)}50%{transform:rotateY(180deg) rotate(6deg) translateY(-8%)}100%{transform:rotateY(360deg) rotate(-6deg)}}
-@keyframes mFlex{0%,100%{transform:scale(1) rotate(0)}25%{transform:scale(1.06) rotate(-3deg)}50%{transform:scale(1.12) rotate(3deg);filter:drop-shadow(0 0 30px rgba(47,224,139,.8))}75%{transform:scale(1.06) rotate(-2deg)}}
+@keyframes mFlex{0%,100%{transform:scale(1) rotate(0)}25%{transform:scale(1.06) rotate(-3deg)}50%{transform:scale(1.12) rotate(3deg);}75%{transform:scale(1.06) rotate(-2deg)}}
 @keyframes mSway{0%,100%{transform:rotate(-10deg) translateY(0)}50%{transform:rotate(10deg) translateY(-8%)}}
 @keyframes mKnee{0%,100%{transform:rotate(-6deg) translateY(4%)}50%{transform:rotate(-2deg) translateY(6%) scale(1.02,.98)}}
 @keyframes mWaltz{0%{transform:rotate(-12deg) translateX(-6%)}50%{transform:rotate(12deg) translateX(6%) translateY(-6%)}100%{transform:rotate(-12deg) translateX(-6%)}}
@@ -67,10 +70,13 @@ const css=`
 @keyframes fBolt{0%{opacity:0}10%{opacity:1}22%{opacity:0}40%{opacity:1}52%,100%{opacity:0}}
 @keyframes pWalk{0%{transform:translateX(-60vw)}30%,70%{transform:translateX(calc(50vw - 50%))}100%{transform:translateX(120vw)}}
 @keyframes pWaltz{0%{transform:translate(-60vw,0)}25%{transform:translate(10vw,-6vh)}50%{transform:translate(calc(100vw - 110%),0)}75%{transform:translate(20vw,-6vh)}100%{transform:translate(120vw,0)}}
+@keyframes pBleib{0%{transform:translate(calc(50vw - 50%),70vh)}8%,93%{transform:translate(calc(50vw - 50%),0)}100%{transform:translate(calc(50vw - 50%),90vh)}}
+@keyframes pRutsch{0%{transform:translate(-90vw,0)}25%,93%{transform:translate(calc(50vw - 50%),0)}100%{transform:translate(calc(50vw - 50%),90vh)}}
+#cheer.rund .dancer.d3{width:min(100vw,460px);aspect-ratio:4/5;animation-timing-function:cubic-bezier(.2,.8,.3,1)}#cheer.rund .shadow,#cheer.rund .spot{display:none}#cheer.rund .body canvas{filter:none}
 @keyframes mNone{0%,100%{transform:none}}
 #cheer .dancer.d3{aspect-ratio:3/4;width:min(72vw,420px)}
 #cheer .body canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 18px 18px rgba(0,0,0,.55))}
-#cheer .cap{color:var(--c)!important;text-shadow:0 6px 0 rgba(0,0,0,.45),0 0 40px var(--c)!important}
+#cheer .cap{color:var(--c)!important;text-shadow:0 6px 0 rgba(0,0,0,.45)!important}
 .cel-prev{position:relative;width:100%;height:100%}.cel-prev img{animation:mHover 1.2s ease-in-out infinite}
 @keyframes fFrost{0%,100%{opacity:0}20%,80%{opacity:1}}
 .cel-prev{width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
@@ -82,34 +88,36 @@ document.head.insertAdjacentHTML('beforeend','<style>'+css+'</style>');
 
 /* Art: Weg, Bewegung, Takt, Effekt */
 const STYLE={
-  cel_fist:{path:'pCross',move:'mNone',beat:'.42s',fx:'rings',col:'#2fe08b'},
-  cel_nod:{path:'pWalk',move:'mNone',beat:'.6s',fx:'beat',col:'#9aa7ff'},
-  cel_jump:{path:'pHop',move:'mNone',beat:'.36s',fx:'dust',col:'#ffd23c'},
-  cel_spin:{path:'pCenter',move:'mNone',beat:'.7s',fx:'swirl',col:'#22d8ff'},
+  cel_fist:{path:'pCross',move:'mNone',beat:'.42s',fx:'rings',col:'#d3262f'},
+  cel_nod:{path:'pWalk',move:'mNone',beat:'.6s',fx:'beat',col:'#efe7d4'},
+  cel_jump:{path:'pHop',move:'mNone',beat:'.36s',fx:'dust',col:'#c9a14a'},
+  cel_spin:{path:'pCenter',move:'mNone',beat:'.7s',fx:'swirl',col:'#efe7d4'},
   cel_flex:{path:'pCenter',move:'mNone',beat:'.5s',fx:'bolt',col:'#d3262f'},
-  cel_crowd:{path:'pCross',move:'mNone',beat:'.5s',fx:'crowd',col:'#2fe08b'},
-  cel_slide:{path:'pSlide',move:'mNone',beat:'.3s',fx:'sparks',col:'#ffb020'},
-  cel_fire:{path:'pZig',move:'mNone',beat:'.34s',fx:'fire',col:'#ff5a1f'},
-  cel_ice:{path:'pCenter',move:'mNone',beat:'.9s',fx:'ice',col:'#9be7ff'},
-  cel_snow:{path:'pWaltz',move:'mNone',beat:'.8s',fx:'snow',col:'#ffffff'},
-  cel_crown:{path:'pFloat',move:'mNone',beat:'1s',fx:'crown',col:'#f5b93d'}};
+  cel_crowd:{path:'pCross',move:'mNone',beat:'.5s',fx:'crowd',col:'#17885a'},
+  cel_slide:{path:'pSlide',move:'mNone',beat:'.3s',fx:'sparks',col:'#d3262f'},
+  cel_fire:{path:'pZig',move:'mNone',beat:'.34s',fx:'fire',col:'#c9a14a'},
+  cel_ice:{path:'pCenter',move:'mNone',beat:'.9s',fx:'ice',col:'#f7f4ec'},
+  cel_snow:{path:'pWaltz',move:'mNone',beat:'.8s',fx:'snow',col:'#f7f4ec'},
+  cel_crown:{path:'pFloat',move:'mNone',beat:'1s',fx:'crown',col:'#c9a14a'}};
+if(RUND)for(const k in STYLE)STYLE[k].path=k==='cel_slide'?'pRutsch':'pBleib';
 const rnd=(a,b)=>a+Math.random()*(b-a);
+const zeiten=RUND?[.60,1.0,1.42,1.48,1.62,1.95,2.2]:[.1,.4,.8,1.1,1.5,1.8,2.1];
 function fx(kind,T){
   let h='';
-  if(kind==='fire'||kind==='sparks'){const cols=kind==='fire'?['#ff5a1f','#ffd23c','#ff3d5e','#fff3c4']:['#ffd23c','#ffffff'];
-    for(let k=0;k<(kind==='fire'?7:1);k++){const x=rnd(10,90),y=rnd(20,55),d=rnd(0,T*.7);
-      for(let i=0;i<26;i++){const a=Math.random()*Math.PI*2,r=rnd(12,34);h+=`<i style="left:${x}vw;top:${y}vh;width:7px;height:7px;border-radius:50%;background:${cols[i%cols.length]};box-shadow:0 0 10px ${cols[i%cols.length]};--dx:${Math.cos(a)*r}vmin;--dy:${Math.sin(a)*r}vmin;animation:fUp 1.1s ${d}s ease-out both"></i>`}}}
+  if(kind==='fire'||kind==='sparks'){const cols=kind==='fire'?['#d3262f','#c9a14a','#efe7d4','#17885a']:['#c9a14a','#f7f4ec'];
+    for(let k=0;k<(kind==='fire'?zeiten.length:1);k++){const x=rnd(10,90),y=rnd(20,55),d=kind==='fire'?zeiten[k]:rnd(0,T*.7);
+      for(let i=0;i<26;i++){const a=Math.random()*Math.PI*2,r=rnd(12,34);h+=`<i style="left:${x}vw;top:${y}vh;width:7px;height:7px;border-radius:50%;background:${cols[i%cols.length]};--dx:${Math.cos(a)*r}vmin;--dy:${Math.sin(a)*r}vmin;animation:fUp 1.1s ${d}s ease-out both"></i>`}}}
   if(kind==='snow'||kind==='ice')for(let i=0;i<60;i++)h+=`<i style="left:${rnd(0,100)}vw;top:0;width:${rnd(5,12)}px;height:${rnd(5,12)}px;border-radius:50%;background:#fff;opacity:${rnd(.5,1)};--dx:${rnd(-20,20)}vw;animation:fFall ${rnd(2,4)}s ${rnd(0,T*.6)}s linear both"></i>`;
-  if(kind==='ice')h+=`<i style="inset:0;box-shadow:inset 0 0 120px 30px rgba(160,220,255,.55);animation:fFrost ${T}s ease both"></i>`;
-  if(kind==='crowd'){const arms=[];for(let i=0;i<22;i++)arms.push(`<i style="left:${i*4.7}vw;bottom:0;width:4vw;height:${rnd(14,24)}vh;border-radius:2vw 2vw 0 0;background:linear-gradient(#1b2030,#0b0d14);animation:fArm ${T}s ${rnd(0,.4)}s ease-in-out both"></i>`);h+=arms.join('')}
+  if(kind==='ice')h+=`<i style="inset:0;border:14px solid rgba(247,244,236,.55);animation:fFrost ${T}s ease both"></i>`;
+  if(kind==='crowd'){const arms=[];for(let i=0;i<22;i++)arms.push(`<i style="left:${i*4.7}vw;bottom:0;width:4vw;height:${rnd(14,24)}vh;border-radius:2vw 2vw 0 0;background:#2a2c27;animation:fArm ${T}s ${rnd(0,.4)}s ease-in-out both"></i>`);h+=arms.join('')}
   if(kind==='rings')for(let i=0;i<6;i++)h+=`<i style="left:${rnd(15,85)}vw;top:${rnd(35,75)}vh;width:30vmin;height:30vmin;margin:-15vmin;border-radius:50%;border:6px solid var(--c);animation:fRing 1s ${i*T/6}s ease-out both"></i>`;
-  if(kind==='beat'){for(let i=0;i<16;i++)h+=`<i style="left:${i*6.25}vw;bottom:0;width:5vw;height:30vh;transform-origin:bottom;background:linear-gradient(var(--c),transparent);opacity:.55;animation:fEq ${rnd(.35,.6)}s ${rnd(0,.3)}s ease-in-out infinite alternate"></i>`}
+  if(kind==='beat'){for(let i=0;i<16;i++)h+=`<i style="left:${i*6.25}vw;bottom:0;width:5vw;height:30vh;transform-origin:bottom;background:var(--c);opacity:.22;animation:fEq ${rnd(.35,.6)}s ${rnd(0,.3)}s ease-in-out infinite alternate"></i>`}
   if(kind==='dust')for(let k=0;k<6;k++){const x=rnd(10,85),d=k*T/6+.25;for(let i=0;i<10;i++)h+=`<i style="left:${x+rnd(-3,3)}vw;bottom:5vh;width:${rnd(14,30)}px;height:${rnd(14,30)}px;border-radius:50%;background:rgba(220,200,160,.55);--dx:${rnd(-14,14)}vw;--dy:${rnd(-12,-3)}vh;animation:fUp .9s ${d}s ease-out both"></i>`}
-  if(kind==='swirl'){h+=`<i style="left:50%;top:55%;width:0;height:0;animation:fSpin ${T}s linear both">${Array.from({length:14},(_,i)=>`<b style="position:absolute;left:${Math.cos(i/14*6.283)*34}vmin;top:${Math.sin(i/14*6.283)*34}vmin;font-size:${rnd(22,40)}px;color:var(--c);text-shadow:0 0 14px var(--c);transform:translate(-50%,-50%)">★</b>`).join('')}</i>`}
-  if(kind==='bolt'){h+=`<i style="inset:0;background:#fff;animation:fFlash ${T}s linear both"></i>`;for(let i=0;i<3;i++)h+=`<i style="left:${[12,70,40][i]}vw;top:0;width:22vw;height:60vh;animation:fBolt ${T}s ${i*.35}s steps(1) both"><svg viewBox="0 0 40 100" style="width:100%;height:100%"><path d="M24 0 L8 46 L20 46 L6 100 L34 38 L21 38 L32 0Z" fill="var(--c)" style="filter:drop-shadow(0 0 12px var(--c))"/></svg></i>`}
+  if(kind==='swirl'){h+=`<i style="left:50%;top:55%;width:0;height:0;animation:fSpin ${T}s linear both">${Array.from({length:14},(_,i)=>`<b style="position:absolute;left:${Math.cos(i/14*6.283)*34}vmin;top:${Math.sin(i/14*6.283)*34}vmin;font-size:${rnd(22,40)}px;color:var(--c);transform:translate(-50%,-50%)">★</b>`).join('')}</i>`}
+  if(kind==='bolt'){for(let i=0;i<3;i++)h+=`<i style="left:${[12,70,40][i]}vw;top:0;width:22vw;height:60vh;animation:fBolt ${T}s ${i*.35}s steps(1) both"><svg viewBox="0 0 40 100" style="width:100%;height:100%"><path d="M24 0 L8 46 L20 46 L6 100 L34 38 L21 38 L32 0Z" fill="var(--c)"/></svg></i>`}
   return h;
 }
-const CROWN=`<svg viewBox="0 0 100 70" style="width:100%"><path d="M8 62 L4 16 L28 38 L50 6 L72 38 L96 16 L92 62Z" fill="#ffc93c" stroke="#a8781c" stroke-width="3"/><circle cx="50" cy="40" r="7" fill="#ff3d5e"/><circle cx="24" cy="48" r="5" fill="#22d8ff"/><circle cx="76" cy="48" r="5" fill="#22d8ff"/><rect x="8" y="56" width="84" height="8" fill="#e7b83c"/></svg>`;
+const CROWN=`<svg viewBox="0 0 100 70" style="width:100%"><path d="M8 62 L4 16 L28 38 L50 6 L72 38 L96 16 L92 62Z" fill="#c9a14a" stroke="#7d6126" stroke-width="3"/><circle cx="50" cy="40" r="7" fill="#d3262f"/><circle cx="24" cy="48" r="5" fill="#17885a"/><circle cx="76" cy="48" r="5" fill="#17885a"/><rect x="8" y="56" width="84" height="8" fill="#b48c39"/></svg>`;
 function playerLook(pt){
   if(pt.kind==='bot'){const b=BOTS[pt.bot];return{av:b.av,eq:{shirt:b.sh},cel:'cel_fist'}}
   const p=pt.kind==='p'?prof(pt.pid):null;
@@ -119,15 +127,15 @@ let busy=0;
 window.cheer=function(pt,cap,sub,big,force){
   if(!SET.cheer&&!force)return;
   if(Date.now()<busy&&!force)return;
-  const L=playerLook(pt),id=force||L.cel,st=STYLE[id]||STYLE.cel_fist,T=big?3.2:2.2;busy=Date.now()+T*1000;
+  const L=playerLook(pt),id=force||L.cel,st=STYLE[id]||STYLE.cel_fist,T=big?(RUND&&A3D_H.JUBEL[id]?.T||3.2):2.2;busy=Date.now()+T*1000;
   document.getElementById('cheer')?.remove();
-  const d=document.createElement('div');d.id='cheer';d.className=big?'big':'short';d.setAttribute('aria-hidden','true');
+  const d=document.createElement('div');d.id='cheer';d.className=(big?'big':'short')+(RUND?' rund':'');d.setAttribute('aria-hidden','true');
   d.style.cssText=`--T:${T}s;--path:${st.path};--move:${st.move};--beat:${st.beat};--c:${st.col||'var(--acc)'}`;const d3=!!window.A3D;
   d.innerHTML=`<div class="dim"></div><div class="spot"></div>${fx(st.fx,T)}
     <div class="cap ${big?'gold':''}">${esc(cap)}${sub?`<small>${esc(sub)}</small>`:''}</div>
-    <div class="dancer ${d3?'d3':''}"><div class="shadow"></div><div class="body">${d3?'<canvas></canvas>':avatarSvg(L.av,L.eq)}</div>${st.fx==='crown'?`<i style="left:50%;top:-3%;width:40%;animation:fCrown ${T}s ease-out both">${CROWN}</i>`:''}</div>`;
+    <div class="dancer ${d3?'d3':''}"><div class="shadow"></div><div class="body">${d3?'<canvas></canvas>':avatarSvg(L.av,L.eq)}</div>${st.fx==='crown'&&!RUND?`<i style="left:50%;top:-3%;width:40%;animation:fCrown ${T}s ease-out both">${CROWN}</i>`:''}</div>`;
   document.body.append(d);
-  if(d3){const c=d.querySelector('.body canvas');try{A3D.mount(c,{av:L.av,eq:L.eq,anim:id,mode:'full'})}catch(e){console.warn(e)}}
+  if(d3){const c=d.querySelector('.body canvas');try{A3D.mount(c,{av:L.av,eq:L.eq,anim:id,mode:RUND?'jubel':'full'})}catch(e){console.warn(e)}}
   if(big&&typeof confetti==='function')setTimeout(()=>confetti(st.fx==='fire'?60:120),T*400);
   setTimeout(()=>d.remove(),T*1000+80);
 };

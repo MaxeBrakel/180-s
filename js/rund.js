@@ -253,7 +253,9 @@ function build(av,eq,ctx){
   rig.teile={kopf:skull,rumpf:bauch};rig.miene=(a,b,t=0)=>{if(rig.stumm)return;const k=[a,b,t.toFixed(2)].join();if(k!==rig._m){rig._m=k;rig.face(t<=0?a:t>=1?b:blend(FACES[a],FACES[b],t))}};
   // Krone für den Jubel: h ist die Höhe über dem Sitz, null blendet sie aus
   let kr=null;rig.krone=h=>{if(h==null){if(kr)kr.visible=false;return}if(!kr){kr=new T.Group();const go=gold('#c9a14a'),n=40,c=new T.CylinderGeometry(.60,.50,.40,n,2,true),q=c.attributes.position;go.side=T.DoubleSide;for(let i=0;i<q.count;i++)if(q.getY(i)>.1)q.setY(i,.16+.34*(i%(n+1)%8<1?1:Math.abs((i%(n+1)%8)/4-1)));c.computeVertexNormals();kr.add(M(c,go));const u=M(new T.TorusGeometry(.51,.055,10,40),go,[0,-.18,0]);u.rotation.x=PI/2;kr.add(u);for(let i=0;i<5;i++){const a=i/5*PI*2;kr.add(M(sph(1,14,12),mat('#efe7d4',.4),[Math.sin(a)*.60,.53,Math.cos(a)*.60],[.075,.075,.075]),M(sph(1,14,12),mat(i%2?'#17885a':'#d3262f',.3),[Math.sin(a+.63)*.55,-.02,Math.cos(a+.63)*.55],[.08,.08,.05]))}skull.add(kr)}
-    kr.visible=true;kr.position.set(0,1.02+(deckel?.26:0)+(style.o===-1?-.05:0)+h,0);kr.rotation.set(-.04,.3,-.05)};
+    kr.visible=true;const top=deckel?0:Math.max(0,...(style.t||[]).map(t=>Math.max(t[1][1],t[2][1])),...(style.b||[]).map(b=>b[1]+b[3]));kr.position.set(0,Math.max(1.02+(deckel?.26:0),top-.38)+h,0);kr.scale.setScalar(1.12);kr.rotation.set(-.04,.3,-.05)};
+  // Sichtbare Maße des Kopfes für den Bildausschnitt
+  rig.mass=()=>{root.updateMatrixWorld(true);const b=new T.Box3(),c=new T.Box3(),i=root.matrixWorld.clone().invert();skull.traverse(m=>{if(!m.geometry||!m.visible||m===kr||drops.some(d=>d.m===m))return;m.geometry.computeBoundingBox();b.union(c.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld))});b.applyMatrix4(i);const k=hg.boundingBox;c.copy(k).applyMatrix4(skull.matrixWorld);return{oben:b.max.y,unten:Math.max(b.min.y,c.min.y-.35),breit:Math.max(b.max.x,-b.min.x)}};
   rig.BL=BL;rig.W=W;rig.shadow=ctx.shadow();rig.shadow.scale.set(1.25,1,1);root.add(rig.shadow);rig.headY=3.62+(rig.base-1.02)+(TS-1)*1.22;rig.ruhe();rig.face('grinsen');rig.sync();return rig}
 /* ---------- Jubel ----------
    Eigene Bewegungen für diese Figur. Jeder Jubel ist eine reine Funktion der Zeit; das Nachschwingen kommt aus rig.nach(). */
@@ -274,7 +276,7 @@ const armweg=(t,K)=>{const[a,b,u]=weg(t,K),A=arme[a],B=arme[b];return{e:P3(A.e,B
 /* Gemeinsamer Ablauf: D beschreibt einen Jubel nur mit Schlüsselbildern [Zeit, Wert, Art].
    y Höhe, x zur Seite, hz Hüfte kippen, sp/sw/sr Oberkörper vor/drehen/kippen, kp/kw/kr Kopf nicken/drehen/neigen, L und R Arme, m Mienen, b Bauch, c Brust, gl/gr Fäuste.
    Der rechte Arm läuft immer eine Spur später und etwas tiefer, damit nichts gespiegelt wirkt. */
-const lauf=(r,t,D)=>{r.fx=0;const w=(k,d=0)=>D[k]?zahl(t,D[k]):d,y=w('y');r.fuss=true;r.breit=D.breit||1.1;
+const lauf=(r,t,D)=>{r.fx=0;r.dart.visible=false;const w=(k,d=0)=>D[k]?zahl(t,D[k]):d,y=w('y');r.fuss=true;r.breit=D.breit||1.1;
   r.hips.position.set(w('x'),r.base+y,0);r.hips.rotation.set(0,0,w('hz'));r.spine.rotation.set(w('sp'),w('sw'),w('sr'));const sy=1+y*.35;r.spine.scale.set(1/Math.sqrt(sy),sy,1/Math.sqrt(sy));
   r.head.rotation.set(w('kp'),w('kw'),w('kr'));r.root.rotation.y=0;for(const k of['legL','legR','kneeL','kneeR'])r[k].rotation.set(0,0,0);
   r.arm.L=armweg(t,D.L);const R=r.arm.R=armweg(Math.max(0,t-.045),D.R||D.L);R.e[1]-=.04;R.e[2]+=.03;R.h[0]+=.03;R.h[1]-=.06;R.h[2]+=.04;
@@ -356,7 +358,7 @@ function ruhe(r,t){r.fx=0;const a=Math.sin(t*1.7),b=Math.sin(t*.55);r.fuss=true;
 function spiel(r,id,t){const J=JUBEL[id],da=r._t;r.own=true;const schritt=(x,dt)=>{J.f(r,x%J.T);r.nach(dt)};
   if(da==null||r._id!==id||t<=da||t-da>.3){r.ruhe();r.stumm=true;for(let x=Math.max(0,t-.8);x<t;x+=1/60)schritt(x,1/60);r.stumm=false}else{const n=Math.ceil((t-da)*60);for(let i=1;i<n;i++)schritt(da+(t-da)*i/n,(t-da)/n);schritt(t,(t-da)/n);r._t=t;return}
   schritt(t,1/60);r._t=t;r._id=id}
-function ruhig(r){if(r._t!=null){r._t=null;r.own=false;r.arm={};r.fuss=false;r._m=null;r.ruhe();r.hips.position.x=0;r.root.rotation.y=0;r.krone(null);r.face('grinsen')}}
+function ruhig(r){if(r._t!=null){r.dart.visible=true;r._t=null;r.own=false;r.arm={};r.fuss=false;r._m=null;r.ruhe();r.hips.position.x=0;r.root.rotation.y=0;r.krone(null);r.face('grinsen')}}
 window.A3D_H={build,FACES,blend,JUBEL,spiel,koennen:Object.keys(JUBEL),rund:true,ready:()=>true,failed:()=>false,preload(){}};
 // In die vorhandene Tanzliste einhängen, andere Figuren bleiben unberührt
 const PO=window.A3D&&A3D.POSE;if(PO)for(const k in PO){const alt=PO[k];PO[k]=(r,t)=>{if(!r.rund)return alt(r,t);if(JUBEL[k])return spiel(r,k,t);ruhig(r);if(k==='idle')return ruhe(r,t);alt(r,t)}

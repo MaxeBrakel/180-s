@@ -2,7 +2,7 @@
    Liefert A3D_H.build(av,eq) -> Rig mit denselben Gelenken wie die alte Figur (armL, elL, legL, head, …),
    die per sync() auf das echte Skelett übertragen werden. Lädt Daten im Hintergrund nach. */
 (function(){
-if(!window.THREE)return;
+if(!window.THREE||window.FIGUR==='rund')return;
 const T=THREE,BASE=window.A3D_BASE||'avatar/';
 const S=.285; // Modell-Einheiten -> Szenen-Einheiten
 const cache={},tex={},wait={};let readyN=0;

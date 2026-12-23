@@ -12,13 +12,28 @@ function stripHtml(sub){
   return sub.map(([k,v])=>{const bust=v==='Bust'||v==='Überworfen';
     return`<span${bust?' class="bx"':''}><i>${esc(String(k))}</i><b>${v==='Bust'?'Überworfen':v}</b></span>`}).join('')}
 
-function scoresHtml(m,j,over){
+/* ---------- Mienen auf der Punktetafel (runde Figur) ----------
+   Vier Kopfbilder je Spieler entstehen, wenn das Spiel auf den Bildschirm kommt. Danach werden nur fertige Bilder getauscht,
+   während eines Wurfs wird nie gezeichnet: Die Kamera-Erkennung braucht die Rechenleistung. */
+const MIENEN=['grinsen','jubel','zittern','entsetzt'],GAST={skin:1,hair:'cap',hc:0,beard:'ohne',eyes:'ohne'};let koepfe=[],fuer=null;
+const figur=p=>{if(p.kind==='bot'){const b=BOTS[p.bot];return[b.av,{shirt:b.sh}]}const q=p.kind==='p'&&prof(p.pid);return q?[q.av,q.eq]:[GAST,{shirt:'sh_white'}]};
+function vorbereiten(){if(!window.A3D_H?.rund||!window.A3D?.wenn||fuer===G)return;const g=fuer=G;koepfe=[];
+  A3D.wenn(()=>{if(G!==g)return;const L=g.ps.map(p=>{const[av,eq]=figur(p),o={};for(const m of MIENEN)o[m]=A3D.img(av,eq,'head','','m_'+m);return o});if(L.every(o=>o.grinsen)){koepfe=L;if(view==='game'&&!g.turn.length)updPlay()}})}
+function miene(p,i,j,over){
+  if(over)return i===G.over?'jubel':'grinsen';
+  if(i===G.cur){if(j.bust)return'entsetzt';if(j.win)return'jubel';if(G.mode==='x01'){if(j.done&&j.sum>=100)return'jubel';const r=j.rem,frei=!j.done&&(G.o.out??2)>1&&(r===50||r>1&&r<=40&&r%2===0);if(frei)return'zittern'}}
+  // Die letzte Aufnahme wirkt nach, bis der nächste Pfeil steckt
+  const v=G.visits&&G.visits[G.visits.length-1];if(v&&v.p===i&&!G.turn.length){if(v.bust)return'entsetzt';if(v.co||G.mode==='x01'&&v.sum>=100)return'jubel'}
+  return'grinsen'}
+const kopf=(p,i,j,over)=>koepfe[i]?.[miene(p,i,j,over)]||partAv(p);
+
+function scoresHtml(m,j,over){vorbereiten();
   return G.ps.map((p,i)=>{const t=m.tile(G,p,i,j),now=!over&&i===G.cur,win=over&&i===G.over;
     const st=now&&j.bust?' bust':now&&j.win?' out':'';
     const tag=p.kind==='bot'?`<em class="tag">Bot ${String(BOTS[p.bot].a).replace('~','Ø ')}</em>`:'';
     const legs=G.mode==='x01'&&G.o.legs>1?`<div class="lg"><b>${p.legs}</b><small>Legs</small></div>`:'';
     return`<div class="ps${now?' now':''}${win?' win':''}${st}"><span class="stripe"></span>`+
-      `<div class="pl">${partAv(p)}<div class="who"><b>${esc(p.name)}</b></div></div>`+
+      `<div class="pl">${kopf(p,i,j,over)}<div class="who"><b>${esc(p.name)}</b></div></div>`+
       `${legs}<div class="sc">${t.big}</div><div class="strip">${tag}${stripHtml(t.sub)}</div></div>`}).join('')}
 
 function cricketHtml(m,j,over){

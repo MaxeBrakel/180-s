@@ -88,7 +88,7 @@ function mountEd(){const c=document.getElementById('edCv');if(c&&window.A3D&&!c.
 const _ref=refreshEditor;
 refreshEditor=function(){edTab='body';_ref();requestAnimationFrame(mountEd)};
 function redraw(){const n=$('eName')?.value;if(n!=null)EDIT.name=n;const c=document.getElementById('edCtl');if(c)c.innerHTML=controls(!EDIT.id);edLive?.update(EDIT.av,eqOf())}
-ACT.ed=el=>{const k=el.dataset.k,v=el.dataset.v;EDIT.av[k]=v;redraw();if(k==='hair'&&edLive)edLive.play('cel_nod'),setTimeout(()=>edLive?.play('idle'),900)};
+ACT.ed=el=>{const k=el.dataset.k,v=el.dataset.v;EDIT.av[k]=v;redraw();if(k==='hair'&&edLive&&!window.A3D_H?.rund)edLive.play('cel_nod'),setTimeout(()=>edLive?.play('idle'),900)};
 ACT.edtab=el=>{edTab=el.dataset.v;redraw()};
 ACT.edfit=el=>{EDIT[el.dataset.k]=el.dataset.v;redraw()};
 document.addEventListener('input',e=>{const k=e.target.dataset?.ed;if(!k||!EDIT)return;EDIT.av[k]=e.target.type==='range'?e.target.value/100:e.target.value;edLive?.update(EDIT.av,eqOf());if(e.target.type==='color')e.target.closest('.swatches')?.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'))});

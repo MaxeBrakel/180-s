@@ -331,6 +331,10 @@ function envFor(r){if(r.__env)return r.__env;try{const pm=new T.PMREMGenerator(r
   box(4,5,6,5,4,3.2,'#fff4e8');box(-6,3,-5,3,6,2.2,'#bfe0ff');box(-5,1,5,3,3,1.2,'#ffe2c4');
   r.__env=pm.fromScene(es,.03).texture;pm.dispose();return r.__env}catch(e){return null}}
 function frame(cam,mode,asp,rig){const hy=rig&&rig.headY?rig.headY:4.3,d=hy-4.3;
+  // Runde Figur: Ausschnitt richtet sich nach Frisur und Kinn, damit nichts abgeschnitten wird und der Kopf groß bleibt
+  if(rig&&rig.rund){let y=2.62,h=2.98,z=15;if(mode==='bust'||mode==='head'){const m=rig.mass(),u=m.unten-(mode==='bust'?.34:.02);h=Math.max((m.oben-u)/2+.06,m.breit*(mode==='bust'?.93:.88)/Math.min(1,asp));y=mode==='bust'?u+h:(m.oben+u)/2}
+    else if(mode==='jubel'){y=2.86;h=3.52}else h=Math.max(h,2.02/asp);
+    cam.fov=2*Math.atan(h/z)*180/Math.PI;cam.position.set(0,y+.25,z);cam.lookAt(0,y,0);cam.aspect=asp;cam.updateProjectionMatrix();return}
   if(mode==='bust'){cam.fov=rig&&rig.human?12.5:22;cam.position.set(0,4.2+d,7.4);cam.lookAt(0,rig&&rig.human?4.06+d:3.98+d,0)}
   else if(mode==='head'){cam.fov=rig&&rig.human?12:18;cam.position.set(0,4.35+d,5.2);cam.lookAt(0,4.28+d,0)}
   else if(rig&&rig.human){cam.fov=26;cam.position.set(0,3.1,13.6);cam.lookAt(0,2.8,0)}
@@ -342,22 +346,22 @@ function mkRenderer(canvas,w,h,keep){const r=new T.WebGLRenderer({canvas,antiali
 /* ---------- Momentaufnahmen ---------- */
 let snapR=null,snapS=null,snapC=null;const pendImg=new Map();let pendN=0;const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';const cache=new Map();
 // Fertige Momentaufnahmen überleben den Neustart (IndexedDB, je Version): Startseite ohne WebGL-Aufbau, Figur-Geometrie und Shader-Übersetzung
-const VER=document.querySelector('meta[name=build]')?.content||'',disk=new Map();let idb=null,diskOk=false;
-(function(){const done=()=>{if(diskOk)return;diskOk=true;swapPend()};setTimeout(done,1500);
+const VER=document.querySelector('meta[name=build]')?.content||'',disk=new Map();let idb=null,diskOk=false;const wart=[];
+(function(){const done=()=>{if(diskOk)return;diskOk=true;swapPend();wart.splice(0).forEach(f=>f())};setTimeout(done,1500);
   try{const rq=indexedDB.open('180-a3d',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('s');rq.onerror=done;
     rq.onsuccess=()=>{try{idb=rq.result;const tx=idb.transaction('s','readwrite'),c=tx.objectStore('s').openCursor();
       c.onsuccess=()=>{const k=c.result;if(!k)return;if(k.value&&k.value.v===VER)disk.set(k.key,k.value.u);else k.delete();k.continue()};tx.oncomplete=tx.onerror=tx.onabort=done}catch(e){done()}}}catch(e){done()}})();
-function diskPut(key,url){if(!idb)return;try{disk.set(key,url);const st=idb.transaction('s','readwrite').objectStore('s');st.put({v:VER,u:url},key);if(disk.size>60){const k=disk.keys().next().value;disk.delete(k);st.delete(k)}}catch(e){}}
+function diskPut(key,url){if(!idb)return;try{disk.set(key,url);const st=idb.transaction('s','readwrite').objectStore('s');st.put({v:VER,u:url},key);if(disk.size>120){const k=disk.keys().next().value;disk.delete(k);st.delete(k)}}catch(e){}}
 function snap(av,eq,mode='bust',pose='idle'){
-  const key=JSON.stringify([av,eq,mode,pose]);if(cache.has(key))return cache.get(key);
+  const key=(window.FIGUR==='rund'?'rund ':'')+JSON.stringify([av,eq,mode,pose]);if(cache.has(key))return cache.get(key);
   if(!diskOk)return BLANK;const du=disk.get(key);if(du){cache.set(key,du);return du}
   try{
     if(!snapR){const c=document.createElement('canvas');snapR=mkRenderer(c,256,256,true);snapR.setPixelRatio(1);snapS=scene();snapS.environment=envFor(snapR);snapC=new T.PerspectiveCamera(24,1,.1,100)}
     const W=mode==='full'?220:256,H=mode==='full'?320:256;snapR.setSize(W,H,false);
-    const rig=build(av,eq);if(rig.pending){dispose(rig.root);return BLANK}reset(rig);POSE[pose]?.(rig,1.2);rig.sync&&rig.sync();if(rig.open)rig.open(pose&&pose.startsWith('cel_')?.7:0);if(mode!=='full')rig.shadow.visible=false;
+    const rig=build(av,eq);if(rig.pending){dispose(rig.root);return BLANK}reset(rig);POSE[pose]?.(rig,rig.rund&&window.A3D_H.JUBEL[pose]?.bild||1.2);rig.sync&&rig.sync();if(rig.open)rig.open(pose&&pose.startsWith('cel_')?.7:0);if(mode!=='full')rig.shadow.visible=false;
     snapS.add(rig.root);frame(snapC,mode,W/H,rig);snapR.render(snapS,snapC);
     const url=snapR.domElement.toDataURL('image/png');snapS.remove(rig.root);dispose(rig.root);
-    if(!rig.pending){cache.set(key,url);if(rig.human)diskPut(key,url)}if(cache.size>300)cache.delete(cache.keys().next().value);return url;
+    if(!rig.pending){cache.set(key,url);if(rig.human||rig.rund)diskPut(key,url)}if(cache.size>300)cache.delete(cache.keys().next().value);return url;
   }catch(e){console.warn('3D',e);return null}
 }
 // Nur Geometrie freigeben: Materialien bleiben, sonst verwirft three.js die kompilierten Shader (teures Neukompilieren je Figur)
@@ -394,7 +398,7 @@ function mount(canvas,o){
   st.play=(a)=>{st.anim=a;st.t0=performance.now()};st.stop=stop;
   live.add(st);requestAnimationFrame(loop);return st;
 }
-window.A3D={ok:true,snap,mount,build,POSE,img:(av,eq,mode='bust',cls='',pose)=>{const u=snap(av,eq,mode,pose);if(!u)return null;let pa='';if(u===BLANK){const id=++pendN;pendImg.set(id,[av,eq,mode,pose]);pa=` data-a3p="${id}"`}return`<img class="av3 ${cls}" src="${u}"${pa} alt="" draggable="false">`}};
+window.A3D={ok:true,wenn:f=>diskOk?f():wart.push(f),snap,mount,build,POSE,img:(av,eq,mode='bust',cls='',pose)=>{const u=snap(av,eq,mode,pose);if(!u)return null;let pa='';if(u===BLANK){const id=++pendN;pendImg.set(id,[av,eq,mode,pose]);pa=` data-a3p="${id}"`}return`<img class="av3 ${cls}" src="${u}"${pa} alt="" draggable="false">`}};
 // Platzhalter-Bilder tauschen sich selbst aus, sobald Figur und Texturen geladen sind
 function swapPend(){document.querySelectorAll('img[data-a3p]').forEach(im=>{const id=+im.dataset.a3p,a=pendImg.get(id);if(!a){im.removeAttribute('data-a3p');return}const u=snap(...a);if(u&&u!==BLANK){im.src=u;im.removeAttribute('data-a3p');pendImg.delete(id)}});if(pendImg.size>500)pendImg.clear()}
 window.addEventListener('a3d-ready',swapPend);

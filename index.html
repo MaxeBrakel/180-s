@@ -1342,7 +1342,7 @@ function sfx(k){if(!SET.sfx)return;try{AC=AC||new(window.AudioContext||window.we
   if(k==='hit'){const o=AC.createOscillator(),og=AC.createGain();o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(60,t+.08);og.gain.setValueAtTime(.4,t);og.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(og).connect(AC.destination);o.start(t);o.stop(t+.12)}}catch{}}
 function flash(t,cls=''){const d=document.createElement('div');d.className='flash';d.innerHTML=`<b class="${cls}">${esc(t)}</b>`;document.body.append(d);setTimeout(()=>d.remove(),1500)}
 let fxP=[],fxOn=false;
-function confetti(n=150){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=$('fx'),W=c.width=innerWidth,H=c.height=innerHeight,cols=['#2fe08b','#22d8ff','#ff3d5e','#ffc93c','#a970ff','#ffffff'];
+function confetti(n=150){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=$('fx'),W=c.width=innerWidth,H=c.height=innerHeight,cols=['#d3262f','#17885a','#efe7d4','#c9a14a','#f7f4ec'];
   for(let i=0;i<n;i++)fxP.push({x:W/2+gauss()*W*.15,y:H*.35,vx:gauss()*7,vy:-6-Math.random()*10,r:4+Math.random()*5,c:cols[i%cols.length],a:Math.random()*6,va:gauss()*.3,l:120+Math.random()*60});
   if(!fxOn){fxOn=true;requestAnimationFrame(fxLoop)}}
 function fxLoop(){const c=$('fx'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);fxP=fxP.filter(p=>--p.l>0&&p.y<c.height+20);
@@ -1881,8 +1881,10 @@ go(P.length?'home':'onboard');
 <script src="vendor/supabase.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/three.min.js"></script>
+<script>/* Welche Figur? 'rund' = runde Figur (js/rund.js), 'mensch' = bisherige Figur (js/human.js mit den Daten aus avatar/). Nur dieser eine Wert schaltet um. */window.FIGUR='rund'</script>
 <script src="js/avatar3d.js?v=261223082915"></script>
 <script src="js/human.js?v=261223082915"></script>
+<script src="js/rund.js?v=0"></script>
 <script src="js/look.js?v=261223082915"></script>
 <script src="js/game.js?v=261223082915"></script>
 <script src="js/pro.js?v=261223082915"></script>
