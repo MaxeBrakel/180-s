@@ -202,6 +202,11 @@ button.li:active,.li[data-state=pressed]{background:var(--b-raise)}
 #toast div{background:var(--b-sisal);color:var(--b-night);border-radius:var(--b-r);padding:12px var(--s3);
   font:600 15px/1.35 var(--f-body);box-shadow:var(--b-shadow)}
 #toast div b{font-weight:800}
+/* Frage bleibt stehen, bis sie beantwortet ist */
+#leerFrage{pointer-events:auto;display:grid;gap:4px}
+#leerFrage .lf{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);background:none;box-shadow:none;padding:var(--s2) 0 0;animation:none}
+#leerFrage button{min-height:48px}
+#leerFrage button:not(.btn-acc){background:var(--b-night);color:var(--b-sisal)}
 
 /* Erklär-Tipps: helles Blatt mit roter Marke */
 #coach{background:var(--b-sisal);color:var(--b-night);border-radius:var(--b-r);box-shadow:var(--b-shadow);padding:var(--s3) 18px}

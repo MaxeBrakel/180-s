@@ -51,14 +51,15 @@ const at=(n,m,da=0)=>{if(n===25)return m===2?[0,0]:[0,11];const a=(V.ORDER.index
 const truth=V.Vision.ref.map(([x,y])=>cam.proj([x,y,0]).slice(0,2));
 
 /* --- künstliche Kamera im Browser --- */
-const MOCK=`(()=>{const cv=document.createElement('canvas');cv.width=${W};cv.height=${H};const cx=cv.getContext('2d');let cur=null,hand=0,rot=false;const cache={};
+const MOCK=`(()=>{const cv=document.createElement('canvas');cv.width=${W};cv.height=${H};const cx=cv.getContext('2d');let cur=null,hand=0,wink=0,rot=false;const cache={};
   cx.fillStyle='#555';cx.fillRect(0,0,cv.width,cv.height);
   function paint(){if(!cur)return;if(rot){if(cv.width!==${H}){cv.width=${H};cv.height=${W}}cx.save();cx.translate(${H},0);cx.rotate(Math.PI/2);cx.putImageData(cur,0,0);cx.restore();cx.drawImage(cv,0,0)}
     else{if(cv.width!==${W}){cv.width=${W};cv.height=${H}}cx.putImageData(cur,0,0)}
-    if(hand>Date.now()){cx.fillStyle='rgba(40,30,25,.55)';cx.fillRect(cv.width*.3,cv.height*.2,cv.width*.45,cv.height*.7)}}
+    if(hand>Date.now()){cx.fillStyle='rgba(40,30,25,.55)';cx.fillRect(cv.width*.3,cv.height*.2,cv.width*.45,cv.height*.7)}
+    if(wink>Date.now()){cx.fillStyle='rgb(170,120,90)';cx.fillRect(cv.width*(.42+.12*Math.sin(Date.now()/130)),cv.height*(.3+.1*Math.cos(Date.now()/170)),cv.width*.14,cv.height*.7)}}
   setInterval(paint,60);
   window.__cam={async show(k){if(!cache[k]){const b=await(await fetch('/__f/'+encodeURIComponent(k))).arrayBuffer();cache[k]=new ImageData(new Uint8ClampedArray(b),${W},${H})}hand=Date.now()+350;cur=cache[k];paint()},
-    rotate(v){rot=v},streams:[]};
+    rotate(v){rot=v},wink(ms){wink=Date.now()+ms},streams:[]};
   const gum=async c=>{const s=cv.captureStream(20);window.__cam.streams.push(s);return s};
   if(!navigator.mediaDevices)Object.defineProperty(navigator,'mediaDevices',{value:{}});
   navigator.mediaDevices.getUserMedia=gum;navigator.mediaDevices.enumerateDevices=async()=>[{kind:'videoinput',label:'Rückkamera',deviceId:'mock'}];
@@ -148,6 +149,24 @@ let fails=0;const ok=(c,msg)=>{console.log((c?'  ok   ':'  FAIL ')+msg);if(!c)fa
   await p.evaluate(()=>ACT.camera());await p.waitForTimeout(2500);
   s=await st();ok(s.on&&(await p.evaluate(()=>view))==='game',`Antippen startet Kamera neu, bleibt im Spiel (${s.pill})`);
   ok(await ready(),'wieder bereit nach Neustart');
+
+  console.log('6) Alle Pfeile unbemerkt daneben: Hand an der Scheibe, danach frei. Nie still weiterschalten, aber fragen');
+  const frage=()=>p.evaluate(()=>document.querySelector('#leerFrage')?.textContent||''),tipp=a=>p.click(`#leerFrage [data-act=${a}]`),hand=async ms=>{await p.evaluate(m=>__cam.wink(m),ms);await p.waitForTimeout(ms+300)};
+  await p.evaluate(()=>{go('home');startGame('x01',{start:301,out:2,legs:1},[{kind:'p',pid:me().id,name:me().name},{kind:'g',name:'Tom'}])});
+  ok(await ready(),'Bereit');await p.waitForTimeout(4500);
+  await hand(300);await p.waitForTimeout(2500);ok(!await frage(),'kurze Bewegung: keine Frage');
+  await hand(1800);ok(await until(()=>!!document.querySelector('#leerFrage'),5000),'Hand an der Scheibe, kein Pfeil erkannt: Frage erscheint');
+  s=await st();ok(s.cur===0&&!s.turn.length,`nicht still weitergeschaltet (cur ${s.cur})`);
+  if(process.env.BILD)await p.screenshot({path:process.env.BILD+'1.png'});
+  if(await frage()){await tipp('leerJa');s=await st();ok(s.cur===1&&s.rem[0]===301&&!await frage(),`Weiter: Tom ist dran, Maxi hat drei Pfeile daneben (cur ${s.cur}, ${s.rem})`);
+    await hand(1500);await p.waitForTimeout(2000);ok(!await frage(),'gleich nach dem Wechsel wird nicht noch einmal gefragt');
+    await p.waitForTimeout(3000);await hand(1800);ok(await until(()=>!!document.querySelector('#leerFrage'),5000),'Tom: Frage erscheint');
+    await tipp('leerNein');s=await st();ok(s.cur===1&&!await frage(),'„Ich werfe noch“ lässt Tom dran');
+    await hand(1800);ok(await until(()=>!!document.querySelector('#leerFrage'),5000),'nächste Hand fragt wieder');
+    // Maxi wirft schon, obwohl die Frage noch offen ist: der Pfeil lässt sich mitnehmen
+    await dart(20,3,0,'T20');ok(/Wirft schon/.test(await frage()),'Pfeil bei offener Frage: gehört er dem Nächsten?');if(process.env.BILD)await p.screenshot({path:process.env.BILD+'2.png'});
+    await tipp('leerJa');s=await st();ok(s.cur===0&&s.turn.join()==='T20*'&&s.rem[1]===301,`Pfeil zählt für Maxi, Tom ohne Punkte (cur ${s.cur}, ${s.turn}, ${s.rem})`);
+    ok(await pull(),'Ziehen schaltet wie immer weiter');s=await st();ok(s.cur===1&&s.rem[0]===241,`Maxi Rest 241 (${s.rem})`)}
 
   ok(!errs.length,'keine Seitenfehler '+errs.join(' | '));
   console.log(fails?`${fails} Prüfungen fehlgeschlagen`:'alles grün');await b.close();process.exit(fails?1:0);

@@ -99,6 +99,7 @@ function apply(e,seq){
     if(rec!=null){recOf.set(rec,{cid:M.cid,seq});if(recOf.size>60)recOf.delete(recOf.keys().next().value)}
     if(ew)ew.dart({...d,plen:e.plen});else throwDart(d,'cam');return}
   if(e.t==='blind'){if(human()){Cam.turnSync();Cam.blindN++}return}
+  if(e.t==='hand')return ew?undefined:Leer.zeig();
   if(e.t==='pull'){if(G&&view==='game'&&G.over===null)sfx('frei');if(!human()||!G.turn.length)return;Cam.turnSync();const open=Cam.blindN-G.turn.filter(d=>d.src==='tap'&&d.x!=null&&!d.cc).length;
     if(open>0&&!judge().done){toast('Ein Pfeil wurde nicht erkannt: bitte aufs Brett tippen (oder „Daneben“) und dann „Weiter“.',6000);return}next()}}
 // Kamera steht: das Spielhandy sagt es deutlich und führt direkt zum Spiel
@@ -171,7 +172,7 @@ function img(){if(!D.wantImg||!Cam.stream||!work.width||D.link.state!=='on'||Dat
 // Eigener Wächter: dieselbe Erkennung wie im Spiel, nur meldet er an das Hauptgerät statt ins Spiel
 function watch(){D.w=new Watcher(Cam.cal,{state:s=>{if(s==='ready')D.voll=false;if(s!==D.wst){D.wst=s;devUi();status(true)}},
   dart:t=>{const h=hitAt(t.x,t.y);D.darts.unshift(lab(h));D.darts.length=Math.min(3,D.darts.length);push({t:'dart',n:h.n,m:h.m,x:+t.x.toFixed(1),y:+t.y.toFixed(1),conf:t.field?(t.unsure?.5:Math.max(UNSURE,t.conf)):window.CamFrage?CamFrage.lesen(t,D.cid+':'+(D.seq+1)):t.conf,...(t.plen>0?{plen:t.plen}:{})});devUi();status(true)},
-  blind:()=>push({t:'blind'}),
+  blind:()=>push({t:'blind'}),hand:()=>push({t:'hand'}),
   takeout:()=>{D.darts=[];push({t:'pull'});devUi();status(true)}});D.w.sure=!!Cam.sure;D.wst='init';devUi()}
 // Stecken noch Pfeile, wartet der Wächter, bis sie gezogen sind. Zweites Mal übernehmen heißt: die Scheibe ist leer
 function rearm(remote){if(!Cam.stream||!Cam.pts)return;Cam.sure=!!(D.voll||D.w?.voll);Cam.arm();D.voll=!Cam.sure&&Cam.voll();
