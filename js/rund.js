@@ -256,7 +256,7 @@ function build(av,eq,ctx){
     kr.visible=true;const top=deckel?0:Math.max(0,...(style.t||[]).map(t=>Math.max(t[1][1],t[2][1])),...(style.b||[]).map(b=>b[1]+b[3]));kr.position.set(0,Math.max(1.02+(deckel?.26:0),.45+top*.5-.18)+h,0);kr.scale.setScalar(1.12);kr.rotation.set(-.04,.3,-.05)};
   // Sichtbare Maße des Kopfes für den Bildausschnitt
   rig.mass=()=>{root.updateMatrixWorld(true);const b=new T.Box3(),c=new T.Box3(),i=root.matrixWorld.clone().invert();skull.traverse(m=>{if(!m.geometry||!m.visible||m===kr||drops.some(d=>d.m===m))return;m.geometry.computeBoundingBox();b.union(c.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld))});b.applyMatrix4(i);const k=hg.boundingBox;c.copy(k).applyMatrix4(skull.matrixWorld);return{oben:b.max.y,unten:Math.max(b.min.y,c.min.y-.35),breit:Math.max(b.max.x,-b.min.x)}};
-  rig.BL=BL;rig.W=W;rig.shadow=ctx.shadow();rig.shadow.scale.set(1.25,1,1);root.add(rig.shadow);rig.headY=3.62+(rig.base-1.02)+(TS-1)*1.22;rig.ruhe();rig.face('grinsen');rig.sync();return rig}
+  rig.BL=BL;rig.W=W;rig.vorn=.70*W+.16*(.2+w*1.65)+.06;rig.shadow=ctx.shadow();rig.shadow.scale.set(1.25,1,1);root.add(rig.shadow);rig.headY=3.62+(rig.base-1.02)+(TS-1)*1.22;rig.ruhe();rig.face('grinsen');rig.sync();return rig}
 /* ---------- Jubel ----------
    Eigene Bewegungen für diese Figur. Jeder Jubel ist eine reine Funktion der Zeit; das Nachschwingen kommt aus rig.nach(). */
 const P3=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t)),weg=(t,K)=>{let i=0;while(i<K.length-2&&t>=K[i+1][0])i++;const[a,x]=K[i],[b,y,art]=K[i+1],u=cl((t-a)/(b-a));return[x,y,art==='hart'?1-(1-u)**3:art==='zieh'?u*u:u*u*(3-2*u)]};
@@ -359,7 +359,9 @@ function spiel(r,id,t){const J=JUBEL[id],da=r._t;r.own=true;const schritt=(x,dt)
   if(da==null||r._id!==id||t<=da||t-da>.3){r.ruhe();r.stumm=true;for(let x=Math.max(0,t-.8);x<t;x+=1/60)schritt(x,1/60);r.stumm=false}else{const n=Math.ceil((t-da)*60);for(let i=1;i<n;i++)schritt(da+(t-da)*i/n,(t-da)/n);schritt(t,(t-da)/n);r._t=t;return}
   schritt(t,1/60);r._t=t;r._id=id}
 function ruhig(r){if(r._t!=null){r.dart.visible=true;r._t=null;r.own=false;r.arm={};r.fuss=false;r._m=null;r.ruhe();r.hips.position.x=0;r.root.rotation.y=0;r.krone(null);r.face('grinsen')}}
-window.A3D_H={build,FACES,blend,JUBEL,spiel,koennen:Object.keys(JUBEL),rund:true,ready:()=>true,failed:()=>false,preload(){}};
+// Bausteine für die Szenen in js/zahlen.js. ruheStand ist das ruhige Bild: stehen, Arme hoch, lachen
+const werk={lauf,zahl,weg,luft,sprung,arme,ruheStand(r){r.own=true;r._t=0;ruhe(r,0);r.dart.visible=false;for(const s of['L','R'])r.arm[s]={e:[...arme.vau.e],h:[...arme.vau.h],d:10};r.gripL(.95);r.gripR(.95);r.miene('jubel','jubel')}};
+window.A3D_H={werk,build,FACES,blend,JUBEL,spiel,koennen:Object.keys(JUBEL),rund:true,ready:()=>true,failed:()=>false,preload(){}};
 // In die vorhandene Tanzliste einhängen, andere Figuren bleiben unberührt
 const PO=window.A3D&&A3D.POSE;if(PO)for(const k in PO){const alt=PO[k];PO[k]=(r,t)=>{if(!r.rund)return alt(r,t);if(JUBEL[k])return spiel(r,k,t);ruhig(r);if(k==='idle')return ruhe(r,t);alt(r,t)}
   // Nur Gesicht: für die Kopfbilder im Spiel

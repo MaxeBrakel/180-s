@@ -379,17 +379,22 @@ function liveR(canvas,w,h){
 function mount(canvas,o){
   const w=canvas.clientWidth||300,h=canvas.clientHeight||400;
   const r=liveR(canvas,w,h),s=scene();canvas=r.domElement;s.environment=envFor(r);const cam=new T.PerspectiveCamera(26,w/h,.1,100);let rig=build(o.av,o.eq);s.add(rig.root);frame(cam,o.mode||'full',w/h,rig);
+  // Szene mit Zahl (js/zahlen.js): füllt den Bildschirm, daher etwas gröber gerechnet. Die Uhr läuft erst nach dem ersten fertigen Bild
+  const sz=o.szene&&rig.rund&&window.ZAHLEN?ZAHLEN.start(rig,s,cam,o.szene):null;if(sz)r.setPixelRatio(Math.min(1.5,devicePixelRatio||1));
   const st={rig,anim:o.anim||'idle',rot:o.rot||0,drag:null,t0:performance.now(),on:true,o};
   const loop=(now)=>{if(!st.on)return;if(!canvas.isConnected){stop();return}
     // Akku schonen: max. 30 Bilder/s, Pause wenn unsichtbar
     if(now-(st.last||0)<32||document.hidden){requestAnimationFrame(loop);return}
     const bb=canvas.getBoundingClientRect();if(bb.bottom<0||bb.top>innerHeight||!bb.width){st.last=now+200;requestAnimationFrame(loop);return}
     st.last=now;
-    const t=(performance.now()-st.t0)/1000;reset(st.rig);(POSE[st.anim]||POSE.idle)(st.rig,t);life(st.rig,t,st.anim);st.rig.sync&&st.rig.sync();st.rig.root.rotation.y+=st.rot;
+    const t=(performance.now()-st.t0)/1000;
+    if(sz){const W=canvas.clientWidth,H=canvas.clientHeight,z=st.los?t:0;if(z>sz.T){o.szene.ende_?.();stop();return}if(W&&H&&(W!==st.w||H!==st.h)){st.w=W;st.h=H;r.setSize(W,H,false)}
+      reset(st.rig);sz.vor(z);life(st.rig,z,'');st.rig.sync();sz.nach(z);sz.bild(st.w||w,st.h||h,z);r.render(s,cam);if(!st.los){st.los=1;st.t0=performance.now()}if(!o.szene.ruhig)requestAnimationFrame(loop);return}
+    reset(st.rig);(POSE[st.anim]||POSE.idle)(st.rig,t);life(st.rig,t,st.anim);st.rig.sync&&st.rig.sync();st.rig.root.rotation.y+=st.rot;
     const W=canvas.clientWidth,H=canvas.clientHeight;if(W&&H&&(W!==st.w||H!==st.h)){st.w=W;st.h=H;r.setSize(W,H,false);frame(cam,o.mode||'full',W/H,st.rig)}
     r.render(s,cam);requestAnimationFrame(loop)};
   const ev=[];
-  const stop=()=>{st.on=false;window.removeEventListener('a3d-ready',onReady);for(const[k,f]of ev)canvas.removeEventListener(k,f);s.remove(st.rig.root);dispose(st.rig.root);live.delete(st);
+  const stop=()=>{if(st.zu)return;st.zu=true;st.on=false;window.removeEventListener('a3d-ready',onReady);for(const[k,f]of ev)canvas.removeEventListener(k,f);if(sz){sz.ende();r.setPixelRatio(Math.min(2,devicePixelRatio||1))}s.remove(st.rig.root);dispose(st.rig.root);live.delete(st);
     if(!canvas.isConnected&&pool.length<2&&!r.getContext().isContextLost()){r.setSize(1,1,false);pool.push(r)}else{r.dispose();try{r.forceContextLoss()}catch{}}};
   if(o.orbit){canvas.style.touchAction='pan-y';ev.push(['pointerdown',e=>{st.drag=[e.clientX,st.rot];canvas.setPointerCapture(e.pointerId)}],
     ['pointermove',e=>{if(st.drag)st.rot=st.drag[1]+(e.clientX-st.drag[0])/80}],['pointerup',()=>st.drag=null]);for(const[k,f]of ev)canvas.addEventListener(k,f)}

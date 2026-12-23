@@ -73,6 +73,8 @@ const css=`
 @keyframes pBleib{0%{transform:translate(calc(50vw - 50%),70vh)}8%,93%{transform:translate(calc(50vw - 50%),0)}100%{transform:translate(calc(50vw - 50%),90vh)}}
 @keyframes pRutsch{0%{transform:translate(-90vw,0)}25%,93%{transform:translate(calc(50vw - 50%),0)}100%{transform:translate(calc(50vw - 50%),90vh)}}
 #cheer.rund .dancer.d3{width:min(100vw,460px);aspect-ratio:4/5;animation-timing-function:cubic-bezier(.2,.8,.3,1)}#cheer.rund .shadow,#cheer.rund .spot{display:none}#cheer.rund .body canvas{filter:none}
+#cheer.szene{pointer-events:auto;touch-action:manipulation}#cheer.szene .dim{animation:chDim2 var(--TG) linear both}#cheer.rund .dancer.d3.voll{inset:0;width:100%;height:100%;aspect-ratio:auto;transform:none;animation:chWeg var(--TG) linear both}
+#cheer.szene .dim{background:rgba(14,15,13,.9)}@keyframes chDim2{0%,100%{opacity:0}3%,95%{opacity:1}}@keyframes chWeg{0%,95%{opacity:1}100%{opacity:0}}
 @keyframes mNone{0%,100%{transform:none}}
 #cheer .dancer.d3{aspect-ratio:3/4;width:min(72vw,420px)}
 #cheer .body canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 18px 18px rgba(0,0,0,.55))}
@@ -82,7 +84,7 @@ const css=`
 .cel-prev{width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
 .cel-prev .body{width:70%;transform-origin:50% 90%;animation:var(--move) var(--beat) ease-in-out infinite}
 .cel-prev .body svg{width:100%;height:auto}
-@media (prefers-reduced-motion: reduce){#cheer .dancer,#cheer .body,.cel-prev .body{animation-duration:0s!important;animation-iteration-count:1!important}#cheer .dancer{left:50%;transform:translateX(-50%)}}
+@media (prefers-reduced-motion: reduce){#cheer .dancer,#cheer .body,.cel-prev .body{animation-duration:0s!important;animation-iteration-count:1!important}#cheer .dancer:not(.voll){left:50%;transform:translateX(-50%)}#cheer.szene .dim,#cheer.rund .dancer.d3.voll{animation:none!important}}
 `;
 document.head.insertAdjacentHTML('beforeend','<style>'+css+'</style>');
 
@@ -102,10 +104,10 @@ const STYLE={
 if(RUND)for(const k in STYLE)STYLE[k].path=k==='cel_slide'?'pRutsch':'pBleib';
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const zeiten=RUND?[.60,1.0,1.42,1.48,1.62,1.95,2.2]:[.1,.4,.8,1.1,1.5,1.8,2.1];
-function fx(kind,T){
+function fx(kind,T,ab=0,f=1){
   let h='';
   if(kind==='fire'||kind==='sparks'){const cols=kind==='fire'?['#d3262f','#c9a14a','#efe7d4','#17885a']:['#c9a14a','#f7f4ec'];
-    for(let k=0;k<(kind==='fire'?zeiten.length:1);k++){const x=rnd(10,90),y=rnd(20,55),d=kind==='fire'?zeiten[k]:rnd(0,T*.7);
+    for(let k=0;k<(kind==='fire'?zeiten.length:1);k++){const x=rnd(10,90),y=rnd(20,55),d=kind==='fire'?Math.max(0,(zeiten[k]-ab)/f):rnd(0,T*.7);
       for(let i=0;i<26;i++){const a=Math.random()*Math.PI*2,r=rnd(12,34);h+=`<i style="left:${x}vw;top:${y}vh;width:7px;height:7px;border-radius:50%;background:${cols[i%cols.length]};--dx:${Math.cos(a)*r}vmin;--dy:${Math.sin(a)*r}vmin;animation:fUp 1.1s ${d}s ease-out both"></i>`}}}
   if(kind==='snow'||kind==='ice')for(let i=0;i<60;i++)h+=`<i style="left:${rnd(0,100)}vw;top:0;width:${rnd(5,12)}px;height:${rnd(5,12)}px;border-radius:50%;background:#fff;opacity:${rnd(.5,1)};--dx:${rnd(-20,20)}vw;animation:fFall ${rnd(2,4)}s ${rnd(0,T*.6)}s linear both"></i>`;
   if(kind==='ice')h+=`<i style="inset:0;border:14px solid rgba(247,244,236,.55);animation:fFrost ${T}s ease both"></i>`;
@@ -124,9 +126,22 @@ function playerLook(pt){
   return p?{av:p.av,eq:p.eq,cel:p.eq.cel&&p.own.includes(p.eq.cel)?p.eq.cel:'cel_fist'}:{av:{skin:1,hair:'cap',hc:0,beard:'ohne',eyes:'ohne'},eq:{shirt:'sh_white'},cel:'cel_nod'};
 }
 let busy=0;
-window.cheer=function(pt,cap,sub,big,force){
+/* Szene mit der Zahl (js/zahlen.js), danach der gewählte Jubel im selben Fenster. Antippen beendet sofort. */
+let szEnde=null;
+function szene(pt,cap,sub,sz){
+  const L=playerLook(pt),id=L.cel,st=STYLE[id]||STYLE.cel_fist,still=matchMedia('(prefers-reduced-motion: reduce)').matches,TJ=2.05,TG=still?2.4:(sz.art==='sz_180'?3.45:3.15)+TJ;busy=Date.now()+TG*1000;
+  szEnde?.();document.getElementById('cheer')?.remove();const d=document.createElement('div');d.id='cheer';d.className='big rund szene';d.setAttribute('aria-hidden','true');
+  d.style.cssText=`--T:${TJ}s;--TG:${TG}s;--c:${st.col||'var(--acc)'}`;d.innerHTML='<div class="dim"></div><div class="dancer d3 voll"><div class="body"><canvas></canvas></div></div>';document.body.append(d);
+  let m=null,aus=false;const ende=()=>{if(aus)return;aus=true;clearTimeout(uhr);if(szEnde===ende)szEnde=null;d.remove();m?.stop?.()},uhr=setTimeout(ende,(TG+(still?0:2.5))*1000);szEnde=ende;
+  // Erst unsichtbar machen, nach dem Loslassen entfernen: so trifft das Antippen keinen Knopf darunter
+  d.addEventListener('pointerdown',()=>{d.style.opacity=0;busy=0;setTimeout(ende,400)});d.addEventListener('click',ende);
+  const jubel_=()=>{if(aus)return;d.querySelector('.dancer').insertAdjacentHTML('beforebegin',`${fx(st.fx,TJ,.2,1.2)}<div class="cap gold">${esc(cap)}${sub?`<small>${esc(sub)}</small>`:''}</div>`);if(typeof confetti==='function')confetti(st.fx==='fire'?60:120)};
+  try{m=A3D.mount(d.querySelector('canvas'),{av:L.av,eq:L.eq,anim:id,mode:'jubel',szene:{...sz,jubel:id,TJ,ruhig:still,jubel_,ende_:ende}})}catch(e){console.warn(e);ende();return false}
+  return true}
+window.cheer=function(pt,cap,sub,big,force,sz){
   if(!SET.cheer&&!force)return;
   if(Date.now()<busy&&!force)return;
+  if(sz&&RUND&&window.ZAHLEN&&window.A3D&&szene(pt,cap,sub,sz))return;
   const L=playerLook(pt),id=force||L.cel,st=STYLE[id]||STYLE.cel_fist,T=big?(RUND&&A3D_H.JUBEL[id]?.T||3.2):2.2;busy=Date.now()+T*1000;
   document.getElementById('cheer')?.remove();
   const d=document.createElement('div');d.id='cheer';d.className=(big?'big':'short')+(RUND?' rund':'');d.setAttribute('aria-hidden','true');
@@ -148,9 +163,9 @@ throwDart=function(d,src){
   if(!G||G!==g0||G.mode!=='x01'||G.turn.length<=before)return;
   const j=judge();if(!j.done)return;const pt=cur(),last=G.turn[j.used-1]||{};
   if(j.win){const bull=last.n===25&&last.m===2,co=j.sum;
-    if(co>=81||bull)setTimeout(()=>cheer(pt,co===170?'Big Fish':co+'',bull?'Bull-Finish':'Checkout',true),250);return}
+    if(co>=81||bull)setTimeout(()=>cheer(pt,co===170?'Big Fish':co+'',bull?'Bull-Finish':'Checkout',true,undefined,co>=100?{art:'sz_fin',zahl:co}:undefined),250);return}
   if(j.bust)return;
-  if(j.sum===180)setTimeout(()=>cheer(pt,'180',pt.name,true),150);
+  if(j.sum===180)setTimeout(()=>cheer(pt,'180',pt.name,true,undefined,{art:'sz_180'}),150);
   else if(j.sum>=140)setTimeout(()=>cheer(pt,String(j.sum),pt.name,false),150);
   else if(j.sum>=100)setTimeout(()=>cheer(pt,String(j.sum),pt.name,false),150);
 };
