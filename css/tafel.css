@@ -1,0 +1,120 @@
+/* 180's Punktetafel im Spiel: zwei große Felder nebeneinander, aus zwei Metern lesbar.
+   Wird nach klein.css geladen. Farben nur aus brand.css. */
+
+/* ---------- App-Kopf im Spiel: nur der Kamera-Status zählt ---------- */
+body.playing:has(#play) #me{display:none}
+
+/* ---------- Zwei Spieler oder allein: Felder statt Zeilen ---------- */
+#play #scores[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2);background:none;border-radius:0}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps{container-type:inline-size;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto minmax(0,1fr) auto;
+  border-radius:var(--b-r-btn);overflow:hidden;min-height:0;padding:var(--s2) var(--s3)}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps .pl{grid-area:1/1;padding:0;align-self:center}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps .pl>:is(svg,img,img.av3){width:clamp(30px,13cqw,56px);height:clamp(30px,13cqw,56px)}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps .who>b{font-size:clamp(20px,9.5cqw,38px);color:var(--b-sisal)}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps .lg{grid-area:1/3;flex-direction:row;align-items:baseline;gap:5px;min-width:0;padding:0;align-self:center}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps .lg.st{grid-area:1/2;padding-right:var(--s2)}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps .lg b{font-size:clamp(26px,12cqw,48px)}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps .sc{grid-area:2/1/3/4;justify-content:center;min-width:0;padding:.06em 0 0;background:none;font-size:min(72cqw,var(--tafel,30vh));line-height:.92;color:var(--b-sisal-2)}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps .strip{grid-area:3/1/4/4;flex-wrap:nowrap;justify-content:space-between;padding:0}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps .strip b{font-size:clamp(20px,8.5cqw,34px);color:var(--b-sisal)}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps .strip i{font-size:clamp(13px,4.6cqw,17px);color:var(--b-sisal-2)}
+#play[data-mode="x01"] #scores[data-n="2"] .ps .strip span:nth-child(2):not(:last-child){display:none}
+/* Wer wirft, dessen ganzes Feld leuchtet */
+#play #scores:is([data-n="1"],[data-n="2"]) .ps.now{background:var(--b-red)}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps.now .stripe{display:none}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps.now :is(.sc,.who>b,.lg b,.lg small,.strip b,.strip i){color:var(--b-chalk)}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps.now .sc{background:none}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps.now.bust{background:var(--b-raise)}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps.now.bust .sc{color:var(--b-red)}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps.now.out{background:var(--b-green)}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps.win{background:var(--b-brass)}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps.win :is(.sc,.who>b,.lg b,.lg small,.strip b,.strip i){color:var(--b-night)}
+
+/* ---------- Handy hochkant ---------- */
+@media (orientation:portrait) and (max-width:699px){
+  body.playing:has(#play) #top{min-height:0;height:auto;padding-top:max(4px,env(safe-area-inset-top,0px));padding-bottom:0;border:0}
+  #play{--tafel:17vh;padding-top:0}
+  #play #scores:is([data-n="1"],[data-n="2"]) .ps{padding:var(--s2)}
+  #play #letzte{display:none}
+  #play #hint.setup{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;line-height:28px}
+}
+
+/* ---------- Tablet: Kamera-Status liegt in der Kopfleiste, der Schirm wird voll genutzt ---------- */
+@media (min-width:700px) and (min-height:560px){
+  body.playing:has(#play) #top{position:absolute;top:0;left:auto;right:0;width:auto;height:auto;min-height:0;padding:max(var(--s2),env(safe-area-inset-top,0px)) var(--s3) 0;border:0;background:none;z-index:4}
+  body.playing:has(#play) #top>*:not(#camPill){display:none}
+  body.playing:has(#play) #camPill{min-height:44px;font-size:17px;padding:0 var(--s3)}
+  #play{max-width:none;min-height:100svh;padding:max(var(--s2),env(safe-area-inset-top,0px)) var(--s3) max(var(--s3),env(safe-area-inset-bottom,0px));gap:var(--s3)}
+  #play .pbar .btn-sm,#play .pbar .info{font-size:17px}
+  #play #turn button{min-height:96px;font-size:64px}
+  #play #turn .sum .num{font-size:68px}
+  #play #turn .sum small{font-size:15px}
+  #play #hint,#play #hint.setup{min-height:64px;font-size:20px;display:flex;align-items:center}
+  #play #hint.setup b{font-size:26px}
+  #play #hint.fin>b{font-size:46px}
+  #play .ctl{gap:var(--s3)}
+  #play .ctl button{min-height:72px;font-size:26px}
+  #play .ctl #bNext{font-size:30px}
+  #play #letzte{font-size:18px}
+}
+@media (min-width:700px) and (min-height:560px) and (orientation:landscape){
+  #play{height:100svh;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);column-gap:var(--s4,24px);align-items:stretch;--tafel:44vh}
+  #play>section.col{gap:var(--s3)!important;min-height:0;overflow-y:auto}
+  #play #scores{flex:1 1 auto;min-height:min-content}
+  #play .pbar{padding-right:0}
+  #play #pRight{position:static;align-content:center;padding-top:52px;min-height:0}
+  #play #board,#play[data-mode="cricket"] #board{max-width:min(100%,calc(100svh - 90px))}
+}
+@media (min-width:700px) and (min-height:560px) and (orientation:portrait){
+  #play{--tafel:26vh}
+  #play .pbar{padding-right:170px}
+  #play #scores:is([data-n="1"],[data-n="2"]) .ps{min-height:25vh}
+  #play .ctl{margin:0;padding:0}
+}
+
+/* ---------- Hochkant: Die Scheibe nimmt genau den Platz, der übrig bleibt, und liegt nie hinter den Knöpfen ---------- */
+@media (orientation:portrait){
+  #play:not(:has(#pad)){display:flex;flex-direction:column;height:calc(100svh - var(--kopf,0px))}
+  #play:not(:has(#pad))>section.col>*{flex:none}
+  #play:not(:has(#pad)) #pRight{flex:1 1 0;min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;container-type:size}
+  #play:not(:has(#pad)) #pRight #board,#play[data-mode="cricket"]:not(:has(#pad)) #pRight #board{flex:none;width:min(100cqw,100cqh);height:min(100cqw,100cqh);max-width:none}
+  #play:not(:has(#pad)) #pRight:has(#camMini:not([hidden])){container-type:inline-size;flex:none}
+  #play:not(:has(#pad)) #pRight:has(#camMini:not([hidden])) #board{width:min(100cqw,34svh);height:auto}
+  #play:not(:has(#pad)) .ctl{align-self:stretch}
+}
+@media (orientation:portrait) and (max-width:699px){
+  #play{--kopf:calc(52px + max(0px,env(safe-area-inset-top,0px) - 4px))}
+  /* Cricket: beide Felder flach, die Tabelle darunter zählt */
+  #play[data-mode="cricket"]{--tafel:9vh}
+  #play[data-mode="cricket"] #scores[data-n="2"] .ps{display:grid!important}
+  #play[data-mode="cricket"] #scores[data-n="2"] .ps .strip{display:none}
+}
+@media (orientation:portrait) and (max-width:699px) and (max-height:700px){#play{--kopf:0px;--tafel:13vh}}
+@media (orientation:portrait) and (max-height:600px){
+  #play{--tafel:11vh}
+  #play[data-mode="cricket"]{--tafel:6.5vh}
+  #play[data-mode="cricket"] #scores:is([data-n="1"],[data-n="2"]) .ps{padding:4px var(--s2)}
+  #play #hint.setup{line-height:24px}
+  #play[data-mode="cricket"] #scores:is([data-n="1"],[data-n="2"]) .ps{grid-template-rows:auto}
+  #play[data-mode="cricket"] #scores:is([data-n="1"],[data-n="2"]) .ps .sc{grid-area:1/3}
+}
+/* ---------- Handy quer ---------- */
+@media (orientation:landscape) and (max-height:500px) and (min-width:560px){
+  #play{--tafel:17vh}
+  #play #scores:is([data-n="1"],[data-n="2"]) .ps{padding:4px var(--s2)}
+  #play #scores:is([data-n="1"],[data-n="2"]) .ps .who>b{font-size:20px}
+  #play #scores:is([data-n="1"],[data-n="2"]) .ps .lg b{font-size:22px}
+  #play #scores:is([data-n="1"],[data-n="2"]) .ps .strip b{font-size:18px}
+  #play #hint.setup{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;min-height:34px;padding:4px var(--s2);line-height:26px}
+  /* Cricket: Name, Punkte und Werte in einer flachen Zeile */
+  #play[data-mode="cricket"]{--tafel:9vh}
+  #play[data-mode="cricket"] #scores:is([data-n="1"],[data-n="2"]) .ps .strip{display:none}
+  #play[data-mode="cricket"] #scores:is([data-n="1"],[data-n="2"]) .ps{grid-template-rows:auto}
+  #play[data-mode="cricket"] #scores:is([data-n="1"],[data-n="2"]) .ps .sc{grid-area:1/3}
+  #play[data-mode="cricket"] #scores[data-n="2"] .ps{display:grid!important}
+}
+/* ---------- Tablet quer mit Kamerabild: Scheibe und Bild teilen sich die Spalte ---------- */
+@media (min-width:700px) and (min-height:560px) and (orientation:landscape){
+  #play #pRight:has(#camMini:not([hidden])) #board{max-width:min(100%,46svh)!important}
+  #play #camMini:not([hidden]){justify-self:center;max-width:min(100%,40svh)}
+}
