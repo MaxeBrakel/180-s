@@ -88,22 +88,28 @@ async function send(){
     verlauf:l.map(e=>({...e,b:undefined,t:+((e.t-t0)/1000).toFixed(1)})),soll:store.get('camSoll',[]),ereignisse:E.slice(-1000),geraet:{ua:navigator.userAgent,kerne:navigator.hardwareConcurrency||0},wuerfe:G?[...G.log,...G.turn].map(d=>lab(d)+'('+d.src+')'):[]};
   if(!v.length)o.bilder=await Promise.all(l.filter(e=>e.b).slice(-12).map(async e=>({no:e.no,k:e.k,feld:e.feld,url:await rd(e.b)})));
   // Einzeln laden, verkleinern und auf Dateien von höchstens 20 MB verteilen: mehr nimmt der Chat nicht an
-  if(ids.length)openModal('<h2>Datei wird gepackt</h2><p class="soft" id="cpS" role="status">Einen Moment</p>');const meta=[];
+  if(ids.length)openModal('<h2>Spiel wird gepackt</h2><p class="soft" id="cpS" role="status">Einen Moment</p>');const meta=[];
   let g=1e9;for(const[i,id]of ids.entries()){const e=$('cpS');if(e)e.textContent=`Aufnahme ${i+1} von ${ids.length}`;const a=await hole(id).catch(()=>null);if(!a)continue;const j=JSON.stringify(await schlank(a));meta.push(a.t);if(g+j.length>GRENZE){T.push([]);g=0}T[T.length-1].push(new Blob([j]));g+=j.length}
   if(!T.length)T.push([]);const n=new Date,nm=`180s-kamera-${n.getMonth()+1}-${n.getDate()}-${n.getHours()}${String(n.getMinutes()).padStart(2,'0')}`;
-  ready=T.map((l,i)=>{const[ka,kb]=JSON.stringify(i?{art:o.art,build:o.build,video:o.video,bild:o.bild,teil:i+1,aufnahmen:[]}:{...o,teil:1,teile:T.length}).split('"aufnahmen":[]');return new File([ka+'"aufnahmen":[',...l.flatMap((x,k)=>[k?',':'',x]),']'+kb],nm+(T.length>1?`-teil${i+1}`:'')+'.json',{type:'application/json'})});sent=v.length;view2()}
+  ready=T.map((l,i)=>{const[ka,kb]=JSON.stringify(i?{art:o.art,build:o.build,video:o.video,bild:o.bild,teil:i+1,aufnahmen:[]}:{...o,teil:1,teile:T.length}).split('"aufnahmen":[]');return new File([ka+'"aufnahmen":[',...l.flatMap((x,k)=>[k?',':'',x]),']'+kb],nm+(T.length>1?`-teil${i+1}`:'')+'.json',{type:'application/json'})});sent=v.length;weg.clear();view2()}
 // Erst bauen, dann teilen: Teilen erlaubt der Browser nur direkt nach einem Tipp
 let ready=null;const fixN=()=>alle()?store.get('camIdx',[]).filter(x=>x.bad).length:count;
 let GRENZE=20*1048576;const mb=b=>(b/1048576).toFixed(1).replace('.',',')+' MB';
-function view2(){openModal(`<h2>Datei ist fertig</h2><p class="soft" style="margin:6px 0 14px">${sent?`${sent} ${sent===1?'Aufnahme':'Aufnahmen'}, davon ${fixN()} mit Änderungen`:'Die letzten Kamerabilder'}, ${mb(ready.reduce((t,f)=>t+f.size,0))}. ${ready.length>1?`Aufgeteilt in ${ready.length} Dateien, damit sie sich hochladen lassen. Sichere alle nacheinander.`:'Sichere die Datei auf deinem Handy und lade sie dann hoch.'}</p>
-  <div class="col" style="gap:8px">${ready.map((f,i)=>`<button class="btn-acc" data-act="camLogGo" data-i="${i}">${ready.length>1?`Teil ${i+1} sichern (${mb(f.size)})`:'Datei sichern'}</button>`).join('')}${sent?'<button class="btn-ghost" data-act="camLogDel">Aufnahmen vom Handy löschen</button>':''}</div>`)}
-async function out(i=0){const f=ready?.[i];if(!f)return;
-  try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e?.name==='AbortError')return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
+// Ein Knopf für alles. Kann das Gerät mehrere Dateien auf einmal teilen, gehen alle Teile zusammen raus
+const zusammen=()=>ready.length>1&&!!navigator.canShare?.({files:ready});
+function view2(){const n=ready.length,z=n<2||zusammen();openModal(`<h2>Fertig zum Verschicken</h2><p class="soft" style="margin:6px 0 14px">${sent?`${sent} ${sent===1?'Aufnahme':'Aufnahmen'}, ${fixN()} davon hast du im Spiel korrigiert`:'Die letzten Kamerabilder'}. ${mb(ready.reduce((t,f)=>t+f.size,0))}${n>1?` in ${n} Dateien`:''}.</p>
+  <div class="col" style="gap:8px">${z?`<button class="btn-acc" data-act="camLogGo" ${n>1?'data-i="alle"':''}>${n>1?'Alle Dateien sichern':'Datei sichern'}</button>`:ready.map((f,i)=>`<button class="btn-acc" data-act="camLogGo" data-i="${i}">Teil ${i+1} von ${n} sichern</button>`).join('')}</div>`)}
+// Danach aufräumen, sonst steckt das alte Spiel auch in der nächsten Datei
+const weg=new Set;
+function danach(){if(!sent)return closeModal();openModal(`<h2>Hat das Hochladen geklappt?</h2><p class="soft" style="margin:6px 0 14px">Dann mach Platz für das nächste Spiel. Gelöscht werden nur die Fotos, keine Statistiken.</p><div class="col" style="gap:8px"><button class="btn-acc" data-act="camLogDel">Ja, Fotos löschen</button><button class="btn-ghost" data-act="closeM">Noch nicht, Fotos behalten</button></div>`)}
+async function out(i=0){const l=i==='alle'?ready:ready?.[i]&&[ready[i]];if(!l)return;let ok=false;
+  try{if(navigator.canShare?.({files:l})){await navigator.share({files:l});ok=true}}catch(e){if(e?.name==='AbortError')return}
+  if(!ok)for(const f of l){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
+  if(i==='alle')ready.forEach((f,k)=>weg.add(k));else weg.add(+i);if(ready.every((f,k)=>weg.has(k)))danach()}
 window.CamLog={grenze:g=>{GRENZE=g},n:()=>count||L.filter(e=>e.b).length,fixes:()=>fixN(),soll,hin:()=>hin,put,hole,liste,sichern,offen:()=>liste().filter(x=>x.n&&!x.ok).length,mark,markEv,wait:()=>chain,send,list:L};
 recount();
 ACT.camLog=()=>send();
 ACT.testspiel=()=>{SET.testspiel=SET.testspiel===false;saveS();settingsModal()};
-ACT.camLogGo=e=>out(+(e?.dataset?.i||0));
-ACT.camLogDel=async()=>{V.length=0;await tx('readwrite',s=>s.clear()).catch(()=>{});store.set('camIdx',[]);store.set('camSoll',[]);E=[];store.set('camVerlauf',[]);await recount();closeModal();toast('Aufnahmen gelöscht')};
+ACT.camLogGo=e=>{const i=e?.dataset?.i;out(i==='alle'?i:+(i||0))};
+ACT.camLogDel=async()=>{V.length=0;await tx('readwrite',s=>s.clear()).catch(()=>{});store.set('camIdx',[]);store.set('camSoll',[]);E=[];store.set('camVerlauf',[]);await recount();closeModal();toast('Fotos gelöscht. Bereit für das nächste Spiel.')};
 })();

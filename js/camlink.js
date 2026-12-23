@@ -191,7 +191,7 @@ function vLink(){const armed=Cam.on&&D.w;
     <div class="cl-top"><span class="cl-dot" id="clDDot"></span><span id="clDConn"></span><span class="grow"></span><span class="num soft">${fmt(D.code)}</span></div>
     <div class="cl-big"><b id="clDBig"></b><small id="clDSub"></small></div>
     <div class="cl-darts" id="clDDarts"></div>
-    <div class="cl-ctl" id="clDCtl"><button data-act="clDSetup">Einrichtung</button><button data-act="clDRearm">Leere Scheibe übernehmen</button><button data-act="clDRestart">Kamera neu starten</button><button data-act="prfStart" id="clDPrf" hidden>Spiel prüfen</button><button data-act="camLog" id="clDLog" hidden>Kamera-Datei erstellen</button><button class="btn-acc" data-act="clDLock">${ico('lock',18)} Sperren</button></div>
+    <div class="cl-ctl" id="clDCtl"><button data-act="clDSetup">Einrichtung</button><button data-act="clDRearm">Leere Scheibe übernehmen</button><button data-act="clDRestart">Kamera neu starten</button><button data-act="camLog" id="clDLog" hidden>Spiel verschicken</button><button class="btn-acc" data-act="clDLock">${ico('lock',18)} Sperren</button></div>
     <div class="cl-lock" id="clLock" aria-label="Bildschirm gesperrt. Zum Entsperren 1,5 Sekunden gedrückt halten."><div class="cl-hold"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="p" cx="22" cy="22" r="19"/></svg>${ico('lock',18)}</div><span>Gesperrt. Zum Entsperren 1,5 s gedrückt halten.</span></div></div>`}
 function devUi(){if(!DEV)return;drawPill();
   const cn=$('clDConn');if(cn)cn.textContent=D.bye?'Das Hauptgerät hat die Kopplung beendet':D.conn!=='on'?'Keine Verbindung, versuche es weiter':D.main?'Verbunden mit dem Hauptgerät':'Wartet auf das Hauptgerät';
@@ -202,7 +202,7 @@ function devUi(){if(!DEV)return;drawPill();
   const dot=$('clDDot');dot.dataset.s=D.conn==='on'&&D.main?'on':'off';
   const wait=armed&&D.gate!=='play'&&D.wst!=='pull'&&D.wst!=='voll';
   const big=Cam.lost?'Kamera verloren':!armed?'Einrichtung nötig':wait?'Pause':LBL[D.wst]||'Bereit',sub=Cam.lost?'Tippe auf „Kamera neu starten“ oder starte sie am Hauptgerät neu.':!armed?'Tippe auf „Einrichtung“ und übernimm die leere Scheibe.':D.wst==='shift'?'Das Handy hat sich stark bewegt. Stell es fest hin und tippe auf „Einrichtung“.':D.wst==='voll'?'Es stecken noch Pfeile. Zieh sie, dann geht es los.':D.gate==='play'?(D.wst==='pull'?'Danach geht es auf dem Hauptgerät weiter.':'Die Kamera zählt mit.'):D.gate==='bot'?'Ein Bot ist dran. Die Kamera wartet.':'Wartet, bis auf dem Hauptgerät ein Spiel läuft.';
-  const lg=$('clDLog'),nl=window.CamLog?.liste().length||window.CamLog?.fixes()||0,pf=$('clDPrf'),no=window.CamLog?.offen()||0;if(lg){lg.hidden=!nl;lg.textContent=`Kamera-Datei erstellen (${nl})`}if(pf){pf.hidden=!no;pf.textContent=`Spiel prüfen (${no})`}
+  const lg=$('clDLog'),nl=window.CamLog?.liste().length||window.CamLog?.fixes()||0;if(lg){lg.hidden=!nl;lg.textContent=`Spiel verschicken (${nl})`}
   $('clDBig').textContent=big;$('clDBig').dataset.s=Cam.lost?'lost':armed&&!wait?D.wst==='voll'?'pull':D.wst:'setup';$('clDSub').textContent=sub;
   $('clDDarts').innerHTML=[0,1,2].map(i=>{const d=D.darts.slice().reverse()[i];return`<span class="${d?'has':''}">${d?esc(d):'·'}</span>`}).join('')}
 // Sperre: alles Antippen wird geschluckt, nur langes Drücken (1,5 s) entsperrt; nach 20 s ohne Bedienung sperrt sie sich wieder

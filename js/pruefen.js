@@ -33,7 +33,7 @@ function tipp(e){if(S.sel<0&&!S.neu)return;const c=$('prfC'),b=c.getBoundingClie
   if(S.neu)S.v.fehlt.push({tip:m,l});else{const q=S.v.d[S.sel];q.tip=m;q.true=q.read===l?null:l}
   S.z=null;S.neu=false;S.sel=-1;S.b=letztes();zeig()}
 async function weiter(){const v=S.v;v.gepr=1;for(const i of S.p)v.d[i].ok=v.d[i].true==null;await CamLog.put(v);if(++S.i>=S.l.length)return ende();return lade()}
-function ende(){S=null;openModal(`<h2>Alles geprüft</h2><p class="soft" style="margin:6px 0 14px">Danke. Erstelle jetzt die Kamera-Datei und schick sie los.</p><div class="col" style="gap:8px"><button class="btn-acc" data-act="camLog">Kamera-Datei erstellen</button><button class="btn-ghost" data-act="closeM">Später</button></div>`)}
+function ende(){S=null;openModal(`<h2>Alles geprüft</h2><p class="soft" style="margin:6px 0 14px">Danke. Erstelle jetzt die Kamera-Datei und schick sie los.</p><div class="col" style="gap:8px"><button class="btn-acc" data-act="camLog">Spiel verschicken</button><button class="btn-ghost" data-act="closeM">Später</button></div>`)}
 Object.assign(ACT,{prfStart:()=>start(),prfSel:e=>{const i=+e.dataset.i;S.sel=S.sel===i?-1:i;S.neu=false;S.z=null;S.b=S.sel>=0?i:letztes();zeig()},prfNeu:()=>{S.neu=!S.neu;S.sel=-1;S.z=null;S.b=S.im.length-1;zeig()},prfWeg:e=>{S.v.fehlt.splice(+e.dataset.i,1);zeig()},
   prfKein:()=>{S.v.d[S.sel].true='kein';delete S.v.d[S.sel].tip;S.sel=-1;S.z=null;S.b=letztes();zeig()},prfOk:()=>weiter(),prfZur:()=>{if(S.i){S.i--;return lade()}}});
 window.Pruefen={start,get s(){return S}};
