@@ -13,7 +13,7 @@ const NEW=[
   {id:'sx_gala',t:'shoes',n:'Gala-Treter',c:'gala',p:1600,r:1,c1:'#b3122e',c2:'#ffffff'},{id:'sx_gold',t:'shoes',n:'Goldene Treter',c:'masters',p:8000,r:2,c1:'#e7b83c',c2:'#3a2a08'},
   // Kopf
   {id:'hd_band',t:'head',n:'Stirnband',c:'basis',p:300,r:0,k:'band',c1:'#e0312f'},{id:'hd_cap_black',t:'head',n:'Cap Schwarz',c:'basis',p:450,r:0,k:'cap',c1:'#1b1d22',c2:'#e0312f'},
-  {id:'hd_cap_green',t:'head',n:'Cap Oche-Grün',c:'basis',p:450,r:0,k:'cap',c1:'#138a52',c2:'#0b3d22'},{id:'hd_beanie',t:'head',n:'Wollmütze',c:'nordic',p:700,r:0,k:'beanie',c1:'#efe7d4',c2:'#d3262f'},
+  {id:'hd_cap_green',t:'head',n:'Cap Oche-Grün',c:'basis',p:450,r:0,k:'cap',c1:'#138a52',c2:'#0b3d22'},{id:'hd_beanie',t:'head',n:'Wollmütze',c:'nordic',p:700,r:0,k:'beanie',c1:'#d3262f',c2:'#efe7d4'},
   {id:'hd_phones',t:'head',n:'Kopfhörer',c:'premier',p:2500,r:1,k:'phones',c1:'#22262e'},{id:'hd_santa',t:'head',n:'Weihnachtsmütze',c:'gala',p:1500,r:1,k:'santa',c1:'#c41a32'},
   {id:'hd_crown',t:'head',n:'Krone',c:'masters',p:25000,r:3,lv:15,k:'crown',c1:'#f5b93d'},
   // Extras

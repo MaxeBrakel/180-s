@@ -333,7 +333,7 @@ function envFor(r){if(r.__env)return r.__env;try{const pm=new T.PMREMGenerator(r
 function frame(cam,mode,asp,rig){const hy=rig&&rig.headY?rig.headY:4.3,d=hy-4.3;
   // Runde Figur: Ausschnitt richtet sich nach Frisur und Kinn, damit nichts abgeschnitten wird und der Kopf groß bleibt
   if(rig&&rig.rund){let y=2.62,h=2.98,z=15;if(mode==='bust'||mode==='head'){const m=rig.mass(),u=m.unten-(mode==='bust'?.34:.02);h=Math.max((m.oben-u)/2+.06,m.breit*(mode==='bust'?.93:.88)/Math.min(1,asp));y=mode==='bust'?u+h:(m.oben+u)/2}
-    else if(mode==='jubel'){y=2.86;h=3.52}else h=Math.max(h,2.02/asp);
+    else if(mode==='jubel'){y=2.86;h=3.52}else{const o=rig._t!=null?rig.mass().oben+.12:0;if(o>5.6){h=(o+.36)/2;y=h-.36}h=Math.max(h,2.02/asp)}
     cam.fov=2*Math.atan(h/z)*180/Math.PI;cam.position.set(0,y+.25,z);cam.lookAt(0,y,0);cam.aspect=asp;cam.updateProjectionMatrix();return}
   if(mode==='bust'){cam.fov=rig&&rig.human?12.5:22;cam.position.set(0,4.2+d,7.4);cam.lookAt(0,rig&&rig.human?4.06+d:3.98+d,0)}
   else if(mode==='head'){cam.fov=rig&&rig.human?12:18;cam.position.set(0,4.35+d,5.2);cam.lookAt(0,4.28+d,0)}
