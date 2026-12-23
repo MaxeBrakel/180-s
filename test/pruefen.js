@@ -19,7 +19,9 @@ let bad=0;const ok=(b,t)=>{console.log(b?'  ok  ':'  FEHLER',t);if(!b)bad++};
  await p.click('[data-act=prfSel]');await tap();await p.waitForTimeout(200);if(S)await p.screenshot({path:S+'2.png'});await tap();await p.waitForTimeout(200);if(S)await p.screenshot({path:S+'3.png'});
  ok(await p.evaluate(()=>Pruefen.s.v.d[0].true==='T20'),'Tipp auf die Spitze ergibt T20');
  await p.click('[data-act=prfOk]');await p.waitForFunction(()=>Pruefen.s?.i===1);await p.click('[data-act=prfNeu]');await tap();await tap();ok(await p.evaluate(()=>Pruefen.s.v.fehlt.length===1),'fehlenden Pfeil nachgetragen');
- await p.click('[data-act=prfOk]');await p.waitForSelector('[data-act=camLog]');await p.evaluate(()=>{window.__f=null;const o=File;window.File=function(a,n,x){return window.__f=new o(a,n,x)}});await p.click('#modal [data-act=camLog]');await p.waitForSelector('[data-act=camLogGo]');
+ await p.click('[data-act=prfOk]');await p.waitForSelector('[data-act=camLog]');await p.evaluate(()=>{window.__f=null;window.__a=[];const o=File;window.File=function(a,n,x){const f=new o(a,n,x);__a.push(f);return window.__f=__f||f}});await p.click('#modal [data-act=camLog]');await p.waitForSelector('[data-act=camLogGo]');
  const txt=await p.evaluate(()=>window.__f.text()),o=JSON.parse(txt);console.log('Datei',(txt.length/1048576).toFixed(2)+' MB für',o.aufnahmen.length,'Aufnahmen');
  ok(o.aufnahmen.length===2&&o.aufnahmen.every(a=>a.gepr)&&o.aufnahmen[0].d[0].true==='T20'&&o.aufnahmen[1].fehlt.length===1,'Datei enthält Bilder und Wahrheit');ok(o.ereignisse.length>4,'Ablauf liegt bei: '+o.ereignisse.length+' Einträge');ok(await p.evaluate(()=>CamLog.offen())===0,'nichts mehr offen');
+ // Kleine Grenze: mehrere Teile, zusammen vollständig
+ const T=await p.evaluate(async()=>{__a.length=0;CamLog.grenze(1000);await CamLog.send();const l=[];for(const f of __a)l.push(JSON.parse(await f.text()).aufnahmen.length);return[l,document.querySelectorAll('[data-act=camLogGo]').length]});ok(T[0].join()==='1,1'&&T[1]===2,'große Datei wird geteilt: '+JSON.stringify(T));
  if(process.argv[3])fs.writeFileSync(process.argv[3],txt);await b.close();process.exit(bad?1:0)})();
