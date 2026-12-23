@@ -67,7 +67,7 @@ const linkFor=c=>location.origin+location.pathname+'?cam='+c;
 const gateNow=()=>window.Einwerfen?.on()?'play':!G||G.over!==null?'idle':human()?'play':'bot';
 function hb(force){if(!M.link)return;const g=gateNow(),want=!!($('clModal')||view==='camera');
   if(!force&&g===M.gate&&Date.now()-M.hbT<HB)return;M.gate=g;M.hbT=Date.now();
-  M.link.send({k:'hb',gate:g,img:want,ack:M.cid?{cid:M.cid,seq:M.last}:null,...(M.fix&&Object.keys(M.fix).length?{fix:{cid:M.cid,l:M.fix,ja:M.fixJa}}:{}),dienst:window.Dienst?.key()||null})}
+  M.link.send({k:'hb',gate:g,ew:!!window.Einwerfen?.on(),img:want,ack:M.cid?{cid:M.cid,seq:M.last}:null,...(M.fix&&Object.keys(M.fix).length?{fix:{cid:M.cid,l:M.fix,ja:M.fixJa}}:{}),dienst:window.Dienst?.key()||null})}
 function mainMsg(p){
   if(p.k==='ev'){M.peer=true;
     if(p.cid!==M.cid){M.cid=p.cid;M.last=0;M.buf={};M.fix=M.fixJa=null}
@@ -97,11 +97,10 @@ function apply(e,seq){
   if(e.t==='dart'){if(!ew&&!human())return;const xy=Number.isFinite(e.x)&&Number.isFinite(e.y),[sx,sy]=window.CamLearn?.s||[0,0],h=xy?hitAt(e.x+sx,e.y+sy):{n:e.n,m:e.m};
     if(!ew&&Cam.dupe(h))return;const rec=recShot(e,h),d={...h,rec,conf:e.conf,edge:xy?edgeDist(e.x+sx,e.y+sy):undefined};
     if(rec!=null){recOf.set(rec,{cid:M.cid,seq});if(recOf.size>60)recOf.delete(recOf.keys().next().value)}
-    if(ew)ew.dart({...d,plen:e.plen});else throwDart(d,'cam');return}
+    if(ew)ew.dart({...d,plen:e.plen});else camDart(d,e.erst);return}
   if(e.t==='blind'){if(human()){Cam.turnSync();Cam.blindN++}return}
   if(e.t==='hand')return ew?undefined:Leer.zeig();
-  if(e.t==='pull'){if(G&&view==='game'&&G.over===null)sfx('frei');if(!human()||!G.turn.length)return;Cam.turnSync();const open=Cam.blindN-G.turn.filter(d=>d.src==='tap'&&d.x!=null&&!d.cc).length;
-    if(open>0&&!judge().done){toast('Ein Pfeil wurde nicht erkannt: bitte aufs Brett tippen (oder „Daneben“) und dann „Weiter“.',6000);return}next()}}
+  if(e.t==='pull'){if(G&&view==='game'&&G.over===null)sfx('frei');if(!human()||!G.turn.length)return;Cam.gezogen()}}
 // Kamera steht: das Spielhandy sagt es deutlich und führt direkt zum Spiel
 const ready4=()=>!!(M.peer&&M.st&&M.st.armed&&!M.st.lost);let was4=false;
 const remoteOn=()=>!!(M.room&&M.peer&&M.st&&M.st.armed);
@@ -152,7 +151,7 @@ function devInit(){
   go('camlink')}
 function devMsg(p){
   if(p.k==='ack'){if(p.cid===D.cid){if(p.seq>D.acked){D.acked=p.seq;D.out=D.out.filter(e=>e.seq>D.acked);devSave()}else if(p.seq<D.seq)resend(true,p.seq)}return}
-  if(p.k==='hb'){D.main=true;const g=p.gate||'idle';if(g!==D.gate){D.gate=g;devUi()}D.wantImg=!!p.img;if(p.dienst){D.di=true;window.Dienst?.set(p.dienst.k,p.dienst.bis,true)}else if(D.di){D.di=false;window.Dienst?.set(null,0,true)}
+  if(p.k==='hb'){D.main=true;const g=p.gate||'idle';if(g!==D.gate){D.gate=g;devUi()}D.wantImg=!!p.img;D.ew=!!p.ew;if(p.dienst){D.di=true;window.Dienst?.set(p.dienst.k,p.dienst.bis,true)}else if(D.di){D.di=false;window.Dienst?.set(null,0,true)}
     if(p.fix&&p.fix.cid===D.cid){for(const[k,l]of Object.entries(p.fix.l||{}))if(D.fixed[k]!==l){D.fixed[k]=l;window.CamLog?.markEv(+k,String(l));if(p.fix.ja&&k in p.fix.ja)window.CamFrage?.antwort(D.cid+':'+k,!!p.fix.ja[k])}D.link.send({k:'fixok',cid:D.cid,l:p.fix.l});devUi()}
     if(p.ack&&p.ack.cid===D.cid&&p.ack.seq>D.acked){D.acked=p.ack.seq;D.out=D.out.filter(e=>e.seq>D.acked);devSave()}return}
   if(p.k==='cmd'){if(p.c==='rearm')rearm(true);else if(p.c==='restart')restart(true);return}
@@ -171,8 +170,8 @@ function img(){if(!D.wantImg||!Cam.stream||!work.width||D.link.state!=='on'||Dat
     D.link.send({k:'img',d:c.toDataURL('image/jpeg',.5)})}catch{}}
 // Eigener Wächter: dieselbe Erkennung wie im Spiel, nur meldet er an das Hauptgerät statt ins Spiel
 function watch(){D.w=new Watcher(Cam.cal,{state:s=>{if(s==='ready')D.voll=false;if(s!==D.wst){D.wst=s;devUi();status(true)}},
-  dart:t=>{const h=hitAt(t.x,t.y);D.darts.unshift(lab(h));D.darts.length=Math.min(3,D.darts.length);push({t:'dart',n:h.n,m:h.m,x:+t.x.toFixed(1),y:+t.y.toFixed(1),conf:t.field?(t.unsure?.5:Math.max(UNSURE,t.conf)):window.CamFrage?CamFrage.lesen(t,D.cid+':'+(D.seq+1)):t.conf,...(t.plen>0?{plen:t.plen}:{})});devUi();status(true)},
-  blind:()=>push({t:'blind'}),hand:()=>push({t:'hand'}),
+  dart:t=>{const h=hitAt(t.x,t.y);D.darts.unshift(lab(h));D.darts.length=Math.min(3,D.darts.length);push({t:'dart',...(t.erst?{erst:1}:{}),n:h.n,m:h.m,x:+t.x.toFixed(1),y:+t.y.toFixed(1),conf:t.field?(t.unsure?.5:Math.max(UNSURE,t.conf)):window.CamFrage?CamFrage.lesen(t,D.cid+':'+(D.seq+1)):t.conf,...(t.plen>0?{plen:t.plen}:{})});devUi();status(true)},
+  viel:()=>!!D.ew,blind:()=>push({t:'blind'}),hand:()=>push({t:'hand'}),
   takeout:()=>{D.darts=[];push({t:'pull'});devUi();status(true)}});D.w.sure=!!Cam.sure;D.wst='init';devUi()}
 // Stecken noch Pfeile, wartet der Wächter, bis sie gezogen sind. Zweites Mal übernehmen heißt: die Scheibe ist leer
 function rearm(remote){if(!Cam.stream||!Cam.pts)return;Cam.sure=!!(D.voll||D.w?.voll);Cam.arm();D.voll=!Cam.sure&&Cam.voll();

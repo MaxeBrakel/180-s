@@ -181,7 +181,7 @@ function eq(a,b,msg){ok(JSON.stringify(a)===JSON.stringify(b),`${msg}: erwartet 
 
   console.log('10) Zurück mit Bot überspringt Bot-Pfeile');
   const bt=await E(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));startGame('x01',{start:501,out:2,legs:1},[tP()[0],{kind:'bot',bot:1,name:'Bot'}]);
-    tV('T20','T20','T20');for(let i=0;i<80&&G.cur!==0;i++)await w(100);const a=tS();undo();const b=tS();b.jr=judge().rem;return{a,b}});
+    tV('T20','T20','T20');for(let i=0;i<200&&G.cur!==0;i++)await w(100);const a=tS();undo();const b=tS();b.jr=judge().rem;return{a,b}});
   eq([bt.a.cur,bt.b.cur,bt.b.turn,bt.b.jr],[0,0,3,321],'Zurück nach Bot-Aufnahme landet beim Menschen');
   await pg.evaluate(()=>{G.over=0;G.rec=true;clearTimeout(botTimer)});
 

@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="261223165550">
+<meta name="build" content="261223174412">
 <title>180's</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e0f0d">
@@ -14,22 +14,22 @@
 <meta name="description" content="180's: Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
 <link rel="preload" href="css/fonts/SofiaSans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="css/fonts/SofiaSansExtraCondensed-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/brand.css?v=261223165550">
-<link rel="stylesheet" href="css/fonts.css?v=261223165550">
-<link rel="stylesheet" href="css/app.css?v=261223165550">
-<link rel="stylesheet" href="css/components.css?v=261223165550">
-<link rel="stylesheet" href="css/play.css?v=261223165550">
-<link rel="stylesheet" href="css/playercard.css?v=261223165550">
-<link rel="stylesheet" href="css/home.css?v=261223165550">
-<link rel="stylesheet" href="css/icons.css?v=261223165550">
-<link rel="stylesheet" href="css/game.css?v=261223165550">
-<link rel="stylesheet" href="css/caller.css?v=261223165550">
-<link rel="stylesheet" href="css/shop.css?v=261223165550">
-<link rel="stylesheet" href="css/werkstatt.css?v=261223165550">
-<link rel="stylesheet" href="css/online.css?v=261223165550">
-<link rel="stylesheet" href="css/camlink.css?v=261223165550">
-<link rel="stylesheet" href="css/einwerfen.css?v=261223165550">
-<link rel="stylesheet" href="css/klein.css?v=261223165550">
+<link rel="stylesheet" href="css/brand.css?v=261223174412">
+<link rel="stylesheet" href="css/fonts.css?v=261223174412">
+<link rel="stylesheet" href="css/app.css?v=261223174412">
+<link rel="stylesheet" href="css/components.css?v=261223174412">
+<link rel="stylesheet" href="css/play.css?v=261223174412">
+<link rel="stylesheet" href="css/playercard.css?v=261223174412">
+<link rel="stylesheet" href="css/home.css?v=261223174412">
+<link rel="stylesheet" href="css/icons.css?v=261223174412">
+<link rel="stylesheet" href="css/game.css?v=261223174412">
+<link rel="stylesheet" href="css/caller.css?v=261223174412">
+<link rel="stylesheet" href="css/shop.css?v=261223174412">
+<link rel="stylesheet" href="css/werkstatt.css?v=261223174412">
+<link rel="stylesheet" href="css/online.css?v=261223174412">
+<link rel="stylesheet" href="css/camlink.css?v=261223174412">
+<link rel="stylesheet" href="css/einwerfen.css?v=261223174412">
+<link rel="stylesheet" href="css/klein.css?v=261223174412">
 </head>
 <body>
 <header id="top">
@@ -44,9 +44,9 @@
 <div id="toast" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 <video id="video" playsinline muted autoplay disablepictureinpicture style="position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none"></video>
-<script src="js/icons.js?v=261223165550"></script>
-<script src="js/coins.js?v=261223165550"></script>
-<script src="js/trikot.js?v=261223165550"></script>
+<script src="js/icons.js?v=261223174412"></script>
+<script src="js/coins.js?v=261223174412"></script>
+<script src="js/trikot.js?v=261223174412"></script>
 <script>
 /* ---------- Scheibe ---------- */
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -447,9 +447,29 @@ const Vision={
       if(b2<=r*r)nah=Math.sqrt(b2)/pmm}
     // Sichtbare Länge im Verhältnis zu den bisherigen Pfeilen: deutlich unter 1 heißt, es ist nur ein Stück zu sehen
     const ls=D.lens&&D.lens.length?[...D.lens].sort((a,b)=>a-b)[D.lens.length>>1]:0,kurz=ls?plen/ls:1;
-    return{x:p[0],y:p[1],img,size:comps[bi].n/cal.area,unc,conf,fine,plen,guess,nah,kurz,ax:pw.dbg&&pw.dbg(L)};
+    return{x:p[0],y:p[1],img,sg:[img[0]-D.x0,img[1]-D.y0,L.mx+L.dx*(dir>0?lo:hi),L.my+L.dy*(dir>0?lo:hi)],size:comps[bi].n/cal.area,unc,conf,fine,plen,guess,nah,kurz,ax:pw.dbg&&pw.dbg(L)};
   }
 };
+
+// Mehrere Pfeile in einer Änderung: Wer schnell wirft, hat den nächsten schon stecken, bevor der vorige ausgewertet ist.
+// Was der gefundene Pfeil nicht erklärt (Band um seine Achse, hinten so breit wie der Flight), wird noch einmal als eigener Pfeil gesucht
+Vision.nahe=(sg,pmm,eng)=>{const[x,y,u,v]=sg,l=Math.max(1,Math.hypot(u-x,v-y)),a=(u-x)/l,b=(v-y)/l;return(X,Y)=>{const p=(X-x)*a+(Y-y)*b,o=Math.abs((Y-y)*a-(X-x)*b);return p>-7*pmm&&p<l+18*pmm&&o<(eng?6:p<l*.4?7:p<l*.55?15:30)*pmm}};
+Vision.mehr=function(D,cal,IA,IB,t,max,min,gr=0){const out=[t],pmm=Math.sqrt(cal.area/90792),{W,Hh}=D;let cur=D;
+  const teil=(t1,eng)=>{const near=this.nahe(t1.sg,pmm,eng),m=new Uint8Array(cur.m.length);let n=0;
+    for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){const i=y*W+x;if(cur.m[i]===2&&!near(x,y)){m[i]=2;n++}}
+    // Ohne deutlich größere Änderung als bei einem Pfeil ist es auch nur einer (Schatten, Flight, Hand). Fehlt die übliche Größe noch, muss der Rest selbst fast so groß sein
+    if(n<min*1.2||(gr?cur.n<gr*1.4||n<gr*.35:n<cur.n*.38))return null;const R={...cur,m,n};if(this.blob(R)<Math.max(min,t1.size*cal.area*.2))return null;
+    const t2=this.dart(R,cal,IA,IB);if(!t2||t2.guess||t2.plen<Math.max(55,t1.plen*(eng?.65:.6))||t2.size<t1.size*.3||t2.plen>Math.max(150,t1.plen*1.9)||Math.hypot(t2.x,t2.y)>235||out.some(q=>Math.hypot(q.x-t2.x,q.y-t2.y)<(eng?6:4)))return null;
+    // Den ersten ohne die Punkte des zweiten noch einmal lesen: dann stört er nicht mehr
+    const nb=this.nahe(t2.sg,pmm,eng),m1=new Uint8Array(cur.m.length);let k=0;for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){const i=y*W+x;if(cur.m[i]===2&&(near(x,y)||!nb(x,y))){m1[i]=2;k++}}
+    const a=this.dart({...cur,m:m1,n:k},cal,IA,IB);if(!eng&&a&&a.plen>t1.plen*.6&&Math.hypot(a.x-t1.x,a.y-t1.y)<25)out[out.length-1]=a;
+    if(eng||!gr)for(const q of[t1,t2])q.conf=Math.min(q.conf||0,.5); // eng nebeneinander gelesen: lieber nachfragen
+    out.push(t2);cur=R;return t2};
+  // gr: übliche Größe eines Pfeils. Ist die Änderung viel größer, stecken zwei mit überlappenden Flights: dann nur den schmalen Streifen des ersten wegnehmen
+  while(out.length<max){const t1=out[out.length-1],n0=cur===D?D.n:cur.n;if(!teil(t1)&&!(gr&&n0>gr*1.55&&teil(t1,true)))break}
+  // Bleibt klar mehr übrig, als die gefundenen Pfeile erklären: da steckt noch einer, den die App nicht lesen kann
+  out.fehlt=!!gr&&out.length<max&&D.n>gr*(out.length+.6);
+  return out};
 
 /* Ablaufsteuerung: bekommt RGBA-Bilder, meldet Pfeile und das Ziehen */
 /* Bildstabilisierung: misst je Bild, wie weit die Kamera seit dem Einrichten verrutscht ist (Verschiebung, Drehung, Maßstab).
@@ -610,7 +630,7 @@ class Watcher{
     if(mv>Math.max(4,n*.003)){
       // Hängt die Unruhe lange, ändert sich aber nur wenig (Flackern, Rauschen, Nachschwingen): nicht ewig warten
       this.mvT=this.mvT||now;
-      if(!(S.ok&&now-this.mvT>3000&&mv<n*.03)){this.quiet=0;this.frei=0;this.hist=[];this.moveN++;this.cb.state('move');return}
+      if(!(S.ok&&now-this.mvT>(mv<n*.012?1200:3000)&&mv<n*.03)){this.quiet=0;this.frei=0;this.hist=[];this.moveN++;this.cb.state('move');return}
     }else this.mvT=0;
     this.nz=this.nz*.9+mad*.1;this.moveN=0;
     if(!S.ok){ // ruhiges Bild, das sich nicht mehr zur Einrichtung ausrichten lässt: kräftiger Stoß, Scheibe neu suchen
@@ -622,7 +642,7 @@ class Watcher{
     // Kamera hat sich verschoben und steht wieder still: gleich neu auswerten statt bis zur nächsten Runde zu warten
     if(this.quiet>4&&Math.abs(S.disp-(this.evD||0))>1&&S.stable())this.quiet=3;
     this.hist.push(d);if(this.hist.length>4)this.hist.shift();
-    if(++this.quiet!==4){if(this.empty&&!this.pull&&!this.big&&(this.quiet%16===8||this.quiet%16===12))this.rand(d,full);if(this.quiet>(this.pull||this.big?9:40)){this.quiet=0;this.hist=[]}return}
+    if(++this.quiet!==4){if(this.empty&&!this.pull&&!this.big&&(this.quiet%16===6||this.quiet%16===9))this.rand(d,full);if(this.quiet>(this.pull||this.big?9:this.darts?22:40)){this.quiet=0;this.hist=[]}return}
     const fr=this.hist;this.hist=[];if(full)d=full();if(S.disp<.15&&this.empty)d=this.avg(fr,d,full?S.box():null);this.evD=S.disp;let A=this.aligned(d);
     if(!this.empty){if(!A.raw){this.rebase(d);A={c:d,raw:true}}
       // Beim Übernehmen stecken noch Pfeile: nicht als leere Scheibe nehmen, sondern warten, bis sie gezogen sind (sure: der Spieler sagt, sie ist leer)
@@ -636,7 +656,9 @@ class Watcher{
     // Leer? Maßstab sind die Pfeile dieser Aufnahme: verstreute Reste (Licht, Einstichlöcher, Kantenrauschen) dürfen „Pfeile ziehen“ nicht festhalten
     const eb=e.n<min?0:Vision.blob(e),lim=this.sz&&this.pull?Math.max(min,this.sz*.35):min;
     if(this.pull&&e.n>=min){if(Math.abs(e.n-this.rest)<Math.max(min,this.rest*.15))this.restN++;else{this.rest=e.n;this.restN=0}}
-    if(e.n<min||this.pull&&(eb<lim||this.restN>2&&eb<this.sz*.6)){ // Scheibe wieder leer; bleibt die Kamera verschoben, wird die Einrichtung jetzt nachgeführt
+    // Hängt „Pfeile ziehen“, obwohl nichts mehr passiert: unabhängig vom Leerbild nachsehen, ob überhaupt noch etwas in den Feldern steckt
+    const frei=this.pull&&e.n>=min&&this.restN>0&&!Vision.stuck(cal,A.c).hit&&(Vision.verify(cal,A.c)??0)>=.75;
+    if(e.n<min||frei||this.pull&&(eb<lim||this.restN>2&&eb<this.sz*.6)){ // Scheibe wieder leer; bleibt die Kamera verschoben, wird die Einrichtung jetzt nachgeführt
       const had=this.darts;
       // Außen steckt noch ein Pfeil: Leerbild behalten, sonst käme seine Nadel mit hinein und sähe beim Ziehen wie ein neuer Pfeil aus
       if(this.ad.length){this.refI=this.keep(A);this.softR=!A.raw;this.wait=this.wait||had>0;this.clear();this.cb.state(this.wait?'pull':'ready');return}
@@ -677,12 +699,17 @@ class Watcher{
       else if(e.n>this.peak+size*.4)this.pull=false;                               // es wurde gar nichts gezogen: Wurf gehört zu dieser Aufnahme
       else{const had=this.darts;this.clear();if(had)this.out()}             // Reste vom Ziehen, aber ein klarer neuer Pfeil: nie still schlucken
     }else if(this.pull||af<.45){if(this.darts||af<.45)this.pull=true;this.seen=e.n;this.keepRef(A);this.cb.state('pull');return}
-    D.occ=e.m;D.vor=this.em;D.lens=this.lens;const t=t0||Vision.dart(D,cal,R0,A.c);
+    D.occ=e.m;D.vor=this.em;D.lens=this.lens;const viel=this.cb.viel?.();let t=t0||Vision.dart(D,cal,R0,A.c);
+    // Drei stecken schon und es kommt noch einer: Stecken die alten noch, ist es keiner. Sonst wurde das Ziehen verpasst, und er gehört zur nächsten Aufnahme
+    if(t&&this.darts>2&&!viel){const em=this.em;let a=0,b=0;if(em&&em.length===e.m.length)for(let i=0;i<em.length;i+=3)if(em[i]===2){a++;if(e.m[i]===2)b++}
+      if(b>a*.6){this.keepRef(A);this.note('vierter',{D:D.n});this.cb.state('ready');return}this.clear();this.out()}
+    const ts=t?Vision.mehr(D,cal,R0,A.c,t,viel?3:3-this.darts,min,this.szs?.length>1?[...this.szs].sort((a,b)=>a-b)[this.szs.length>>1]:0):[];t=ts[0]||null;if(ts.length>1&&!A.raw)for(const q of ts)q.conf=Math.min(q.conf||0,.5);
     // Änderungen über die ganze Scheibe verstreut statt an einer Stelle: das Bild ist verwackelt, kein Pfeil. Auf ein ruhiges Bild warten statt einen zu erfinden
-    if(t&&!A.raw&&t.size*cal.area/D.n<.4&&(this.mess=(this.mess||0)+1)<6){this.quiet=0;this.note('unruhig',{D:D.n});this.cb.state('move');return}this.mess=0;
-    if(t&&t.plen&&!t.guess)(this.lens=this.lens||[]).push(t.plen),this.lens=this.lens.slice(-9);this.keepRef(A);this.seen=e.n;this.em=e.m;this.peak=Math.max(this.peak,e.n);this.big=0;
-    if(t)this.neu=Math.hypot(t.x,t.y);if(t&&this.wait)this.out();
-    if(t){this.darts++;this.tips.push([t.x,t.y]);this.sz=this.sz?Math.min(this.sz,D.n):D.n;this.cb.dart(t);this.note('pfeil',{x:+t.x.toFixed(1),y:+t.y.toFixed(1),img:t.img.map(v=>Math.round(v)),conf:+(t.conf||0).toFixed(2)})}else{if(!this.cand)this.cb.blind?.();this.note('unklar',{D:D.n})}this.cb.state('ready');
+    if(t&&!A.raw&&ts.reduce((z,q)=>z+q.size,0)*cal.area/D.n<.4&&(this.mess=(this.mess||0)+1)<6){this.quiet=0;this.note('unruhig',{D:D.n});this.cb.state('move');return}this.mess=0;
+    for(const t of ts)if(t.plen&&!t.guess)(this.lens=this.lens||[]).push(t.plen),this.lens=this.lens.slice(-9);this.keepRef(A);this.seen=e.n;this.em=e.m;this.peak=Math.max(this.peak,e.n);this.big=0;
+    if(t)this.neu=[...(this.neu||[]),...ts.map(q=>({r:Math.hypot(q.x,q.y),sg:[q.sg[0]+D.x0,q.sg[1]+D.y0,q.sg[2]+D.x0,q.sg[3]+D.y0]}))];if(t&&this.wait)this.out();
+    if(t)for(const t of ts){t.erst=!this.darts&&!this.ad.length;this.darts++;this.tips.push([t.x,t.y]);const n=D.n/ts.length;if(!ts.fehlt)(this.szs=this.szs||[]).push(n),this.szs=this.szs.slice(-9);this.sz=this.sz?Math.min(this.sz,n):n;this.cb.dart(t);this.note('pfeil',{...(ts.length>1?{zugleich:ts.length}:{}),x:+t.x.toFixed(1),y:+t.y.toFixed(1),img:t.img.map(v=>Math.round(v)),conf:+(t.conf||0).toFixed(2)});if(t===ts[ts.length-1]&&ts.fehlt){this.cb.blind?.();this.note('unklar',{D:D.n,neben:1})}}
+    else{if(!this.cand)this.cb.blind?.();this.note('unklar',{D:D.n})}this.cb.state('ready');
   }
   out(){this.ad=[];this.wait=false;this.cb.takeout()}
   // Pfeile neben dem Double, die nach außen ragen: Barrel und Flight liegen außerhalb des Prüfbereichs, die Nadel allein ist zu klein.
@@ -695,10 +722,14 @@ class Watcher{
       const o=new Uint8Array(cw*ch);for(let y=0;y<ch;y++)for(let x=0;x<cw;x++)if(c[y*cw+x]>3)for(let b=Math.max(0,y-1);b<=Math.min(ch-1,y+1);b++)o.fill(1,b*cw+Math.max(0,x-1),b*cw+Math.min(cw-1,x+1)+1);return o};
     const now=cells(),kn=this.known;if(kn)for(let i=0;i<kn.length;i++)if(!now[i])kn[i]=0;
     const add=()=>{if(!this.known)this.known=now;else for(let i=0;i<now.length;i++)if(now[i])this.known[i]=1};
-    if(this.ad.length){this.ad=this.ad.filter(a=>{let k=0;for(const i of a)if(now[i])k++;return k>a.length*.35});if(!this.ad.length&&!this.darts){this.cand=null;this.out();this.cb.state('ready');return}}
-    if(this.neu){const a=[],k0=this.known;for(let i=0;i<now.length;i++)if(now[i]&&!(k0&&k0[i]))a.push(i);
+    if(this.ad.length){this.ad=this.ad.filter(a=>{let k=0;for(const i of a)if(now[i])k++;return k>a.length*.35});if(!this.ad.length){this.cand=null;if(this.darts){this.quiet=3;return}this.out();this.cb.state('ready');return}} // außen gezogen: gleich die ganze Scheibe ansehen, nicht erst in ein paar Sekunden
+    if(this.neu){const a=[],k0=this.known;const pm=Math.sqrt(co.area/90792),nh=this.neu.map(q=>Vision.nahe(q.sg,pm)),mein=i=>nh.some(f=>f((i%cw)*C+4+D.x0,(i/cw|0)*C+4+D.y0));let rest=0;
+      for(let i=0;i<now.length;i++)if(now[i]&&!(k0&&k0[i])){if(mein(i))a.push(i);else rest++}
       // gehört zum eben gemeldeten Pfeil. Steckt er neben den Ringen, erst als gezogen werten, wenn auch außen nichts mehr zu sehen ist
-      if(this.neu>166&&a.length>8)this.ad.push(a);this.neu=0;this.cand=null;add();return}
+      if(this.neu.some(q=>q.r>166)&&a.length>8)this.ad.push(a);this.neu=0;
+      if(!this.known)this.known=new Uint8Array(now.length);for(const i of a)this.known[i]=1;
+      // Was abseits davon neu ist, kann ein Pfeil neben dem Double sein, der kurz davor kam: weiter prüfen statt zur Umgebung zu zählen
+      if(rest<9){this.cand=null;add();return}}
     let n=0;if(this.known){for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){const i=y*W+x;if(m[i]===2){if(this.known[(y>>3)*cw+(x>>3)])m[i]=0;else n++}}}else n=D.n;
     if(n<min){this.cand=null;this.odd=0;if(!this.darts&&!this.ad.length&&D.n<min){this.refO=this.keep(A);this.softO=!A.raw}return}
     D.n=n;const t=Vision.dart(D,co,this.refO,A.c),q=t&&this.slim(D,co,t);
@@ -1174,8 +1205,14 @@ function newGame(mode,o,parts,tag){
 function startGame(mode,o,parts,tag){G=newGame(mode,o,parts,tag);MODES[mode].init(G);HIST=[];sel=null;Cam.ready();saveG();go('game');
   say(MODES[mode].multi?`Game on! ${cur().name} beginnt`:`${MODES[mode].name}`);botTick()}
 function aimPoint(d){if(d.n===25)return d.m===2?[0,0]:[0,11];const a=ORDER.indexOf(d.n)*18*Math.PI/180,r=d.m===3?103:d.m===2?166:136;return[r*Math.sin(a),r*Math.cos(a)]}
+let wurfT=0;
+// Die Kamera sieht den ersten Pfeil auf freier Scheibe, das Spiel wartet aber noch aufs Ziehen: Dann wurde längst gezogen. Weiterschalten statt den Pfeil zu verschlucken
+function camDart(d,erst){
+  if(erst&&human()&&sel===null&&G.turn.length&&Date.now()-wurfT>2500){Cam.turnSync();const o=Cam.offen===Cam.tk;if(o||judge().done){next();if(o)toast('Der fehlende Pfeil zählt als Daneben. Stimmt das nicht, tippe auf „Rückgängig“.',5000);if(!human())return}}
+  throwDart(d,'cam')}
 function throwDart(d,src){
   if(!G||G.over!==null)return;
+  wurfT=Date.now();
   if(sel!==null&&src!=='bot'&&src!=='cam'){snap();const old=G.turn[sel],keep=old?.rec!=null?{rec:old.rec}:{};recMark(old?.rec,d);G.turn[sel]={...d,...keep,src:'fix'};sel=null;const j=judge();G.turn.length=Math.min(G.turn.length,j.used);sfx('hit');saveG();return updPlay()}
   if(judge().done)return;
   if(src!=='bot'&&cur().kind==='bot')return;
@@ -1196,7 +1233,7 @@ function next(){
   while(!judge().done)G.turn.push({n:0,m:0,src:'auto'});
   const j=judge(),p=cur();
   G.turn.slice(0,j.used).forEach((d,k)=>G.log.push({p:G.cur,n:d.n,m:d.m,x:d.x,y:d.y,src:d.src,leg:G.leg}));
-  const nv=G.visits.length;MODES[G.mode].apply(G,p,j);G.turn=[];if(G.visits.length>nv)G.visits[G.visits.length-1].u=j.used;  // u: wirklich eingetragene Pfeile (n zählt bei Überworfen immer 3)
+  (G.zul=G.zul||{})[G.cur]={d:G.turn.slice(0,j.used).map(d=>d.src==='auto'?'–':lab(d)),s:j.bust?'überworfen':j.sum??''};G.zulP=G.cur;const nv=G.visits.length;MODES[G.mode].apply(G,p,j);G.turn=[];if(G.visits.length>nv)G.visits[G.visits.length-1].u=j.used;  // u: wirklich eingetragene Pfeile (n zählt bei Überworfen immer 3)
   if(G.over!==null){finishGame();return}
   const q=cur();
   if(G.mode==='x01'){const f=q.rem<=170&&finish(q.rem,3,G.o.out);sayLater(`${q.name}${f?`, du brauchst ${q.rem}`:''}`,G.ps.length>1?500:0,true)}
@@ -1559,6 +1596,7 @@ function vGame(){if(!G)return vHome();return`<div id="play"><section class="col"
   <div class="pbar"><button class="btn-sm" data-act="quitGame">Menü</button><div class="info" id="pInfo"></div><button class="btn-sm" data-act="voice" id="vBtn"></button></div>
   <div id="scores"></div><div id="extra"></div>
   <div id="turn"><button data-act="sel" data-i="0"></button><button data-act="sel" data-i="1"></button><button data-act="sel" data-i="2"></button><div class="sum"><span class="num" id="sum"></span><small id="sumL">Summe</small></div></div>
+  <div id="letzte" hidden></div>
   <div id="hint" role="status"></div>
   <div class="ctl"><button data-act="undo" id="bUndo">Rückgängig</button><button data-act="miss" id="bMiss">Daneben</button><button class="btn-acc" data-act="next" id="bNext">Weiter</button></div>
   </section><section id="pRight"><svg id="board" viewBox="-226 -226 452 452" role="img" aria-label="Dartscheibe zum Antippen">${boardSvg(boardTheme())}</svg>
@@ -1586,6 +1624,9 @@ function updPlay(){
   if(!over&&!bot&&!G.turn.length&&!h.fin&&Cam.on)ht+=' <span class="soft">Kamera zählt mit.</span>';
   $('hint').className=h.fin?'fin':'';$('hint').innerHTML=ht||'&nbsp;';
   $('bUndo').disabled=!HIST.length;$('bMiss').disabled=over||bot||(j.done&&sel===null);$('bNext').disabled=bot;$('bNext').textContent=over?'Ergebnis':'Weiter';
+  // Was wurde zuletzt geworfen? Bleibt stehen, auch wenn schon der Nächste dran ist
+  const lz=$('letzte'),zu=!over&&G.mode==='x01'&&G.zul?G.ps.map((p,i)=>G.zul[i]&&i!==(G.turn.length?G.cur:-1)?`<span${i===G.zulP?' class="neu"':''}><small>${esc(p.name)}</small> ${G.zul[i].d.map(esc).join(' ')} <b>${esc(String(G.zul[i].s))}</b></span>`:'').slice(0,4).join(''):'';
+  if(lz){lz.hidden=!zu;lz.innerHTML=zu?`<div>${zu}</div>${HIST.length&&(bot||!G.turn.length)&&G.ps.some((p,i)=>p.kind!=='bot'&&G.zul[i])?'<button class="btn-sm" data-act="undo" aria-label="Letzte Aufnahme korrigieren">Korrigieren</button>':''}`:''}
   const col=['#ffe03a','#22d8ff','#ff3d5e'];
   $('board').querySelector('.marks').innerHTML=G.turn.map((d,i)=>d.x==null?'':`<circle cx="${d.x.toFixed(1)}" cy="${(-d.y).toFixed(1)}" r="${sel===i?12:9}" fill="${col[i]}" stroke="#000" stroke-width="3"/>`).join('');
   $('camMini').hidden=!(Cam.on&&SET.mini);
@@ -1676,15 +1717,16 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
         if(s==='shift'&&!this.shWarn&&view==='game'){this.shWarn=1;toast('Die Kamera hat sich stark bewegt und findet die Scheibe nicht mehr. Tippe oben auf „Kamera verrutscht“ und richte sie neu ein.',6000)}
         if(s==='voll'&&!this.vollWarn){this.vollWarn=1;toast('Es stecken noch Pfeile. Zieh sie, dann geht es los.',5000)}if(s==='ready')this.vollWarn=0;
         if(s!==this.st){this.st=s;drawPill()}},
-      dart:t=>{const ew=window.Einwerfen?.on();if(!ew&&!human())return;const[sx,sy]=window.CamLearn?.s||[0,0],h=hitAt(t.x+sx,t.y+sy);if(!ew&&this.dupe(h))return;const rec=recShot(t,h),d={...h,rec,edge:edgeDist(t.x+sx,t.y+sy),conf:t.field?(t.unsure?.5:Math.max(UNSURE,t.conf)):window.CamFrage?CamFrage.lesen(t,rec):t.conf};if(ew)ew.dart({...d,plen:t.plen});else throwDart(d,'cam')},
+      dart:t=>{const ew=window.Einwerfen?.on();if(!ew&&!human())return;const[sx,sy]=window.CamLearn?.s||[0,0],h=hitAt(t.x+sx,t.y+sy);if(!ew&&this.dupe(h))return;const rec=recShot(t,h),d={...h,rec,edge:edgeDist(t.x+sx,t.y+sy),conf:t.field?(t.unsure?.5:Math.max(UNSURE,t.conf)):window.CamFrage?CamFrage.lesen(t,rec):t.conf};if(ew)ew.dart({...d,plen:t.plen});else camDart(d,t.erst)},viel:()=>!!window.Einwerfen?.on(),
       blind:()=>{const ew=window.Einwerfen?.on();if(ew)return ew.blind();if(human()){this.turnSync();this.blindN++}},
       // Beim Ziehen weiter – außer die Kamera hat einen Wurf gesehen, aber nicht verorten können und er fehlt noch: der würde sonst still als Daneben zählen
-      takeout:()=>{const ew=window.Einwerfen?.on();if(ew)return ew.pull();if(G&&view==='game'&&G.over===null)sfx('frei');if(!human()||!G.turn.length)return;this.turnSync();const open=this.blindN-G.turn.filter(d=>d.src==='tap'&&d.x!=null&&!d.cc).length;
-        if(open>0&&!judge().done){toast('Ein Pfeil wurde nicht erkannt: bitte aufs Brett tippen (oder „Daneben“) und dann „Weiter“.',6000);return}next()},
+      takeout:()=>{const ew=window.Einwerfen?.on();if(ew)return ew.pull();if(G&&view==='game'&&G.over===null)sfx('frei');if(!human()||!G.turn.length)return;this.gezogen()},
       hand:()=>Leer.zeig()});this.w.sure=!!this.sure;this.vollWarn=0},
   // Doppelzählung vermeiden: Pfeil schon von Hand aufs Brett getippt, bevor die Kamera ihn meldet?
   // Ein Kamera-Pfeil gilt als derselbe, wenn ein noch unbestätigter getippter Pfeil in der Nähe liegt (gleiches Feld oder < 30 mm)
   // und es mehr getippte Pfeile gibt als Würfe, die die Kamera gesehen, aber nicht verorten konnte (die hat man ja von Hand nachgetragen).
+  gezogen(){this.turnSync();const open=this.blindN-G.turn.filter(d=>d.src==='tap'&&d.x!=null&&!d.cc).length;
+    if(open>0&&!judge().done){this.offen=this.tk;toast('Ein Pfeil wurde nicht erkannt: bitte aufs Brett tippen (oder „Daneben“) und dann „Weiter“.',6000);return}next()},
   turnSync(){const k=G?G.t0+'|'+G.leg+'|'+G.log.length+'|'+G.cur:'';if(k!==this.tk){this.tk=k;this.blindN=0}},
   dupe(h){this.turnSync();const taps=G.turn.filter(d=>d.src==='tap'&&d.x!=null&&!d.cc);if(taps.length-this.blindN<=0)return false;
     let b=null,bd=1e9;for(const d of taps){const e=d.n===h.n&&d.m===h.m?0:Math.hypot(d.x-h.x,d.y-h.y);if(e<30&&e<bd){bd=e;b=d}}
@@ -1699,7 +1741,7 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
   async revive(){if(!this.lost||this.stream||this.reviving)return false;this.reviving=true;try{await this.start();this.arm();drawPill();toast('Kamera läuft wieder. Lass die Scheibe frei, bis „Bereit“ erscheint.');return true}catch{toast('Kamera ließ sich nicht starten');return false}finally{this.reviving=false}},
   stop(){this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.on=false;this.w=null;this.wasOn=false;this.lost=null;this.lock?.release?.().catch(()=>{});drawPill();if(view==='camera')drawCam()},
   loop(g=this.gen){
-    if(!this.stream||g!==this.gen)return;const D=this.dbg||(this.dbg={fr:0,fd:0,stall:0,err:'',ct:-1,kick:0});
+    if(!this.stream||g!==this.gen)return;const t0=performance.now(),D=this.dbg||(this.dbg={fr:0,fd:0,stall:0,err:'',ct:-1,kick:0});
     try{
       // iOS hält das Video manchmal an (Ansichtswechsel, Sperrbildschirm): stehendes Bild erkennen und neu anstoßen
       const ct=video.currentTime;if(video.paused||video.readyState<2||ct===D.ct)D.stall++;else D.stall=0;D.ct=ct;
@@ -1718,14 +1760,14 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
             if(this.st==='init'){this.inT=this.inT||Date.now();if(Date.now()-this.inT>6000&&!this.inWarn){this.inWarn=1;toast('Lass die Scheibe kurz frei und das Handy ruhig stehen. Sobald das Bild still ist, geht es los.',5000)}}else this.inT=0}if(SET.mini)drawMini()}
       }
     }catch(e){D.err=String(e&&e.message||e).slice(0,140)}
-    setTimeout(()=>this.loop(g),80);
+    setTimeout(()=>this.loop(g),Math.max(20,80-(performance.now()-t0))); // Rechenzeit zählt mit, sonst sieht ein langsames Handy zu selten hin
   }};
 // Hand an der Scheibe, danach frei, aber die Kamera hat in dieser Aufnahme keinen Pfeil gesehen. Von selbst weiterschalten wäre bei einer Hand ohne Wurf falsch, also fragen
 const Leer={el:null,k:'',
   key:()=>G?G.t0+'|'+G.leg+'|'+G.log.length+'|'+G.cur:'',
   // Zugbeginn merken: Wer eben noch gezogen hat, steht oft noch an der Scheibe
   sync(){const k=this.key();if(k!==this.tk){this.tk=k;this.t=Date.now()}if(this.el&&(k!==this.k||view!=='game'||!human()||judge().done))this.weg();else if(this.el)this.text()},
-  zeig(){this.sync();if(window.Einwerfen?.on()||view!=='game'||!human()||judge().done||Date.now()-this.t<4000)return;
+  zeig(){this.sync();if(window.Einwerfen?.on()||view!=='game'||!human()||Date.now()-this.t<4000)return;if(judge().done){if(Date.now()-wurfT>1500)next();return} // von Hand eingetragen, jetzt gezogen
     if(!this.el){this.el=document.createElement('div');this.el.id='leerFrage';this.el.setAttribute('role','alert');$('toast').append(this.el);this.k=this.key();this.n=G.turn.length;say('Nichts erkannt')}this.text()},
   // Kommt ein Pfeil, solange die Frage offen ist, gehört er vielleicht schon dem Nächsten
   text(){const da=G.turn.length>this.n,m=MODES[G.mode].multi,a=da&&m,h=`<b>${a?'Wirft schon der Nächste?':this.n?'Aufnahme fertig?':'Nichts erkannt, daneben?'}</b><span>${a?`Dann zählt der letzte Pfeil nicht mehr für ${esc(cur().name)}.`:this.n?'Die Scheibe ist wieder frei.':'Die Kamera hat in dieser Aufnahme keinen Pfeil gesehen.'}</span><div class="lf"><button class="btn-sm" data-act="leerNein">${da?'Nein':'Ich werfe noch'}</button><button class="btn-sm btn-acc" data-act="leerJa">${a?'Ja, Nächster':'Weiter'}</button></div>`;
@@ -1884,31 +1926,31 @@ go(P.length?'home':'onboard');
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/three.min.js"></script>
 <script>/* Welche Figur? 'rund' = runde Figur (js/rund.js), 'mensch' = bisherige Figur (js/human.js mit den Daten aus avatar/). Nur dieser eine Wert schaltet um. */window.FIGUR='rund'</script>
-<script src="js/avatar3d.js?v=261223165550"></script>
-<script src="js/human.js?v=261223165550"></script>
-<script src="js/rund.js?v=261223165550"></script>
-<script src="js/look.js?v=261223165550"></script>
-<script src="js/game.js?v=261223165550"></script>
-<script src="js/pro.js?v=261223165550"></script>
-<script src="js/coach.js?v=261223165550"></script>
-<script src="js/bots.js?v=261223165550"></script>
-<script src="js/camcheck.js?v=261223165550"></script>
-<script src="js/camzoom.js?v=261223165550"></script>
-<script src="js/camauto.js?v=261223165550"></script>
-<script src="js/match.js?v=261223165550"></script>
-<script src="js/zahlen.js?v=261223165550"></script>
-<script src="js/cheer.js?v=261223165550"></script>
-<script src="js/cloud.js?v=261223165550"></script>
-<script src="js/caller.js?v=261223165550"></script>
-<script src="js/shotclock.js?v=261223165550"></script>
-<script src="js/play.js?v=261223165550"></script>
-<script src="js/playercard.js?v=261223165550"></script>
-<script src="js/werkstatt.js?v=261223165550"></script>
-<script src="js/online.js?v=261223165550"></script>
-<script src="js/camlink.js?v=261223165550"></script>
-<script src="js/camlog.js?v=261223165550"></script>
-<script src="js/dienst.js?v=261223165550"></script>
-<script src="js/einwerfen.js?v=261223165550"></script>
-<script src="js/nav.js?v=261223165550"></script>
+<script src="js/avatar3d.js?v=261223174412"></script>
+<script src="js/human.js?v=261223174412"></script>
+<script src="js/rund.js?v=261223174412"></script>
+<script src="js/look.js?v=261223174412"></script>
+<script src="js/game.js?v=261223174412"></script>
+<script src="js/pro.js?v=261223174412"></script>
+<script src="js/coach.js?v=261223174412"></script>
+<script src="js/bots.js?v=261223174412"></script>
+<script src="js/camcheck.js?v=261223174412"></script>
+<script src="js/camzoom.js?v=261223174412"></script>
+<script src="js/camauto.js?v=261223174412"></script>
+<script src="js/match.js?v=261223174412"></script>
+<script src="js/zahlen.js?v=261223174412"></script>
+<script src="js/cheer.js?v=261223174412"></script>
+<script src="js/cloud.js?v=261223174412"></script>
+<script src="js/caller.js?v=261223174412"></script>
+<script src="js/shotclock.js?v=261223174412"></script>
+<script src="js/play.js?v=261223174412"></script>
+<script src="js/playercard.js?v=261223174412"></script>
+<script src="js/werkstatt.js?v=261223174412"></script>
+<script src="js/online.js?v=261223174412"></script>
+<script src="js/camlink.js?v=261223174412"></script>
+<script src="js/camlog.js?v=261223174412"></script>
+<script src="js/dienst.js?v=261223174412"></script>
+<script src="js/einwerfen.js?v=261223174412"></script>
+<script src="js/nav.js?v=261223174412"></script>
 </body>
 </html>

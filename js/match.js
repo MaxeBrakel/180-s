@@ -62,7 +62,8 @@ function bs(G,i,lv){G.bs=G.bs||{};const pr=botPers(lv)||{nv:1.1,hs:.16,sl:.025};
 function canWinMatch(G,p){return G.mode==='x01'&&(G.o.sets?(p.sets||0)+1>=G.o.sets&&p.legs+1>=G.o.legs:p.legs+1>=G.o.legs)}
 botTick=function(){clearTimeout(botTimer);if(!G||G.over!==null||cur().kind!=='bot'||view!=='game')return;
   if(G.mode==='x01')botWarm(cur().bot,G.o.out);const j0=judge(),fin=G.mode==='x01'&&!j0.done&&j0.rem<=170&&finish(j0.rem,3-G.turn.length,G.o.out);
-  const tp=botPers(cur().bot)?.tp||1,d=tp*(j0.done?1100+Math.random()*700:fin?(G.turn.length===0?1100:800)+Math.random()*900:550+Math.random()*650);
+  // Tempo wie am echten Brett: kurz hinstellen, dann Pfeil für Pfeil, danach stehen die drei Pfeile lang genug zum Mitlesen
+  const tp=Math.max(.85,botPers(cur().bot)?.tp||1),d=j0.done?2400+Math.random()*400:tp*((G.turn.length===0?1900:fin?1700:1400)+Math.random()*700);
   botTimer=setTimeout(()=>{if(botStep())botTick()},d)};
 // Offenes Menü/Dialog, laufender Jubel (#cheer) oder Spielerkarten-Einlauf (body.intro, #pcStage): Bot wartet, statt dahinter weiterzuwerfen
 const halted=()=>!$('modal').hidden||!!document.getElementById('cheer')||!!document.getElementById('pcStage')||document.body.classList.contains('intro');
