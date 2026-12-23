@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="261223183313">
+<meta name="build" content="261223184713">
 <title>180's</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e0f0d">
@@ -14,22 +14,22 @@
 <meta name="description" content="180's: Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
 <link rel="preload" href="css/fonts/SofiaSans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="css/fonts/SofiaSansExtraCondensed-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/brand.css?v=261223183313">
-<link rel="stylesheet" href="css/fonts.css?v=261223183313">
-<link rel="stylesheet" href="css/app.css?v=261223183313">
-<link rel="stylesheet" href="css/components.css?v=261223183313">
-<link rel="stylesheet" href="css/play.css?v=261223183313">
-<link rel="stylesheet" href="css/playercard.css?v=261223183313">
-<link rel="stylesheet" href="css/home.css?v=261223183313">
-<link rel="stylesheet" href="css/icons.css?v=261223183313">
-<link rel="stylesheet" href="css/game.css?v=261223183313">
-<link rel="stylesheet" href="css/caller.css?v=261223183313">
-<link rel="stylesheet" href="css/shop.css?v=261223183313">
-<link rel="stylesheet" href="css/werkstatt.css?v=261223183313">
-<link rel="stylesheet" href="css/online.css?v=261223183313">
-<link rel="stylesheet" href="css/camlink.css?v=261223183313">
-<link rel="stylesheet" href="css/einwerfen.css?v=261223183313">
-<link rel="stylesheet" href="css/klein.css?v=261223183313">
+<link rel="stylesheet" href="css/brand.css?v=261223184713">
+<link rel="stylesheet" href="css/fonts.css?v=261223184713">
+<link rel="stylesheet" href="css/app.css?v=261223184713">
+<link rel="stylesheet" href="css/components.css?v=261223184713">
+<link rel="stylesheet" href="css/play.css?v=261223184713">
+<link rel="stylesheet" href="css/playercard.css?v=261223184713">
+<link rel="stylesheet" href="css/home.css?v=261223184713">
+<link rel="stylesheet" href="css/icons.css?v=261223184713">
+<link rel="stylesheet" href="css/game.css?v=261223184713">
+<link rel="stylesheet" href="css/caller.css?v=261223184713">
+<link rel="stylesheet" href="css/shop.css?v=261223184713">
+<link rel="stylesheet" href="css/werkstatt.css?v=261223184713">
+<link rel="stylesheet" href="css/online.css?v=261223184713">
+<link rel="stylesheet" href="css/camlink.css?v=261223184713">
+<link rel="stylesheet" href="css/einwerfen.css?v=261223184713">
+<link rel="stylesheet" href="css/klein.css?v=261223184713">
 </head>
 <body>
 <header id="top">
@@ -44,9 +44,9 @@
 <div id="toast" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 <video id="video" playsinline muted autoplay disablepictureinpicture style="position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none"></video>
-<script src="js/icons.js?v=261223183313"></script>
-<script src="js/coins.js?v=261223183313"></script>
-<script src="js/trikot.js?v=261223183313"></script>
+<script src="js/icons.js?v=261223184713"></script>
+<script src="js/coins.js?v=261223184713"></script>
+<script src="js/trikot.js?v=261223184713"></script>
 <script>
 /* ---------- Scheibe ---------- */
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -454,16 +454,17 @@ const Vision={
 // Mehrere Pfeile in einer Änderung: Wer schnell wirft, hat den nächsten schon stecken, bevor der vorige ausgewertet ist.
 // Was der gefundene Pfeil nicht erklärt (Band um seine Achse, hinten so breit wie der Flight), wird noch einmal als eigener Pfeil gesucht
 Vision.nahe=(sg,pmm,eng)=>{const[x,y,u,v]=sg,l=Math.max(1,Math.hypot(u-x,v-y)),a=(u-x)/l,b=(v-y)/l;return(X,Y)=>{const p=(X-x)*a+(Y-y)*b,o=Math.abs((Y-y)*a-(X-x)*b);return p>-7*pmm&&p<l+18*pmm&&o<(eng?6:p<l*.4?7:p<l*.55?15:30)*pmm}};
-Vision.mehr=function(D,cal,IA,IB,t,max,min,gr=0){const out=[t],pmm=Math.sqrt(cal.area/90792),{W,Hh}=D;let cur=D;
+Vision.mehr=function(D,cal,IA,IB,t,max,min,gr=0){const neu=!gr;gr=gr||cal.area*.0125; // noch kein Vergleich da: übliche Größe eines Pfeils, gemessen an echten Fotos
+  const out=[t],pmm=Math.sqrt(cal.area/90792),{W,Hh}=D;let cur=D;
   const teil=(t1,eng)=>{const near=this.nahe(t1.sg,pmm,eng),m=new Uint8Array(cur.m.length);let n=0;
     for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){const i=y*W+x;if(cur.m[i]===2&&!near(x,y)){m[i]=2;n++}}
     // Ohne deutlich größere Änderung als bei einem Pfeil ist es auch nur einer (Schatten, Flight, Hand). Fehlt die übliche Größe noch, muss der Rest selbst fast so groß sein
-    if(n<min*1.2||(gr?cur.n<gr*1.4||n<gr*.35:n<cur.n*.38))return null;const R={...cur,m,n};if(this.blob(R)<Math.max(min,t1.size*cal.area*.2))return null;
+    if(n<min*1.2||cur.n<gr*1.4||n<gr*.35)return null;const R={...cur,m,n};if(this.blob(R)<Math.max(min,t1.size*cal.area*.2))return null;
     const t2=this.dart(R,cal,IA,IB);if(!t2||t2.guess||t2.plen<Math.max(55,t1.plen*(eng?.65:.6))||t2.size<t1.size*.3||t2.plen>Math.max(150,t1.plen*1.9)||Math.hypot(t2.x,t2.y)>235||out.some(q=>Math.hypot(q.x-t2.x,q.y-t2.y)<(eng?6:4)))return null;
     // Den ersten ohne die Punkte des zweiten noch einmal lesen: dann stört er nicht mehr
     const nb=this.nahe(t2.sg,pmm,eng),m1=new Uint8Array(cur.m.length);let k=0;for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){const i=y*W+x;if(cur.m[i]===2&&(near(x,y)||!nb(x,y))){m1[i]=2;k++}}
     const a=this.dart({...cur,m:m1,n:k},cal,IA,IB);if(!eng&&a&&a.plen>t1.plen*.6&&Math.hypot(a.x-t1.x,a.y-t1.y)<25)out[out.length-1]=a;
-    if(eng||!gr)for(const q of[t1,t2])q.conf=Math.min(q.conf||0,.5); // eng nebeneinander gelesen: lieber nachfragen
+    if(eng||neu)for(const q of[t1,t2])q.conf=Math.min(q.conf||0,.5); // eng nebeneinander gelesen: lieber nachfragen
     out.push(t2);cur=R;return t2};
   // gr: übliche Größe eines Pfeils. Ist die Änderung viel größer, stecken zwei mit überlappenden Flights: dann nur den schmalen Streifen des ersten wegnehmen
   while(out.length<max){const t1=out[out.length-1],n0=cur===D?D.n:cur.n;if(!teil(t1)&&!(gr&&n0>gr*1.55&&teil(t1,true)))break}
@@ -1926,32 +1927,32 @@ go(P.length?'home':'onboard');
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/three.min.js"></script>
 <script>/* Welche Figur? 'rund' = runde Figur (js/rund.js), 'mensch' = bisherige Figur (js/human.js mit den Daten aus avatar/). Nur dieser eine Wert schaltet um. */window.FIGUR='rund'</script>
-<script src="js/avatar3d.js?v=261223183313"></script>
-<script src="js/human.js?v=261223183313"></script>
-<script src="js/rund.js?v=261223183313"></script>
-<script src="js/look.js?v=261223183313"></script>
-<script src="js/game.js?v=261223183313"></script>
-<script src="js/pro.js?v=261223183313"></script>
-<script src="js/coach.js?v=261223183313"></script>
-<script src="js/bots.js?v=261223183313"></script>
-<script src="js/camcheck.js?v=261223183313"></script>
-<script src="js/camzoom.js?v=261223183313"></script>
-<script src="js/camauto.js?v=261223183313"></script>
-<script src="js/match.js?v=261223183313"></script>
-<script src="js/zahlen.js?v=261223183313"></script>
-<script src="js/cheer.js?v=261223183313"></script>
-<script src="js/cloud.js?v=261223183313"></script>
-<script src="js/caller.js?v=261223183313"></script>
-<script src="js/shotclock.js?v=261223183313"></script>
-<script src="js/play.js?v=261223183313"></script>
-<script src="js/playercard.js?v=261223183313"></script>
-<script src="js/werkstatt.js?v=261223183313"></script>
-<script src="js/online.js?v=261223183313"></script>
-<script src="js/camlink.js?v=261223183313"></script>
-<script src="js/camlog.js?v=261223183313"></script>
-<script src="js/pruefen.js?v=261223183313"></script>
-<script src="js/dienst.js?v=261223183313"></script>
-<script src="js/einwerfen.js?v=261223183313"></script>
-<script src="js/nav.js?v=261223183313"></script>
+<script src="js/avatar3d.js?v=261223184713"></script>
+<script src="js/human.js?v=261223184713"></script>
+<script src="js/rund.js?v=261223184713"></script>
+<script src="js/look.js?v=261223184713"></script>
+<script src="js/game.js?v=261223184713"></script>
+<script src="js/pro.js?v=261223184713"></script>
+<script src="js/coach.js?v=261223184713"></script>
+<script src="js/bots.js?v=261223184713"></script>
+<script src="js/camcheck.js?v=261223184713"></script>
+<script src="js/camzoom.js?v=261223184713"></script>
+<script src="js/camauto.js?v=261223184713"></script>
+<script src="js/match.js?v=261223184713"></script>
+<script src="js/zahlen.js?v=261223184713"></script>
+<script src="js/cheer.js?v=261223184713"></script>
+<script src="js/cloud.js?v=261223184713"></script>
+<script src="js/caller.js?v=261223184713"></script>
+<script src="js/shotclock.js?v=261223184713"></script>
+<script src="js/play.js?v=261223184713"></script>
+<script src="js/playercard.js?v=261223184713"></script>
+<script src="js/werkstatt.js?v=261223184713"></script>
+<script src="js/online.js?v=261223184713"></script>
+<script src="js/camlink.js?v=261223184713"></script>
+<script src="js/camlog.js?v=261223184713"></script>
+<script src="js/pruefen.js?v=261223184713"></script>
+<script src="js/dienst.js?v=261223184713"></script>
+<script src="js/einwerfen.js?v=261223184713"></script>
+<script src="js/nav.js?v=261223184713"></script>
 </body>
 </html>
