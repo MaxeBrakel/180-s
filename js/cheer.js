@@ -86,7 +86,7 @@ const STYLE={
   cel_nod:{path:'pWalk',move:'mNone',beat:'.6s',fx:'beat',col:'#9aa7ff'},
   cel_jump:{path:'pHop',move:'mNone',beat:'.36s',fx:'dust',col:'#ffd23c'},
   cel_spin:{path:'pCenter',move:'mNone',beat:'.7s',fx:'swirl',col:'#22d8ff'},
-  cel_flex:{path:'pCenter',move:'mNone',beat:'.5s',fx:'bolt',col:'#ff3d8b'},
+  cel_flex:{path:'pCenter',move:'mNone',beat:'.5s',fx:'bolt',col:'#d3262f'},
   cel_crowd:{path:'pCross',move:'mNone',beat:'.5s',fx:'crowd',col:'#2fe08b'},
   cel_slide:{path:'pSlide',move:'mNone',beat:'.3s',fx:'sparks',col:'#ffb020'},
   cel_fire:{path:'pZig',move:'mNone',beat:'.34s',fx:'fire',col:'#ff5a1f'},

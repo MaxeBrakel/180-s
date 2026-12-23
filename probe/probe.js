@@ -26,3 +26,11 @@ function rakete(p,o){const r=fig(),F=A3D_H.FACES;reset(r);r.dart.visible=false;r
   const hoch={...F.jubel,up:.95},auaf={...F.jubel,ez:1,mo:.35,jaw:0,hs:.94,up:-.25,tz:2,mt:.5,ms:.1},duckf={...F.grinsen,ez:1,mo:.26,ms:.12,tz:2,mt:.5,hs:.95,ba:-.5,bh:-.05};
   let f=blend3(F.grinsen,duckf,duck);f=p>.2?A3D_H.blend(f,hoch,E(.2,.27,p)):f;if(p>.6)f=A3D_H.blend(hoch,auaf,E(.61,.64,p));if(p>.7)f=A3D_H.blend(auaf,F.grinsen,E(.7,.8,p));r.face(f);r.sync();return shot(o)}
 const blend3=(a,b,t)=>A3D_H.blend(a,b,t);
+
+/* Mehrere Figuren nebeneinander im Jubel, dazu die Nachrechnung: kleinster Abstand der Hände zu Kopf, Bart, Mütze und Bauch */
+let gruppe=[];function aufstellen(L){gruppe.forEach(r=>S.remove(r.root));if(rig){S.remove(rig.root);rig=null}gruppe=L.map(([av,eq,x])=>{const r=A3D.build(av,eq);r.dart.visible=false;r.root.position.x=x;S.add(r.root);return r})}
+function abstand(r){r.root.updateMatrixWorld(true);const v=new T.Vector3(),o=new T.Vector3(),pkt=[];for(const s of['L','R'])r['hand'+s].traverse(m=>{if(!m.geometry||r.dart===m||r.dart.children.some(c=>c===m||c.children.includes(m)))return;const p=m.geometry.attributes.position;for(let i=0;i<p.count;i+=9)pkt.push(new T.Vector3().fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld))});
+  const f=(grp,filt)=>{let min=9;grp.getWorldPosition(o);grp.children.forEach(m=>{if(!m.geometry||!filt(m))return;const p=m.geometry.attributes.position,Q=[];for(let i=0;i<p.count;i+=3){v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld).sub(o);const l=v.length();if(l>.01)Q.push([v.x/l,v.y/l,v.z/l,l])}
+    for(const w of pkt){v.copy(w).sub(o);const l=v.length();let b=-2,R=0;for(const q of Q){const c=(q[0]*v.x+q[1]*v.y+q[2]*v.z)/l;if(c>b){b=c;R=q[3]}}if(b>.97)min=Math.min(min,l-R)}});return min};
+  return[f(r.teile.kopf,m=>m.geometry.userData.dir&&m.visible&&m.geometry.attributes.position.count>2500),f(r.teile.rumpf,()=>true)]}
+function jubelbild(id,t,o){gruppe.forEach(r=>A3D_H.spiel(r,id,t));gruppe.forEach(r=>r.sync());const d=o.mess?gruppe.map(abstand):null;return{u:o.bild===false?null:shot(o),d,fuss:gruppe.map(r=>{const p=r.footL.getWorldPosition(new T.Vector3());return[p.x-r.root.position.x,p.y]})}}

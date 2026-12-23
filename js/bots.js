@@ -22,7 +22,7 @@ const L=[
  ['Basti','m','#efc19e','kurz','#8a5a2b','stoppel','ohne','sh_premier','Ohne klare Schwäche.',{}],
  ['Jerome','m','#5c341f','afro','#1d1a17','kinn','ohne','sh_champ','Punktet stark, lässt aber Doppel liegen.',{nv:.1}],
  ['Svenja','f','#fbe3d0','lang','#e8d6a0','ohne','ohne','sh_aurora','Kann heiß laufen. Dann wird es eng.',{hs:.06}],
- ['Amara','f','#744328','lang','#1d1a17','ohne','ohne','sh_masters','Nutzt ihre Chancen auf Doppel.',{nv:-.1}],
+ ['Amara','f','#744328','iro','#e8d6a0','ohne','ohne','sh_masters','Nutzt ihre Chancen auf Doppel.',{nv:-.1}],
  ['Luca','m','#e2a97f','locken','#4a2f1d','ohne','ohne','sh_gala_green','Schwankt noch, aber auf sehr hohem Niveau.',{hs:.05}],
  ['Leyla','f','#c08356','dutt','#1d1a17','ohne','ohne','sh_gala_red','Wirft kaum einen Pfeil daneben.',{sl:-.008}],
  ['Henrik','m','#f6d5bc','maehne','#c99a4b','voll','ohne','sh_gala_gold','Nimmt sich Zeit und trifft die Doppel.',{nv:-.1,tp:1.2}],
