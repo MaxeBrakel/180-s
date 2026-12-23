@@ -8,7 +8,7 @@ let bad=0;const ok=(b,t)=>{console.log(b?'  ok  ':'  FEHLER',t);if(!b)bad++};
   const bild=(n,s)=>{wx.fillStyle='#223';wx.fillRect(0,0,1920,1440);wx.drawImage(im[n],554+s,s*.7);return wx.getImageData(0,0,1920,1440).data};const a=Vision.auto(bild(0,0),1920,1440);Cam.pts=a.pts;const ev=[];let t=1e6;
   const w=new Watcher(Vision.calibrate(a.pts,1920,1440),{state(){},dart:h=>ev.push(lab(hitAt(h.x,h.y))),takeout(){ev.push('Z')},blind(){}});const f=(n,m,s=0)=>{for(let i=0;i<m;i++){w.feed(bild(n,s),null,t);t+=140}};
   f(0,8);f(1,10);f(2,10);f(3,10);f(0,16);
-  f(1,10,2);const _d=Vision.diff;Vision.diff=function(ref){const q=_d.apply(this,arguments);return ref===w.refI&&ref!==w.empty?{...q,n:0}:q};f(2,14,2);Vision.diff=_d;f(0,30,2);
+  const e0=w.empty;w.clear();ev.push(e0===w.empty?'gleiches Leerbild':'');f(1,10,2);const _d=Vision.diff;Vision.diff=function(ref){const q=_d.apply(this,arguments);return ref===w.refI&&ref!==w.empty?{...q,n:0}:q};f(2,14,2);Vision.diff=_d;f(0,30,2);
   // zweite Erkennung verschluckt den Pfeil still: das Bild muss trotzdem da sein
   await CamLog.sichern();const l=CamLog.liste(),v=[];for(const x of l)v.push(await CamLog.hole(x.id));return{ev,l,v:v.map(q=>({n:q.d.length,k:q.d.map(z=>z.k+(z.read?' '+z.read:'')+' '+JSON.stringify(z.bx)+' '+Math.round(z.b.length/1366)+'KB'),leer:Math.round(q.leer.length/1366)})),er:(store.get('camVerlauf',[]).length)}},us);
  console.log(JSON.stringify(r,null,1).slice(0,2600));
