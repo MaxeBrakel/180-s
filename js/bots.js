@@ -1,10 +1,10 @@
 /* 180's – 20 Bot-Stufen mit eigener Figur und Persönlichkeit.
    s  = Streuung in mm (Tabelle SIG)
-   nv = Nerven aufs Doppel (>1 = zittert), hs = heiße/kalte Phasen, sl = Ausrutscher-Quote */
+   nv = Streuung aufs Doppel im Verhältnis zur normalen, hs = heiße/kalte Phasen, sl = Ausrutscher-Quote */
 (()=>{
 // Streuung je Stufe: mit der echten Bot-Logik (Nerven, Phasen, Ausrutscher, Zielwahl) an je 2500 Legs 501 Double Out ausgemessen,
 // bis der 3-Dart-Average über ganze Legs zum angezeigten passt. Nach Änderungen an Logik oder Persönlichkeit neu messen (test/bots.js prüft das).
-const SIG=[24.22,21.29,19.03,16.55,16.35,15.1,14.05,13.73,12.28,11.41,10.64,10.4,9.28,8.43,8.09,7.73,7.07,6.62,6.32,5.74];
+const SIG=[34.23,29.59,25.02,20.21,19.73,17.8,16.23,15.8,13.61,12.44,11.45,11.24,9.77,8.83,8.51,8.13,7.24,6.72,6.38,5.77];
 // Name, Geschlecht, Haut, Frisur, Haarfarbe, Bart, Brille, Trikot, Eigenart, Persönlichkeits-Anpassung (nv, hs, sl siehe oben, tp = Bedenkzeit)
 const L=[
  ['Manni','m','#efc19e','glatze','#4a2f1d','voll','ohne','sh_check','Mal läuft es, mal gar nicht.',{hs:.1}],
@@ -30,10 +30,11 @@ const L=[
 // Körper je Stufe: Statur, Größe, Augen, Kinn (0 bis 1). Damit sind die Bots am Umriss zu unterscheiden
 const K=[[1,.3,.4,1],[.6,.2,.6,.6],[.75,.45,.3,.7],[.2,.9,.6,.2],[.5,.55,.5,.5],[.3,.75,.4,.6],[.85,.35,.4,.9],[.35,.6,.8,.3],[.1,1,.5,.2],[.45,.35,.6,.5],[.4,.8,.7,.5],[.7,.5,.6,.7],[.55,.1,.8,.8],[.15,.7,.5,.4],[.25,1,.7,.3],[.8,.6,.5,.6],[.3,.2,1,.4],[.4,.05,.9,.6],[.95,1,.3,1],[.2,.85,.4,.1]];
 const N=L.length;
-// Grund-Persönlichkeit wandert mit der Stufe: Anfänger nervöser und wechselhafter
-const base=t=>({nv:1.2-.32*t,hs:.22-.1*t,sl:.06-.05*t});
+// Grund-Persönlichkeit wandert mit der Stufe: Anfänger wechselhafter. Aufs Doppel wird ruhiger gezielt (nv unter 1):
+// sonst punkten sie weit über ihrer Stufe und hängen dann endlos am Finish
+const base=t=>({nv:.72+.14*t,hs:.22-.1*t,sl:.06-.05*t});
 const list=L.map(([n,g,skin,hair,hc,beard,glasses,sh,d,adj],i)=>{const l=i+1,t=i/(N-1),avg=Math.round(25+t*80),b=base(t);
-  const pr={nv:Math.max(.75,b.nv+(adj.nv||0)),hs:Math.max(.06,b.hs+(adj.hs||0)),sl:Math.max(.004,b.sl+(adj.sl||0)),tp:adj.tp||1};
+  const pr={nv:Math.max(.62,b.nv+(adj.nv||0)),hs:Math.max(.06,b.hs+(adj.hs||0)),sl:Math.max(.004,b.sl+(adj.sl||0)),tp:adj.tp||1};
   return{n,l,s:SIG[i],a:'~'+avg,d,pr,sh,av:{g,skin,hair,hc,beard,glasses,ec:'#3a2a1e',w:K[i][0],h:K[i][1],eye:K[i][2],jaw:K[i][3]}}});
 BOTS.length=1;BOTS.push(...list);
 window.botPers=lv=>BOTS[lv]?.pr;
@@ -46,7 +47,7 @@ const NORM=[];for(let i=0;i<20;i++)for(let k=0;k<20;k++){const r=Math.sqrt(-2*Ma
 function brain(lv,out){
   const s=BOTS[lv].s,nv=BOTS[lv].pr.nv,spread=new Map(),V=[],best=[];
   // Trefferbild eines Ziels: [Punkte, Doppel/Triple, Anteil]
-  const hits=t=>{const k=t.n*4+t.m;let r=spread.get(k);if(r)return r;const[x,y]=aimPoint(t),q=t.m===2?s*nv:s,c={};
+  const hits=t=>{const k=t.n*4+t.m;let r=spread.get(k);if(r)return r;const[x,y]=aimPoint(t),q=t.m===2?s*(t.n===25?Math.max(1,nv):nv):s,c={};
     for(const[a,b]of NORM){const d=hitAt(x+a*q,y+b*q),i=d.n*4+d.m;c[i]=(c[i]||0)+1/NORM.length}
     r=Object.entries(c).map(([i,p])=>({v:(i>>2)*(i&3),d:{n:i>>2,m:i&3},p}));spread.set(k,r);return r};
   // Erwartete weitere Aufnahmen, wenn bei Rest rem und left Pfeilen auf t geworfen wird. x = Wert bei neuer Aufnahme mit rem

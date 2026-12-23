@@ -72,7 +72,7 @@ function botStep(){if(!G||G.over!==null||cur().kind!=='bot')return false;if(halt
     if(G.turn.length===0&&b.v!==G.visits.length){b.v=G.visits.length;b.z=.62*b.z+.78*gauss()*.6}  // Rhythmus: heiße/kalte Phasen
     const t=botAim(G,j),[x,y]=aimPoint(t);
     let s=B.s*b.f*Math.exp(b.pr.hs*b.z);
-    if(t.m===2){s*=b.pr.nv;if(canWinMatch(G,p))s*=1.08+Math.random()*.1}
+    if(t.m===2){s*=t.n===25?Math.max(1,b.pr.nv):b.pr.nv;if(canWinMatch(G,p))s*=1.08+Math.random()*.1}
     if(t.m===2&&G.mode==='x01'&&G.turn.length===0&&b.z<-.4)s*=1.08;
     if(Math.random()<b.pr.sl)s*=2.6;  // Ausrutscher
     throwDart(hitAt(x+b.bx*B.s*.4+gauss()*s,y+b.by*B.s*.4+gauss()*s),'bot');return true}
