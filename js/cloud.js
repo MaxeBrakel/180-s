@@ -25,17 +25,21 @@ function mirror(cp,self){
   const s=cp.stats;if(s){const st=p.st;Object.assign(st,{darts:s.darts??st.darts,xd:s.xd??st.xd,pts:s.pts??st.pts,f9p:s.f9p??st.f9p,f9d:s.f9d??st.f9d,v100:s.v100??st.v100,v140:s.v140??st.v140,v180:s.v180??st.v180,hiV:s.hiV??st.hiV,coA:s.coA??st.coA,coH:s.coH??st.coH,hiCo:s.hiCo??st.hiCo,legs:s.legs??st.legs,legsW:s.legsW??st.legsW,m:s.m??st.m,w:s.w??st.w,best:s.best||st.best,prN:s.prN??st.prN});
     if(Array.isArray(s.vb)&&s.vb.length===7)st.vb=s.vb;if(Array.isArray(s.avgs)&&s.avgs.length)st.avgs=s.avgs;if(s.prac)st.prac={...st.prac,...s.prac};if(s.botMax)p.botMax=Math.max(p.botMax||0,Math.min(20,+s.botMax||0));p.st=cleanStats(st)}
   if(cp.streak!=null)p.streak={d:dayKey(),n:Math.max(0,+cp.streak||0)};
-  if(self){p.self=true;if(p.trOffen)setTimeout(()=>window.trikotSenden?.(p),1500)}
+  if(self){for(const q of P)if(q!==p&&q.self)q.self=false;p.self=true;if(p.trOffen)setTimeout(()=>window.trikotSenden?.(p),1500)}
   saveP();return p;
 }
 const isOwn=p=>!!(p?.cloud&&CL.user&&p.cloud===CL.user.id);
 window.__sb=sb;window.isOwnCloud=isOwn;
 
+// Nach dem Anmelden ist das eigene Konto der aktive Spieler, nicht mehr das alte Profil dieses Geräts. Danach gilt, was der Spieler auswählt
+function eigen(p){const alt=active;active=p.id;store.set('kontoAktiv',p.cloud);
+  if(alt!==p.id&&SETUP?.parts){if(SETUP.parts.some(q=>q.pid===p.id))SETUP.parts=SETUP.parts.filter(q=>q.pid!==alt);else for(const q of SETUP.parts)if(q.pid===alt){q.pid=p.id;q.name=p.name}store.set('setup',SETUP)}}
+
 /* ---------- Sitzung ---------- */
 async function refresh(){
   if(!sb)return;
   try{const{data}=await sb.auth.getSession();CL.user=data.session?.user||null}catch{CL.user=null}
-  if(CL.user){try{CL.me=await rpc('get_me');if(CL.me){const p=mirror(CL.me,true);if(p&&!P.some(q=>q.id===active))active=p.id;saveP()}}catch(e){console.warn(e)}}
+  if(CL.user){try{CL.me=await rpc('get_me');if(CL.me){const p=mirror(CL.me,true);if(p&&(store.get('kontoAktiv',null)!==CL.me.id||!P.some(q=>q.id===active)))eigen(p);saveP()}}catch(e){console.warn(e)}}
   else CL.me=null;
   if(!CL.prices){try{const{data}=await sb.from('items').select('id,price,min_level');(data||[]).forEach(r=>{const i=item(r.id);if(i){i.p=r.price;if(r.min_level)i.lv=r.min_level}});CL.prices=true}catch{}}
   CL.ready=true;await flush();await pendingCheckin();
@@ -254,7 +258,8 @@ Object.assign(ACT,{
   cAuth:el=>{authTab=el.dataset.v;authModal()},
   cMail:()=>openModal(`<h2>E-Mail</h2><p class="soft" style="margin:6px 0 12px">Damit du ein vergessenes Passwort zurücksetzen kannst. Du bekommst einen Bestätigungs-Link.</p><form class="col" data-form="cmail" style="gap:10px"><input id="nMail" type="email" required placeholder="E-Mail" aria-label="E-Mail"><button class="btn-acc">Speichern</button></form><p id="aMsg" class="hot" role="status"></p>`),
   cPw:()=>openModal(`<h2>Passwort ändern</h2><form class="col" data-form="cpw" style="gap:10px;margin-top:12px"><input id="nPw" type="password" minlength="6" required placeholder="Neues Passwort" autocomplete="new-password" aria-label="Neues Passwort"><button class="btn-acc">Speichern</button></form><p id="aMsg" class="hot" role="status"></p>`),
-  cOut:async()=>{await sb.auth.signOut();CL.user=null;CL.me=null;closeModal();toast('Abgemeldet.');go(view)},
+  cEigen:()=>{const p=P.find(isOwn);if(p){active=p.id;saveP();go('profile')}},
+  cOut:async()=>{await sb.auth.signOut();store.set('kontoAktiv',null);CL.user=null;CL.me=null;closeModal();toast('Abgemeldet.');go(view)},
   cSync:async()=>{await flush();await syncPlayers();accountModal(CL.queue.length?'Server nicht erreichbar. Versuch es später nochmal.':'Abgeglichen.')},
   cPin:()=>openModal(`<h2>PIN</h2><form class="col" data-form="cpinset" style="gap:10px;margin-top:12px"><input id="nPin" type="password" inputmode="numeric" maxlength="4" placeholder="Neue PIN (4 Ziffern)" required aria-label="Neue PIN"><button class="btn-acc">Speichern</button></form><p id="aMsg" class="hot" role="status"></p>`),
   cCode:()=>openModal(`<h2>An Station einchecken</h2><p class="soft" style="margin:6px 0 12px">Code von der Spielstation eingeben.</p><form class="col" data-form="ccode" style="gap:10px"><input id="cCode" maxlength="8" placeholder="CODE" autocapitalize="characters" required aria-label="Code" style="text-transform:uppercase;letter-spacing:.15em"><button class="btn-acc">Einchecken</button></form>`),
@@ -288,8 +293,9 @@ saveEditor=function(){const r=_save.apply(this,arguments);const p=me();if(isOwn(
 /* ---------- Einbau in Profil, Spielen, Einstellungen ---------- */
 const _vProfile=vProfile;
 vProfile=function(){const h=_vProfile(),p=me();
-  const bar=`<section class="card row" style="gap:10px"><span id="cloudDot" class="cdot ${!CL.user?'off':CL.queue.length?'wait':'ok'}"></span><div class="grow"><b>${CL.me?esc(CL.me.username)+' · online':'Online-Konto'}</b><small class="soft" style="display:block">${p?.cloud&&!isOwn(p)?'Eingecheckt an dieser Station':CL.me?'Fortschritt wird gesichert':'Anmelden, um überall mit deinem Fortschritt zu spielen'}</small></div>
-    <button class="btn-sm" data-act="cloud">${CL.user?'Konto':'Anmelden'}</button>${CL.me?'<button class="btn-sm" data-act="cCode">Code</button>':''}</section>`;
+  const fremd=CL.me&&!isOwn(p);
+  const bar=`<section class="card row" style="gap:10px"><span id="cloudDot" class="cdot ${!CL.user?'off':CL.queue.length?'wait':'ok'}"></span><div class="grow"><b>${CL.me?(fremd?'Angemeldet als ':'')+esc(CL.me.username)+(fremd?'':' · online'):'Online-Konto'}</b><small class="soft" style="display:block">${fremd?`Du siehst gerade ${esc(p?.name||'')}, ${p?.cloud?'ein anderes Konto':'nur auf diesem Gerät gespeichert'}`:p?.cloud&&!isOwn(p)?'Gerade nicht angemeldet':CL.me?'Fortschritt wird gesichert':'Anmelden, um überall mit deinem Fortschritt zu spielen'}</small></div>
+    ${fremd?`<button class="btn-sm btn-acc" data-act="cEigen">Zu ${esc(CL.me.username)}</button>`:`<button class="btn-sm" data-act="cloud">${CL.user?'Konto':'Anmelden'}</button>${CL.me?'<button class="btn-sm" data-act="cCode">Code</button>':''}`}</section>`;
   return h.replace('<div class="seg">',bar+'<div class="seg">')};
 const _vPlay=vPlay;
 vPlay=function(){const h=_vPlay();return h.replace('<div class="row"><button class="grow" data-act="addbot">','<button data-act="checkin" class="btn-ghost">'+ICON('add',20)+'Mit Konto einchecken (PIN / QR)</button><div class="row"><button class="grow" data-act="addbot">')};
