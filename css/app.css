@@ -399,3 +399,4 @@ html.nav-playing,html.nav-playing body{overscroll-behavior-y:none}
 #letzte span{white-space:nowrap}#letzte .neu{font-weight:600}#letzte small{opacity:.65}
 #letzte button{padding:4px 10px;min-height:32px;flex:none}
 @media(max-height:699px){#play #letzte{display:none}}
+#prf{display:flex;flex-direction:column;gap:8px}#prfC{width:100%;max-height:56vh;object-fit:contain;border-radius:var(--r);touch-action:manipulation}.prfP{display:flex;flex-wrap:wrap;gap:8px}
