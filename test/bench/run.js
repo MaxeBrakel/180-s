@@ -17,7 +17,7 @@ const URL=pos[0]||'http://localhost:8146/';
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
 
 const sel=s=>!opt.only||opt.only.some(o=>{const[n,k]=o.split(':');return n===s.scen&&(!k||+k===s.k)});
-const cases=S.build(s=>sel(s)&&(!opt.quick||s.k<=3));
+const cases=S.build((s,extra)=>(!extra||opt.only)&&sel(s)&&(!opt.quick||s.k<=3));
 const real=loadReal();
 
 function loadReal(){const dir=path.join(__dirname,'real');if(!fs.existsSync(dir))return[];const items=[],files=fs.readdirSync(dir);
@@ -46,7 +46,7 @@ function evaluate(spec,r){
   spec.steps.forEach((s,i)=>{const es=r.ev.filter(e=>e.step===i&&e.k==='dart'),bl=r.ev.some(e=>e.step===i&&e.k==='blind');
     if(s.type==='throw'){const t=s.truth,row={id:spec.id,step:i,seed:spec.seed,soll:t.label,edge:t.edge,note:s.note||''};
       if(!es.length){row.art=bl?'gesehen, nicht verortet':'nicht erkannt';row.ist='-'}
-      else{const e=es[0],h=S.hitAt(e.x,e.y);row.ist=S.lab(h);row.mm=+Math.hypot(e.x-t.x,e.y-t.y).toFixed(2);row.art=classify(t,h);if(row.art!=='richtig')row.lage=row.mm<=3?'Spitze knapp daneben (bis 3 mm)':row.mm<=15?'Spitze ungenau (3–15 mm)':'falsche Stelle (über 15 mm: Flight-Ende, Schatten oder anderer Pfeil)';row.x=+e.x.toFixed(2);row.y=+e.y.toFixed(2);
+      else{const e=es[0],h=S.hitAt(e.x,e.y);row.ist=S.lab(h);if(e.nach!=null)row.nach=e.nach;row.mm=+Math.hypot(e.x-t.x,e.y-t.y).toFixed(2);row.art=classify(t,h);if(row.art!=='richtig')row.lage=row.mm<=3?'Spitze knapp daneben (bis 3 mm)':row.mm<=15?'Spitze ungenau (3–15 mm)':'falsche Stelle (über 15 mm: Flight-Ende, Schatten oder anderer Pfeil)';row.x=+e.x.toFixed(2);row.y=+e.y.toFixed(2);
         for(const x of es.slice(1))phantoms.push({id:spec.id,step:i,seed:spec.seed,wo:'doppelt beim Wurf',ist:S.lab(S.hitAt(x.x,x.y))})}
       darts.push(row)}
     else{for(const x of es)phantoms.push({id:spec.id,step:i,seed:spec.seed,wo:s.type==='bounce'?'Abpraller':'beim Ziehen',ist:S.lab(S.hitAt(x.x,x.y))});

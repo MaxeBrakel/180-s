@@ -90,6 +90,11 @@ const SCEN={
     if(s.k%2===0)s.jitter=.15;for(let i=0;i<3;i++){const a=g.u(0,2*Math.PI),m=g.u(1,3);s.steps.push(throwStep(g,s,scatter(g,g.pick(AIMS),22),{shift:[m*Math.cos(a),m*Math.sin(a)],wobble:2,fly:true,note:'Versatz '+m.toFixed(1)+'px'}))}s.steps.push(pullStep(g))}},
   steil:{n:8,cam:true,desc:'Extreme Kamerawinkel: 50–60° seitlich, 35–60° von oben, leicht von unten',make(g,s){
     for(let i=0;i<3;i++)s.steps.push(throwStep(g,s,scatter(g,g.pick(AIMS),25)));s.steps.push(pullStep(g))}},
+  // Nur auf Wunsch (--only aussen): Würfe neben das Double, Abstand und Pfeilnummer gleichmäßig verteilt. Ungerade Fälle: alle drei daneben, gerade: nur einer, die anderen stecken im Feld
+  aussen:{n:48,extra:true,desc:'Daneben: 170–175, 175–185, 185–200, 200–225 mm',make(g,s){
+    const Z=[[170.8,175],[175,185],[185,200],[200,223]],j=Math.floor((s.k-1)/2),um=s.k%4>1;
+    for(let i=0;i<3;i++){const out=s.k%2||i===j%3,z=Z[(s.k%2?j+i:Math.floor(j/3))%4],m=um?g.u(.3,1):0,a=g.u(0,6.28);
+      const t=throwStep(g,s,out?polar(g.u(z[0],z[1]),g.u(0,360)):scatter(g,g.pick(AIMS),22),{shift:[m*Math.cos(a),m*Math.sin(a)],note:out?'außen '+Math.round(z[0]):'innen'});t.hold=32;s.steps.push(t)}s.steps.push(pullStep(g))}},
 };
 const LIGHTS=[{preset:'daemmerung',level:.45,col:[1.05,.82,.62]},{preset:'gegenlicht',level:.7,window:[-1,1]},{preset:'farbstich',level:.9,col:[.82,1.04,.88]},{preset:'farbstich',level:.85,col:[.8,.92,1.18]},
   {preset:'decke',level:1.15,dir:[-.4,1.6,.6]},{preset:'ring',level:.6},{preset:'gegenlicht',level:.6,window:[1,1],haze:40},{preset:'daemmerung',level:.35,col:[1,.85,.7],dir:[1,.3,.8]}];
@@ -104,7 +109,7 @@ function build(filter){
       const{g,spec}=baseCase(name,k,seed,o);
       if(S.cam&&o.el>30)spec.cam.az=spec.cam.az*.4;// von oben: kaum seitlich
       S.make(g,spec);delete spec.body;delete spec.fc;
-      if(!filter||filter(spec))out.push(spec)}}
+      if(S.extra?filter&&filter(spec,true):!filter||filter(spec))out.push(spec)}}
   return out;
 }
 module.exports={build,SCEN,hitAt,lab,edgeDist,W,H};

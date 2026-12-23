@@ -30,7 +30,7 @@ function frames(spec,sc){
       for(const a of amps){F.push({step:si,darts:[...stuck.map(q=>({d:q})),{blur:[-1,0,1].map(t=>({...d,dir:rot(d.dir,ax,a*(.5+.5*t))}))}],offset:jit(),aeKick:s.aeKick})}
       stuck.push(d);
       if(!amps.length)F.push({step:si,darts:stuck.map(q=>({d:q})),offset:jit(),aeKick:s.aeKick});
-      still(7,si);return}
+      still(s.hold||7,si);return}
     if(s.type==='pull'){
       const cam=sc.cam,from=s.from||[spec.cam.az>0?W*.85:W*.15,H+120];
       const handAt=d=>{const p=BS.dartParts(d),m=p.parts[3].B,q=sc.proj(m);return[q[0],q[1]]};
@@ -60,7 +60,7 @@ async function runCase(spec,opt={}){
   const calErr=Math.max(...P.map((p,i)=>Math.hypot(p[0]-truth[i][0],p[1]-truth[i][1])));
   const cal=Vision.calibrate(P,W,H);
   const ev=[];let cur=-1,fi=0;const states={};
-  const w=new Watcher(cal,{state(s){states[s]=(states[s]||0)+1},dart(t){ev.push({k:'dart',step:cur,frame:fi,x:t.x,y:t.y,img:t.img})},takeout(){ev.push({k:'takeout',step:cur,frame:fi})},blind(){ev.push({k:'blind',step:cur,frame:fi})}});
+  const w=new Watcher(cal,{state(s){states[s]=(states[s]||0)+1},dart(t){ev.push({k:'dart',step:cur,frame:fi,nach:fi-F.findIndex(f=>f.step===cur),x:t.x,y:t.y,img:t.img})},takeout(){ev.push({k:'takeout',step:cur,frame:fi})},blind(){ev.push({k:'blind',step:cur,frame:fi})}});
   const times=[],shots={};let rt=0;
   for(fi=0;fi<F.length;fi++){const f=F[fi];cur=f.step;const a=performance.now();const img=fi===0?first:await sc.render(f);rt+=performance.now()-a;
     const b=performance.now();w.feed(img);times.push(performance.now()-b);
