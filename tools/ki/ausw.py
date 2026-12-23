@@ -1,5 +1,5 @@
 from ki import *
-D=lade();Z=[];n=0
+D=sauber(lade());Z=[];n=0
 for s in(3,4,5,6,7):
     if not os.path.exists(S+f'p{s}.pkl'):continue
     _,R=pickle.load(open(S+f'p{s}.pkl','rb'));T=[d for d in D if d['satz']==s]

@@ -1,5 +1,6 @@
-import sys,os,time,pickle;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import sys,os,time,pickle,io,base64,json;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from lade import *
+from PIL import Image
 import jax,jax.numpy as jnp,optax
 from jax import lax,random
 N=96;MM=.5
@@ -34,21 +35,25 @@ def ein(v,n,x,y,a):
 einb=jax.jit(jax.vmap(ein))
 def zuf(r,b):
     return np.stack([r.uniform(0,2*np.pi,b),r.choice([-1,1],b),r.uniform(.88,1.14,b),r.uniform(-9,9,b),r.uniform(-9,9,b),r.uniform(.7,1.4,b),*[r.uniform(-.12,.12,b) for _ in range(3)],r.uniform(-.04,.04,b)],1).astype('f')
-def verlust(P,x,F,ox,oy,f,ank):
+ANK=.1;SYN=.8 # Anteil kuenstlicher Wuerfe im Verhaeltnis zu den echten
+def verlust(P,x,F,ox,oy,f,ank,zx=0.,zy=0.):
     l=jax.nn.log_softmax(netz(P,x));m=(F.reshape(len(f),-1)==f[:,None]);da=m.any(1)
-    a=-jax.scipy.special.logsumexp(jnp.where(m,l,-1e9),1);h=-(ox**2+oy**2)/(2*2.**2);h=jax.nn.softmax(h.reshape(len(f),-1));z=-(h*l).sum(1)
-    return (jnp.where(da,jnp.minimum(a,8.),0)+.25*ank*z).mean()
+    a=-jax.scipy.special.logsumexp(jnp.where(m,l,-1e9),1);zx=jnp.reshape(zx,(-1,1,1));zy=jnp.reshape(zy,(-1,1,1));h=-((ox-zx)**2+(oy-zy)**2)/(2*2.**2);h=jax.nn.softmax(h.reshape(len(f),-1));z=-(h*l).sum(1)
+    return (jnp.where(da,jnp.minimum(a,8.),0)+ank*z).mean()
 def lern(D,schritte,seed=0,P=None,lr=2e-3,bs=16):
     V=np.stack([d['v'] for d in D]).astype('f');Q=np.stack([d['n'] for d in D]).astype('f');X=np.array([d['x'] for d in D],'f');Y=np.array([d['y'] for d in D],'f');f=np.array([d['f'] for d in D])
-    ank=np.array([d['c'] is not None and d['c']>.45 and int(feld(np.array(d['x']),np.array(d['y'])))==d['f'] for d in D]).astype('f')
+    ank=np.array([d['c'] is not None and d['c']>.45 and int(feld(np.array(d['x']),np.array(d['y'])))==d['f'] for d in D]).astype('f')*ANK
+    syn=np.array(['tx' in d for d in D]);ank=np.where(syn,.4,ank).astype('f');ZX=np.array([d.get('tx',d['x'])-d['x'] for d in D],'f');ZY=np.array([d.get('ty',d['y'])-d['y'] for d in D],'f');ank=np.where(np.hypot(ZX,ZY)>25,0,ank).astype('f')
     P=P or init(random.PRNGKey(seed));opt=optax.chain(optax.clip_by_global_norm(1.),optax.adamw(optax.warmup_cosine_decay_schedule(0,lr,60,schritte,1e-5),weight_decay=1e-3));st=opt.init(P);r=np.random.default_rng(seed)
     @jax.jit
-    def step(P,st,v,q,x,y,a,f,an):
-        I,F,ox,oy=jax.vmap(ein)(v,q,x,y,a);L,g=jax.value_and_grad(verlust)(P,I,F,ox,oy,f,an);u,st=opt.update(g,st,P);return optax.apply_updates(P,u),st,L
+    def step(P,st,v,q,x,y,a,f,an,zx,zy):
+        I,F,ox,oy=jax.vmap(ein)(v,q,x,y,a);L,g=jax.value_and_grad(verlust)(P,I,F,ox,oy,f,an,zx,zy);u,st=opt.update(g,st,P);return optax.apply_updates(P,u),st,L
     # korrigierte Pfeile etwas öfter zeigen
-    w=np.array([2. if d['fix'] else 1. for d in D]);w/=w.sum();t=time.time();s=0
+    w=np.array([2. if d.get('fix') else 1. for d in D]);
+    if syn.any():w[syn]*=w[~syn].sum()*SYN/w[syn].sum()
+    w/=w.sum();t=time.time();s=0
     for i in range(schritte):
-        k=r.choice(len(D),bs,p=w);P,st,L=step(P,st,V[k],Q[k],X[k],Y[k],zuf(r,bs),f[k],ank[k]);s+=float(L)
+        k=r.choice(len(D),bs,p=w);P,st,L=step(P,st,V[k],Q[k],X[k],Y[k],zuf(r,bs),f[k],ank[k],ZX[k],ZY[k]);s+=float(L)
         if i%200==199:print(f'  {i+1} {s/200:.3f} {time.time()-t:.0f}s',flush=True);s=0
     return P
 vor=jax.jit(lambda P,x:jax.nn.softmax(netz(P,x)))
@@ -58,9 +63,22 @@ def lies(P,d):
     p=np.asarray(vor(P,I));m=np.bincount(np.asarray(F).ravel(),weights=p.ravel(),minlength=63)/k;px=(p*np.asarray(ox).reshape(k,-1)).sum()/k;py=(p*np.asarray(oy).reshape(k,-1)).sum()/k
     return int(m.argmax()),float(m.max()),d['x']+px,d['y']+py
 def name(f):return'0'if f==0 else'Bull'if f==1 else'25'if f==2 else' TD'[(f-3)//20].strip()+str(B[(f-3)%20])
+def kunst(liste):
+    O=[]
+    for n in liste:
+        for d in json.load(open(S+f's{n}.json')):
+            im=np.asarray(Image.open(io.BytesIO(base64.b64decode(d.pop('png').split(',')[1]))).convert('RGB'));d['v']=im[:,:160];d['n']=im[:,160:];d['f']=fid(d['so']);d['satz']=100;O.append(d)
+    return O
+def sauber(D):
+    "Ausschnitte ohne neuen Pfeil ganz weg; fast verdeckte und widerspruechliche nur beim Lernen weg"
+    g=np.arange(160)-79.5;rr=np.hypot(*np.meshgrid(g,g))<36;O=[]
+    for d in D:
+        e=float((np.abs(d['n'].astype(int)-d['v'].astype(int)).max(-1)[rr]>40).mean());d['neu']=e;d['gut']=e>=.015 and not(d['satz']==7 and d['so']=='20' and d['l']=='5')
+        if e>=.005:O.append(d)
+    return O
 if __name__=='__main__':
-    D=lade();n=int(sys.argv[2])
-    for s in map(int,sys.argv[1].split(',')):
-        P=lern([d for d in D if d['satz']!=s],n);T=[d for d in D if d['satz']==s];R=[lies(P,d) for d in T]
-        pickle.dump((jax.tree.map(np.asarray,P),R),open(S+f'p{s}.pkl','wb'));alt=sum(int(feld(np.array(d['x']),np.array(d['y'])))==d['f'] for d in T)
-        print('Satz',s,len(T),'alt',alt,'KI',sum(r[0]==d['f'] for r,d in zip(R,T)),flush=True)
+    # python ki.py <weggelassene Saetze, z. B. 5,7 oder alle> <Schritte> <kuenstliche Saetze 1,2,3> <Name>
+    D=sauber(lade());n=int(sys.argv[2]);X=kunst(sys.argv[3].split(',')) if sys.argv[3]!='-' else [];weg=[] if sys.argv[1]=='alle' else list(map(int,sys.argv[1].split(',')))
+    P=lern([d for d in D if d['gut'] and d['satz'] not in weg]+X,n,1);pickle.dump(jax.tree.map(np.asarray,P),open(S+sys.argv[4]+'.pkl','wb'))
+    for s in weg:
+        T=[d for d in D if d['satz']==s];R=[lies(P,d) for d in T];print('Satz',s,len(T),'alt',sum(int(feld(np.array(d['x']),np.array(d['y'])))==d['f'] for d in T),'KI',sum(r[0]==d['f'] for r,d in zip(R,T)),flush=True)

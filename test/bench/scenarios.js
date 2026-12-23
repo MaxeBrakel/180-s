@@ -102,7 +102,7 @@ const LIGHTS=[{preset:'daemmerung',level:.45,col:[1.05,.82,.62]},{preset:'gegenl
 function build(filter){
   const out=[];let si=0;
   for(const[name,S]of Object.entries(SCEN)){si++;
-    for(let k=1;k<=S.n;k++){const seed=si*1000+k;
+    for(let k=1;k<=S.n;k++){const seed=si*1000+k+(+(globalThis.process?.env?.SAAT||0))*50000; // SAAT: andere Zufallswürfe, z. B. zum Lernen
       const o={};
       if(S.light){o.light=LIGHTS[(k-1)%LIGHTS.length];o.sigma=o.light.level<.6?6.5:4.5;if(o.light.preset==='farbstich')o.flicker=.03}
       if(S.cam){const m=(k-1)%4;if(m===0||m===1){o.az=50+((k*7)%10);o.el=m?25:5}else if(m===2){o.az=25;o.el=35+k*2.5}else{o.az=30;o.el=-12}}

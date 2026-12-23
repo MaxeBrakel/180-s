@@ -70,19 +70,25 @@ const ARTEN=['Nachbarsegment','falscher Ring','Nachbar + Ring','weit daneben','n
     const p=await ctx.newPage();p.on('pageerror',e=>console.log('  Seitenfehler:',e.message));
     if(ext){// Erkennungsteil der ausgelieferten index.html in einer leeren Seite derselben Herkunft (ohne Animationen der App)
       await ctx.route('**/__bench_leer.html',r=>r.fulfill({status:200,contentType:'text/html',body:'<!doctype html><meta charset=utf-8><title>bench</title>'}));
-      await p.goto(new globalThis.URL('__bench_leer.html',URL).href);await p.addScriptTag({content:ext+'\n;window.Vision=Vision;window.Watcher=Watcher;'})}
+      await p.goto(new globalThis.URL('__bench_leer.html',URL).href);await p.addScriptTag({content:ext+'\n;window.Vision=Vision;window.Watcher=Watcher;window.hitAt=hitAt;window.edgeDist=edgeDist;window.lab=window.lab||(h=>h.n===0?"0":h.n===25?(h.m===2?"Bull":"25"):(h.m===3?"T":h.m===2?"D":"")+h.n);'});
+      // Pfeil-KI mitprüfen, abschaltbar mit KI=0
+      if(process.env.KI!=='0')for(const f of['ki-netz.js','ki.js'])await p.addScriptTag({content:fs.readFileSync(path.join(__dirname,'../../js',f),'utf8')})}
     else await p.goto(URL);
     await p.waitForFunction(()=>typeof Vision!=='undefined'&&typeof Watcher!=='undefined',null,{timeout:60000});
+    // LERN=datei: statt zu lesen die Ausschnitte für tools/ki sammeln (nur mit SAAT, sonst lernt die KI den Prüfstand auswendig)
+    if(process.env.LERN)await p.evaluate(()=>{window.__aus=[];KI.pruef=function(t,cal,IA,IB){const PX=160,MM=.5,c=document.createElement('canvas');c.width=PX*2;c.height=PX;const y=c.getContext('2d');
+      [IA,IB].forEach((F,h)=>{const o=new ImageData(PX,PX);for(let v=0;v<PX;v++)for(let u=0;u<PX;u++){const p=Vision.map(cal.H,t.x+(u-PX/2+.5)*MM,t.y-(v-PX/2+.5)*MM),X=Math.floor(p[0]),Y=Math.floor(p[1]),fx=p[0]-X,fy=p[1]-Y,j=(v*PX+u)*4;o.data[j+3]=255;if(X<0||Y<0||X>=cal.w-1||Y>=cal.h-1)continue;const g=(Y*cal.w+X)*4;for(let k=0;k<3;k++)o.data[j+k]=F[g+k]*(1-fx)*(1-fy)+F[g+4+k]*fx*(1-fy)+F[g+cal.w*4+k]*(1-fx)*fy+F[g+cal.w*4+4+k]*fx*fy}y.putImageData(o,h*PX,0)});
+      __aus.push({x:t.x,y:t.y,c:t.conf,png:c.toDataURL('image/png')});return t}});
     await p.addScriptTag({content:sceneSrc});await p.addScriptTag({content:runSrc});return p};
   const pages=[];for(let i=0;i<Math.max(1,Math.min(opt.jobs,cases.length||1));i++)pages.push(await mkPage());
   const results=new Array(cases.length);let next=0,done=0;
   await Promise.all(pages.map(async p=>{while(next<cases.length){const i=next++;const spec=cases[i];
-    try{results[i]=await p.evaluate(([s,o])=>BenchRun.runCase(s,o),[spec,{dump:!!opt.dump}])}catch(e){results[i]={id:spec.id,err:String(e.message).slice(0,300),ev:[],times:[]}}
+    try{results[i]=await p.evaluate(([s,o])=>BenchRun.runCase(s,o),[spec,{dump:!!opt.dump}]);if(process.env.LERN){const A=await p.evaluate(()=>__aus.splice(0));spec.steps.forEach((s,k)=>{const e=s.type==='throw'&&results[i].ev?.find(e=>e.step===k&&e.k==='dart'),a=e&&A.find(a=>Math.hypot(a.x-e.x,a.y-e.y)<.2);if(a)(globalThis.__L=globalThis.__L||[]).push({...a,id:spec.id+'/'+spec.seed,k,so:s.truth.label,tx:s.truth.x,ty:s.truth.y,g:a.x})})}}catch(e){results[i]={id:spec.id,err:String(e.message).slice(0,300),ev:[],times:[]}}
     done++;if(process.stdout.isTTY)process.stdout.write(`\r  ${done}/${cases.length} Fälle`)}}));
   if(process.stdout.isTTY)process.stdout.write('\r');
   // eigene Fotos
   const realRes=[];for(const it of real){try{const r=await pages[0].evaluate(o=>BenchRun.runReal(o),{id:it.id,urls:it.files.map(f=>'/__bench/'+encodeURIComponent(f)),pts:it.pts,ptsScale:it.ptsScale});realRes.push({it,r})}catch(e){realRes.push({it,r:{err:e.message}})}}
-  for(const b of browsers)await b.close();
+  for(const b of browsers)await b.close();if(process.env.LERN){fs.writeFileSync(process.env.LERN,JSON.stringify(globalThis.__L||[]));console.log('Lernbeispiele',(globalThis.__L||[]).length);return}
 
   // Auswertung
   const per={},all={darts:[],phantoms:[],pulls:[0,0],times:[],calErr:[]};
