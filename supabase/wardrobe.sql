@@ -16,7 +16,7 @@ insert into public.items(id,type,name,coll,price,rarity,min_level,data) values
 ('hd_band','head','Stirnband','basis',300,0,0,'{"k":"band","c1":"#e0312f"}'::jsonb),
 ('hd_cap_black','head','Cap Schwarz','basis',450,0,0,'{"k":"cap","c1":"#1b1d22","c2":"#e0312f"}'::jsonb),
 ('hd_cap_green','head','Cap Oche-Grün','basis',450,0,0,'{"k":"cap","c1":"#138a52","c2":"#0b3d22"}'::jsonb),
-('hd_beanie','head','Wollmütze','nordic',700,0,0,'{"k":"beanie","c1":"#1f4fd1","c2":"#ffd23c"}'::jsonb),
+('hd_beanie','head','Wollmütze','nordic',700,0,0,'{"k":"beanie","c1":"#efe7d4","c2":"#d3262f"}'::jsonb),
 ('hd_phones','head','Kopfhörer','premier',2500,1,0,'{"k":"phones","c1":"#22262e"}'::jsonb),
 ('hd_santa','head','Weihnachtsmütze','gala',1500,1,0,'{"k":"santa","c1":"#c41a32"}'::jsonb),
 ('hd_crown','head','Krone','masters',25000,3,15,'{"k":"crown","c1":"#f5b93d"}'::jsonb),
