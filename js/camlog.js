@@ -59,7 +59,7 @@ function keep(v){chain=chain.then(async()=>{const{e,kl,tm,rd,nz,...o}=v,bad=o.d.
     return recount()}).catch(()=>{});return chain}
 /* ---------- Testmodus: Ablauf und Bilder, auch wenn die Kamera nichts meldet ---------- */
 let E=store.get('camVerlauf',[]),eT=0;const ereignis=e=>{E.push({t:Date.now(),...e});if(E.length>1200)E=E.slice(-1000);clearTimeout(eT);eT=setTimeout(()=>store.set('camVerlauf',E.slice(-1000)),4000)};
-const _no=Watcher.note;Watcher.note=function(i,w){if(alle()&&Cam.stream){const{e,D,k,x,y,conf,zugleich}=i;ereignis({k,...(x!=null?{x,y,conf,f:lab2(i)}:{}),...(zugleich?{zugleich}:{}),...(D?{D}:{}),...(e?{e}:{}),darts:w?.darts})}return _no.apply(this,arguments)};
+const _no=Watcher.note;Watcher.note=function(i,w){if(alle()&&Cam.stream){const{e,D,k,x,y,conf,zugleich,ki,kms}=i;ereignis({k,...(x!=null?{x,y,conf,f:lab2(i)}:{}),...(zugleich?{zugleich}:{}),...(ki?{ki,kms}:{}),...(D?{D}:{}),...(e?{e}:{}),darts:w?.darts})}return _no.apply(this,arguments)};
 // Hat sich das Bild gegenüber dem zuletzt gespeicherten sichtbar geändert? Dann auch ohne Meldung festhalten: So sieht man später übersehene Pfeile und hängendes Ziehen
 function stumm(w){let v=V[V.length-1];const cal=w.cal;if(!v||v.e!==w.empty||v.rd!==(w.runde||0)){if(!w.empty)return;const n=V.length;shot({k:'bild'},w);v=V[V.length-1];if(!v.d[0]?.bx||flaeche(v)<25){V.pop();clearTimeout(v.tm)}return}
   if(v.d.length>9)return;const alt=v.kl;shot({k:'bild'},w);const q=v.d[v.d.length-1];if(!q.bx||flaeche(v)<25){v.d.pop();v.kl=alt;if(!v.d.length)clearTimeout(v.tm)}}
