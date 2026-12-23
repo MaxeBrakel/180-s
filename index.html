@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="261223184713">
+<meta name="build" content="261223192408">
 <title>180's</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e0f0d">
@@ -14,22 +14,22 @@
 <meta name="description" content="180's: Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
 <link rel="preload" href="css/fonts/SofiaSans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="css/fonts/SofiaSansExtraCondensed-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/brand.css?v=261223184713">
-<link rel="stylesheet" href="css/fonts.css?v=261223184713">
-<link rel="stylesheet" href="css/app.css?v=261223184713">
-<link rel="stylesheet" href="css/components.css?v=261223184713">
-<link rel="stylesheet" href="css/play.css?v=261223184713">
-<link rel="stylesheet" href="css/playercard.css?v=261223184713">
-<link rel="stylesheet" href="css/home.css?v=261223184713">
-<link rel="stylesheet" href="css/icons.css?v=261223184713">
-<link rel="stylesheet" href="css/game.css?v=261223184713">
-<link rel="stylesheet" href="css/caller.css?v=261223184713">
-<link rel="stylesheet" href="css/shop.css?v=261223184713">
-<link rel="stylesheet" href="css/werkstatt.css?v=261223184713">
-<link rel="stylesheet" href="css/online.css?v=261223184713">
-<link rel="stylesheet" href="css/camlink.css?v=261223184713">
-<link rel="stylesheet" href="css/einwerfen.css?v=261223184713">
-<link rel="stylesheet" href="css/klein.css?v=261223184713">
+<link rel="stylesheet" href="css/brand.css?v=261223192408">
+<link rel="stylesheet" href="css/fonts.css?v=261223192408">
+<link rel="stylesheet" href="css/app.css?v=261223192408">
+<link rel="stylesheet" href="css/components.css?v=261223192408">
+<link rel="stylesheet" href="css/play.css?v=261223192408">
+<link rel="stylesheet" href="css/playercard.css?v=261223192408">
+<link rel="stylesheet" href="css/home.css?v=261223192408">
+<link rel="stylesheet" href="css/icons.css?v=261223192408">
+<link rel="stylesheet" href="css/game.css?v=261223192408">
+<link rel="stylesheet" href="css/caller.css?v=261223192408">
+<link rel="stylesheet" href="css/shop.css?v=261223192408">
+<link rel="stylesheet" href="css/werkstatt.css?v=261223192408">
+<link rel="stylesheet" href="css/online.css?v=261223192408">
+<link rel="stylesheet" href="css/camlink.css?v=261223192408">
+<link rel="stylesheet" href="css/einwerfen.css?v=261223192408">
+<link rel="stylesheet" href="css/klein.css?v=261223192408">
 </head>
 <body>
 <header id="top">
@@ -44,9 +44,9 @@
 <div id="toast" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 <video id="video" playsinline muted autoplay disablepictureinpicture style="position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none"></video>
-<script src="js/icons.js?v=261223184713"></script>
-<script src="js/coins.js?v=261223184713"></script>
-<script src="js/trikot.js?v=261223184713"></script>
+<script src="js/icons.js?v=261223192408"></script>
+<script src="js/coins.js?v=261223192408"></script>
+<script src="js/trikot.js?v=261223192408"></script>
 <script>
 /* ---------- Scheibe ---------- */
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -402,7 +402,7 @@ const Vision={
         if(d<12)return 0;
         // Drahtkanten, die nur um einen Bruchteil verschoben sind: erklärt ein Nachbarpunkt im Bild davor die Farbe, ist es kein Pfeil
         for(const[ax,ay]of[[1,0],[-1,0],[0,1],[0,-1]])if(Math.max(Math.abs(smp(IA,x+ax,y+ay,0)-r1),Math.abs(smp(IA,x+ax,y+ay,1)-g1),Math.abs(smp(IA,x+ax,y+ay,2)-b1))<Math.min(16,d*.4))return 0;
-        const z=this.shade(r0,g0,b0,r1,g1,b1,tn);if(!z)return d;if(d<22)return 0;
+        const z=this.shade(r0,g0,b0,r1,g1,b1,tn);if(!z||D.hart&&r0+g0+b0>300&&r1+g1+b1<(r0+g0+b0)*Vision.HART)return d;if(d<22)return 0;
         // die Nadel spiegelt Rot und Grün: hier entscheidet nur, ob es daneben ähnlich dunkler ist
         const sd=z=>{const X=x-L.dy*z,Y=y+L.dx*z;return Math.max(Math.abs(smp(IA,X,Y,0)-smp(IB,X,Y,0)*q[0]),Math.abs(smp(IA,X,Y,1)-smp(IB,X,Y,1)*q[1]))};return Math.max(sd(5*sk),sd(-5*sk))>d*.27?0:d};
       for(let a=0;a<SN;a++)for(let o=-hw;o<=hw;o++){const q=s0+dir*a;E[a*ON+o+hw]=px1(L.mx+L.dx*q-L.dy*o+D.x0,L.my+L.dy*q+L.dx*o+D.y0)}
@@ -423,7 +423,12 @@ const Vision={
         for(let a=top+1;a<Math.min(SN,top+7*pmm)&&!add;a++)for(let o=0;o<ON&&!add;o++){const k=a*ON+o;if(!K[k]||R[k]||S[k]||Math.abs(o-hw)>3*pmm)continue;const q=[k];S[k]=1;for(let i=0;i<q.length;i++){const A=q[i]/ON|0,B=q[i]%ON;for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){const c=A+y,d=B+x,e=c*ON+d;if(c>=0&&d>=0&&c<SN&&d<ON&&K[e]&&!S[e]&&!R[e]){S[e]=1;q.push(e)}}}if(q.length>=mn*(voll?1:.5)&&q.reduce((t,e)=>t+E[e],0)/q.length>med*(voll?.8:.35))add=q}
         if(!add)break;for(const k of add){R[k]=1;st.push(k)}grow()}
       if(top>=0){let so=0,n=0;const q=Math.max(1,Math.round(.8*pmm));for(let a=Math.max(0,top-q);a<=top;a++)for(let o=0;o<ON;o++)if(R[a*ON+o]){so+=o-hw;n++}
-        const o=so/n;last=s0+dir*(top-.5);L={mx:L.mx-L.dy*o,my:L.my+L.dx*o,dx:L.dx,dy:L.dy};fine=1}
+        const o=so/n;last=s0+dir*(top-.5);
+        // Stumpfes Ende vor dunklem Feld: das ist die Barrelkante, die schwarze Nadel davor ist unsichtbar. Sie ragt immer ein Stück weiter, also in der Barrelmitte entsprechend weitergehen
+        const br=a=>{let l=ON,r=-1;for(let q=Math.max(0,a|0);q<Math.min(SN,a+pmm);q++)for(let o=0;o<ON;o++)if(R[q*ON+o]){l=Math.min(l,o);r=Math.max(r,o)}return[r-l+1,(l+r)/2-hw]};
+        const b1=br(top-1.6*pmm),b2=br(top-5*pmm);let mo=o;if(Vision.NADEL&&b1[0]>3.4*pmm&&b2[0]>4*pmm){let c=0;for(let k=1;k<=4;k++){const q=last+dir*k*pmm;if(dark(L.mx+L.dx*q-L.dy*b2[1],L.my+L.dy*q+L.dx*b2[1]))c++}
+          if(c>=3){last+=dir*Vision.NADEL*pmm;mo=b2[1];fine=0}}
+        L={mx:L.mx-L.dy*mo,my:L.my+L.dx*mo,dx:L.dx,dy:L.dy};if(mo===o)fine=1}
     }else{let s=last,gap=0;const maxGap=Math.max(6,len*.06);while(gap<maxGap&&Math.abs(s)<3000){if(on(s)){last=s;gap=0}else gap++;s+=dir}}
     // Spitze hinter einem früheren Pfeil verdeckt: über die Länge der bisherigen Pfeile schätzen und als unsicher melden
     const tail=mm(L,dir>0?lo:hi);let guess=false;
@@ -450,6 +455,24 @@ const Vision={
     return{x:p[0],y:p[1],img,sg:[img[0]-D.x0,img[1]-D.y0,L.mx+L.dx*(dir>0?lo:hi),L.my+L.dy*(dir>0?lo:hi)],size:comps[bi].n/cal.area,unc,conf,fine,plen,guess,nah,kurz,ax:pw.dbg&&pw.dbg(L)};
   }
 };
+
+// Die Schattenseite des Barrels ist auf hellem Feld gleichmäßig dunkler, genau wie ein Schatten, und fiel bisher weg: übrig blieb die halbe Breite, und die Spitze rutschte an deren Kante.
+// Darum zweiter Blick: kräftig dunkle Punkte direkt am Pfeil dazunehmen. Ist er damit höchstens so breit wie ein Barrel, gehören sie zu ihm, sonst ist es wirklich ein Schlagschatten
+Vision.HART=.75;Vision.NADEL=2.5;Vision.dart1=Vision.dart;
+Vision.dart=function(D,cal,IA,IB){let t=this.dart2(D,cal,IA,IB);if(!t||t.guess||!IA||!IB)return t;if(!(t.kurz<.75)){if(t.kurz<.85&&t.nah!=null&&t.nah<3.5)t.conf=Math.min(t.conf,.5);return t}
+  // Auffällig kurz: dunkler Barrel auf dunklem Feld. Rundherum mit feiner Schwelle nach dem Rest suchen (die Achse kann noch am Flight hängen)
+  const{m,W,Hh}=D,pm=Math.sqrt(cal.area/90792),[X,Y,U,V]=t.sg,l=Math.hypot(U-X,V-Y)||1,dx=(U-X)/l,dy=(V-Y)/l,F=this.diff(IA,IB,cal,16);
+  if(l>12*pm&&F.m.length===m.length){const m2=m.slice(),h=D.occ;for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){const j=y*W+x;if(m2[j]===2||F.m[j]!==2||h&&D.vor&&D.vor[j]===2)continue;const u=(x-X)*dx+(y-Y)*dy,v=(y-Y)*dx-(x-X)*dy;if((u-l/2)**2+v*v<(95*pm)**2)m2[j]=2}
+    const z=this.dart2({...D,m:m2},cal,IA,IB);if(z&&!z.guess&&z.kurz>=.8&&z.kurz<1.2)t=z}
+  // Bleibt er kurz, steckt die Spitze woanders oder verdeckt: nachfragen statt raten
+  if(t.kurz<.75)t.conf=Math.min(t.conf,.35);return t};
+Vision.dart2=function(D,cal,IA,IB){const t=this.dart1(D,cal,IA,IB);if(!t||t.guess||!IA||!IB)return t;const{m,W,Hh}=D,pm=Math.sqrt(cal.area/90792),[X,Y,U,V]=t.sg,l=Math.hypot(U-X,V-Y);if(l<25*pm)return t;
+  const dx=(U-X)/l,dy=(V-Y)/l,R=Math.ceil(42*pm),m2=m.slice(),M=D.M,gl=[1,1,1],b=Array.from({length:36},()=>[99,-99,0]);let k=0;
+  for(let y=Math.max(0,Y-R|0);y<Math.min(Hh,Y+R);y++)for(let x=Math.max(0,X-R|0);x<Math.min(W,X+R);x++){const j=y*W+x;if(m[j]!==1&&m[j]!==2)continue;const u=((x-X)*dx+(y-Y)*dy)/pm,v=((y-Y)*dx-(x-X)*dy)/pm;if(u<-9||u>35||Math.abs(v)>9)continue;
+    if(m[j]===1){const i=((y+D.y0)*cal.w+x+D.x0)*4,q=M?this.gAt(M,x+D.x0,y+D.y0,gl):gl,a=IA[i]+IA[i+1]+IA[i+2];if(!(a>300&&IB[i]*q[0]+IB[i+1]*q[1]+IB[i+2]*q[2]<a*this.HART))continue;m2[j]=2;k++}
+    if(u>=0&&u<35){const z=b[u|0];if(v<z[0])z[0]=v;if(v>z[1])z[1]=v;z[2]++}}
+  if(k<6*pm*pm)return t;const w=b.slice(4,20).filter(z=>z[2]>2).map(z=>z[1]-z[0]).sort((a,c)=>a-c),br=w[w.length>>1]||0;
+  if(w.length<8||br>10)return t;const z=this.dart1({...D,m:m2,hart:true},cal,IA,IB);return z&&Math.hypot(z.x-t.x,z.y-t.y)<16?z:t};
 
 // Mehrere Pfeile in einer Änderung: Wer schnell wirft, hat den nächsten schon stecken, bevor der vorige ausgewertet ist.
 // Was der gefundene Pfeil nicht erklärt (Band um seine Achse, hinten so breit wie der Flight), wird noch einmal als eigener Pfeil gesucht
@@ -601,10 +624,16 @@ class Watcher{
   wires(){if(!this.empty)return null;if(this.wE!==this.empty||this.wC!==this.cal){this.wE=this.empty;this.wC=this.cal;const c=this.cal;let p=Vision.ref.map(([x,y])=>Vision.map(c.H,x,y)),ok=false;
       for(let k=0;k<3;k++){const r=Vision.refine(p,this.empty,c.w,c.h);if(!r||!r.ok)break;ok=true;p=r.pts;if(r.shift<.2)break}this.wP=ok?p:null}return this.wP}
   keep(a){return a.raw?a.c.slice():a.c}
+  // Netz an den Drähten einrasten. Gilt nur, wenn die Suche zur Ruhe kommt, höchstens etwa 3 mm entfernt liegt (nie am Nachbardraht) und die Farben danach nicht schlechter passen
+  rast(pts,d){try{const{w,h}=this.cal,mm=Math.sqrt(this.cal.area/90792);let p=pts,r=null;for(let k=0;k<4;k++){r=Vision.refine(p,d,w,h);if(!r||!r.ok||r.n<150)return null;p=r.pts;if(r.shift<.3)break}
+      const z=Math.max(...p.map((q,i)=>Math.hypot(q[0]-pts[i][0],q[1]-pts[i][1])));if(!(r.shift<.6&&z<3.2*mm&&r.res<.7*mm+.6))return null;if(z<1.5)return p;
+      const a=Vision.verify(Vision.calibrate(pts,w,h),d)??0,b=Vision.verify(Vision.calibrate(p,w,h),d)??0;return b>=a-.02?p:null}catch(e){return null}}
+  // Leere, ruhige Scheibe vor der Kamera: sitzt das Netz nicht genau auf den Drähten, jetzt nachziehen. Sonst wandert es über den Abend Millimeter um Millimeter
+  sitz(d){const c=this.cal,o=Vision.ref.map(([x,y])=>Vision.map(c.H,x,y)),p=this.rast(o,d);if(p&&Math.max(...p.map((q,i)=>Math.hypot(q[0]-o[i][0],q[1]-o[i][1])))>.7)this.rebase(d,p)}
   // Einrichtung nachführen: Punkte mit der gemessenen Verschiebung mitziehen, an den Drähten fein einrasten, neue Vorlage
   rebase(d,pts){const old=this.cal,S=this.stab,w=old.w,h=old.h;this.evD=0;
     if(!pts){pts=Vision.ref.map(([x,y])=>Stab.ap(S.H,...Vision.map(old.H,x,y)));
-      try{const r=Vision.refine(pts,d,w,h);if(r&&r.ok&&r.shift<1.5)pts=r.pts}catch(e){}}
+      pts=this.rast(pts,d)||pts}
     const moved=Vision.ref.reduce((a,[x,y],i)=>Math.max(a,Math.hypot(pts[i][0]-Vision.map(old.H,x,y)[0],pts[i][1]-Vision.map(old.H,x,y)[1])),0);
     this.cal=Vision.calibrate(pts,w,h);this.stab=new Stab(this.cal);const L=this.stab.level(d);this.stab.anchor(L);this.prev=this.stab.grid(L);this.prevR=null;
     (this.cb.recal||Watcher.recal)?.(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]),this.cal,{moved});return old}
@@ -650,7 +679,7 @@ class Watcher{
       if(!this.sure&&Vision.stuck(this.cal,d).hit){this.quiet=-6;this.frei=0;if(!this.voll){this.voll=true;this.note('voll',{})}this.cb.state('voll');return}
       // Frisch gezogen: eine Hand, die kurz stillhält, darf nicht mit aufs Leerbild. Erst übernehmen, wenn die freie Scheibe danach noch eine halbe Sekunde ohne Bewegung zu sehen ist
       if(this.voll&&!this.sure){this.frei=this.frei||now;if(now-this.frei<500){this.quiet=0;return}}
-      this.voll=false;this.empty=this.refI=d.slice();this.softE=this.softR=false;this.cb.state('ready');return}
+      this.voll=false;this.sitz(d);this.empty=this.refI=d.slice();this.softE=this.softR=false;this.cb.state('ready');return}
     const cal=this.cal,e=Vision.diff(this.empty,A.c,cal,30,!A.raw||this.softE),min=cal.area*.0018;
     // Starker örtlicher Lichtwechsel (Schatten, Hand): erst noch einmal ruhige Bilder abwarten, bleibt er, wird ausgewertet
     if(!Vision.flat(e.M,.15,.1)&&!this.lw){this.lw=1;this.quiet=0;this.cb.state('move');return}this.lw=0;
@@ -663,7 +692,7 @@ class Watcher{
       const had=this.darts;
       // Außen steckt noch ein Pfeil: Leerbild behalten, sonst käme seine Nadel mit hinein und sähe beim Ziehen wie ein neuer Pfeil aus
       if(this.ad.length){this.refI=this.keep(A);this.softR=!A.raw;this.wait=this.wait||had>0;this.clear();this.cb.state(this.wait?'pull':'ready');return}
-      if(!A.raw&&(S.stable()||S.disp>3)){this.rebase(d);A={c:d,raw:true}}
+      if(!A.raw&&(S.stable()||S.disp>3)){this.rebase(d);A={c:d,raw:true}}else if(A.raw&&e.n<min)this.sitz(d);
       this.empty=this.refI=this.keep(A);this.softE=this.softR=!A.raw;this.clear();
       // Sitzt das Netz noch auf den richtigen Farben? Sonst Scheibe neu suchen, statt still falsche Felder zu zählen
       const v=A.raw?Vision.verify(this.cal,d):null;if(v!=null&&v<.6){if(++this.vb>1){this.vb=0;const np=(this.cb.relocate||Watcher.relocate)?.(d,this.cal);if(np)this.relocate(np,d)}}else this.vb=0;
@@ -1927,32 +1956,32 @@ go(P.length?'home':'onboard');
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/three.min.js"></script>
 <script>/* Welche Figur? 'rund' = runde Figur (js/rund.js), 'mensch' = bisherige Figur (js/human.js mit den Daten aus avatar/). Nur dieser eine Wert schaltet um. */window.FIGUR='rund'</script>
-<script src="js/avatar3d.js?v=261223184713"></script>
-<script src="js/human.js?v=261223184713"></script>
-<script src="js/rund.js?v=261223184713"></script>
-<script src="js/look.js?v=261223184713"></script>
-<script src="js/game.js?v=261223184713"></script>
-<script src="js/pro.js?v=261223184713"></script>
-<script src="js/coach.js?v=261223184713"></script>
-<script src="js/bots.js?v=261223184713"></script>
-<script src="js/camcheck.js?v=261223184713"></script>
-<script src="js/camzoom.js?v=261223184713"></script>
-<script src="js/camauto.js?v=261223184713"></script>
-<script src="js/match.js?v=261223184713"></script>
-<script src="js/zahlen.js?v=261223184713"></script>
-<script src="js/cheer.js?v=261223184713"></script>
-<script src="js/cloud.js?v=261223184713"></script>
-<script src="js/caller.js?v=261223184713"></script>
-<script src="js/shotclock.js?v=261223184713"></script>
-<script src="js/play.js?v=261223184713"></script>
-<script src="js/playercard.js?v=261223184713"></script>
-<script src="js/werkstatt.js?v=261223184713"></script>
-<script src="js/online.js?v=261223184713"></script>
-<script src="js/camlink.js?v=261223184713"></script>
-<script src="js/camlog.js?v=261223184713"></script>
-<script src="js/pruefen.js?v=261223184713"></script>
-<script src="js/dienst.js?v=261223184713"></script>
-<script src="js/einwerfen.js?v=261223184713"></script>
-<script src="js/nav.js?v=261223184713"></script>
+<script src="js/avatar3d.js?v=261223192408"></script>
+<script src="js/human.js?v=261223192408"></script>
+<script src="js/rund.js?v=261223192408"></script>
+<script src="js/look.js?v=261223192408"></script>
+<script src="js/game.js?v=261223192408"></script>
+<script src="js/pro.js?v=261223192408"></script>
+<script src="js/coach.js?v=261223192408"></script>
+<script src="js/bots.js?v=261223192408"></script>
+<script src="js/camcheck.js?v=261223192408"></script>
+<script src="js/camzoom.js?v=261223192408"></script>
+<script src="js/camauto.js?v=261223192408"></script>
+<script src="js/match.js?v=261223192408"></script>
+<script src="js/zahlen.js?v=261223192408"></script>
+<script src="js/cheer.js?v=261223192408"></script>
+<script src="js/cloud.js?v=261223192408"></script>
+<script src="js/caller.js?v=261223192408"></script>
+<script src="js/shotclock.js?v=261223192408"></script>
+<script src="js/play.js?v=261223192408"></script>
+<script src="js/playercard.js?v=261223192408"></script>
+<script src="js/werkstatt.js?v=261223192408"></script>
+<script src="js/online.js?v=261223192408"></script>
+<script src="js/camlink.js?v=261223192408"></script>
+<script src="js/camlog.js?v=261223192408"></script>
+<script src="js/pruefen.js?v=261223192408"></script>
+<script src="js/dienst.js?v=261223192408"></script>
+<script src="js/einwerfen.js?v=261223192408"></script>
+<script src="js/nav.js?v=261223192408"></script>
 </body>
 </html>
