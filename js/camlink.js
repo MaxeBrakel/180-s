@@ -45,7 +45,7 @@ const qs=new URLSearchParams(location.search),devCode=(qs.get('cam')||'').replac
 const DEV=devCode.length===6;
 const LBL={ready:'Kamera bereit',move:'Bild unruhig',pull:'Pfeile ziehen',voll:'Pfeile ziehen',blocked:'Sicht verdeckt',init:'Scheibe wird erkannt',shift:'Kamera verrutscht',setup:'Wird eingerichtet',off:'Kamera aus',lost:'Kamera verloren'};
 const SHORT={ready:'bereit',move:'unruhig',pull:'ziehen',voll:'ziehen',blocked:'verdeckt',init:'erkennt',shift:'verrutscht'};
-const CL=window.CamLink={dev:DEV,hold:()=>DEV||!!(M.room&&M.peer)};
+const CL=window.CamLink={dev:DEV,hold:()=>DEV||!!(M.room&&M.peer),versatz:()=>DEV?D.sh:null};
 
 /* ======================================================================
    HAUPTGERÄT
@@ -65,15 +65,17 @@ function newCode(){let c;do{c=String(Math.floor(Math.random()*1e6)).padStart(6,'
 const linkFor=c=>location.origin+location.pathname+'?cam='+c;
 // Darf die Kamera gerade zählen? Wie bei der eigenen Kamera: nur während ein Mensch am Zug ist
 const gateNow=()=>window.Einwerfen?.on()?'play':!G||G.over!==null?'idle':human()?'play':'bot';
-function hb(force){if(!M.link)return;const g=gateNow(),want=!!($('clModal')||view==='camera');
-  if(!force&&g===M.gate&&Date.now()-M.hbT<HB)return;M.gate=g;M.hbT=Date.now();
-  M.link.send({k:'hb',gate:g,ew:!!window.Einwerfen?.on(),img:want,ack:M.cid?{cid:M.cid,seq:M.last}:null,...(M.fix&&Object.keys(M.fix).length?{fix:{cid:M.cid,l:M.fix,ja:M.fixJa}}:{}),dienst:window.Dienst?.key()||null,soll:window.CamLog?.hin()||[]})}
+// Aufnahme, wie sie im Spiel zählt: Das Kamera-Handy zeigt genau das an, auch nach Änderungen. g: welche Aufnahme, l: ihre Pfeile
+function tuNow(){try{return G&&G.over===null&&human()?{g:G.t0+'|'+G.leg+'|'+G.log.length,l:G.turn.map(d=>lab(d))}:null}catch{return null}}
+function hb(force){if(!M.link)return;const g=gateNow(),want=!!($('clModal')||view==='camera'),tu=tuNow(),tk=tu?tu.g+tu.l.join():'';
+  if(!force&&g===M.gate&&tk===M.tk&&Date.now()-M.hbT<HB)return;M.gate=g;M.tk=tk;M.hbT=Date.now();
+  M.link.send({k:'hb',gate:g,tu,sh:window.CamLearn?.s||[0,0],ew:!!window.Einwerfen?.on(),img:want,ack:M.cid?{cid:M.cid,seq:M.last}:null,...(M.fix&&Object.keys(M.fix).length?{fix:{cid:M.cid,l:M.fix,ja:M.fixJa}}:{}),dienst:window.Dienst?.key()||null,soll:window.CamLog?.hin()||[]})}
 function mainMsg(p){
   if(p.k==='ev'){M.peer=true;
     if(p.cid!==M.cid){M.cid=p.cid;M.last=0;M.buf={};M.fix=M.fixJa=null}
     if(p.seq<=M.last){M.link.send({k:'ack',cid:M.cid,seq:M.last});return}
     M.buf[p.seq]=p.e;
-    while(M.buf[M.last+1]){const e=M.buf[M.last+1];delete M.buf[M.last+1];M.last++;saveM();apply(e,M.last)}
+    while(M.buf[M.last+1]){const e=M.buf[M.last+1];delete M.buf[M.last+1];M.last++;saveM();apply(e,M.last);hb(false)}
     for(const k in M.buf)if(+k<=M.last)delete M.buf[k];
     M.link.send({k:'ack',cid:M.cid,seq:M.last});mainUi();return}
   if(p.k==='st'){if(p.w==='voll'&&M.st?.w!=='voll'&&!M.voll){M.voll=true;toast('Es stecken noch Pfeile. Zieh sie, dann geht es los.',5000)}if(p.w==='ready')M.voll=false;M.st=p;if(p.cid&&p.cid!==M.cid&&p.seq===0){M.cid=p.cid;M.last=0;M.buf={};M.fix=M.fixJa=null;saveM()}
@@ -151,11 +153,15 @@ function devInit(){
   go('camlink')}
 function devMsg(p){
   if(p.k==='ack'){if(p.cid===D.cid){if(p.seq>D.acked){D.acked=p.seq;D.out=D.out.filter(e=>e.seq>D.acked);devSave()}else if(p.seq<D.seq)resend(true,p.seq)}return}
-  if(p.k==='hb'){D.main=true;const g=p.gate||'idle';if(g!==D.gate){D.gate=g;devUi()}D.wantImg=!!p.img;if(p.soll?.length)window.CamLog?.soll(p.soll);D.ew=!!p.ew;if(p.dienst){D.di=true;window.Dienst?.set(p.dienst.k,p.dienst.bis,true)}else if(D.di){D.di=false;window.Dienst?.set(null,0,true)}
+  if(p.k==='hb'){D.main=true;const g=p.gate||'idle';if(g!==D.gate){D.gate=g;devUi()}D.wantImg=!!p.img;if(Array.isArray(p.sh))D.sh=p.sh;devTu(p);if(p.soll?.length)window.CamLog?.soll(p.soll);D.ew=!!p.ew;if(p.dienst){D.di=true;window.Dienst?.set(p.dienst.k,p.dienst.bis,true)}else if(D.di){D.di=false;window.Dienst?.set(null,0,true)}
     if(p.fix&&p.fix.cid===D.cid){for(const[k,l]of Object.entries(p.fix.l||{}))if(D.fixed[k]!==l){D.fixed[k]=l;window.CamLog?.markEv(+k,String(l));if(p.fix.ja&&k in p.fix.ja)window.CamFrage?.antwort(D.cid+':'+k,!!p.fix.ja[k])}D.link.send({k:'fixok',cid:D.cid,l:p.fix.l});devUi()}
     if(p.ack&&p.ack.cid===D.cid&&p.ack.seq>D.acked){D.acked=p.ack.seq;D.out=D.out.filter(e=>e.seq>D.acked);devSave()}return}
   if(p.k==='cmd'){if(p.c==='rearm')rearm(true);else if(p.c==='restart')restart(true);return}
   if(p.k==='bye'){D.bye=true;devUi()}}
+// Leer und dieselbe Aufnahme: zurückgenommen. Leer und schon die nächste: die alte bleibt stehen, bis die Pfeile gezogen sind
+function devTu(p){if(!('tu'in p)||p.ew)D.tu=null;else if(p.tu?.l?.length)D.tu=p.tu.g===D.weg&&Date.now()-D.wegT<3000?null:p.tu;else if(p.tu&&D.tu&&p.tu.g===D.tu.g)D.tu={g:p.tu.g,l:[]};
+  D.mit='tu'in p&&!p.ew&&p.gate==='play';const k=devDarts().join();if(k!==D.tk){D.tk=k;devUi()}}
+function devDarts(){return D.main&&D.tu?D.tu.l.map(String):D.main&&D.mit?[]:D.darts.slice().reverse()}
 function push(e){e.at=Date.now();D.seq++;const m={seq:D.seq,e,sent:0};D.out.push(m);devSave();send(m)}
 function send(m){if(D.link.send({k:'ev',cid:D.cid,seq:m.seq,e:m.e}))m.sent=Date.now()}
 // Unbestätigtes erneut senden; nach Wiederverbinden oder Lücken-Meldung sofort ab der gemeldeten Nummer
@@ -172,7 +178,7 @@ function img(){if(!D.wantImg||!Cam.stream||!work.width||D.link.state!=='on'||Dat
 function watch(){D.w=new Watcher(Cam.cal,{state:s=>{if(s==='ready')D.voll=false;if(s!==D.wst){D.wst=s;devUi();status(true)}},
   dart:t=>{const h=hitAt(t.x,t.y);D.darts.unshift(lab(h));D.darts.length=Math.min(3,D.darts.length);push({t:'dart',...(t.erst?{erst:1}:{}),n:h.n,m:h.m,x:+t.x.toFixed(1),y:+t.y.toFixed(1),conf:t.field?(t.unsure?.5:Math.max(UNSURE,t.conf)):window.CamFrage?CamFrage.lesen(t,D.cid+':'+(D.seq+1)):t.conf,...(t.plen>0?{plen:t.plen}:{})});devUi();status(true)},
   viel:()=>!!D.ew,blind:()=>push({t:'blind'}),hand:()=>push({t:'hand'}),
-  takeout:()=>{D.darts=[];push({t:'pull'});devUi();status(true)}});D.w.sure=!!Cam.sure;D.wst='init';devUi()}
+  takeout:()=>{D.darts=[];D.weg=D.tu?.g;D.wegT=Date.now();D.tu=null;push({t:'pull'});devUi();status(true)}});D.w.sure=!!Cam.sure;D.wst='init';devUi()}
 // Stecken noch Pfeile, wartet der Wächter, bis sie gezogen sind. Zweites Mal übernehmen heißt: die Scheibe ist leer
 function rearm(remote){if(!Cam.stream||!Cam.pts)return;Cam.sure=!!(D.voll||D.w?.voll);Cam.arm();D.voll=!Cam.sure&&Cam.voll();
   toastDev(D.voll?'Es stecken noch Pfeile. Zieh sie, dann übernehme ich die leere Scheibe von selbst.':remote?'Leere Scheibe wird neu übernommen. Scheibe frei lassen.':'Leere Scheibe übernommen. Scheibe frei lassen.')}
@@ -204,7 +210,7 @@ function devUi(){if(!DEV)return;drawPill();
   const big=Cam.lost?'Kamera verloren':!armed?'Einrichtung nötig':wait?'Pause':LBL[D.wst]||'Bereit',sub=Cam.lost?'Tippe auf „Kamera neu starten“ oder starte sie am Hauptgerät neu.':!armed?'Tippe auf „Einrichtung“ und übernimm die leere Scheibe.':D.wst==='shift'?'Das Handy hat sich stark bewegt. Stell es fest hin und tippe auf „Einrichtung“.':D.wst==='voll'?'Es stecken noch Pfeile. Zieh sie, dann geht es los.':D.gate==='play'?(D.wst==='pull'?'Danach geht es auf dem Hauptgerät weiter.':'Die Kamera zählt mit.'):D.gate==='bot'?'Ein Bot ist dran. Die Kamera wartet.':'Wartet, bis auf dem Hauptgerät ein Spiel läuft.';
   const lg=$('clDLog'),nl=window.CamLog?.liste().length||window.CamLog?.fixes()||0;if(lg){lg.hidden=!nl;lg.textContent=`Spiel verschicken (${nl})`}
   $('clDBig').textContent=big;$('clDBig').dataset.s=Cam.lost?'lost':armed&&!wait?D.wst==='voll'?'pull':D.wst:'setup';$('clDSub').textContent=sub;
-  $('clDDarts').innerHTML=[0,1,2].map(i=>{const d=D.darts.slice().reverse()[i];return`<span class="${d?'has':''}">${d?esc(d):'·'}</span>`}).join('')}
+  $('clDDarts').innerHTML=[0,1,2].map(i=>{const d=devDarts()[i];return`<span class="${d?'has':''}">${d?esc(d):'·'}</span>`}).join('')}
 // Sperre: alles Antippen wird geschluckt, nur langes Drücken (1,5 s) entsperrt; nach 20 s ohne Bedienung sperrt sie sich wieder
 let holdT=0,holdA=0;
 function bindLock(){const l=$('clLock');if(!l||l.dataset.b)return;l.dataset.b=1;const ring=l.querySelector('.p');

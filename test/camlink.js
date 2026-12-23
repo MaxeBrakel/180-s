@@ -222,6 +222,11 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
   const fx0=await c.evaluate(()=>CamLog.fixes());
   await m.evaluate(p=>{ACT.sel({dataset:{i:1}});throwDart(hitAt(...p),'tap')},at(18,3,0));
   ok(await until(c,`CamLog.fixes()===${fx0+1}`,8000),'Änderung kommt am Kamera-Handy an, Bilder sind gesichert');
+  // Beide Handys zeigen dasselbe, auch nach einer Änderung und mit gelerntem Versatz
+  const beide=async was=>{let a,b;for(let i=0;i<30;i++){a=await m.evaluate(()=>G.turn.map(d=>lab(d)).join());b=await c.evaluate(()=>[...document.querySelectorAll('#clDDarts .has')].map(x=>x.textContent).join());if(a===b&&a)break;await sleep(150)}ok(a&&a===b,`${was}: Spiel ${a}, Kamera ${b}`)};
+  await beide('gleiche Anzeige nach Änderung');
+  await m.evaluate(()=>{store.set('camShift',{k:store.get('ewSetup',0),dx:1,dy:-1,n:12,up:2})});
+  ok(await until(c,"String(CamLink.versatz())==='1,-1'",5000),'Versatz kommt für die Datei am Kamera-Handy an');await m.evaluate(()=>store.set('camShift',null));
   ok(await until(m,()=>!Object.keys(CamLink.main.fix||{}).length,8000),'und ist bestätigt');
   const v=await c.evaluate(async()=>{const d=await new Promise(r=>{const o=indexedDB.open('180kamera',1);o.onsuccess=()=>r(o.result)}),l=await new Promise(r=>{const q=d.transaction('v').objectStore('v').getAll();q.onsuccess=()=>r(q.result)});return l.sort((a,b)=>b.t-a.t)[0].d.map(q=>[q.read,q.true,(q.b||'').slice(0,15)])});
   ok(v[v.length-1][1]==='T18'&&v[v.length-1][2].startsWith('data:image'),'richtiger Pfeil markiert: '+JSON.stringify(v));
