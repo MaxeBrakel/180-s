@@ -22,6 +22,7 @@ ok(await E(()=>JSON.stringify([me().coins,me().own,me().eq]))===vor,'Münzen, Be
 await p.reload();await p.waitForFunction(()=>me()&&window.Werkstatt);ok(await E(()=>Trikot.lesen(me().av.tr)?.z)===26&&await E(()=>me().av.ts.length)===1,'Nach dem Neuladen noch da');
 ok(await E(()=>{const r=A3D.build(me().av,me().eq);let n=0;r.root.traverse(m=>{if(m.material?.map?.image?.width===1536)n++});return n})>0,'Figur trägt es');
 await E(()=>ACT.equip({dataset:{id:'sh_red'}}));ok(await E(()=>!me().av.tr&&me().eq.shirt==='sh_red'&&me().av.ts.length===1),'Shop-Shirt zurück, Trikot bleibt gespeichert');
+ok(await E(async()=>{const m=me(),alt=JSON.stringify([m.coins,m.own,m.eq,m.av]);m.av.tr=m.av.ts[0];m.coins=99999;const i=ITEMS.find(i=>i.t==='shirt'&&!m.own.includes(i.id)&&buyable(i,m));await ACT.buy({dataset:{id:i.id}});const g=!m.av.tr&&m.eq.shirt===i.id&&m.av.ts.length===1;[m.coins,m.own,m.eq,m.av]=JSON.parse(alt);saveP();return g}),'Gekauftes Shirt ersetzt das getragene Trikot');
 await E(()=>{profTab='ward';go('profile')});await p.click('[data-act=twAn]');ok(await E(()=>me().av.tr===me().av.ts[0]),'Aus der Garderobe wieder angelegt');
 ok(await E(()=>{const h=itemCard(item('sh_red'),me(),'');return!h.includes('Angelegt')&&me().eq.shirt==='sh_red'}),'Shop zeigt kein zweites Shirt als angelegt');
 const boese=await E(()=>{const g=me().av.tr,k=[g.replace('karo','<img>'),g.replace('f2c21a','zzzzzz'),g+'|x','2'+g.slice(1),'x'.repeat(5000),{a:1},null,7,[],g.replace('|26|','|181|'),g.replace(/[^|]*$/,'<img src=x>')];
@@ -34,6 +35,10 @@ ok(await E(()=>{const q=(i)=>Trikot.text(Trikot.paar(i));return Trikot.derby(q(0
 await E(()=>{const a=me();a.av.tr=Trikot.text(Trikot.paar(0,'Maxi',180));const b=newProfile('Bernd',{...a.av,tr:Trikot.text(Trikot.paar(1,'Bernd',20))});P.push(b);startGame('x01',{start:501,out:2,legs:1},[a,b].map(q=>({kind:'p',pid:q.id,name:q.name})))});
 ok(await p.isVisible('.pc-derby'),'Einlauf sagt Derby an');ok(await E(()=>{const s=document.querySelector('.pc-duel').getBoundingClientRect();return s.top>=0&&s.bottom<=innerHeight}),'Einlauf passt auf 375 mal 553');
 await p.waitForFunction(()=>!document.getElementById('pcStage'),null,{timeout:20000});ok(await E(()=>!document.body.classList.contains('intro')&&view==='game'),'Danach läuft das Spiel');
+await p.waitForFunction(()=>[...document.querySelectorAll('#scores img.av3')].length===2&&G.turn.length===0);await p.waitForTimeout(3000);
+ok(await E(()=>{const b=()=>[...document.querySelectorAll('#scores img.av3')].map(i=>i.src).join();const v=b();throwDart({n:20,m:1},'tap');undo();return v.length>100&&b()===v}),'Mienen bleiben nach Rückgängig stehen');
+ok(await E(()=>{const z=()=>cheer(G.ps[0],'180','',true,undefined,{art:'sz_180'}),da=()=>!!document.querySelector('#cheer.szene');z();const a=da();throwDart({n:20,m:1},'tap');undo();const b=da();z();const c=da();go('home');return a&&!b&&c&&!da()}),'Szene endet bei Rückgängig und beim Verlassen');
+ok(await E(()=>{let n=0;const d=THREE.Texture.prototype.dispose;THREE.Texture.prototype.dispose=function(){if(this._eigen)n++;return d.apply(this,arguments)};const a=A3D.mount(document.createElement('canvas'),{av:me().av,eq:me().eq,anim:'idle',mode:'full'});a.stop();THREE.Texture.prototype.dispose=d;return n})>0,'Gesichtsbild wird mit der Figur freigegeben');
 ok(!p.err.length,'keine Seitenfehler '+p.err.slice(0,2));
 const h=await seite(true);await h.evaluate(()=>{me().av.tr=Trikot.text(Trikot.paar(1,'Maxi',7));saveP();go('shop')});await h.click('[data-act=werkstatt]');await h.waitForTimeout(1200);await h.click('[data-tw=save]');await h.evaluate(()=>go('profile'));await h.waitForTimeout(500);
 ok(!h.err.length&&await h.evaluate(()=>!A3D_H.rund&&!!me().av.tr),"FIGUR='mensch' läuft ohne Fehler "+h.err.slice(0,2));

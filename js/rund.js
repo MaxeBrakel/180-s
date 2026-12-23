@@ -111,7 +111,7 @@ function build(av,eq,ctx){
   else{const u=tg.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)+.25,cl((u.getY(i)-.20)/.66,.01,.99))}const bauch=new T.Group();bauch.position.y=.60*TS;spine.add(bauch);bauch.add(M(tg,mShirt));const schmuck=new T.Group();bauch.add(schmuck);const k0=rig.leib={b:1,c:0,by:0};let kAlt='';const rumpf=()=>{const k=[k0.b,k0.c,k0.by].map(v=>v.toFixed(3)).join();if(k===kAlt)return;kAlt=k;fill(tg,torso);smooth(tg,56,44);schmuck.position.z=.10*k0.c;schmuck.scale.set(1+.08*k0.c,1,1)};
   {const c=M(new T.TorusGeometry(.40*W,.085,12,40),mTrim,[0,1.235*TS,0],[1,.86,1]);c.rotation.x=PI/2+.1;spine.add(c)}
   /* Eigenes Trikot: Ärmel je Seite, Hose mit Stutzen als kleine Farbbilder längs des Schlauchs */
-  const bahn=(h,f)=>{const c=document.createElement('canvas');c.width=64;c.height=h;f(c.getContext('2d'));const t=srgb(new T.CanvasTexture(c));t.wrapS=T.RepeatWrapping;return t};
+  const bahn=(h,f)=>{const c=document.createElement('canvas');c.width=64;c.height=h;f(c.getContext('2d'));const t=srgb(new T.CanvasTexture(c));t.wrapS=T.RepeatWrapping;t._eigen=true;return t};
   const armel=s=>{if(!tr)return mSleeve;const{m}=tr;if(m==='quer'||m==='karo')return mat('#dedad8',.8,{map:bahn(64,x=>{x.fillStyle='#'+tr.c1;x.fillRect(0,0,64,64);x.fillStyle='#'+tr.c2;if(m==='quer')for(const y of[6,38])x.fillRect(0,y,64,16);else for(let r=0;r<4;r++)for(let i=r%2;i<8;i+=2)x.fillRect(i*8,r*16,8,16)})});
     return mat(HX(m==='aermel'||m==='halb'&&s==='L'?tr.c2:tr.c1),.8)};
   const mBein=tr?.u?mat('#dedad8',.85,{map:bahn(128,x=>{x.fillStyle='#'+mSkin.color.getHexString();x.fillRect(0,0,64,128);x.fillStyle='#'+mPants.color.getHexString();x.fillRect(0,0,64,74);x.fillStyle='#'+tr.u;x.fillRect(0,86,64,42);x.fillStyle='#'+(tr.u===tr.c2?tr.c1:tr.c2);x.fillRect(0,90,64,5)})}):mPants;
@@ -146,7 +146,7 @@ function build(av,eq,ctx){
   const hd=rig.head;hd.position.y=1.22*TS;spine.add(hd);const skull=new T.Group();skull.position.y=.80;hd.add(skull);const put=(g,m,wo)=>{const o=M(g,m);o.frustumCulled=false;(wo||skull).add(o);return o},steht=new T.Group(),haengt=new T.Group(),bartG=new T.Group();for(const g of[steht,haengt,bartG]){g.matrixAutoUpdate=false;skull.add(g)}
   const hg=ball(72,56);hg.setAttribute('color',new T.BufferAttribute(new Float32Array(hg.attributes.position.count*3),3));put(hg,mHead);
   const hairG=ball(72,56);put(hairG,mHair);
-  const cv=document.createElement('canvas');cv.width=cv.height=512;const cx=cv.getContext('2d'),mt=srgb(new T.CanvasTexture(cv));mt.anisotropy=8;
+  const cv=document.createElement('canvas');cv.width=cv.height=512;const cx=cv.getContext('2d'),mt=srgb(new T.CanvasTexture(cv));mt.anisotropy=8;mt._eigen=true;
   const mg=new T.PlaneGeometry(1,1,40,40),pp=mg.attributes.position;mg.userData.dir=[];for(let i=0;i<pp.count;i++)mg.userData.dir.push([pp.getX(i)*1.7,pp.getY(i)*1.5]);
   rig.mouth=put(mg,mat('#ffffff',.5,{map:mt,transparent:true,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false}));
   const nose=M(sph(1,32,24),mat('#fff',.5),null,[.185,.165,.18]);skull.add(nose);

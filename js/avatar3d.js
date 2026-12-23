@@ -366,7 +366,9 @@ function snap(av,eq,mode='bust',pose='idle'){
   }catch(e){console.warn('3D',e);return null}
 }
 // Nur Geometrie freigeben: Materialien bleiben, sonst verwirft three.js die kompilierten Shader (teures Neukompilieren je Figur)
-function dispose(o){o.traverse(n=>{if(n.geometry&&!n.isSkinnedMesh)n.geometry.dispose();if(n.isSkinnedMesh)n.skeleton?.dispose()})}
+function dispose(o){o.traverse(n=>{if(n.geometry&&!n.isSkinnedMesh)n.geometry.dispose();if(n.isSkinnedMesh)n.skeleton?.dispose();
+  // Gesichtsbild der runden Figur gehört nur dieser einen Figur, alle anderen Bilder sind geteilt
+  for(const m of[].concat(n.material||[]))if(m.map?._eigen)m.map.dispose()})}
 
 /* ---------- Live ---------- */
 const live=new Set(),pool=[];

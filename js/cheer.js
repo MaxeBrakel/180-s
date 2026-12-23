@@ -138,6 +138,10 @@ function szene(pt,cap,sub,sz){
   const jubel_=()=>{if(aus)return;d.querySelector('.dancer').insertAdjacentHTML('beforebegin',`${fx(st.fx,TJ,.2,1.2)}<div class="cap gold">${esc(cap)}${sub?`<small>${esc(sub)}</small>`:''}</div>`);if(typeof confetti==='function')confetti(st.fx==='fire'?60:120)};
   try{m=A3D.mount(d.querySelector('canvas'),{av:L.av,eq:L.eq,anim:id,mode:'jubel',szene:{...sz,jubel:id,TJ,ruhig:still,jubel_,ende_:ende}})}catch(e){console.warn(e);ende();return false}
   return true}
+/* Rückgängig oder Verlassen des Spiels beendet die Szene. Die Auswertung am Matchende gehört noch dazu */
+const abbruch=()=>{if(szEnde){szEnde();busy=0}},_undoSz=undo,_goSz=go;
+undo=function(){abbruch();return _undoSz.apply(this,arguments)};
+go=function(v){if(v!=='game'&&v!=='summary')abbruch();return _goSz.apply(this,arguments)};
 window.cheer=function(pt,cap,sub,big,force,sz){
   if(!SET.cheer&&!force)return;
   if(Date.now()<busy&&!force)return;

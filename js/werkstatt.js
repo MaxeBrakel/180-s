@@ -11,12 +11,13 @@ function ablegen(p){p.trOffen=!!p.cloud;saveP();senden(p)}
 function senden(p){if(!window.figurSenden||!p.cloud)return;const j=JSON.stringify(p.av);Promise.resolve(figurSenden(p)).then(ok=>{if(ok&&JSON.stringify(p.av)===j){p.trOffen=false;saveP()}}).catch(()=>{})}
 window.trikotSenden=p=>{if(p?.trOffen)senden(p)};
 window.TrikotAnlegen=i=>{const p=me(),t=p.av?.ts?.[i];if(!t)return;p.av.tr=p.av.tr===t?undefined:t;if(!p.av.tr)delete p.av.tr;ablegen(p);go(view)};
-const _eq=ACT.equip;
-ACT.equip=el=>{const p=me(),i=item(el.dataset.id);let neu=false;
-  if(p?.av?.tr&&i&&p.own.includes(i.id)){if(i.t==='shirt'){delete p.av.tr;neu=true}
-    // Gekaufte Hose zum eigenen Trikot: das Trikot gibt seine Hose frei
-    if(i.t==='pants'){const o=T.lesen(p.av.tr);if(o&&(o.h||o.u)){p.av.tr=T.text({...o,h:'',u:''});neu=true}}}
-  const r=_eq(el);if(neu)ablegen(p);return r};
+const frei=(p,i)=>{if(!p?.av?.tr||!i||!p.own.includes(i.id))return false;if(i.t==='shirt'){delete p.av.tr;return true}
+  // Gekaufte Hose zum eigenen Trikot: das Trikot gibt seine Hose frei
+  if(i.t==='pants'){const o=T.lesen(p.av.tr);if(o&&(o.h||o.u)){p.av.tr=T.text({...o,h:'',u:''});return true}}return false};
+const _eq=ACT.equip,_kauf=ACT.buy;
+ACT.equip=el=>{const p=me(),neu=frei(p,item(el.dataset.id)),r=_eq(el);if(neu)ablegen(p);return r};
+/* Der Kauf legt den Artikel gleich an, also muss auch hier das Trikot weichen. Mit Konto antwortet erst der Server */
+ACT.buy=el=>{const p=me(),i=item(el.dataset.id),vor=!i||p?.own.includes(i.id),nach=x=>{if(!vor&&frei(p,i)){ablegen(p);go(view)}return x},r=_kauf(el);return r?.then?r.then(nach):nach(r)};
 /* Solange das eigene Trikot getragen wird, gilt kein gekauftes Shirt als angelegt */
 const ohneShirt=f=>function(){const p=me();if(!p?.av?.tr)return f.apply(this,arguments);const o=T.lesen(p.av.tr),s=p.eq.shirt,h=p.eq.pants;p.eq.shirt=null;if(o?.h||o?.u)p.eq.pants=null;try{return f.apply(this,arguments)}finally{p.eq.shirt=s;p.eq.pants=h}};
 itemCard=ohneShirt(itemCard);itemModal=ohneShirt(itemModal);

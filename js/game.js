@@ -15,14 +15,16 @@ function stripHtml(sub){
 /* ---------- Mienen auf der Punktetafel (runde Figur) ----------
    Vier Kopfbilder je Spieler entstehen, wenn das Spiel auf den Bildschirm kommt. Danach werden nur fertige Bilder getauscht,
    während eines Wurfs wird nie gezeichnet: Die Kamera-Erkennung braucht die Rechenleistung. */
-const MIENEN=['grinsen','jubel','zittern','entsetzt'],GAST={skin:1,hair:'cap',hc:0,beard:'ohne',eyes:'ohne'};let koepfe=[],fuer=null;
+const MIENEN=['grinsen','jubel','zittern','entsetzt'],GAST={skin:1,hair:'cap',hc:0,beard:'ohne',eyes:'ohne'};let koepfe=[],fuer=null,stand=null;
 const figur=p=>{if(p.kind==='bot'){const b=BOTS[p.bot];return[b.av,{shirt:b.sh}]}const q=p.kind==='p'&&prof(p.pid);return q?[q.av,q.eq]:[GAST,{shirt:'sh_white'}]};
-function vorbereiten(){if(!window.A3D_H?.rund||!window.A3D?.wenn||fuer===G)return;const g=fuer=G;koepfe=[];
+function vorbereiten(){if(!window.A3D_H?.rund||!window.A3D?.wenn||stand===G)return;const g=stand=G,k=JSON.stringify(g.ps.map(figur));
+  // Rückgängig baut G neu auf: bei denselben Figuren bleiben die Bilder stehen
+  if(fuer===k)return;fuer=k;koepfe=[];
   // Ein Bild nach dem anderen und erst, wenn die Kamera die Scheibe hat: sonst stockt das Einmessen
   const L=g.ps.map(()=>({})),offen=g.ps.flatMap((p,i)=>MIENEN.map(m=>[p,i,m])),bereit=()=>typeof Cam==='undefined'||!Cam.on||Cam.st==='ready';
-  const weiter=()=>{if(G!==g)return;if(!bereit()||g.turn.length)return void setTimeout(weiter,400);const n=offen.shift();
+  const weiter=()=>{if(fuer!==k)return;if(!G){fuer=stand=null;return}if(!bereit()||G.turn.length)return void setTimeout(weiter,400);const n=offen.shift();
     if(n){const[p,i,m]=n,[av,eq]=figur(p);L[i][m]=A3D.img(av,eq,'head','','m_'+m);return void setTimeout(weiter,60)}
-    if(L.every(o=>o.grinsen)){koepfe=L;if(view==='game'&&!g.turn.length)updPlay()}};
+    if(L.every(o=>o.grinsen)){koepfe=L;if(view==='game'&&!G.turn.length)updPlay()}};
   A3D.wenn(()=>setTimeout(weiter,60))}
 function miene(p,i,j,over){
   if(over)return i===G.over?'jubel':'grinsen';
