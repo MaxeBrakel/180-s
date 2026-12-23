@@ -55,3 +55,5 @@ body.cl-dev #me{display:none}
 .cl-pair .cl-ok{display:none;font-size:18px}
 .cl-pair.steht .cl-ok{display:block}
 .cl-pair.steht>.soft,.cl-pair.steht .qr,.cl-pair.steht .cl-code,.cl-pair.steht .cl-teil{display:none}
+/* Fenster (Kamera-Datei) müssen über dem Kamerabild liegen, sonst wirkt der Knopf tot */
+body:has(.cl-run) #modal{z-index:80}

@@ -226,7 +226,9 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
   const v=await c.evaluate(async()=>{const d=await new Promise(r=>{const o=indexedDB.open('180kamera',1);o.onsuccess=()=>r(o.result)}),l=await new Promise(r=>{const q=d.transaction('v').objectStore('v').getAll();q.onsuccess=()=>r(q.result)});return l.sort((a,b)=>b.t-a.t)[0].d.map(q=>[q.read,q.true,(q.b||'').slice(0,15)])});
   ok(v[v.length-1][1]==='T18'&&v[v.length-1][2].startsWith('data:image'),'richtiger Pfeil markiert: '+JSON.stringify(v));
   await c.evaluate(()=>{CamLink.devState.locked=false;CamLink.devState.lockT=Date.now();go('camlink')});await sleep(500);
-  ok(await c.evaluate(()=>!$('clDLog').hidden),'Kamera-Datei lässt sich am Kamera-Handy erstellen');await shot(c,'5-kamera-datei');
+  ok(await c.evaluate(()=>!$('clDLog').hidden),'Kamera-Datei lässt sich am Kamera-Handy erstellen');
+  await c.evaluate(()=>document.getElementById('clDLog').click());await c.waitForSelector('[data-act=camLogGo]');
+  ok(await c.evaluate(()=>{const b=document.querySelector('[data-act=camLogGo]'),r=b.getBoundingClientRect(),o=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return o===b||b.contains(o)}),'Fenster mit der Kamera-Datei liegt sichtbar über dem Kamerabild');await c.evaluate(()=>closeModal());await shot(c,'5-kamera-datei');
   // Gelernter Versatz gilt auch für das zweite Handy: 6 mm nach rechts macht aus einem Rand-Treffer der 20 eine 1
   ok(await m.evaluate(p=>{const M=CamLink.main,n=G.turn.length;store.set('camShift',{k:store.get('ewSetup',0),dx:4,dy:0,n:12,up:2});const want=lab(hitAt(p[0]+4,p[1])),raw=lab(hitAt(...p));M.link=M.link;CamLink.inject({t:'dart',x:p[0],y:p[1],conf:.9,at:Date.now()});store.set('camShift',null);return raw!==want&&G.turn.length===n+1&&lab(G.turn[n])===want},at(20,1,8)),'gelernter Versatz wirkt');
 
