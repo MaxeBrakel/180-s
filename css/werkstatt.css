@@ -10,7 +10,7 @@
 .tw-karte span img{height:120px;width:auto;max-width:100%;object-fit:contain}.tw-karte b{font:800 18px/1.05 var(--f-disp);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tw-karte small{font:600 var(--t-small) var(--f-body);color:var(--b-sisal-2)}.tw-karte[aria-pressed=true]{border-color:var(--b-sisal)}
 
-body.tw-an{overflow:hidden}
+body.tw-an{overflow:hidden}body.tw-an #modal{z-index:80}
 #tw{position:fixed;inset:0;z-index:70;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;max-width:560px;margin:0 auto;background:var(--b-night);color:var(--b-sisal);padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 #tw button{font-family:var(--f-body);color:inherit}
 #tw button:focus-visible,#tw input:focus-visible{outline:2px solid var(--b-sisal);outline-offset:2px}

@@ -6,6 +6,8 @@
 let pw;try{pw=require('playwright')}catch{pw=require('/opt/node22/lib/node_modules/playwright')}
 const URL=process.argv[2]||'http://localhost:8140/';
 const SHOTS=process.argv[3]||null;
+// NACHBILDUNG=1: Kanal aus test/online-nachbildung.js, nichts geht an den echten Server
+const netz=process.env.NACHBILDUNG?require('./online-nachbildung.js')():null;
 let fails=0,passes=0;
 const ok=(c,msg)=>{if(c){passes++}else{fails++;console.log('  FEHLER:',msg)}};
 const eq=(a,b,msg)=>ok(JSON.stringify(a)===JSON.stringify(b),`${msg}: erwartet ${JSON.stringify(b)}, bekommen ${JSON.stringify(a)}`);
@@ -17,7 +19,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const errs=[];
   const ctxs={};
   async function open(name,url){
-    const c=ctxs[name]||(ctxs[name]=await br.newContext({viewport:{width:375,height:812},deviceScaleFactor:2}));
+    const neu=!ctxs[name],c=ctxs[name]||(ctxs[name]=await br.newContext({viewport:{width:375,height:812},deviceScaleFactor:2,...(netz?{serviceWorkers:'block'}:{})}));if(neu&&netz)await netz.anschliessen(c);
     const pg=await c.newPage();pg.setDefaultTimeout(30000);
     pg.on('pageerror',e=>errs.push(name+': '+e.message));pg.on('dialog',d=>d.accept());
     await pg.addInitScript(()=>{localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,shop:1,train:1,pad:1,prof:1}));

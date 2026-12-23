@@ -18,7 +18,7 @@ function backTo(j,v){if(j>=N.I)return;N.skip++;N.pend=v;clearTimeout(N.skipT);N.
   history.go(j-N.I);N.I=j;N.S.length=j+1;N.S[j]=v;persist()}
 const running=()=>!!(G&&G.over===null);
 const dialogOpen=()=>!!window.Werkstatt?.offen()||!$('modal').hidden||!!document.getElementById('pcStage');
-function closeDialogs(){if(window.Werkstatt?.zu())return;if(document.getElementById('pcStage'))window.PlayerCard?.close?.();if(!$('modal').hidden)closeModal()}
+function closeDialogs(){if(window.Werkstatt?.offen()){if(!$('modal').hidden)closeModal();else Werkstatt.zu();return}if(document.getElementById('pcStage'))window.PlayerCard?.close?.();if(!$('modal').hidden)closeModal()}
 
 /* Nach jedem go(): Verlauf passend fortschreiben */
 function record(){
