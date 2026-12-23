@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="261223062516">
+<meta name="build" content="261223065109">
 <title>180's</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e0f0d">
@@ -14,21 +14,21 @@
 <meta name="description" content="180's: Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
 <link rel="preload" href="css/fonts/SofiaSans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="css/fonts/SofiaSansExtraCondensed-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/brand.css?v=261223062516">
-<link rel="stylesheet" href="css/fonts.css?v=261223062516">
-<link rel="stylesheet" href="css/app.css?v=261223062516">
-<link rel="stylesheet" href="css/components.css?v=261223062516">
-<link rel="stylesheet" href="css/play.css?v=261223062516">
-<link rel="stylesheet" href="css/playercard.css?v=261223062516">
-<link rel="stylesheet" href="css/home.css?v=261223062516">
-<link rel="stylesheet" href="css/icons.css?v=261223062516">
-<link rel="stylesheet" href="css/game.css?v=261223062516">
-<link rel="stylesheet" href="css/caller.css?v=261223062516">
-<link rel="stylesheet" href="css/shop.css?v=261223062516">
-<link rel="stylesheet" href="css/online.css?v=261223062516">
-<link rel="stylesheet" href="css/camlink.css?v=261223062516">
-<link rel="stylesheet" href="css/einwerfen.css?v=261223062516">
-<link rel="stylesheet" href="css/klein.css?v=261223062516">
+<link rel="stylesheet" href="css/brand.css?v=261223065109">
+<link rel="stylesheet" href="css/fonts.css?v=261223065109">
+<link rel="stylesheet" href="css/app.css?v=261223065109">
+<link rel="stylesheet" href="css/components.css?v=261223065109">
+<link rel="stylesheet" href="css/play.css?v=261223065109">
+<link rel="stylesheet" href="css/playercard.css?v=261223065109">
+<link rel="stylesheet" href="css/home.css?v=261223065109">
+<link rel="stylesheet" href="css/icons.css?v=261223065109">
+<link rel="stylesheet" href="css/game.css?v=261223065109">
+<link rel="stylesheet" href="css/caller.css?v=261223065109">
+<link rel="stylesheet" href="css/shop.css?v=261223065109">
+<link rel="stylesheet" href="css/online.css?v=261223065109">
+<link rel="stylesheet" href="css/camlink.css?v=261223065109">
+<link rel="stylesheet" href="css/einwerfen.css?v=261223065109">
+<link rel="stylesheet" href="css/klein.css?v=261223065109">
 </head>
 <body>
 <header id="top">
@@ -43,8 +43,8 @@
 <div id="toast" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 <video id="video" playsinline muted autoplay disablepictureinpicture style="position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none"></video>
-<script src="js/icons.js?v=261223062516"></script>
-<script src="js/coins.js?v=261223062516"></script>
+<script src="js/icons.js?v=261223065109"></script>
+<script src="js/coins.js?v=261223065109"></script>
 <script>
 /* ---------- Scheibe ---------- */
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -558,7 +558,7 @@ class Stab{
 class Watcher{
   constructor(cal,cb){this.cal=cal;this.cb=cb;this.reset()}
   reset(){this.voll=false;this.frei=0;this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.tips=[];this.darts=0;this.seen=0;this.pull=false;this.big=0;
-    this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0}
+    this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0;this.refO=this.known=this.cand=null;this.ad=[];this.neu=this.odd=0;this.wait=false}
   note(k,x){this.info={...x,k,disp:+this.stab.disp.toFixed(2),darts:this.darts};(this.cb.note||Watcher.note)?.(this.info,this)}
   // Mittelwert der ruhigen Bilder im Scheibenbereich (halbiert Sensorrauschen, dünne Spitzen heben sich besser ab). fr: Bilder oder Ausschnitte (box), d: volles letztes Bild.
   // Nur Bilder, die dem letzten gleichen: ein Pfeil, der ohne erkannte Bewegung dazukam, darf nicht halb eingeblendet werden
@@ -567,11 +567,11 @@ class Watcher{
     if(fr.length<2)return d;const o=d.slice(),k=fr.length;
     for(let y=y0;y<y1;y++){const a=ix(x0,y),b=ix(x1,y);let j=(y*w+x0)*4;for(let i=a;i<b;i++,j++){let t=0;for(let q=0;q<k;q++)t+=fr[q][i];o[j]=t/k}}return o}
   // Bild der Scheibe in der Lage der Einrichtung (Kamera verrutscht: zurückgerechnet) und ob es dafür umgerechnet wurde
-  aligned(d){const S=this.stab;if(S.disp<.15)return{c:d,raw:true};let H=S.H;
+  aligned(d,roi=this.cal.roi){const S=this.stab;if(S.disp<.15)return{c:d,raw:true};let H=S.H;
     // Genau an den Drähten ausrichten: die geschätzte Bewegung ist am Rand oft einige Punkte daneben, und jeder Rest sieht aus wie ein Pfeil.
     // Vergleich gegen die Drähte im Leerbild (nicht gegen die Einrichtung, die von Hand gesetzt sein kann)
     try{const{w,h}=S,q=this.wires();if(q){const r=Vision.refine(q.map(p=>Stab.ap(S.H,p[0],p[1])),d,w,h);if(r&&r.ok&&r.shift<14&&r.res<1.5){const M=Vision.homog(q,r.pts);H=M.length===8?[...M,1]:M}}}catch(e){}
-    return{c:Stab.warp(d,S.w,S.h,H,this.cal.roi),raw:false}}
+    return{c:Stab.warp(d,S.w,S.h,H,roi),raw:false}}
   // Drahtlage im Leerbild, einmal je Leerbild
   wires(){if(!this.empty)return null;if(this.wE!==this.empty||this.wC!==this.cal){this.wE=this.empty;this.wC=this.cal;const c=this.cal;let p=Vision.ref.map(([x,y])=>Vision.map(c.H,x,y)),ok=false;
       for(let k=0;k<3;k++){const r=Vision.refine(p,this.empty,c.w,c.h);if(!r||!r.ok)break;ok=true;p=r.pts;if(r.shift<.2)break}this.wP=ok?p:null}return this.wP}
@@ -618,7 +618,7 @@ class Watcher{
     // Kamera hat sich verschoben und steht wieder still: gleich neu auswerten statt bis zur nächsten Runde zu warten
     if(this.quiet>4&&Math.abs(S.disp-(this.evD||0))>1&&S.stable())this.quiet=3;
     this.hist.push(d);if(this.hist.length>4)this.hist.shift();
-    if(++this.quiet!==4){if(this.quiet>(this.pull||this.big?9:40)){this.quiet=0;this.hist=[]}return}
+    if(++this.quiet!==4){if(this.empty&&!this.pull&&!this.big&&(this.quiet%16===8||this.quiet%16===12))this.rand(d,full);if(this.quiet>(this.pull||this.big?9:40)){this.quiet=0;this.hist=[]}return}
     const fr=this.hist;this.hist=[];if(full)d=full();if(S.disp<.15&&this.empty)d=this.avg(fr,d,full?S.box():null);this.evD=S.disp;let A=this.aligned(d);
     if(!this.empty){if(!A.raw){this.rebase(d);A={c:d,raw:true}}
       // Beim Übernehmen stecken noch Pfeile: nicht als leere Scheibe nehmen, sondern warten, bis sie gezogen sind (sure: der Spieler sagt, sie ist leer)
@@ -634,11 +634,13 @@ class Watcher{
     if(this.pull&&e.n>=min){if(Math.abs(e.n-this.rest)<Math.max(min,this.rest*.15))this.restN++;else{this.rest=e.n;this.restN=0}}
     if(e.n<min||this.pull&&(eb<lim||this.restN>2&&eb<this.sz*.6)){ // Scheibe wieder leer; bleibt die Kamera verschoben, wird die Einrichtung jetzt nachgeführt
       const had=this.darts;
+      // Außen steckt noch ein Pfeil: Leerbild behalten, sonst käme seine Nadel mit hinein und sähe beim Ziehen wie ein neuer Pfeil aus
+      if(this.ad.length){this.refI=this.keep(A);this.softR=!A.raw;this.wait=this.wait||had>0;this.clear();this.cb.state(this.wait?'pull':'ready');return}
       if(!A.raw&&(S.stable()||S.disp>3)){this.rebase(d);A={c:d,raw:true}}
       this.empty=this.refI=this.keep(A);this.softE=this.softR=!A.raw;this.clear();
       // Sitzt das Netz noch auf den richtigen Farben? Sonst Scheibe neu suchen, statt still falsche Felder zu zählen
       const v=A.raw?Vision.verify(this.cal,d):null;if(v!=null&&v<.6){if(++this.vb>1){this.vb=0;const np=(this.cb.relocate||Watcher.relocate)?.(d,this.cal);if(np)this.relocate(np,d)}}else this.vb=0;
-      const ht=this.handT;this.handT=0;this.note('leer',{e:e.n,min,...(had?{}:{hand:ht})});this.cb.state('ready');if(had)this.cb.takeout();
+      const ht=this.handT;this.handT=0;this.note('leer',{e:e.n,min,...(had?{}:{hand:ht})});this.cb.state('ready');if(had)this.out();
       // Hand an der Scheibe, danach ist sie leer, aber kein einziger Pfeil wurde erkannt: vielleicht ging alles daneben. Entscheiden muss der Spieler
       else if(ht>=700)this.cb.hand?.();return}
     let D=Vision.diff(this.refI,A.c,cal,30,!A.raw||this.softR),R0=this.refI;
@@ -648,7 +650,7 @@ class Watcher{
       // Dauerhaft anderes, aber ruhiges Bild (Licht an/aus, Handy umgestellt): nach einigen Runden als neuen Ausgangspunkt nehmen
       // Ist die Scheibe dabei klar zu sehen, schon nach kurzer Zeit, sonst fehlt der nächste Pfeil
       const v=++this.big>2?Vision.verify(cal,A.c):null;
-      if(this.big>6||v!=null&&v>=.75){this.refI=this.keep(A);this.softR=!A.raw;this.big=0;if(!this.darts||this.pull||v!=null&&v>=.75&&e.n>cal.area*.14){const had=this.darts;this.empty=this.refI;this.softE=this.softR;this.clear();this.cb.state('ready');if(had)this.cb.takeout();return}}
+      if(this.big>6||v!=null&&v>=.75){this.refI=this.keep(A);this.softR=!A.raw;this.big=0;if(!this.darts||this.pull||v!=null&&v>=.75&&e.n>cal.area*.14){const had=this.darts;this.empty=this.refI;this.softE=this.softR;this.clear();this.cb.state('ready');if(had)this.out();return}}
       this.note('gross',{e:e.n,D:D.n});this.cb.state(this.big>3?'blocked':'move');return}
     // Kam etwas dazu oder ging etwas weg? Weg: die geänderten Punkte sehen jetzt aus wie die leere Scheibe
     let add=0;for(let i=0;i<D.m.length;i++)if(D.m[i]===2&&e.m[i]===2)add++;const af=add/D.n,size=Math.max(this.sz,min*2);
@@ -660,23 +662,55 @@ class Watcher{
     // Gezogen und schon wieder geworfen, ohne dass die leere Scheibe je ruhig zu sehen war (Stativ wackelt nach, schneller Wurf):
     // Alles, was jetzt steckt, war eben noch nicht da. Dann beginnt hier die nächste Aufnahme, der Pfeil zählt
     // Das Leerbild wurde mit steckenden Pfeilen aufgenommen und jetzt sind sie gezogen: kein Wurf, sondern endlich die leere Scheibe
-    let gn=9;if(nw&&!this.darts&&((gn=Vision.gone(D,R0,A.c,cal))<.6||gn===9&&Vision.off(D,R0,A.c,cal))){this.empty=this.refI=this.keep(A);this.softE=this.softR=!A.raw;this.clear();this.note('leer',{e:0,min,nachgeholt:1});this.cb.state('ready');this.cb.takeout();return}
+    let gn=9;if(nw&&!this.darts&&((gn=Vision.gone(D,R0,A.c,cal))<.6||gn===9&&Vision.off(D,R0,A.c,cal))){this.empty=this.refI=this.keep(A);this.softE=this.softR=!A.raw;this.clear();this.note('leer',{e:0,min,nachgeholt:1});this.cb.state('ready');this.out();return}
     let t0=null;
     if(!(nw&&!this.pull)&&(this.darts||this.pull)&&fr2>.4&&add>Math.max(min,this.sz*.4)&&e.n<=cal.area*.14){e.occ=e.m;e.lens=this.lens;t0=Vision.dart(e,cal,this.empty,A.c);
       // Nur gelockert oder verbogen beim Ziehen daneben? Dann sitzt die Spitze noch, wo sie war
       if(t0&&fr2<.9&&this.tips.some(q=>Math.hypot(q[0]-t0.x,q[1]-t0.y)<12))t0=null}
-    if(t0){D=e;R0=this.empty;const had=this.darts;this.clear();if(had)this.cb.takeout()}
+    if(t0){D=e;R0=this.empty;const had=this.darts;this.clear();if(had)this.out()}
     else if(this.pull&&nw){
-      if(e.n<D.n*1.6){const had=this.darts;this.clear();if(had)this.cb.takeout()}   // die alten Pfeile sind weg, das ist schon der nächste Wurf
+      if(e.n<D.n*1.6){const had=this.darts;this.clear();if(had)this.out()}   // die alten Pfeile sind weg, das ist schon der nächste Wurf
       else if(e.n>this.peak+size*.4)this.pull=false;                               // es wurde gar nichts gezogen: Wurf gehört zu dieser Aufnahme
-      else{const had=this.darts;this.clear();if(had)this.cb.takeout()}             // Reste vom Ziehen, aber ein klarer neuer Pfeil: nie still schlucken
+      else{const had=this.darts;this.clear();if(had)this.out()}             // Reste vom Ziehen, aber ein klarer neuer Pfeil: nie still schlucken
     }else if(this.pull||af<.45){if(this.darts||af<.45)this.pull=true;this.seen=e.n;this.keepRef(A);this.cb.state('pull');return}
     D.occ=e.m;D.vor=this.em;D.lens=this.lens;const t=t0||Vision.dart(D,cal,R0,A.c);
     // Änderungen über die ganze Scheibe verstreut statt an einer Stelle: das Bild ist verwackelt, kein Pfeil. Auf ein ruhiges Bild warten statt einen zu erfinden
     if(t&&!A.raw&&t.size*cal.area/D.n<.4&&(this.mess=(this.mess||0)+1)<6){this.quiet=0;this.note('unruhig',{D:D.n});this.cb.state('move');return}this.mess=0;
     if(t&&t.plen&&!t.guess)(this.lens=this.lens||[]).push(t.plen),this.lens=this.lens.slice(-9);this.keepRef(A);this.seen=e.n;this.em=e.m;this.peak=Math.max(this.peak,e.n);this.big=0;
-    if(t){this.darts++;this.tips.push([t.x,t.y]);this.sz=this.sz?Math.min(this.sz,D.n):D.n;this.cb.dart(t);this.note('pfeil',{x:+t.x.toFixed(1),y:+t.y.toFixed(1),img:t.img.map(v=>Math.round(v)),conf:+(t.conf||0).toFixed(2)})}else{this.cb.blind?.();this.note('unklar',{D:D.n})}this.cb.state('ready');
+    if(t)this.neu=Math.hypot(t.x,t.y);if(t&&this.wait)this.out();
+    if(t){this.darts++;this.tips.push([t.x,t.y]);this.sz=this.sz?Math.min(this.sz,D.n):D.n;this.cb.dart(t);this.note('pfeil',{x:+t.x.toFixed(1),y:+t.y.toFixed(1),img:t.img.map(v=>Math.round(v)),conf:+(t.conf||0).toFixed(2)})}else{if(!this.cand)this.cb.blind?.();this.note('unklar',{D:D.n})}this.cb.state('ready');
   }
+  out(){this.ad=[];this.wait=false;this.cb.takeout()}
+  // Pfeile neben dem Double, die nach außen ragen: Barrel und Flight liegen außerhalb des Prüfbereichs, die Nadel allein ist zu klein.
+  // Darum bei ruhigem Bild ein zweiter Vergleich mit weiterem Umkreis gegen die leere Umgebung. Gemeldet wird nur, was zweimal gleich aussieht, schlank ist und mit der Spitze neben den Ringen steckt
+  rand(d,full){const S=this.stab,cal=this.cal;if(!S.ok||!S.stable())return;if(full)d=full();
+    if(this.oC!==cal){this.oC=cal;let x0=cal.w,x1=0,y0=cal.h,y1=0;for(let i=0;i<36;i++){const a=i*Math.PI/18,p=Vision.map(cal.H,340*Math.sin(a),340*Math.cos(a));x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
+      this.cO={...cal,roi:[Math.max(0,x0|0),Math.max(0,y0|0),Math.min(cal.w,x1|0),Math.min(cal.h,y1|0)]};this.refO=this.known=this.cand=null;this.ad=[];this.wait=false}
+    const co=this.cO,A=this.aligned(d,co.roi);if(!this.refO){if(this.empty&&!this.softE){this.refO=this.empty;this.softO=false}else if(!this.darts){this.refO=this.keep(A);this.softO=!A.raw;return}else return}
+    const D=Vision.diff(this.refO,A.c,co,30,!A.raw||this.softO),{m,W,Hh}=D,C=8,cw=Math.ceil(W/C),ch=Math.ceil(Hh/C),min=cal.area*.0015,cells=()=>{const c=new Uint16Array(cw*ch);for(let y=0;y<Hh;y++)for(let x=0;x<W;x++)if(m[y*W+x]===2)c[(y>>3)*cw+(x>>3)]++;
+      const o=new Uint8Array(cw*ch);for(let y=0;y<ch;y++)for(let x=0;x<cw;x++)if(c[y*cw+x]>3)for(let b=Math.max(0,y-1);b<=Math.min(ch-1,y+1);b++)o.fill(1,b*cw+Math.max(0,x-1),b*cw+Math.min(cw-1,x+1)+1);return o};
+    const now=cells(),kn=this.known;if(kn)for(let i=0;i<kn.length;i++)if(!now[i])kn[i]=0;
+    const add=()=>{if(!this.known)this.known=now;else for(let i=0;i<now.length;i++)if(now[i])this.known[i]=1};
+    if(this.ad.length){this.ad=this.ad.filter(a=>{let k=0;for(const i of a)if(now[i])k++;return k>a.length*.35});if(!this.ad.length&&!this.darts){this.cand=null;this.out();this.cb.state('ready');return}}
+    if(this.neu){const a=[],k0=this.known;for(let i=0;i<now.length;i++)if(now[i]&&!(k0&&k0[i]))a.push(i);
+      // gehört zum eben gemeldeten Pfeil. Steckt er neben den Ringen, erst als gezogen werten, wenn auch außen nichts mehr zu sehen ist
+      if(this.neu>166&&a.length>8)this.ad.push(a);this.neu=0;this.cand=null;add();return}
+    let n=0;if(this.known){for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){const i=y*W+x;if(m[i]===2){if(this.known[(y>>3)*cw+(x>>3)])m[i]=0;else n++}}}else n=D.n;
+    if(n<min){this.cand=null;this.odd=0;if(!this.darts&&!this.ad.length&&D.n<min){this.refO=this.keep(A);this.softO=!A.raw}return}
+    D.n=n;const t=Vision.dart(D,co,this.refO,A.c),q=t&&this.slim(D,co,t);
+    if(!q){this.cand=null;if(++this.odd>4){this.odd=0;add()}return} // Stuhl, Jacke, Lampe: gehört ab jetzt zur Umgebung
+    const ca=this.cand,ab=ca?Math.hypot(t.x-ca.x,t.y-ca.y):99;if(ab>16){this.cand=t;return}
+    // Am Double-Draht schwankt die Spitze: die äußere der beiden Lesungen nehmen und als unsicher melden, dann fragt die App nach
+    const g=ab>4&&Math.hypot(ca.x,ca.y)>Math.hypot(t.x,t.y)?ca:t;if(ab>4||Math.hypot(g.x,g.y)<170)g.conf=Math.min(g.conf||0,.3);
+    this.cand=null;this.odd=0;const c=cells(),a=[];for(let i=0;i<c.length;i++)if(c[i])a.push(i);this.ad.push(a);add();
+    // Seine Nadel kann inzwischen im Leerbild gelandet sein: zurück auf das saubere
+    if(!this.darts){this.empty=this.refO;this.softE=this.softO}
+    const B=this.aligned(d);this.refI=this.keep(B);this.softR=!B.raw;if(this.wait)this.out(),this.ad=[a];
+    this.cb.dart(g);this.note('pfeil',{x:+g.x.toFixed(1),y:+g.y.toFixed(1),img:g.img.map(v=>Math.round(v)),conf:+(g.conf||0).toFixed(2),rand:1});this.cb.state('ready')}
+  // Spitze auf dem schwarzen Rand, Pfeil zeigt nach außen und ist vorn dünn (ein Finger ist es nicht)
+  slim(D,co,t){const r=Math.hypot(t.x,t.y);if(r<154||r>228)return false;const pm=Math.sqrt(co.area/90792),{m,W,Hh}=D,X=t.img[0]-D.x0,Y=t.img[1]-D.y0,R=20*pm;let v=0,far=0,n=0;
+    for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){if(m[y*W+x]!==2)continue;const e=Math.hypot(x-X,y-Y);if(e<R)v++;if(e<130*pm){n++;const p=Vision.map(co.inv,x+D.x0,y+D.y0);if(Math.hypot(p[0],p[1])>r-4)far++}}
+    return v<130*pm*pm&&far>.85*n&&n>D.n*.5}
   keepRef(A){this.refI=this.keep(A);this.softR=!A.raw}
   clear(){this.tips=[];this.mess=0;this.em=null;this.darts=0;this.seen=0;this.pull=false;this.big=0;this.sz=0;this.peak=0;this.rest=0;this.restN=0}
   // Scheibe nach kräftigem Stoß neu gefunden (np: neue Punkte). Steckende Pfeile bleiben: alte Bilder werden in die neue Lage umgerechnet
@@ -1845,28 +1879,28 @@ go(P.length?'home':'onboard');
 <script src="vendor/supabase.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/three.min.js"></script>
-<script src="js/avatar3d.js?v=261223062516"></script>
-<script src="js/human.js?v=261223062516"></script>
-<script src="js/look.js?v=261223062516"></script>
-<script src="js/game.js?v=261223062516"></script>
-<script src="js/pro.js?v=261223062516"></script>
-<script src="js/coach.js?v=261223062516"></script>
-<script src="js/bots.js?v=261223062516"></script>
-<script src="js/camcheck.js?v=261223062516"></script>
-<script src="js/camzoom.js?v=261223062516"></script>
-<script src="js/camauto.js?v=261223062516"></script>
-<script src="js/match.js?v=261223062516"></script>
-<script src="js/cheer.js?v=261223062516"></script>
-<script src="js/cloud.js?v=261223062516"></script>
-<script src="js/caller.js?v=261223062516"></script>
-<script src="js/shotclock.js?v=261223062516"></script>
-<script src="js/play.js?v=261223062516"></script>
-<script src="js/playercard.js?v=261223062516"></script>
-<script src="js/online.js?v=261223062516"></script>
-<script src="js/camlink.js?v=261223062516"></script>
-<script src="js/camlog.js?v=261223062516"></script>
-<script src="js/dienst.js?v=261223062516"></script>
-<script src="js/einwerfen.js?v=261223062516"></script>
-<script src="js/nav.js?v=261223062516"></script>
+<script src="js/avatar3d.js?v=261223065109"></script>
+<script src="js/human.js?v=261223065109"></script>
+<script src="js/look.js?v=261223065109"></script>
+<script src="js/game.js?v=261223065109"></script>
+<script src="js/pro.js?v=261223065109"></script>
+<script src="js/coach.js?v=261223065109"></script>
+<script src="js/bots.js?v=261223065109"></script>
+<script src="js/camcheck.js?v=261223065109"></script>
+<script src="js/camzoom.js?v=261223065109"></script>
+<script src="js/camauto.js?v=261223065109"></script>
+<script src="js/match.js?v=261223065109"></script>
+<script src="js/cheer.js?v=261223065109"></script>
+<script src="js/cloud.js?v=261223065109"></script>
+<script src="js/caller.js?v=261223065109"></script>
+<script src="js/shotclock.js?v=261223065109"></script>
+<script src="js/play.js?v=261223065109"></script>
+<script src="js/playercard.js?v=261223065109"></script>
+<script src="js/online.js?v=261223065109"></script>
+<script src="js/camlink.js?v=261223065109"></script>
+<script src="js/camlog.js?v=261223065109"></script>
+<script src="js/dienst.js?v=261223065109"></script>
+<script src="js/einwerfen.js?v=261223065109"></script>
+<script src="js/nav.js?v=261223065109"></script>
 </body>
 </html>

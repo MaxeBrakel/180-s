@@ -91,4 +91,10 @@ feed(hand,1);feed(d4,8);ok(darts.length===nd+1,'nächster Pfeil nach dem Rest z�
   ok(e>=n*.9,`erster Pfeil knapp außerhalb des Double-Rings: ${e} von ${n} gemeldet`);
   // Finger geht im selben Moment, in dem der Pfeil einschlägt: der Pfeil zählt
   let g=0;for(let i=0;i<8;i++){const a=i*.78+.2,b=a+2,q=lauf([finger(a,185),19],[hand,1],[mit(cx+120*S*Math.sin(b),cy-120*S*Math.cos(b),[215,40,50]),10]);if(q[2])g++}ok(g===8,`Pfeil im selben Moment wie der weggehende Finger: ${g} von 8`)}
+// 15) Pfeil neben dem Double, der nach außen ragt: im üblichen Prüfbereich ist fast nur die Nadel zu sehen. Er zählt einmal, hält „Pfeile ziehen“ bis er weg ist, und danach beginnt die nächste Aufnahme
+{const lauf=(sq)=>{let t=1e6,z=0;const L=[],w=new V.Watcher(cal,{state(s){L.push(s)},dart(t){L.push(V.hitAt(t.x,t.y).m?'FELD':'DANEBEN')},takeout(){L.push('GEZOGEN')},blind(){L.push('UNKLAR')},hand(){L.push('HAND')}});return sq.map(([im,k])=>{L.length=0;for(let i=0;i<k;i++)w.feed(rgba(im,6),null,t+=80);return L.filter(x=>x>='A'&&x<='Z').join(' ')})};
+  const pf=(b,a,r)=>{const o=b.slice(),p=k=>[cx+k*S*Math.sin(a),cy-k*S*Math.cos(a)],l=(k0,k1,w,c)=>line(o,...p(k0),...p(k1),w,c);l(r,r+32,0,[190,190,195]);l(r+32,r+76,2,[70,70,78]);l(r+76,r+100,1,[40,40,44]);return o};
+  let ok1=0,ok2=0,ok3=0,n=0;for(const a of[1.45,1.6,4.75])for(const r of[176,190]){n++;const A=pf(base,a,r),B=pf(d1,a,r),q=lauf([[base,10],[hand,1],[A,50],[hand,1],[base,30]]),q2=lauf([[base,10],[hand,1],[d1,20],[hand,1],[B,50],[hand,1],[A,30],[hand,1],[base,30],[hand,1],[d1,12]]);
+    if(q[2]==='DANEBEN')ok1++;if(q[4]==='GEZOGEN')ok2++;if(q2.filter(Boolean).join(' ')==='FELD DANEBEN GEZOGEN FELD')ok3++;else console.log('     ',a,r,JSON.stringify(q2))}
+  ok(ok1===n,`Pfeil ragt nach außen: ${ok1} von ${n} genau einmal als daneben gemeldet`);ok(ok2===n,`danach gezogen: ${ok2} von ${n}`);ok(ok3===n,`mit einem Pfeil im Feld, erst der eine, dann der andere gezogen: ${ok3} von ${n} richtig`)}
 console.log(fails?fails+' Fehler':'alles ok');process.exit(fails?1:0);
