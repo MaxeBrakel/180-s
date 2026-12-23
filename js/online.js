@@ -58,7 +58,7 @@ const live=()=>!!(G&&G.online&&R()&&G.online.gid===R().gid);
 const curId=()=>live()&&G.over===null?G.online.seats[G.cur]:null;
 const isOut=id=>!!G?.online?.out?.includes(id);
 const myTurn=()=>live()&&G.over===null&&curId()===myId&&!ON.pend&&!isOut(myId);
-function meMeta(){const p=me();return{id:myId,name:cleanName(p?.name),av:p?.av||null,sh:p?.eq?.shirt||'sh_black',lv:p?lvl(p.xp).l:1}}
+function meMeta(){const p=me();return{id:myId,name:cleanName(p?.name),av:p?.av?Trikot.ohne(p.av,['ts']):null,sh:p?.eq?.shirt||'sh_black',lv:p?lvl(p.xp).l:1}}
 
 /* ---------- Verbindung ---------- */
 let retryT=null,joinT=null;

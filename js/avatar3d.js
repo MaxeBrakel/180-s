@@ -14,7 +14,7 @@ function shade(c,a){const k=hex(c);const h={};k.getHSL(h);k.setHSL(h.h,h.s,Math.
 /* ---------- Texturen ---------- */
 const texCache=new Map();
 function shirtTex(it){
-  const key=it.id||JSON.stringify(it);if(texCache.has(key))return texCache.get(key);
+  if(texCache.size>90)texCache.clear();const key=it.id||JSON.stringify(it);if(texCache.has(key))return texCache.get(key);
   const W=512,H=256,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   const{c1,c2,c3,pat}=it;x.fillStyle=c1;x.fillRect(0,0,W,H);x.fillStyle=c2;x.strokeStyle=c2;
   const rep=(f)=>{for(let k=0;k<2;k++){x.save();x.translate(k*W/2,0);f();x.restore()}};
@@ -285,8 +285,9 @@ function headKit(av,eq,o){const g=new T.Group();
 function shadowMesh(){const sd=M(new T.PlaneGeometry(2.4,2.4),new T.MeshBasicMaterial({map:blob(),transparent:true,depthWrite:false}),[0,.01,0]);sd.rotation.x=-Math.PI/2;return sd}
 function build(av,eq){av=av||{};eq=eq||{};if(window.avNorm)av=avNorm(av); // altes Zahlenformat (Bots, Gäste) übersetzen
 
-  if(window.A3D_H){const sh=itemOf(eq.shirt)||{id:'_d',c1:'#20242c',c2:'#2c323c',c3:'#2fe08b',pat:'side'};
-    const ctx={hairOf:(h)=>h in HAIRMAP?HAIRMAP[h]:HAIRMAP.kurz,shirt:sh,shirtTex:shirtTex(sh),pants:itemOf(eq.pants)?.c1||av.pc||'#2f3a4c',shoes:(itemOf(eq.shoes)||{}).c1||'#f2f2f2',
+  const TR=window.Trikot&&Trikot.dabei(av);
+  if(window.A3D_H){const sh=TR?Trikot.alsShirt(TR):itemOf(eq.shirt)||{id:'_d',c1:'#20242c',c2:'#2c323c',c3:'#2fe08b',pat:'side'};
+    const ctx={hairOf:(h)=>h in HAIRMAP?HAIRMAP[h]:HAIRMAP.kurz,shirt:sh,shirtTex:TR&&A3D_H.rund?null:shirtTex(sh),pants:TR?.h?'#'+TR.h:itemOf(eq.pants)?.c1||av.pc||'#2f3a4c',shoes:(itemOf(eq.shoes)||{}).c1||'#f2f2f2',
       dart:()=>makeDart(eq),headKit:o=>headKit(av,eq,o),shadow:shadowMesh,acc:itemOf(eq.acc)};
     try{const r=A3D_H.build(av,eq,ctx);if(r)return r}catch(e){console.warn('Figur',e)}
     const t=buildToon(av,eq);if(A3D_H.failed())return t;t.pending=true;
@@ -333,7 +334,7 @@ function envFor(r){if(r.__env)return r.__env;try{const pm=new T.PMREMGenerator(r
 function frame(cam,mode,asp,rig){const hy=rig&&rig.headY?rig.headY:4.3,d=hy-4.3;
   // Runde Figur: Ausschnitt richtet sich nach Frisur und Kinn, damit nichts abgeschnitten wird und der Kopf groß bleibt
   if(rig&&rig.rund){let y=2.62,h=2.98,z=15;if(mode==='bust'||mode==='head'){const m=rig.mass(),u=m.unten-(mode==='bust'?.34:.02);h=Math.max((m.oben-u)/2+.06,m.breit*(mode==='bust'?.93:.88)/Math.min(1,asp));y=mode==='bust'?u+h:(m.oben+u)/2}
-    else if(mode==='jubel'){y=2.86;h=3.52}else{const o=rig._t!=null?rig.mass().oben+.12:0;if(o>5.6){h=(o+.36)/2;y=h-.36}h=Math.max(h,2.02/asp)}
+    else if(mode==='jubel'){y=2.86;h=3.52}else if(mode==='nah'){y=2.0;h=Math.max(2.25,1.62/asp)}else if(mode==='einlauf'){h=Math.max(h,1.6/asp)}else{const o=rig._t!=null?rig.mass().oben+.12:0;if(o>5.6){h=(o+.36)/2;y=h-.36}h=Math.max(h,2.02/asp)}
     cam.fov=2*Math.atan(h/z)*180/Math.PI;cam.position.set(0,y+.25,z);cam.lookAt(0,y,0);cam.aspect=asp;cam.updateProjectionMatrix();return}
   if(mode==='bust'){cam.fov=rig&&rig.human?12.5:22;cam.position.set(0,4.2+d,7.4);cam.lookAt(0,rig&&rig.human?4.06+d:3.98+d,0)}
   else if(mode==='head'){cam.fov=rig&&rig.human?12:18;cam.position.set(0,4.35+d,5.2);cam.lookAt(0,4.28+d,0)}

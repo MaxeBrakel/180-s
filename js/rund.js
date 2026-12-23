@@ -4,6 +4,7 @@
    Arme und Beine sind durchgehende Schläuche, die sync() aus den Gelenken neu biegt. Keine Kugelgelenke.
    Mienen: rig.face('grinsen'|'jubel'|'zittern'|'entsetzt') oder rig.face(blend(a,b,t)). */
 (function(){
+const TRU=0; // Nahtlage des Trikotbilds: 0 am Rücken
 if(!window.THREE||(window.FIGUR&&window.FIGUR!=='rund'))return;
 const T=THREE,V=(x,y,z)=>new T.Vector3(x,y,z),PI=Math.PI;
 const hex=c=>new T.Color(c),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
@@ -96,8 +97,8 @@ function build(av,eq,ctx){
   av=av||{};eq=eq||{};const fem=av.g==='f',sh=ctx.shirt,w=cl(+(av.w??.5)),hh=cl(+(av.h??.5)),W=(.74+w*.58)*(fem?.93:1),BL=.66+hh*.68,TS=.91+hh*.18,JW=.35+1.3*cl(+(av.jaw??.5)),EY=(.84+.32*cl(+(av.eye??.5)))*(av.beard==='voll'?1.12:1),it=id=>id&&typeof item==='function'?item(id):null,root=new T.Group(),rig={root,rund:true};
   const skinC=hex(typeof av.skin==='string'?av.skin:'#efb488'),hairC=hex(typeof av.hc==='string'?av.hc:'#e2ab4c'),lum=skinC.r*.3+skinC.g*.59+skinC.b*.11,hell=cl(lum/.45);{const h={};skinC.getHSL(h);skinC.setHSL(h.h,cl(h.s*(h.l>.5?1.12:.92)),h.l)}
   const mSkin=mat(skinC,.62),mHead=mat('#ffffff',.62,{vertexColors:true}),mHair=mat(hairC,.6),mPants=mat(ctx.pants,.85),mInk=mat('#1c100c',.5);
-  let tx=ctx.shirtTex;if(sh.pat==='side'){tx=tx.clone();tx.needsUpdate=true}
-  const mShirt=mat('#d2cccc',.8,{map:tx}),mSleeve=sh.pat==='side'?mat(hex(sh.c1).multiplyScalar(.64),.8):mShirt,mTrim=mat(sh.c3||'#fff',.7);
+  const tr=sh.tr||null,HX=c=>hex('#'+c);let tx=tr?Trikot.flaeche(tr,1.06*TS/W,av.hair==='lang'):ctx.shirtTex;if(sh.pat==='side'){tx=tx.clone();tx.needsUpdate=true}
+  const mShirt=mat(tr?'#dedad8':'#d2cccc',.8,{map:tx}),mSleeve=tr?null:sh.pat==='side'?mat(hex(sh.c1).multiplyScalar(.64),.8):mShirt,mTrim=mat(sh.c3||'#fff',.7);
   for(const k of['spine','head','armL','armR','elL','elR','handL','handR','legL','legR','kneeL','kneeR'])rig[k]=new T.Group();
   const hips=rig.hips=new T.Group();rig.base=.10+.92*BL;hips.position.y=rig.base;root.add(hips);
   const pg=ball(40,28);fill(pg,d=>V(d.x*(fem?.74:.66)*W,d.y*(d.y>0?.42:.36),d.z*(fem?.58:.54)*W*(1+.1*Math.max(0,d.z))));smooth(pg,40,28);hips.add(M(pg,mPants,[0,.05,0]));
@@ -106,8 +107,14 @@ function build(av,eq,ctx){
   const tg=ball(56,44),torso=d=>{const y=d.y;if(Math.abs(y)>.9999)return V(0,y*.71*TS,0);const a=sst(.75,-.45,y),r=(fem?.60+.16*sst(.0,-.7,y)-.07*gs((y+.02)**2,.3):.60+.24*a)*W,c=Math.sqrt(Math.max(0,1-Math.abs(y)**2.6))/Math.sqrt(1-y*y);
     const bl=fem?.20*w*gs((y+.35)**2,.45)+.07*gs((y-.28)**2,.26):.16*(.2+w*1.65)*gs((y+.28)**2,.5);const L=rig.leib||{b:1,c:0,by:0},u=gs((y+.28)**2,.42),o=gs((y-.38)**2,.34),e=(1-L.b)*u*(fem?.06:.05+.17*w),br=1+.21*L.c*o;return V(d.x*(r-e)*c*br,y*.71*TS+L.by*u*Math.max(.25,d.z),d.z*((r-e*.8)*.84*c*br+(bl*mix(-.15,1,L.b)+.10*L.c*o)*Math.max(0,d.z)))};fill(tg,torso);smooth(tg,56,44);
   if(sh.pat==='side'){const u=tg.attributes.uv;for(let i=0;i<u.count;i++){let a=u.getX(i);a=a<.5?a:1-a;u.setX(i,cl(a-.075,.02,.48))}}
+  else if(tr){const u=tg.attributes.uv,b=tg.userData.dir;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)+TRU,cl((b[i].y+.72)/1.68,.004,.996))}
   else{const u=tg.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)+.25,cl((u.getY(i)-.20)/.66,.01,.99))}const bauch=new T.Group();bauch.position.y=.60*TS;spine.add(bauch);bauch.add(M(tg,mShirt));const schmuck=new T.Group();bauch.add(schmuck);const k0=rig.leib={b:1,c:0,by:0};let kAlt='';const rumpf=()=>{const k=[k0.b,k0.c,k0.by].map(v=>v.toFixed(3)).join();if(k===kAlt)return;kAlt=k;fill(tg,torso);smooth(tg,56,44);schmuck.position.z=.10*k0.c;schmuck.scale.set(1+.08*k0.c,1,1)};
   {const c=M(new T.TorusGeometry(.40*W,.085,12,40),mTrim,[0,1.235*TS,0],[1,.86,1]);c.rotation.x=PI/2+.1;spine.add(c)}
+  /* Eigenes Trikot: Ärmel je Seite, Hose mit Stutzen als kleine Farbbilder längs des Schlauchs */
+  const bahn=(h,f)=>{const c=document.createElement('canvas');c.width=64;c.height=h;f(c.getContext('2d'));const t=srgb(new T.CanvasTexture(c));t.wrapS=T.RepeatWrapping;return t};
+  const armel=s=>{if(!tr)return mSleeve;const{m}=tr;if(m==='quer'||m==='karo')return mat('#dedad8',.8,{map:bahn(64,x=>{x.fillStyle='#'+tr.c1;x.fillRect(0,0,64,64);x.fillStyle='#'+tr.c2;if(m==='quer')for(const y of[6,38])x.fillRect(0,y,64,16);else for(let r=0;r<4;r++)for(let i=r%2;i<8;i+=2)x.fillRect(i*8,r*16,8,16)})});
+    return mat(HX(m==='aermel'||m==='halb'&&s==='L'?tr.c2:tr.c1),.8)};
+  const mBein=tr?.u?mat('#dedad8',.85,{map:bahn(128,x=>{x.fillStyle='#'+mSkin.color.getHexString();x.fillRect(0,0,64,128);x.fillStyle='#'+mPants.color.getHexString();x.fillRect(0,0,64,74);x.fillStyle='#'+tr.u;x.fillRect(0,86,64,42);x.fillStyle='#'+(tr.u===tr.c2?tr.c1:tr.c2);x.fillRect(0,90,64,5)})}):mPants;
   /* Gelenkpunkte, Pfoten, Schuhe */
   for(const s of['L','R']){const g=s==='L'?1:-1,A=rig['arm'+s],E=rig['el'+s],h=rig['hand'+s],L=rig['leg'+s],K=rig['knee'+s];
     A.position.set((fem?.56:.60)*W*g,1*TS,0);spine.add(A);E.position.y=-.56;A.add(E);h.position.y=-.5;E.add(h);L.position.set(.34*W*g,-.02,0);hips.add(L);K.position.y=-.46*BL;L.add(K);
@@ -125,11 +132,16 @@ function build(av,eq,ctx){
     d.position.set(0,-.24,.13);d.rotation.x=-PI/2+.25;rig.handR.add(d)}
   /* Kette und Medaille liegen auf dem Bauch auf */
   const acc=it(eq.acc),gold=c=>new T.MeshStandardMaterial({color:hex(c||'#f5b93d'),roughness:.3,metalness:.55});
-  if(acc&&acc.k!=='wrist'){const tief=acc.k==='chain'?.10:-.20,P=[];for(let i=0;i<28;i++){const a=i/28*PI*2,k=(1+Math.cos(a))/2,y=mix(.86,tief,k*k),q=Math.sqrt(1-y*y),e=Math.sin(a)*mix(1,.62,k),z=Math.cos(a);const h=Math.hypot(e,z)||1;P.push(torso(V(e/h*q,y,z/h*q)).multiplyScalar(1.045))}
+  /* Fanschal in den Trikotfarben: liegt wie die Kette auf Schultern und Brust, zwei Enden hängen auf der wappenfreien Seite */
+  if(tr?.x){const auf=(a,y,o)=>{const q=Math.sqrt(1-y*y),e=V(Math.sin(a)*q,y,Math.cos(a)*q);return torso(e).add(V(Math.sin(a)*o,o*.35,Math.cos(a)*o))},st=n=>mat('#dedad8',.95,{map:bahn(64,x=>{x.fillStyle='#'+tr.c1;x.fillRect(0,0,64,64);x.fillStyle='#'+tr.c2;for(let i=0;i<n;i++)x.fillRect(0,(i+.25)*64/n,64,32/n)})});
+    const R=[];for(let i=0;i<28;i++){const a=i/28*PI*2,k=(1+Math.cos(a))/2;R.push(auf(a,mix(.84,.50,k**1.5),.11))}const g=tube(72,14);bend(g,new T.CatmullRomCurve3(R,true),0,1,()=>.15,.72);schmuck.add(M(g,st(9)));
+    for(const[a0,a1,y1,o]of[[-.10,-.34,-.40,.13],[-.24,-.66,-.22,.16]]){const c=new T.CatmullRomCurve3([0,.33,.66,1].map(t=>auf(mix(a0,a1,t),mix(.50,y1,t),o))),h=tube(16,14);bend(h,c,0,1,s=>.155*round(s,.05),.42);schmuck.add(M(h,st(4)));
+      const e=c.getPoint(1);for(let i=-1;i<=1;i++)schmuck.add(M(new T.CapsuleGeometry(.030,.09,4,8),mat(HX(i?tr.c1:tr.c2),.9),[e.x+i*.075,e.y-.06,e.z]))}}
+  if(acc&&acc.k!=='wrist'&&!(tr?.x&&acc.k==='chain')){const tief=acc.k==='chain'?.10:-.20,P=[];for(let i=0;i<28;i++){const a=i/28*PI*2,k=(1+Math.cos(a))/2,y=mix(.86,tief,k*k),q=Math.sqrt(1-y*y),e=Math.sin(a)*mix(1,.62,k),z=Math.cos(a);const h=Math.hypot(e,z)||1;P.push(torso(V(e/h*q,y,z/h*q)).multiplyScalar(1.045))}
     const cu=new T.CatmullRomCurve3(P,true);if(acc.k==='chain')for(let i=0;i<44;i++)schmuck.add(M(sph(1,12,8),gold(acc.c1),cu.getPointAt(i/44).toArray(),[.052,.052,.052]));
     else{schmuck.add(new T.Mesh(new T.TubeGeometry(cu,80,.045,8,true),mat('#d3262f',.7)));const q=P[0],d=M(new T.CylinderGeometry(.21,.21,.07,32),gold(acc.c1),[q.x,q.y-.16,q.z+.05]);d.rotation.x=PI/2-.12;schmuck.add(d,M(sph(),gold('#ffe08a'),[q.x,q.y-.16,q.z+.09],[.10,.10,.03]))}}
-  const limbs=['L','R'].map(s=>{const sk=tube(54,18),sl=tube(12,22),lg=tube(16,20),cuff=M(new T.TorusGeometry(1,.20,10,28),mTrim),band=acc?.k==='wrist'?M(new T.TorusGeometry(1,.42,12,28),mat(acc.c1,.95)):null;root.add(cuff);if(band)root.add(band);
-    for(const[g,m]of[[sk,mSkin],[sl,mSleeve],[lg,mPants]]){const o=M(g,m);o.frustumCulled=false;root.add(o)}return{s,sk,sl,lg,cuff,band}});
+  const limbs=['L','R'].map(s=>{const sk=tube(54,18),sl=tube(12,22),lg=tube(16,20),cuff=M(new T.TorusGeometry(1,.20,10,28),mTrim),band=acc?.k==='wrist'?M(new T.TorusGeometry(1,.42,12,28),mat(acc.c1,.95)):null;root.add(cuff);if(tr&&!tr.b)cuff.material=armel(s);if(band)root.add(band);
+    for(const[g,m]of[[sk,mSkin],[sl,armel(s)],[lg,mBein]]){const o=M(g,m);o.frustumCulled=false;root.add(o)}return{s,sk,sl,lg,cuff,band}});
   /* Kopf */
   const hd=rig.head;hd.position.y=1.22*TS;spine.add(hd);const skull=new T.Group();skull.position.y=.80;hd.add(skull);const put=(g,m,wo)=>{const o=M(g,m);o.frustumCulled=false;(wo||skull).add(o);return o},steht=new T.Group(),haengt=new T.Group(),bartG=new T.Group();for(const g of[steht,haengt,bartG]){g.matrixAutoUpdate=false;skull.add(g)}
   const hg=ball(72,56);hg.setAttribute('color',new T.BufferAttribute(new Float32Array(hg.attributes.position.count*3),3));put(hg,mHead);

@@ -1,0 +1,40 @@
+// Prüfstand Trikot-Werkstatt: bauen, speichern, neu laden, anlegen, Shop-Shirt zurück, kaputte und fremde Daten, Sonderzeichen, Einlauf, Derby.
+// Aufruf: python3 -m http.server 8135 &  dann  node test/trikot.js [url]
+let pw;try{pw=require('playwright')}catch{pw=require('/opt/node22/lib/node_modules/playwright')}
+const URL=process.argv[2]||'http://localhost:8135/';let fails=0;const ok=(c,m)=>{if(!c)fails++;console.log((c?'  ok   ':'  FEHLER ')+m)};
+(async()=>{const br=await pw.chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const seite=async(mensch)=>{const c=await br.newContext({viewport:{width:375,height:553},serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(60000);p.err=[];p.on('pageerror',e=>p.err.push(e.message));
+  if(mensch)await p.route(u=>u.pathname.endsWith('/')||u.pathname.endsWith('index.html'),async r=>{const a=await r.fetch();await r.fulfill({response:a,body:(await a.text()).replace("window.FIGUR='rund'","window.FIGUR='mensch'")})});
+  await p.addInitScript(()=>localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,shop:1,train:1,pad:1,prof:1})));
+  await p.goto(URL);await p.waitForSelector('#eName');await p.fill('#eName','Maxi');await p.click('[data-act=esave]');await p.waitForFunction(()=>me()&&view==='home');await p.evaluate(()=>{SET.sfx=SET.voice=false;saveS()});return p};
+const p=await seite(),E=(f,a)=>p.evaluate(f,a);
+await E(()=>{closeModal();go('shop')});const vor=await E(()=>JSON.stringify([me().coins,me().own,me().eq]));
+await p.click('[data-act=werkstatt]');await p.waitForSelector('#tw');
+await p.click('[data-paar="1"]');await p.click('[data-tab=muster]');await p.click('[data-k=m][data-v=karo]');await p.click('[data-k=k][data-v=polo]');await p.click('[data-tab=wappen]');await p.click('[data-k=s][data-v=anker]');
+await p.click('[data-tab=ruecken]');await p.fill('[data-n]','<b>Ünal|"O\'Neil&Söhne');await p.fill('[data-nr]','999');
+ok(await p.inputValue('[data-nr]')==='180','Nummer höchstens 180');await p.fill('[data-nr]','26');
+await p.click('[data-tab=farben]');await p.click('[data-c="d3262f"]');await p.click('[data-tw=undo]');await p.waitForTimeout(1200);
+ok(await E(()=>document.querySelector('#tw .btn-acc').getBoundingClientRect().bottom<=innerHeight),'Speichern auf kleinem Handy im Bild');
+await p.click('[data-tw=save]');const o=await E(()=>Trikot.lesen(me().av.tr));
+ok(o&&o.c1==='f2c21a'&&o.m==='karo'&&o.k==='polo'&&o.s==='anker'&&o.z===26,'Gebautes Trikot gespeichert, Rückgängig wirkt');
+ok(o&&[...o.n].length<=12&&!/[<>|"]/.test(o.n)&&o.n.includes('Ünal'),'Name gekürzt und ohne gefährliche Zeichen: '+o?.n);
+ok(await E(()=>JSON.stringify([me().coins,me().own,me().eq]))===vor,'Münzen, Besitz und Shirt unverändert');
+await p.reload();await p.waitForFunction(()=>me()&&window.Werkstatt);ok(await E(()=>Trikot.lesen(me().av.tr)?.z)===26&&await E(()=>me().av.ts.length)===1,'Nach dem Neuladen noch da');
+ok(await E(()=>{const r=A3D.build(me().av,me().eq);let n=0;r.root.traverse(m=>{if(m.material?.map?.image?.width===1536)n++});return n})>0,'Figur trägt es');
+await E(()=>ACT.equip({dataset:{id:'sh_red'}}));ok(await E(()=>!me().av.tr&&me().eq.shirt==='sh_red'&&me().av.ts.length===1),'Shop-Shirt zurück, Trikot bleibt gespeichert');
+await E(()=>{profTab='ward';go('profile')});await p.click('[data-act=twAn]');ok(await E(()=>me().av.tr===me().av.ts[0]),'Aus der Garderobe wieder angelegt');
+ok(await E(()=>{const h=itemCard(item('sh_red'),me(),'');return!h.includes('Angelegt')&&me().eq.shirt==='sh_red'}),'Shop zeigt kein zweites Shirt als angelegt');
+const boese=await E(()=>{const g=me().av.tr,k=[g.replace('karo','<img>'),g.replace('f2c21a','zzzzzz'),g+'|x','2'+g.slice(1),'x'.repeat(5000),{a:1},null,7,[],g.replace('|26|','|181|'),g.replace(/[^|]*$/,'<img src=x>')];
+  return k.map(t=>cleanAv({skin:'#efc19e',tr:t,ts:[t,g,g,g,g]}))});
+ok(boese.slice(0,10).every(a=>!('tr'in a)&&a.ts.length===3&&a.ts[0]===''),'Kaputte Trikots werden verworfen, höchstens drei bleiben');
+ok(!/[<>]/.test(boese[10].tr||''),'Zeichen im fremden Namen entfernt');
+ok(await E(()=>{const a=me().av,s=cleanAv({skin:'#efc19e'});const m=Trikot.zusammen(a,s,false),n=Trikot.zusammen(a,{...s,ts:[a.ts[0]]},false);return m.tr===a.tr&&!n.tr}),'Server ohne Trikotfeld löscht nichts, sonst gilt der Server');
+ok(await E(()=>JSON.stringify({...me().av,ts:[0,1,2].map(i=>Trikot.text(Trikot.paar(i,'WWWWWWWWWWWW',180)))}).length)<1024,'Figur-Feld bleibt unter 1024 Zeichen');
+ok(await E(()=>{const q=(i)=>Trikot.text(Trikot.paar(i));return Trikot.derby(q(0),q(1))&&Trikot.derby(q(2),q(3))&&!Trikot.derby(q(0),q(0))&&!Trikot.derby(q(0),undefined)}),'Derby nur bei Gegensätzen');
+await E(()=>{const a=me();a.av.tr=Trikot.text(Trikot.paar(0,'Maxi',180));const b=newProfile('Bernd',{...a.av,tr:Trikot.text(Trikot.paar(1,'Bernd',20))});P.push(b);startGame('x01',{start:501,out:2,legs:1},[a,b].map(q=>({kind:'p',pid:q.id,name:q.name})))});
+ok(await p.isVisible('.pc-derby'),'Einlauf sagt Derby an');ok(await E(()=>{const s=document.querySelector('.pc-duel').getBoundingClientRect();return s.top>=0&&s.bottom<=innerHeight}),'Einlauf passt auf 375 mal 553');
+await p.waitForFunction(()=>!document.getElementById('pcStage'),null,{timeout:20000});ok(await E(()=>!document.body.classList.contains('intro')&&view==='game'),'Danach läuft das Spiel');
+ok(!p.err.length,'keine Seitenfehler '+p.err.slice(0,2));
+const h=await seite(true);await h.evaluate(()=>{me().av.tr=Trikot.text(Trikot.paar(1,'Maxi',7));saveP();go('shop')});await h.click('[data-act=werkstatt]');await h.waitForTimeout(1200);await h.click('[data-tw=save]');await h.evaluate(()=>go('profile'));await h.waitForTimeout(500);
+ok(!h.err.length&&await h.evaluate(()=>!A3D_H.rund&&!!me().av.tr),"FIGUR='mensch' läuft ohne Fehler "+h.err.slice(0,2));
+await br.close();console.log(fails?fails+' Fehler':'alles grün');process.exit(fails?1:0)})();

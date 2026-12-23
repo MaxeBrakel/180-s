@@ -17,8 +17,8 @@ const repl=v=>{N.S[N.I]=v;N.S.length=N.I+1;history.replaceState(st(N.I,v),'');pe
 function backTo(j,v){if(j>=N.I)return;N.skip++;N.pend=v;clearTimeout(N.skipT);N.skipT=setTimeout(()=>{N.skip=0;if(N.pend){history.replaceState(st(N.I,N.pend),'');N.pend=null}},900);
   history.go(j-N.I);N.I=j;N.S.length=j+1;N.S[j]=v;persist()}
 const running=()=>!!(G&&G.over===null);
-const dialogOpen=()=>!$('modal').hidden||!!document.getElementById('pcStage');
-function closeDialogs(){if(document.getElementById('pcStage'))window.PlayerCard?.close?.();if(!$('modal').hidden)closeModal()}
+const dialogOpen=()=>!!window.Werkstatt?.offen()||!$('modal').hidden||!!document.getElementById('pcStage');
+function closeDialogs(){if(window.Werkstatt?.zu())return;if(document.getElementById('pcStage'))window.PlayerCard?.close?.();if(!$('modal').hidden)closeModal()}
 
 /* Nach jedem go(): Verlauf passend fortschreiben */
 function record(){
