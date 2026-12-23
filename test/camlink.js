@@ -230,6 +230,13 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
   // Gelernter Versatz gilt auch für das zweite Handy: 6 mm nach rechts macht aus einem Rand-Treffer der 20 eine 1
   ok(await m.evaluate(p=>{const M=CamLink.main,n=G.turn.length;store.set('camShift',{k:store.get('ewSetup',0),dx:4,dy:0,n:12,up:2});const want=lab(hitAt(p[0]+4,p[1])),raw=lab(hitAt(...p));M.link=M.link;CamLink.inject({t:'dart',x:p[0],y:p[1],conf:.9,at:Date.now()});store.set('camShift',null);return raw!==want&&G.turn.length===n+1&&lab(G.turn[n])===want},at(20,1,8)),'gelernter Versatz wirkt');
 
+  console.log('8b) Hand an der Scheibe, nichts erkannt: Frage kommt auf dem Spielhandy an');
+  await m.evaluate(()=>{go('game');next();if(!human())next()});await sleep(4300);const cur0=await m.evaluate(()=>G.cur);
+  await c.evaluate(()=>CamLink.devState.w.cb.hand());
+  ok(await until(m,()=>!!document.querySelector('#leerFrage'),5000),'Frage erscheint auf dem Spielhandy');
+  ok(await m.evaluate(k=>G.cur===k&&!G.turn.length,cur0),'nicht still weitergeschaltet');
+  await m.click('#leerFrage [data-act=leerNein]');ok(await m.evaluate(()=>!document.querySelector('#leerFrage')),'Antwort schließt die Frage');
+
   console.log('9) Trennen');
   await m.evaluate(()=>{ACT.clPair();ACT.clEnd()});
   ok(await until(c,()=>CamLink.devState.bye,6000),'Kamera-Gerät erfährt das Ende der Kopplung');
