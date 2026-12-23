@@ -411,12 +411,14 @@ const Vision={
       const gp=Math.max(2,Math.round(1.3*pmm)),st=[],R=new Uint8Array(SN*ON);for(let a=0;a<back*.6;a++)for(let o=0;o<ON;o++)if(K[a*ON+o]&&Math.abs(o-hw)<=hw*.8){R[a*ON+o]=1;st.push(a*ON+o)}
       let top=-1;const grow=()=>{while(st.length){const k=st.pop(),a=k/ON|0,o=k%ON;if(a>top)top=a;for(let y=-gp;y<=gp;y++)for(let x=-gp;x<=gp;x++){const A=a+y,B=o+x;if(A<0||B<0||A>=SN||B>=ON||y*y+x*x>gp*gp)continue;const e=A*ON+B;if(K[e]===1&&!R[e]){R[e]=1;st.push(e)}}}};grow();
       // Lücke zwischen Barrel und Nadel (gleiche Farbe wie das Feld): einen deutlichen Fleck kurz davor, in Verlängerung der Achse, noch mitnehmen
-      for(let h=0;h<2&&top>=0;h++){
+      for(let h=0;h<3&&top>=0;h++){
+        // Am Draht verschwindet die Nadel kurz in dessen Schatten. Endet der Pfeil genau dort, darf ein weiteres Stück dahinter dazu, aber nur, wenn es so kräftig ist wie der übrige Pfeil
+        let zo=0,zn=0;for(let o=0;o<ON;o++)if(R[top*ON+o]){zo+=o-hw;zn++}const zt=mm({mx:L.mx-L.dy*zo/zn,my:L.my+L.dx*zo/zn,dx:L.dx,dy:L.dy},s0+dir*top);const draht=edgeDist(zt[0],zt[1])<1.5;
         // Endet der Pfeil schon in einer schmalen Nadel vor dem breiten Barrel, ist die Spitze gefunden
         const wd=(a,b)=>{let m=0;for(let y=Math.max(0,a|0);y<=Math.min(SN-1,b);y++){let l=-1,r=-1;for(let o=0;o<ON;o++)if(R[y*ON+o]){if(l<0)l=o;r=o}if(l>=0)m=Math.max(m,r-l+1)}return m};
-        if(wd(top-4*pmm,top)<=3.4*pmm&&wd(top-14*pmm,top-6*pmm)>4.5*pmm)break;
+        const voll=h>1||wd(top-4*pmm,top)<=3.4*pmm&&wd(top-14*pmm,top-6*pmm)>4.5*pmm;if(voll&&!draht)break;
         const S=new Uint8Array(SN*ON);let add=null;
-        for(let a=top+1;a<Math.min(SN,top+7*pmm)&&!add;a++)for(let o=0;o<ON&&!add;o++){const k=a*ON+o;if(!K[k]||R[k]||S[k]||Math.abs(o-hw)>3*pmm)continue;const q=[k];S[k]=1;for(let i=0;i<q.length;i++){const A=q[i]/ON|0,B=q[i]%ON;for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){const c=A+y,d=B+x,e=c*ON+d;if(c>=0&&d>=0&&c<SN&&d<ON&&K[e]&&!S[e]&&!R[e]){S[e]=1;q.push(e)}}}if(q.length>=mn*.5&&q.reduce((t,e)=>t+E[e],0)/q.length>med*.35)add=q}
+        for(let a=top+1;a<Math.min(SN,top+7*pmm)&&!add;a++)for(let o=0;o<ON&&!add;o++){const k=a*ON+o;if(!K[k]||R[k]||S[k]||Math.abs(o-hw)>3*pmm)continue;const q=[k];S[k]=1;for(let i=0;i<q.length;i++){const A=q[i]/ON|0,B=q[i]%ON;for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){const c=A+y,d=B+x,e=c*ON+d;if(c>=0&&d>=0&&c<SN&&d<ON&&K[e]&&!S[e]&&!R[e]){S[e]=1;q.push(e)}}}if(q.length>=mn*(voll?1:.5)&&q.reduce((t,e)=>t+E[e],0)/q.length>med*(voll?.8:.35))add=q}
         if(!add)break;for(const k of add){R[k]=1;st.push(k)}grow()}
       if(top>=0){let so=0,n=0;const q=Math.max(1,Math.round(.8*pmm));for(let a=Math.max(0,top-q);a<=top;a++)for(let o=0;o<ON;o++)if(R[a*ON+o]){so+=o-hw;n++}
         const o=so/n;last=s0+dir*(top-.5);L={mx:L.mx-L.dy*o,my:L.my+L.dx*o,dx:L.dx,dy:L.dy};fine=1}
