@@ -5,7 +5,7 @@
    Mit zweitem Handy gibt das Spielhandy den Schlüssel weiter, denn die Bilder liegen auf dem Kamera-Handy. */
 (()=>{
 const URL_='https://asubokxviovyxrfuygil.supabase.co',KEY='sb_publishable_Rb2fb7kOATJi9rNjgiiWCA_uH3wh2-s';
-const PART=110000,MAXQ=200,DAUER=2*864e5,enc=new TextEncoder;
+const PART=110000,MAXQ=350,DAUER=2*864e5,enc=new TextEncoder;
 const S={k:null,bis:0,on:false,peer:false,n:0};let sb=null,ch=null,aes=null,busy=false,wait=null,timer=0,retry=0,ordn=0;
 const okKey=k=>typeof k==='string'&&/^[0-9a-f]{32}$/.test(k);
 const sha=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)));
@@ -43,7 +43,7 @@ async function pump(){if(busy||!S.on||!S.peer||!ch)return;busy=true;
 /* ---------- Ein und aus ---------- */
 function set(k,bis,still){const an=okKey(k)&&bis>Date.now();if(an===S.on&&(!an||k===S.k)){if(an&&bis!==S.bis){S.bis=bis;store.set('dienst',{k,bis})}return}
   S.on=an;S.k=an?k:null;S.bis=an?bis:0;store.set('dienst',an?{k,bis}:null);if(an)open();else{zu();chain=chain.then(()=>tx('readwrite',s=>s.clear())).catch(()=>{});S.n=0}
-  if(!still)toast(an?'Servicemodus ist an. Deine Kamerabilder gehen an die Entwicklung.':'Servicemodus ist aus.')}
+  if(!still)toast(an?'Du teilst jetzt deine Würfe. Die Kamerabilder gehen an die Entwicklung.':'Deine Würfe werden nicht mehr geteilt.')}
 const alt=store.get('dienst',null);if(alt&&okKey(alt.k)&&alt.bis>Date.now()){tx('readonly',s=>s.count()).then(n=>{S.n=n}).catch(()=>{});set(alt.k,alt.bis,true)}
 setInterval(()=>{if(S.on&&Date.now()>S.bis)set(null,0);else pump()},5000);
 addEventListener('online',()=>{if(S.on)open()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.on&&!S.peer)open()});
@@ -54,12 +54,17 @@ window.Dienst={get on(){return S.on},state:S,set,key:()=>S.on?{k:S.k,bis:S.bis}:
   wurf(v,q){if(!S.on)return;const i=v.d.indexOf(q);if(!i)put({a:'leer',...kopf(v)},v.leer);put({a:'wurf',v:v.id,i,t:Date.now(),k:q.k,x:q.x,y:q.y,conf:q.conf,read:q.read},q.b)},
   richtig(v,q){if(S.on)put({a:'richtig',v:v.id,i:v.d.indexOf(q),t:Date.now(),read:q.read,true:q.true})}};
 
+// Für die Auswertung des Wurfbilds: Platz des Spielers (kein Name), Ziel und Abweichung, so wie js/coach.js sie misst
+const _wirf=throwDart;
+throwDart=function(){const i=typeof G==='object'&&G?G.cur:0,g=G,n=S.on&&G?.co?.[i]?.length||0,r=_wirf.apply(this,arguments);
+  try{const l=S.on&&G===g&&G?.co?.[i];if(l&&l.length===n+1){const[z,q,h,,,f]=l[n];put({a:'ziel',t:Date.now(),sp:g.t0||g.id||0,p:i,ziel:z,quer:q,hoch:h,feld:f})}}catch{}return r};
+
 /* ---------- Bedienung ---------- */
-const text='Jeder Wurf vor der Kamera wird mit Bild verschlüsselt an die Entwicklung geschickt. Zu sehen ist nur der Ausschnitt um die Scheibe. Auf dem Server bleibt nichts gespeichert. Der Modus endet nach zwei Tagen von selbst, du kannst ihn in den Einstellungen jederzeit ausschalten.';
+const text='Hilf mit, dass 180’s deine Pfeile besser erkennt: Jeder Wurf vor der Kamera wird mit Bild und Ziel verschlüsselt an die Entwicklung geschickt. Zu sehen ist nur der Ausschnitt um die Scheibe, Namen gehen nicht mit. Auf dem Server bleibt nichts gespeichert. Das Teilen endet nach zwei Tagen von selbst, du kannst es in den Einstellungen jederzeit ausschalten.';
 const neu=new URLSearchParams(location.search).get('dienst');
-if(okKey(neu)){history.replaceState(null,'',location.pathname);setTimeout(()=>openModal(`<h2>Servicemodus</h2><p class="soft" style="margin:6px 0 14px">${text}</p><div class="row" style="gap:8px"><button class="btn-ghost" data-act="closeM">Abbrechen</button><button class="btn-acc grow" data-act="dienstAn">Einschalten</button></div>`),600)}
+if(okKey(neu)){history.replaceState(null,'',location.pathname);setTimeout(()=>openModal(`<h2>Würfe teilen</h2><p class="soft" style="margin:6px 0 14px">${text}</p><div class="row" style="gap:8px"><button class="btn-ghost" data-act="closeM">Abbrechen</button><button class="btn-acc grow" data-act="dienstAn">Einschalten</button></div>`),600)}
 ACT.dienstAn=()=>{closeModal();set(neu,Date.now()+DAUER)};
 ACT.dienstAus=()=>{set(null,0);closeModal()};
 const _set=settingsModal;
-settingsModal=function(){_set.apply(this,arguments);if(S.on)document.querySelector('#modal .list')?.insertAdjacentHTML('afterbegin',`<button class="li on" data-act="dienstAus"><div class="grow"><b>Servicemodus</b><small>${window.CamLink?.main?.peer?'Das Kamera-Handy schickt die Bilder. ':S.n?S.n+' Bilder warten noch. ':S.peer?'Verbunden, alles übertragen. ':'Wartet auf die Gegenstelle. '}Tippen zum Ausschalten</small></div><span class="chip acc">An</span></button>`)};
+settingsModal=function(){_set.apply(this,arguments);if(S.on)document.querySelector('#modal .list')?.insertAdjacentHTML('afterbegin',`<button class="li on" data-act="dienstAus"><div class="grow"><b>Würfe teilen</b><small>${window.CamLink?.main?.peer?'Das Kamera-Handy schickt die Bilder. ':S.n?S.n+' Bilder warten noch. ':S.peer?'Verbunden, alles übertragen. ':'Wartet auf die Gegenstelle. '}Tippen zum Ausschalten</small></div><span class="chip acc">An</span></button>`)};
 })();
