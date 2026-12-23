@@ -27,12 +27,14 @@ const L=[
  ['Leyla','f','#c08356','dutt','#1d1a17','ohne','ohne','sh_gala_red','Wirft kaum einen Pfeil daneben.',{sl:-.008}],
  ['Henrik','m','#f6d5bc','maehne','#c99a4b','voll','ohne','sh_gala_gold','Nimmt sich Zeit und trifft die Doppel.',{nv:-.1,tp:1.2}],
  ['Viktor','m','#efc19e','spikes','#2fe08b','kinn','sonne','sh_flame','Für ihn brauchst du deinen besten Tag.',{}]];
+// Körper je Stufe: Statur, Größe, Augen, Kinn (0 bis 1). Damit sind die Bots am Umriss zu unterscheiden
+const K=[[1,.3,.4,1],[.6,.2,.6,.6],[.75,.45,.3,.7],[.2,.9,.6,.2],[.5,.55,.5,.5],[.3,.75,.4,.6],[.85,.35,.4,.9],[.35,.6,.8,.3],[.1,1,.5,.2],[.45,.35,.6,.5],[.4,.8,.7,.5],[.7,.5,.6,.7],[.55,.1,.8,.8],[.15,.7,.5,.4],[.25,1,.7,.3],[.8,.6,.5,.6],[.3,.2,1,.4],[.4,.05,.9,.6],[.95,1,.3,1],[.2,.85,.4,.1]];
 const N=L.length;
 // Grund-Persönlichkeit wandert mit der Stufe: Anfänger nervöser und wechselhafter
 const base=t=>({nv:1.2-.32*t,hs:.22-.1*t,sl:.06-.05*t});
 const list=L.map(([n,g,skin,hair,hc,beard,glasses,sh,d,adj],i)=>{const l=i+1,t=i/(N-1),avg=Math.round(25+t*80),b=base(t);
   const pr={nv:Math.max(.75,b.nv+(adj.nv||0)),hs:Math.max(.06,b.hs+(adj.hs||0)),sl:Math.max(.004,b.sl+(adj.sl||0)),tp:adj.tp||1};
-  return{n,l,s:SIG[i],a:'~'+avg,d,pr,sh,av:{g,skin,hair,hc,beard,glasses,ec:'#3a2a1e',w:.5,h:.5,eye:.5,jaw:.5}}});
+  return{n,l,s:SIG[i],a:'~'+avg,d,pr,sh,av:{g,skin,hair,hc,beard,glasses,ec:'#3a2a1e',w:K[i][0],h:K[i][1],eye:K[i][2],jaw:K[i][3]}}});
 BOTS.length=1;BOTS.push(...list);
 window.botPers=lv=>BOTS[lv]?.pr;
 /* ---------- Zielwahl ----------
