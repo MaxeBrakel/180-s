@@ -18,7 +18,12 @@ function stripHtml(sub){
 const MIENEN=['grinsen','jubel','zittern','entsetzt'],GAST={skin:1,hair:'cap',hc:0,beard:'ohne',eyes:'ohne'};let koepfe=[],fuer=null;
 const figur=p=>{if(p.kind==='bot'){const b=BOTS[p.bot];return[b.av,{shirt:b.sh}]}const q=p.kind==='p'&&prof(p.pid);return q?[q.av,q.eq]:[GAST,{shirt:'sh_white'}]};
 function vorbereiten(){if(!window.A3D_H?.rund||!window.A3D?.wenn||fuer===G)return;const g=fuer=G;koepfe=[];
-  A3D.wenn(()=>{if(G!==g)return;const L=g.ps.map(p=>{const[av,eq]=figur(p),o={};for(const m of MIENEN)o[m]=A3D.img(av,eq,'head','','m_'+m);return o});if(L.every(o=>o.grinsen)){koepfe=L;if(view==='game'&&!g.turn.length)updPlay()}})}
+  // Ein Bild nach dem anderen und erst, wenn die Kamera die Scheibe hat: sonst stockt das Einmessen
+  const L=g.ps.map(()=>({})),offen=g.ps.flatMap((p,i)=>MIENEN.map(m=>[p,i,m])),bereit=()=>typeof Cam==='undefined'||!Cam.on||Cam.st==='ready';
+  const weiter=()=>{if(G!==g)return;if(!bereit()||g.turn.length)return void setTimeout(weiter,400);const n=offen.shift();
+    if(n){const[p,i,m]=n,[av,eq]=figur(p);L[i][m]=A3D.img(av,eq,'head','','m_'+m);return void setTimeout(weiter,60)}
+    if(L.every(o=>o.grinsen)){koepfe=L;if(view==='game'&&!g.turn.length)updPlay()}};
+  A3D.wenn(()=>setTimeout(weiter,60))}
 function miene(p,i,j,over){
   if(over)return i===G.over?'jubel':'grinsen';
   if(i===G.cur){if(j.bust)return'entsetzt';if(j.win)return'jubel';if(G.mode==='x01'){if(j.done&&j.sum>=100)return'jubel';const r=j.rem,frei=!j.done&&(G.o.out??2)>1&&(r===50||r>1&&r<=40&&r%2===0);if(frei)return'zittern'}}
