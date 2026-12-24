@@ -333,7 +333,13 @@ const _equip=ACT.equip;
 ACT.equip=async el=>{const p=me();_equip(el);if(isOwn(p)){const i=item(el.dataset.id);try{await rpc('set_loadout',{p:{[i.t]:p.eq[i.t]}})}catch(e){console.warn(e)}}};
 window.figurSenden=async p=>{if(!isOwn(p))return false;CL.me=await rpc('create_profile',{p_username:p.name,p_avatar:p.av,p_pin:null,p_shirt:p.eq.shirt});return true};
 const _save=saveEditor;
-saveEditor=function(){const r=_save.apply(this,arguments);const p=me();if(isOwn(p))rpc('create_profile',{p_username:p.name,p_avatar:p.av,p_pin:null,p_shirt:p.eq.shirt}).then(x=>{CL.me=x}).catch(e=>toast(esc(msg(e))));return r};
+saveEditor=function(){const e=EDIT,r=_save.apply(this,arguments);if(EDIT&&EDIT===e)return r;   // Fenster noch offen: nichts gespeichert, also auch nichts senden
+  const p=me();if(isOwn(p))rpc('create_profile',{p_username:p.name,p_avatar:p.av,p_pin:null,p_shirt:p.eq.shirt}).then(x=>{CL.me=x}).catch(async er=>{
+    // Name bei einem anderen Konto vergeben: alten Namen behalten, die Figur trotzdem speichern
+    const alt=CL.me?.username;if(!/Name vergeben/.test(String(er?.message))||!alt||alt===p.name)return toast(esc(msg(er)));
+    const neu=p.name;p.name=alt;saveP();toast(`<b>${esc(neu)}</b> gehört schon einem anderen Konto. Du heißt weiter ${esc(alt)}.`,5000);if(!['game','camera'].includes(view))go(view);
+    try{CL.me=await rpc('create_profile',{p_username:alt,p_avatar:p.av,p_pin:null,p_shirt:p.eq.shirt})}catch(e2){toast(esc(msg(e2)))}});
+  return r};
 
 /* ---------- Einbau in Profil, Spielen, Einstellungen ---------- */
 const _vProfile=vProfile;

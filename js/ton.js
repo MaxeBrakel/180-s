@@ -16,7 +16,7 @@ const _sfx=sfx;sfx=function(){weck();return _sfx.apply(this,arguments)};
 const iOS=/iP(hone|ad|od)/.test(navigator.userAgent)||/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
 const _set=settingsModal;
 settingsModal=function(){_set.apply(this,arguments);const l=document.querySelector('#modal .list');if(!l)return;
-  l.insertAdjacentHTML('afterbegin',`<button class="li" data-act="tonTest"><div class="grow"><b>Ton testen</b><small id="tonS" role="status">Tippen, dann hörst du „Hundertachtzig“</small></div><span class="chip acc">Abspielen</span></button>`+
+  l.insertAdjacentHTML('afterbegin',`<button class="li" data-act="tonTest"><div class="grow"><b>Ton testen</b><small id="tonS" role="status">Tippen, dann ruft der Caller die 180</small></div><span class="chip acc">Abspielen</span></button>`+
     (S()?`<button class="li ${SET.laut!==false?'on':''}" data-act="tonLaut"><div class="grow"><b>Ton trotz Stumm-Modus</b><small>Spielt Ansagen auch, wenn das Gerät stumm ist. Musik aus anderen Apps kann dadurch pausieren.</small></div><span class="chip ${SET.laut!==false?'acc':''}">${SET.laut!==false?'An':'Aus'}</span></button>`:''))};
 ACT.tonLaut=()=>{SET.laut=SET.laut===false;saveS();tonArt();settingsModal()};
 ACT.tonTest=async()=>{const z=t=>{const e=document.getElementById('tonS');if(e)e.textContent=t};

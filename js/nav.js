@@ -8,23 +8,28 @@
    Dieser Teil ändert nur den Verlauf. Der Knopf „Rückgängig“ im Spiel ist etwas anderes und nimmt Würfe zurück. */
 (()=>{
 const KEY='180.nav',isTab=v=>TABS.some(t=>t[0]===v),SUB_REPL=[['game','summary'],['summary','game'],['game','game'],['einwerfen','game'],['summary','einwerfen'],['bull','game'],['einwerfen','bull'],['bull','online']];
-const N={ready:false,I:1,S:[],skip:0,skipT:0,pend:null,silent:0,depth:0,prev:false};
+const N={ready:false,I:1,S:[],skip:0,skipT:0,silent:0,depth:0,prev:false};
 const st=(i,v)=>({nav:1,i,v});
 const persist=()=>{try{sessionStorage.setItem(KEY,JSON.stringify({S:N.S.slice(0,N.I+1),I:N.I,prev:N.prev}))}catch{}};
-const push=v=>{N.I++;N.S.length=N.I;N.S[N.I]=v;history.pushState(st(N.I,v),'');persist()};
-const repl=v=>{N.S[N.I]=v;N.S.length=N.I+1;history.replaceState(st(N.I,v),'');persist()};
+// history.go() wirkt erst später. Alles, was bis dahin am Verlauf passieren soll, wartet in N.q, sonst landet Zurück in der falschen Ansicht
+N.q=[];
+const op=f=>{if(N.skip)N.q.push(f);else f()};
+const settle=()=>{N.skip=0;clearTimeout(N.skipT);while(N.q.length&&!N.skip)N.q.shift()()};
+const hPush=(i,v)=>op(()=>history.pushState(st(i,v),'')),hRepl=(i,v)=>op(()=>history.replaceState(st(i,v),''));
+const push=v=>{N.I++;N.S.length=N.I;N.S[N.I]=v;hPush(N.I,v);persist()};
+const repl=v=>{N.S[N.I]=v;N.S.length=N.I+1;hRepl(N.I,v);persist()};
 // still zu einem tieferen Eintrag springen; die dadurch ausgelöste popstate-Meldung wird übergangen
-function backTo(j,v){if(j>=N.I)return;N.skip++;N.pend=v;clearTimeout(N.skipT);N.skipT=setTimeout(()=>{N.skip=0;if(N.pend){history.replaceState(st(N.I,N.pend),'');N.pend=null}},900);
-  history.go(j-N.I);N.I=j;N.S.length=j+1;N.S[j]=v;persist()}
+function backTo(j,v){if(j>=N.I)return;const n=j-N.I;N.I=j;N.S.length=j+1;N.S[j]=v;
+  op(()=>{N.skip=1;N.skipT=setTimeout(settle,900);history.go(n)});hRepl(j,v);persist()}
 const running=()=>!!(G&&G.over===null);
-const dialogOpen=()=>!!window.Werkstatt?.offen()||!$('modal').hidden||!!document.getElementById('pcStage');
+const dialogOpen=()=>!!window.Werkstatt?.offen()||!$('modal').hidden||!!document.querySelector('#pcStage:not(.out)');
 function closeDialogs(){if(window.Werkstatt?.offen()){if(!$('modal').hidden)closeModal();else Werkstatt.zu();return}if(document.getElementById('pcStage'))window.PlayerCard?.close?.();if(!$('modal').hidden)closeModal()}
 
 /* Nach jedem go(): Verlauf passend fortschreiben */
 function record(){
   const nv=view;
-  if(N.silent){N.S[N.I]=nv;history.replaceState(st(N.I,nv),'');persist();return}
-  if(N.I<1){N.I=1;N.S[1]='home';N.S.length=2;history.pushState(st(1,'home'),'');persist()}  // war auf dem Schutz-Eintrag stehen geblieben: Startseite wieder darüberlegen
+  if(N.silent){N.S[N.I]=nv;hRepl(N.I,nv);persist();return}
+  if(N.I<1){N.I=1;N.S[1]='home';N.S.length=2;hPush(1,'home');persist()}  // war auf dem Schutz-Eintrag stehen geblieben: Startseite wieder darüberlegen
   const cur=N.S[N.I];
   if(nv===cur)return repl(nv);
   if(isTab(nv)){const t=nv==='home'?1:2;
@@ -52,12 +57,12 @@ function allowed(v){
   return v||'home'}
 function show(v,i){N.silent++;try{N.I=i;N.S.length=Math.max(N.S.length,i+1);
   if(v==='camera'){const below=N.S[i-1];camFrom=below&&below!=='camera'?below:'home'}
-  go(v)}finally{N.silent--}}
+  go(v);window.Bedienung?.stelle(v)}finally{N.silent--}}
 
 let exitHintT=0;
 addEventListener('popstate',e=>{
   const s=e.state;
-  if(N.skip>0){N.skip--;if(!N.skip){clearTimeout(N.skipT);if(N.pend){history.replaceState(st(N.I,N.pend),'');N.pend=null}}return}
+  if(N.skip){settle();return}
   if(!s||!s.nav)return;  // fremder Eintrag, nichts tun
   const back=s.i<N.I,here=N.S[N.I]||view;
   // 1. Offener Dialog: nur den Dialog schließen, Ansicht bleibt
@@ -73,7 +78,7 @@ addEventListener('popstate',e=>{
     if(Date.now()-exitHintT>4000){exitHintT=Date.now();toast('Nochmal Zurück zum Verlassen.',2500)}
     return}
   // 5. Kamera per Zurück verlassen: wie der Knopf in der Kamera-Ansicht
-  if(back&&view==='camera'&&ACT.camBack){N.silent++;try{N.I=s.i;ACT.camBack()}finally{N.silent--}return}
+  if(back&&view==='camera'&&ACT.camBack){N.silent++;try{N.I=s.i;ACT.camBack();window.Bedienung?.stelle(view)}finally{N.silent--}return}
   // 6. Sonst: die Ansicht des Eintrags zeigen (geprüft)
   const v=allowed(s.v);show(v,s.i);if(view!==s.v)history.replaceState(st(N.I,view),'')});
 

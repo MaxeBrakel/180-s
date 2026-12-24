@@ -353,16 +353,22 @@ const VER=document.querySelector('meta[name=build]')?.content||'',disk=new Map()
     rq.onsuccess=()=>{try{idb=rq.result;const tx=idb.transaction('s','readwrite'),c=tx.objectStore('s').openCursor();
       c.onsuccess=()=>{const k=c.result;if(!k)return;if(k.value&&k.value.v===VER)disk.set(k.key,k.value.u);else k.delete();k.continue()};tx.oncomplete=tx.onerror=tx.onabort=done}catch(e){done()}}}catch(e){done()}})();
 function diskPut(key,url){if(!idb)return;try{disk.set(key,url);const st=idb.transaction('s','readwrite').objectStore('s');st.put({v:VER,u:url},key);if(disk.size>120){const k=disk.keys().next().value;disk.delete(k);st.delete(k)}}catch(e){}}
+let zeit=0,zeitT=0,nachT=0;
+const satt=()=>{if(!zeitT)zeitT=setTimeout(()=>{zeitT=0;zeit=0},0);return zeit>25};
+function nachher(){if(!nachT)nachT=setTimeout(()=>requestAnimationFrame(()=>{nachT=0;swapPend()}),20)}
 function snap(av,eq,mode='bust',pose='idle'){
   const key=(window.FIGUR==='rund'?'rund ':'')+JSON.stringify([av,eq,mode,pose]);if(cache.has(key))return cache.get(key);
   if(!diskOk)return BLANK;const du=disk.get(key);if(du){cache.set(key,du);return du}
+  // Viele neue Bilder auf einmal (Shop) würden die App für Sekunden anhalten: nach kurzer Zeit kommt der Rest einzeln nach
+  if(satt()){nachher();return BLANK}
+  const t0=performance.now();
   try{
     if(!snapR){const c=document.createElement('canvas');snapR=mkRenderer(c,256,256,true);snapR.setPixelRatio(1);snapS=scene();snapS.environment=envFor(snapR);snapC=new T.PerspectiveCamera(24,1,.1,100)}
     const W=mode==='full'?220:256,H=mode==='full'?320:256;snapR.setSize(W,H,false);
     const rig=build(av,eq);if(rig.pending){dispose(rig.root);return BLANK}reset(rig);POSE[pose]?.(rig,rig.rund&&window.A3D_H.JUBEL[pose]?.bild||1.2);rig.sync&&rig.sync();if(rig.open)rig.open(pose&&pose.startsWith('cel_')?.7:0);if(mode!=='full')rig.shadow.visible=false;
     snapS.add(rig.root);frame(snapC,mode,W/H,rig);snapR.render(snapS,snapC);
     const url=snapR.domElement.toDataURL('image/png');snapS.remove(rig.root);dispose(rig.root);
-    if(!rig.pending){cache.set(key,url);if(rig.human||rig.rund)diskPut(key,url)}if(cache.size>300)cache.delete(cache.keys().next().value);return url;
+    if(!rig.pending){cache.set(key,url);if(rig.human||rig.rund)diskPut(key,url)}if(cache.size>300)cache.delete(cache.keys().next().value);zeit+=performance.now()-t0;return url;
   }catch(e){console.warn('3D',e);return null}
 }
 // Nur Geometrie freigeben: Materialien bleiben, sonst verwirft three.js die kompilierten Shader (teures Neukompilieren je Figur)
@@ -408,6 +414,10 @@ function mount(canvas,o){
 }
 window.A3D={ok:true,wenn:f=>diskOk?f():wart.push(f),snap,mount,build,POSE,img:(av,eq,mode='bust',cls='',pose)=>{const u=snap(av,eq,mode,pose);if(!u)return null;let pa='';if(u===BLANK){const id=++pendN;pendImg.set(id,[av,eq,mode,pose]);pa=` data-a3p="${id}"`}return`<img class="av3 ${cls}" src="${u}"${pa} alt="" draggable="false">`}};
 // Platzhalter-Bilder tauschen sich selbst aus, sobald Figur und Texturen geladen sind
-function swapPend(){document.querySelectorAll('img[data-a3p]').forEach(im=>{const id=+im.dataset.a3p,a=pendImg.get(id);if(!a){im.removeAttribute('data-a3p');return}const u=snap(...a);if(u&&u!==BLANK){im.src=u;im.removeAttribute('data-a3p');pendImg.delete(id)}});if(pendImg.size>500)pendImg.clear()}
+function swapPend(){
+  const l=[...document.querySelectorAll('img[data-a3p]')].map(im=>{const y=im.getBoundingClientRect().top;return[im,y>-200&&y<innerHeight+100?0:1]}).sort((a,b)=>a[1]-b[1]);   // was man sieht zuerst
+  for(const[im]of l){const id=+im.dataset.a3p,a=pendImg.get(id);if(!a){im.removeAttribute('data-a3p');continue}
+    const u=snap(...a);if(u&&u!==BLANK){im.src=u;im.removeAttribute('data-a3p');pendImg.delete(id)}if(nachT)break}
+  if(pendImg.size>500)for(const id of[...pendImg.keys()])if(!document.querySelector(`img[data-a3p="${id}"]`))pendImg.delete(id)}
 window.addEventListener('a3d-ready',swapPend);
 })();

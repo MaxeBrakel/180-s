@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="261224115833">
+<meta name="build" content="261224133828">
 <title>180's</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#22337a">
@@ -14,27 +14,27 @@
 <meta name="description" content="180's: Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
 <link rel="preload" href="css/fonts/Figtree-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="css/fonts/Anton.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/brand.css?v=261224115833">
-<link rel="stylesheet" href="css/fonts.css?v=261224115833">
-<link rel="stylesheet" href="css/app.css?v=261224115833">
-<link rel="stylesheet" href="css/components.css?v=261224115833">
-<link rel="stylesheet" href="css/play.css?v=261224115833">
-<link rel="stylesheet" href="css/playercard.css?v=261224115833">
-<link rel="stylesheet" href="css/home.css?v=261224115833">
-<link rel="stylesheet" href="css/icons.css?v=261224115833">
-<link rel="stylesheet" href="css/game.css?v=261224115833">
-<link rel="stylesheet" href="css/caller.css?v=261224115833">
-<link rel="stylesheet" href="css/shop.css?v=261224115833">
-<link rel="stylesheet" href="css/werkstatt.css?v=261224115833">
-<link rel="stylesheet" href="css/online.css?v=261224115833">
-<link rel="stylesheet" href="css/camlink.css?v=261224115833">
-<link rel="stylesheet" href="css/einwerfen.css?v=261224115833">
-<link rel="stylesheet" href="css/klein.css?v=261224115833">
-<link rel="stylesheet" href="css/tafel.css?v=261224115833">
-<link rel="stylesheet" href="css/bull.css?v=261224115833">
-<link rel="stylesheet" href="css/start.css?v=261224115833">
-<link rel="stylesheet" href="css/quote.css?v=261224115833">
-<link rel="stylesheet" href="css/farbe.css?v=261224115833">
+<link rel="stylesheet" href="css/brand.css?v=261224133828">
+<link rel="stylesheet" href="css/fonts.css?v=261224133828">
+<link rel="stylesheet" href="css/app.css?v=261224133828">
+<link rel="stylesheet" href="css/components.css?v=261224133828">
+<link rel="stylesheet" href="css/play.css?v=261224133828">
+<link rel="stylesheet" href="css/playercard.css?v=261224133828">
+<link rel="stylesheet" href="css/home.css?v=261224133828">
+<link rel="stylesheet" href="css/icons.css?v=261224133828">
+<link rel="stylesheet" href="css/game.css?v=261224133828">
+<link rel="stylesheet" href="css/caller.css?v=261224133828">
+<link rel="stylesheet" href="css/shop.css?v=261224133828">
+<link rel="stylesheet" href="css/werkstatt.css?v=261224133828">
+<link rel="stylesheet" href="css/online.css?v=261224133828">
+<link rel="stylesheet" href="css/camlink.css?v=261224133828">
+<link rel="stylesheet" href="css/einwerfen.css?v=261224133828">
+<link rel="stylesheet" href="css/klein.css?v=261224133828">
+<link rel="stylesheet" href="css/tafel.css?v=261224133828">
+<link rel="stylesheet" href="css/bull.css?v=261224133828">
+<link rel="stylesheet" href="css/start.css?v=261224133828">
+<link rel="stylesheet" href="css/quote.css?v=261224133828">
+<link rel="stylesheet" href="css/farbe.css?v=261224133828">
 </head>
 <body>
 <header id="top">
@@ -49,10 +49,10 @@
 <div id="toast" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 <video id="video" playsinline muted autoplay disablepictureinpicture style="position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none"></video>
-<script src="js/icons.js?v=261224115833"></script>
-<script src="js/coins.js?v=261224115833"></script>
-<script src="js/trikot.js?v=261224115833"></script>
-<script src="js/start.js?v=261224115833"></script>
+<script src="js/icons.js?v=261224133828"></script>
+<script src="js/coins.js?v=261224133828"></script>
+<script src="js/trikot.js?v=261224133828"></script>
+<script src="js/start.js?v=261224133828"></script>
 <script>
 /* ---------- Scheibe ---------- */
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -1301,7 +1301,8 @@ function finishGame(){
   const ids=[...new Set(G.ps.filter(q=>q.kind==='p'&&prof(q.pid)).map(q=>q.pid))],before=Object.fromEntries(ids.map(id=>[id,JSON.stringify(prof(id))]));
   lastRes=recordGame(G);
   PAY={t0:G.t0,before,after:Object.fromEntries(ids.map(id=>[id,{coins:prof(id).coins,own:[...prof(id).own]}]))};if(G.tag&&T)tourResult(G);saveG();const g=G;
-  setTimeout(()=>{if(G!==g)return;if(multi){say(`Spiel gewonnen, ${w.name}`,undefined,undefined,true);flash('SIEG','goldc')}else say('Training beendet',undefined,undefined,true);confetti(multi?220:120);go('summary')},900);
+  setTimeout(()=>{if(G!==g||!['game','camera','summary'].includes(view))return;   // wer das Ergebnis schon verlassen hat, wird nicht zurückgeholt
+    if(multi){say(`Spiel gewonnen, ${w.name}`,undefined,undefined,true);flash('SIEG','goldc')}else say('Training beendet',undefined,undefined,true);confetti(multi?220:120);if(view!=='summary')go('summary')},900);
 }
 
 /* ---------- Auswertung, Belohnungen ---------- */
@@ -1636,7 +1637,10 @@ function editorHtml(isNew){const e=EDIT,sw=(k,cols)=>`<div class="swatches">${co
 function vOnboard(){if(window.Start?.zu())return Start.html();if(EDIT?.id)return`<div class="wrap col" style="max-width:620px"><h1 style="font-size:44px">Hallo ${esc(EDIT.name)}</h1><p class="soft">Dein Konto steht. Stell noch deine Figur ein, ändern kannst du sie jederzeit.</p><section class="card" id="edBox">${editorHtml(false)}</section></div>`;return`<div class="wrap col" style="max-width:620px"><span class="label" style="margin-top:12px">Willkommen bei</span><h1 style="font-size:64px">180<span class="acc">'s</span></h1><p class="soft">Erstelle deinen Spieler. Mit jedem Pfeil sammelst du XP, steigst auf und schaltest Outfits frei.</p><section class="card" id="edBox">${editorHtml(true)}</section></div>`}
 function refreshEditor(){const n=$('eName')?.value;if(n!=null)EDIT.name=n;if(view==='onboard')$('edBox').innerHTML=editorHtml(true);else openModal(`<h2 style="margin-bottom:14px">${EDIT.id?'Charakter bearbeiten':'Neuer Spieler'}</h2>${editorHtml(!EDIT.id)}`)}
 function saveEditor(){const n=($('eName')?.value||'').trim();if(!n){$('eMsg').textContent='Wie heißt du? Trag oben deinen Spielernamen ein.';$('eName')?.focus();return}
-  if(P.some(p=>p.id!==EDIT.id&&p.name.toLowerCase()===n.toLowerCase())){$('eMsg').textContent='Den Namen gibt es schon.';return}
+  // Dein Konto hat Vorrang: Heißt nur ein alter Spieler ohne Konto auf diesem Gerät genauso, weicht der aus und bekommt eine Zahl
+  const gl=x=>x.trim().toLowerCase(),dop=P.filter(p=>p.id!==EDIT.id&&gl(p.name)===gl(n)),ich=EDIT.id&&prof(EDIT.id);
+  if(dop.length){if(!ich?.cloud||dop.some(p=>p.cloud)){$('eMsg').textContent=dop.some(p=>p.cloud)?'So heißt schon ein anderes Konto auf diesem Gerät.':'So heißt schon ein Spieler auf diesem Gerät.';return}
+    for(const p of dop){let i=2,m;do m=n.slice(0,13)+' '+i++;while(P.some(q=>gl(q.name)===gl(m)));p.name=m}}
   if(EDIT.id){const p=prof(EDIT.id);p.name=n;p.av=EDIT.av}else{const p=newProfile(n,EDIT.av,EDIT.shirt);P.push(p);active=p.id;if(SETUP&&!SETUP.parts.length)SETUP.parts.push({kind:'p',pid:p.id,name:n});if(view==='play'||view==='onboard'){SETUP=SETUP||defSetup();if(!SETUP.parts.some(q=>q.pid===p.id))SETUP.parts.push({kind:'p',pid:p.id,name:n})}}
   saveP();const was=view;EDIT=null;closeModal();go(was==='onboard'?'home':was)}
 
@@ -1975,40 +1979,41 @@ window.Start?.einbau();go(P.length?'home':'onboard');
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/three.min.js"></script>
 <script>/* Welche Figur? 'rund' = runde Figur (js/rund.js), 'mensch' = bisherige Figur (js/human.js mit den Daten aus avatar/). Nur dieser eine Wert schaltet um. */window.FIGUR='rund'</script>
-<script src="js/avatar3d.js?v=261224115833"></script>
-<script src="js/human.js?v=261224115833"></script>
-<script src="js/rund.js?v=261224115833"></script>
-<script src="js/look.js?v=261224115833"></script>
-<script src="js/game.js?v=261224115833"></script>
-<script src="js/pro.js?v=261224115833"></script>
-<script src="js/coach.js?v=261224115833"></script>
-<script src="js/bots.js?v=261224115833"></script>
-<script src="js/camcheck.js?v=261224115833"></script>
-<script src="js/camzoom.js?v=261224115833"></script>
-<script src="js/camauto.js?v=261224115833"></script>
-<script src="js/match.js?v=261224115833"></script>
-<script src="js/zahlen.js?v=261224115833"></script>
-<script src="js/cheer.js?v=261224115833"></script>
-<script src="js/cloud.js?v=261224115833"></script>
-<script src="js/caller.js?v=261224115833"></script>
-<script src="js/shotclock.js?v=261224115833"></script>
-<script src="js/play.js?v=261224115833"></script>
-<script src="js/playercard.js?v=261224115833"></script>
-<script src="js/werkstatt.js?v=261224115833"></script>
-<script src="js/weg.js?v=261224115833"></script>
-<script src="js/online.js?v=261224115833"></script>
-<script src="js/camlink.js?v=261224115833"></script>
-<script src="js/bull.js?v=261224115833"></script>
-<script src="js/ki-netz.js?v=261224115833"></script>
-<script src="js/ki.js?v=261224115833"></script>
-<script src="js/camlog.js?v=261224115833"></script>
-<script src="js/pruefen.js?v=261224115833"></script>
-<script src="js/dienst.js?v=261224115833"></script>
-<script src="js/einwerfen.js?v=261224115833"></script>
-<script src="js/ton.js?v=261224115833"></script>
-<script src="js/nah.js?v=261224115833"></script>
-<script src="js/quote.js?v=261224115833"></script>
-<script src="js/runter.js?v=261224115833"></script>
-<script src="js/nav.js?v=261224115833"></script>
+<script src="js/avatar3d.js?v=261224133828"></script>
+<script src="js/human.js?v=261224133828"></script>
+<script src="js/rund.js?v=261224133828"></script>
+<script src="js/look.js?v=261224133828"></script>
+<script src="js/game.js?v=261224133828"></script>
+<script src="js/pro.js?v=261224133828"></script>
+<script src="js/coach.js?v=261224133828"></script>
+<script src="js/bots.js?v=261224133828"></script>
+<script src="js/camcheck.js?v=261224133828"></script>
+<script src="js/camzoom.js?v=261224133828"></script>
+<script src="js/camauto.js?v=261224133828"></script>
+<script src="js/match.js?v=261224133828"></script>
+<script src="js/zahlen.js?v=261224133828"></script>
+<script src="js/cheer.js?v=261224133828"></script>
+<script src="js/cloud.js?v=261224133828"></script>
+<script src="js/caller.js?v=261224133828"></script>
+<script src="js/shotclock.js?v=261224133828"></script>
+<script src="js/play.js?v=261224133828"></script>
+<script src="js/playercard.js?v=261224133828"></script>
+<script src="js/werkstatt.js?v=261224133828"></script>
+<script src="js/weg.js?v=261224133828"></script>
+<script src="js/online.js?v=261224133828"></script>
+<script src="js/camlink.js?v=261224133828"></script>
+<script src="js/bull.js?v=261224133828"></script>
+<script src="js/ki-netz.js?v=261224133828"></script>
+<script src="js/ki.js?v=261224133828"></script>
+<script src="js/camlog.js?v=261224133828"></script>
+<script src="js/pruefen.js?v=261224133828"></script>
+<script src="js/dienst.js?v=261224133828"></script>
+<script src="js/einwerfen.js?v=261224133828"></script>
+<script src="js/ton.js?v=261224133828"></script>
+<script src="js/nah.js?v=261224133828"></script>
+<script src="js/quote.js?v=261224133828"></script>
+<script src="js/runter.js?v=261224133828"></script>
+<script src="js/nav.js?v=261224133828"></script>
+<script src="js/bedienung.js?v=261224133828"></script>
 </body>
 </html>

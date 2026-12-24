@@ -126,3 +126,8 @@ table.ms td.best{color:var(--b-gruen-t)}.shop-head h1{text-transform:uppercase!i
 #play[data-mode="x01"] #scores[data-n="2"] .ps .strip .tag+span:nth-child(2){display:inline-flex}
 #play[data-mode="x01"] #scores[data-n="2"] .ps .strip .tag~span:nth-child(3):not(:last-child){display:none}
 #tw .btn-acc{font-family:var(--f-disp)}
+/* Bedienung (js/bedienung.js): Zurück oben links, Schließen in jedem Fenster */
+#zurueck{width:44px;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;margin-left:-6px;margin-right:-6px}
+#zurueck[hidden]{display:none}#zurueck svg{transform:rotate(180deg)}
+#modal .mo-x{position:sticky;top:0;float:right;z-index:3;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;margin:-8px -6px 0 8px;border-radius:50%;font:400 28px/1 var(--f-text,system-ui);display:grid;place-items:center}
+@media(max-width:380px){#zurueck:not([hidden])~#me{display:none}}

@@ -1,0 +1,42 @@
+// Fertige Stimmen (js/caller.js): englischer Caller als Standard, richtige Ansage je Spielsituation, Umschalten auf Deutsch, Ersatz bei fehlender Datei.
+// Aufruf: node test/caller.js http://localhost:8099/
+const{chromium}=require('playwright'),fs=require('fs');let fails=0;const ok=(c,t,x)=>{if(!c)fails++;console.log(c?'  ok   ':'  FEHLER ',t,c?'':JSON.stringify(x))};
+(async()=>{
+for(const v of['george','thorsten']){const d=__dirname+'/../audio/caller/'+v+'/',m=JSON.parse(fs.readFileSync(d+'manifest.json')),f=[...new Set(Object.values(m.clips).flat())];
+  ok(f.every(x=>fs.existsSync(d+x)&&fs.statSync(d+x).size>1500),v+': alle '+f.length+' Dateien da',f.filter(x=>!fs.existsSync(d+x)))}
+const G_=JSON.parse(fs.readFileSync(__dirname+'/../audio/caller/george/manifest.json')).clips,T_=JSON.parse(fs.readFileSync(__dirname+'/../audio/caller/thorsten/manifest.json')).clips;
+ok(Object.keys(T_).every(k=>G_[k]),'George kann alles, was Thorsten kann',Object.keys(T_).filter(k=>!G_[k]));
+const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
+const seite=async set=>{const c=await b.newContext({viewport:{width:393,height:852},serviceWorkers:'block'}),p=await c.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
+  await p.addInitScript(s=>{if(!localStorage.getItem('180.settings'))localStorage.setItem('180.settings',JSON.stringify(s));localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,shop:1,train:1,pad:1,prof:1}))},set);
+  await p.goto(process.argv[2]);await p.waitForSelector('#eName');await p.fill('#eName','Tom');await p.click('[data-act=esave]');await p.waitForFunction(()=>!!me());await p.waitForTimeout(300);return p};
+const keys=(p,n,ms=9000)=>p.evaluate(async([n,ms])=>{const t=Date.now();while(Caller.thorsten.played.length<n&&Date.now()-t<ms)await new Promise(r=>setTimeout(r,50));await new Promise(r=>setTimeout(r,250));return Caller.thorsten.played.map(x=>x.key||x.text)},[n,ms]);
+const leer=p=>p.evaluate(()=>{Caller.thorsten.played.length=0});
+// Alte Vorgabe wird einmal umgestellt, danach gilt die Wahl
+let p=await seite({voice:true,sfx:true,mini:true,cv:'thorsten'});
+ok(await p.evaluate(()=>Caller.thorsten.state.id)==='george','alte Vorgabe wird auf den englischen Caller umgestellt');
+await p.evaluate(()=>startGame('x01',{start:501,out:2,legs:3,bo:0},[{kind:'human',name:'Tom'},{kind:'human',name:'Kim'}]));
+let k=await keys(p,1);ok(k[0]==='start','Spielbeginn: Game on',k);
+const sag=async(f,n)=>{await leer(p);await p.evaluate(f);return keys(p,n)};
+k=await sag(()=>callScore(60),1);ok(k.join()==='s060','60 wird angesagt',k);
+k=await sag(()=>callScore(180),1);ok(k.join()==='s180','180 wird angesagt',k);
+k=await sag(()=>callScore(0),1);ok(k.join()==='noscore','keine Punkte: No score',k);
+k=await sag(()=>{Caller.thorsten.state.leg=G.leg;callScore(85);say(cur().name+', du brauchst 121',undefined,undefined,true)},2);ok(k.join()==='s085,n121','nach der Punktzahl folgt You require 121',k);
+const t=await p.evaluate(()=>Caller.thorsten.played.map(x=>[x.start,x.end]));ok(t.length===2&&t[1][0]>=t[0][1],'beide überlappen nicht',t);
+k=await sag(()=>say('Überworfen'),1);ok(k.join()==='bust','Bust',k);
+k=await sag(()=>say('Game shot! Tom'),1);ok(k.join()==='leg1','erstes Leg',k);
+k=await sag(()=>{G.ps[1].legs=1;say('Game shot! Tom')},1);ok(k.join()==='leg2','zweites Leg',k);
+k=await sag(()=>{G.ps[0].legs=2;say('Game shot! Tom')},1);ok(k.join()==='match','Matchgewinn',k);
+k=await sag(()=>say('Triple 20'),1).catch(()=>['?']);ok(!k.length,'einzelne Pfeile bleiben im X01 still',k);
+k=await sag(()=>say('Zeit'),1);ok(k.join()==='zeit','Zeit abgelaufen',k);
+await p.evaluate(()=>startGame('cricket',{},[{kind:'human',name:'Tom'},{kind:'human',name:'Kim'}]));await p.waitForTimeout(400);
+k=await sag(()=>say('Triple 20'),1);ok(k.join()==='t020','Cricket: Treble twenty',k);k=await sag(()=>say('5'),1);ok(k.join()==='s005','Cricket: einfache Zahl englisch',k);
+// Umschalten, auch mitten im Laden
+await p.evaluate(()=>{ACT.callerPick()});await p.click('[data-act=cVoice][data-v=thorsten]');await leer(p);await p.click('[data-act=cHear][data-k=s060]');k=await p.evaluate(async()=>{await new Promise(r=>setTimeout(r,900));return[Caller.thorsten.state.id,Caller.thorsten.state.man?.voice,Caller.thorsten.played.map(x=>x.key).join()]});ok(k.join()==='thorsten,Thorsten,s060','Umschalten auf Thorsten',k);
+await p.reload();await p.waitForFunction(()=>window.Caller);ok(await p.evaluate(()=>Caller.thorsten.state.id)==='thorsten','bewusste Wahl bleibt nach dem Neuladen');
+await p.evaluate(()=>ACT.callerPick());await p.click('[data-act=cVoice][data-v=george]');await p.waitForTimeout(500);ok(await p.evaluate(()=>Caller.thorsten.state.id+Caller.thorsten.state.man?.voice)==='georgeGeorge','und zurück auf George');
+ok(!p.errs.length,'keine Seitenfehler',p.errs);
+p=await seite({voice:true,sfx:true,mini:true,cv:'system'});ok(!await p.evaluate(()=>Caller.thorsten.on()),'wer die Systemstimme gewählt hat, behält sie');
+p=await seite({voice:true,sfx:true,mini:true});await p.route('**/s045*.mp3',r=>r.abort());await p.evaluate(()=>startGame('x01',{start:501,out:2,legs:1,bo:0},[{kind:'human',name:'Tom'},{kind:'human',name:'Kim'}]));await keys(p,1);
+await leer(p);await p.evaluate(()=>{Caller.thorsten.state.ab={};Caller.thorsten.state.dec.clear();callScore(45)});k=await keys(p,1);ok(k.join()==='45','fehlende Datei: Computerstimme springt ein',k);
+await b.close();process.exit(fails?1:0)})();
