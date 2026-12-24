@@ -65,6 +65,15 @@ body.playing:has(#play) #me{display:none}
   #play #pRight{position:static;align-content:center;padding-top:52px;min-height:0}
   #play #board,#play[data-mode="cricket"] #board{max-width:min(100%,calc(100svh - 90px))}
 }
+/* Cricket ab drei Spielern: Tafel und Tabelle brauchen die Höhe. Alles darunter wird flacher, die Knöpfe bleiben immer im Bild */
+@media (min-width:700px) and (min-height:560px) and (max-height:899px) and (orientation:landscape){
+  #play[data-mode="cricket"]:has(#scores.many)>section.col{gap:var(--s2)!important}
+  #play[data-mode="cricket"]:has(#scores.many) #turn button{min-height:60px;font-size:40px}
+  #play[data-mode="cricket"]:has(#scores.many) #turn .sum .num{font-size:40px}
+  #play[data-mode="cricket"]:has(#scores.many) #hint{min-height:40px;font-size:18px}
+  #play[data-mode="cricket"] .ctl{position:sticky;bottom:0;z-index:2;background:var(--b-night)}
+  #play[data-mode="cricket"]:has(#scores.many) .ctl button{min-height:56px}
+}
 @media (min-width:700px) and (min-height:560px) and (orientation:portrait){
   #play{--tafel:26vh}
   #play .pbar{padding-right:170px}
