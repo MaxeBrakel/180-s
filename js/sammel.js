@@ -1,0 +1,66 @@
+/* 180's – Sammelbox: Wer es einschaltet, spendet seine Kamera-Aufnahmen für das KI-Training.
+   Nach jeder Aufnahme wartet die App kurz auf Korrekturen, schneidet die Bilder klein und legt sie im geschützten Speicher ab (supabase/sammelbox.sql).
+   Ohne Netz bleibt alles auf dem Gerät und geht später raus. Namen gehen nicht mit. Mit zweitem Handy lädt das Kamera-Handy hoch, das Spielhandy gibt ihm die Spendernummer weiter. */
+(()=>{
+const WARTE=90000,UU=/^[0-9a-f-]{36}$/;
+let A=store.get('sammel',null),Q=store.get('sammelQ',{}),busy=false,naechst=0,pause=0;if(!A||!UU.test(A.token||''))A=null;
+// gast: Nummer kommt vom Spielhandy. Gilt nur, solange dieses Gerät dessen Kamera ist. Umgekehrt ruht die eigene Spende, solange man für andere filmt
+const dev=()=>!!window.CamLink?.dev,S={get on(){return!!A?.an&&!!A.gast===dev()},voll:false};
+const sich=()=>{store.set('sammel',A);store.set('sammelQ',Q)},offen=()=>Object.keys(Q).length;
+const rpc=async(f,a)=>{const sb=window.__sb;if(!sb)throw Error('kein Netz');const{data,error}=await sb.rpc(f,a);if(error)throw Error(error.message);return data};
+const lade=u=>new Promise((r,n)=>{const i=new Image;i.onload=()=>r(i);i.onerror=n;i.src=u});
+async function schnitt(url,x,y,w,h,g){const i=await lade(url),k=document.createElement('canvas');k.width=w;k.height=h;k.getContext('2d').drawImage(i,-x,-y);return k.toDataURL('image/jpeg',g)}
+
+/* Eine Aufnahme zum Verschicken: Pfeile als Ausschnitt. Die leere Scheibe geht nur ganz mit, wenn die Kamera neu steht oder eine halbe Stunde um ist, sonst der Teil um die Pfeile */
+async function packe(id){
+  let a=await CamLog.hole(id).catch(()=>null);if(!a||!a.leer||!a.d?.length)return null;
+  const schlecht=a.d.some(q=>q.true!=null)||!!a.fehlt?.length;if(a.d.some(q=>!q.bx))a=await CamLog.schlank(a);
+  const W=a.box[2]-a.box[0],H=a.box[3]-a.box[1],lage=JSON.stringify([a.box,a.pts.map(p=>p.map(v=>Math.round(v/6)))]),b=A.basis,ganz=!b||b.id===id||b.lage!==lage||a.t-b.t>18e5||b.t>a.t||a.d.some(q=>!q.bx);
+  if(!ganz){const B=a.d.map(q=>q.bx),x=Math.max(0,Math.min(...B.map(q=>q[0]))-32),y=Math.max(0,Math.min(...B.map(q=>q[1]))-32),w=Math.min(W,Math.max(...B.map(q=>q[0]+q[2]))+32)-x,h=Math.min(H,Math.max(...B.map(q=>q[1]+q[3]))+32)-y;
+    a.leer=await schnitt(a.leer,x,y,w,h,.85);a.lbx=[x,y,w,h];a.basis=b.id}
+  // Nie über die Grenze des Servers: zu große Aufnahmen stufenweise stärker packen statt sie zu verlieren
+  const dicht=async(u,g)=>{const i=await lade(u);return schnitt(u,0,0,i.width,i.height,g)};
+  for(const g of[.72,.55,.4,.25]){if(JSON.stringify(a).length<(ganz?9e5:45e4))break;a.leer=await dicht(a.leer,g);for(const q of a.d)q.b=await dicht(q.b,g)}
+  // Was am Ende auf dem Zettel stand: deckt Fehler auf, die keiner korrigiert hat
+  const soll=store.get('camSoll',[]).filter(e=>Math.abs(e.t-a.t)<18e4).slice(0,5);
+  return{d:{...a,schlecht,soll,build:BUILD,dev:window.CamLink?.dev?1:0},basis:ganz?{id,t:a.t,lage}:null}}
+
+// Läuft gerade ein Spiel vor dieser Kamera? Dann gehen nur leichte Aufnahmen raus, korrigierte brauchen Rechenzeit und warten bis danach
+const spielt=()=>!!Cam.stream&&(dev()?(CamLink.devState?.gate||'idle')!=='idle':view==='game');
+async function takt(){
+  if(busy||!A||!navigator.onLine||Date.now()<Math.max(naechst,pause))return;
+  const sp=spielt(),schwer=sp?new Set(CamLog.liste().filter(x=>x.bad).map(x=>String(x.id))):null,id=Object.keys(Q).filter(k=>Date.now()-Q[k].t>WARTE&&!schwer?.has(k)).sort((a,b)=>Q[a].t-Q[b].t)[0];if(!id)return;
+  busy=true;const stand=Q[id].t,nr=Q[id].k;naechst=Date.now()+(sp?12000:700);
+  try{const p=await packe(id),r=p?await rpc('sammel_ein',{p_token:nr,p_key:String(id),p_d:p.d}):'leer';
+    S.voll=r==='voll'||r==='morgen';if(!A)return;
+    if(r==='aus'){if(A.token===nr)A.an=false;raus(nr)}
+    else if(S.voll)pause=Date.now()+36e5;
+    else{if(r==='ok'){A.n=(A.n||0)+(A.zu?.includes(id)?0:1);A.zu=[...(A.zu||[]).filter(x=>x!==id),id].slice(-300);if(p.basis)A.basis=p.basis}
+      if(Q[id]?.t===stand)delete Q[id]}   // zwischendurch korrigiert: bleibt in der Reihe und wird ersetzt
+    sich()}
+  catch(e){pause=Date.now()+60000}finally{busy=false}}
+const raus=nr=>{for(const k in Q)if(Q[k].k===nr)delete Q[k]};
+setInterval(takt,3000);addEventListener('online',()=>{pause=0;takt()});
+
+const an=(token,gast)=>{const eigen=gast?A?.gast?A.eigen:A:null;A={...(A?.token===token&&!!A.gast===!!gast?A:{}),token,an:true,...(gast?{gast:1,eigen}:{})};if(SET.testspiel===false){SET.testspiel=true;saveS()}sich();if(!gast)toast('Danke! Deine Würfe gehen ab jetzt in die Sammelbox.')};
+const aus=()=>{if(!A)return;raus(A.token);A=A.gast?A.eigen||null:{...A,an:false};sich()};
+window.Sammel={get on(){return S.on},key:()=>S.on?A.token:null,oben:id=>!!A?.zu?.includes(id)&&!Q[id],neu(id){if(S.on){Q[id]={t:Date.now(),k:A.token};store.set('sammelQ',Q)}},
+  // vom Spielhandy: k Nummer oder null. Fehlt die Angabe (ältere Version), bleibt alles, wie es ist
+  link(k){if(k===undefined)return;if(k&&UU.test(k)){if(!A?.an||!A.gast||A.token!==k)an(k,true)}else if(k===null&&A?.gast)aus()},
+  stand:()=>({n:A?.n||0,offen:offen(),voll:S.voll}),packe,jetzt:async()=>{if(spielt())return toast('Das geht nach dem Spiel.');pause=naechst=0;for(const k in Q)Q[k].t=1;while(offen()&&A&&!S.voll&&!pause){naechst=0;await takt();await new Promise(r=>setTimeout(r,50))}}};
+
+/* ---------- Bedienung ---------- */
+const fenster=()=>{const s=Sammel.stand();openModal(`<h2>Würfe spenden</h2><p class="soft" style="margin:6px 0 14px">Damit lernt die KI, Pfeile besser zu erkennen, auch an deiner Scheibe. Nach jeder Aufnahme mit der Kamera schickt die App die Bilder der Scheibe und die gelesenen Felder in einen geschützten Speicher. Nur der Ausschnitt um die Scheibe, ohne deinen Namen. Falsch gelesene Pfeile helfen am meisten, wenn du sie korrigierst.</p>
+  ${S.on?`<p style="margin:0 0 14px"><b>${s.n} ${s.n===1?'Aufnahme':'Aufnahmen'} gespendet</b>${s.offen?`, ${s.offen} warten noch`:''}${s.voll?'. Der Speicher ist gerade voll, der Rest folgt später':''}.</p>`:'<p class="soft" style="margin:0 0 14px">Am besten im WLAN. Lass die App nach dem Spiel noch zwei Minuten offen, dann ist alles oben.</p>'}
+  <div class="col" style="gap:8px">${S.on?`${s.offen?'<button class="btn-acc" data-act="saJetzt">Jetzt alles hochladen</button>':''}<button data-act="saAus">Ausschalten</button><button class="btn-ghost" data-act="saWeg">Meine Bilder vom Server löschen</button>`:'<button class="btn-acc" data-act="saAn">Einschalten</button>'}</div>`)};
+Object.assign(ACT,{sammel:fenster,
+  saAn:async()=>{if(!window.CL?.user)return toast('Melde dich zuerst an.');try{an(await rpc('sammel_an',{p_an:true}));settingsModal()}catch{toast('Das hat nicht geklappt. Prüf deine Verbindung.')}},
+  saAus:()=>{aus();rpc('sammel_an',{p_an:false}).catch(()=>{});toast('Ausgeschaltet. Es wird nichts mehr geschickt.');settingsModal()},
+  saWeg:async()=>{if(!confirm('Alle gespendeten Bilder löschen und ausschalten?'))return;try{await rpc('sammel_an',{p_an:false});await rpc('sammel_weg',{p_token:A.token});A=null;Q={};sich();toast('Deine Bilder sind gelöscht.');settingsModal()}catch{toast('Das hat nicht geklappt. Prüf deine Verbindung.')}},
+  saJetzt:async el=>{el.disabled=true;el.textContent='Wird hochgeladen';await Sammel.jetzt();if(document.querySelector('[data-act=saJetzt]'))fenster()}});
+const _set=settingsModal;
+settingsModal=function(){_set.apply(this,arguments);if(dev())return;const s=Sammel.stand(),gast=window.CamLink?.main?.peer;
+  document.querySelector('#modal .list')?.insertAdjacentHTML('beforeend',`<button class="li ${S.on?'on':''}" data-act="sammel"><div class="grow"><b>Würfe spenden</b><small>${!S.on?'Kamerabilder helfen, die Erkennung zu verbessern':gast?'Das Kamera-Handy lädt die Bilder hoch':`${s.n} gespendet${s.offen?`, ${s.offen} warten noch`:''}`}</small></div><span class="chip ${S.on?'acc':''}">${S.on?'An':'Aus'}</span></button>`)};
+// Anderes Konto auf diesem Gerät: die Spende gehört zum Konto, nicht zum Handy
+setInterval(()=>{const u=window.CL?.user?.id;if(A?.gast&&!dev()&&!offen()){A=A.eigen||null;sich()}if(!u||dev()||!A||A.gast)return;if(!A.wer){A.wer=u;sich()}else if(A.wer!==u){A=null;Q={};sich()}},4000);
+})();

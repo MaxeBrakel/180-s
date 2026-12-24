@@ -55,7 +55,7 @@ function keep(v){chain=chain.then(async()=>{const{e,kl,tm,rd,nz,...o}=v,bad=o.d.
     const url=b=>new Promise(r=>{const f=new FileReader;f.onload=()=>r(f.result);f.readAsDataURL(b)});
     o.leer=await url(await v.leer);o.d=[];for(const q of v.d){const{c,bx,...r}=q,ganz=bad||!c;o.d.push({...r,...(ganz?{}:{bx}),b:await url(await(ganz?q.b:c))})}await tx('readwrite',s=>s.put(o));
     // Verzeichnis im Kleinen führen statt alle Bilder zu laden. Zu viele: zuerst die ältesten ohne Änderung löschen
-    const ix=store.get('camIdx',[]).filter(x=>x.id!==v.id);ix.push({id:v.id,t:v.t,bad,ok:!!v.gepr,n:v.d.filter(q=>q.k!=='bild').length});ix.sort((a,b)=>a.t-b.t);while(ix.length>MAXV){let i=ix.findIndex(x=>!x.bad);if(i<0)i=0;const[x]=ix.splice(i,1);await tx('readwrite',s=>s.delete(x.id))}store.set('camIdx',ix);
+    const ix=store.get('camIdx',[]).filter(x=>x.id!==v.id);ix.push({id:v.id,t:v.t,bad,ok:!!v.gepr,n:v.d.filter(q=>q.k!=='bild').length});ix.sort((a,b)=>a.t-b.t);while(ix.length>(window.Sammel?.on?120:MAXV)){let i=ix.findIndex(x=>window.Sammel?.oben(x.id));if(i<0)i=ix.findIndex(x=>!x.bad);if(i<0)i=0;const[x]=ix.splice(i,1);await tx('readwrite',s=>s.delete(x.id))}store.set('camIdx',ix);window.Sammel?.neu(v.id);
     return recount()}).catch(()=>{});return chain}
 /* ---------- Testmodus: Ablauf und Bilder, auch wenn die Kamera nichts meldet ---------- */
 let E=store.get('camVerlauf',[]),eT=0;const ereignis=e=>{E.push({t:Date.now(),...e});if(E.length>1200)E=E.slice(-1000);clearTimeout(eT);eT=setTimeout(()=>store.set('camVerlauf',E.slice(-1000)),4000)};
@@ -71,7 +71,7 @@ const _fe=Watcher.prototype.feed;Watcher.prototype.feed=function(){
   try{if(this.quiet===8&&!this.voll&&this.empty)stumm(this)}catch{}return r};
 // Aufnahme nach dem Prüfen sichern, auch wenn sie noch im Speicher liegt
 async function put(o){const v=V.find(v=>v.id===o.id);if(v){v.gepr=o.gepr;v.fehlt=o.fehlt;o.d.forEach((q,i)=>{if(v.d[i])for(const k of['true','tip','ok'])if(q[k]!==undefined)v.d[i][k]=q[k]})}
-  chain=chain.then(async()=>{await tx('readwrite',s=>s.put(o));const ix=store.get('camIdx',[]),x=ix.find(x=>x.id===o.id);if(x){x.ok=!!o.gepr;x.bad=o.d.some(q=>q.true!=null)||!!o.fehlt?.length;store.set('camIdx',ix)}}).catch(()=>{});return chain}
+  chain=chain.then(async()=>{await tx('readwrite',s=>s.put(o));const ix=store.get('camIdx',[]),x=ix.find(x=>x.id===o.id);if(x){x.ok=!!o.gepr;x.bad=o.d.some(q=>q.true!=null)||!!o.fehlt?.length;store.set('camIdx',ix)}window.Sammel?.neu(o.id)}).catch(()=>{});return chain}
 const hole=id=>tx('readonly',s=>s.get(id)),liste=()=>store.get('camIdx',[]);
 const sichern=async()=>{if(alle())for(const v of V)if(v.tm){clearTimeout(v.tm);v.tm=0;keep(v)}await chain};
 const _mk=recMark;recMark=function(id,w){_mk.apply(this,arguments);try{if(id!=null)mark(id,lab(w))}catch{}};
@@ -106,7 +106,7 @@ async function out(i=0){const l=i==='alle'?ready:ready?.[i]&&[ready[i]];if(!l)re
   try{if(navigator.canShare?.({files:l})){await navigator.share({files:l});ok=true}}catch(e){if(e?.name==='AbortError')return}
   if(!ok)for(const f of l){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
   if(i==='alle')ready.forEach((f,k)=>weg.add(k));else weg.add(+i);if(ready.every((f,k)=>weg.has(k)))danach()}
-window.CamLog={grenze:g=>{GRENZE=g},n:()=>count||L.filter(e=>e.b).length,fixes:()=>fixN(),soll,hin:()=>hin,put,hole,liste,sichern,offen:()=>liste().filter(x=>x.n&&!x.ok).length,mark,markEv,wait:()=>chain,send,list:L};
+window.CamLog={schlank,grenze:g=>{GRENZE=g},n:()=>count||L.filter(e=>e.b).length,fixes:()=>fixN(),soll,hin:()=>hin,put,hole,liste,sichern,offen:()=>liste().filter(x=>x.n&&!x.ok).length,mark,markEv,wait:()=>chain,send,list:L};
 recount();
 ACT.camLog=()=>send();
 ACT.testspiel=()=>{SET.testspiel=SET.testspiel===false;saveS();settingsModal()};
