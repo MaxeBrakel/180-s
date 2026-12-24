@@ -6,7 +6,7 @@ const WARTE=90000,UU=/^[0-9a-f-]{36}$/;
 let A=store.get('sammel',null),Q=store.get('sammelQ',{}),busy=false,naechst=0,pause=0;if(!A||!UU.test(A.token||''))A=null;
 // gast: Nummer kommt vom Spielhandy. Gilt nur, solange dieses Gerät dessen Kamera ist. Umgekehrt ruht die eigene Spende, solange man für andere filmt
 const dev=()=>!!window.CamLink?.dev,S={get on(){return!!A?.an&&!!A.gast===dev()},voll:false};
-const sich=()=>{store.set('sammel',A);store.set('sammelQ',Q)},offen=()=>Object.keys(Q).length;
+const sich=()=>{store.set('sammel',A);store.set('sammelQ',Q);balken()},offen=()=>Object.keys(Q).length;
 const rpc=async(f,a)=>{const sb=window.__sb;if(!sb)throw Error('kein Netz');const{data,error}=await sb.rpc(f,a);if(error)throw Error(error.message);return data};
 const lade=u=>new Promise((r,n)=>{const i=new Image;i.onload=()=>r(i);i.onerror=n;i.src=u});
 async function schnitt(url,x,y,w,h,g){const i=await lade(url),k=document.createElement('canvas');k.width=w;k.height=h;k.getContext('2d').drawImage(i,-x,-y);return k.toDataURL('image/jpeg',g)}
@@ -56,13 +56,19 @@ const fenster=()=>{const s=Sammel.stand();openModal(`<h2>Würfe spenden</h2><p c
   ${S.on?`<p style="margin:0 0 14px"><b>${s.n} ${s.n===1?'Aufnahme':'Aufnahmen'} gespendet</b>${s.offen?`, ${s.offen} warten noch`:''}${s.voll?'. Der Speicher ist gerade voll, der Rest folgt später':''}.</p>`:'<p class="soft" style="margin:0 0 14px">Aufnahmen von heute, die noch auf dem Handy liegen, gehen gleich mit. Am besten im WLAN. Lass die App nach dem Spiel noch zwei Minuten offen, dann ist alles oben.</p>'}
   <div class="col" style="gap:8px">${S.on?`${s.offen?'<button class="btn-acc" data-act="saJetzt">Jetzt alles hochladen</button>':''}<button data-act="saAus">Ausschalten</button><button class="btn-ghost" data-act="saWeg">Meine Bilder vom Server löschen</button>`:'<button class="btn-acc" data-act="saAn">Einschalten</button>'}</div>`)};
 Object.assign(ACT,{sammel:fenster,
-  saAn:async()=>{if(!window.CL?.user)return toast('Melde dich zuerst an.');try{an(await rpc('sammel_an',{p_an:true}));settingsModal()}catch{toast('Das hat nicht geklappt. Prüf deine Verbindung.')}},
-  saAus:()=>{aus();rpc('sammel_an',{p_an:false}).catch(()=>{});toast('Ausgeschaltet. Es wird nichts mehr geschickt.');settingsModal()},
-  saWeg:async()=>{if(!confirm('Alle gespendeten Bilder löschen und ausschalten?'))return;try{await rpc('sammel_an',{p_an:false});await rpc('sammel_weg',{p_token:A.token});A=null;Q={};sich();toast('Deine Bilder sind gelöscht.');settingsModal()}catch{toast('Das hat nicht geklappt. Prüf deine Verbindung.')}},
+  saAn:async()=>{if(!window.CL?.user)return toast('Melde dich zuerst an.');try{an(await rpc('sammel_an',{p_an:true}));closeModal();balken()}catch{toast('Das hat nicht geklappt. Prüf deine Verbindung.')}},
+  saAus:()=>{aus();rpc('sammel_an',{p_an:false}).catch(()=>{});toast('Ausgeschaltet. Es wird nichts mehr geschickt.');closeModal();balken()},
+  saWeg:async()=>{if(!confirm('Alle gespendeten Bilder löschen und ausschalten?'))return;try{await rpc('sammel_an',{p_an:false});await rpc('sammel_weg',{p_token:A.token});A=null;Q={};sich();toast('Deine Bilder sind gelöscht.');closeModal();balken()}catch{toast('Das hat nicht geklappt. Prüf deine Verbindung.')}},
   saJetzt:async el=>{el.disabled=true;el.textContent='Wird hochgeladen';await Sammel.jetzt();if(document.querySelector('[data-act=saJetzt]'))fenster()}});
 const _set=settingsModal;
 settingsModal=function(){_set.apply(this,arguments);if(dev())return;const s=Sammel.stand(),gast=window.CamLink?.main?.peer;
   document.querySelector('#modal .list')?.insertAdjacentHTML('afterbegin',`<button class="li ${S.on?'on':''}" data-act="sammel"><div class="grow"><b>Würfe spenden</b><small>${!S.on?'Kamerabilder helfen, die Erkennung zu verbessern':gast?'Das Kamera-Handy lädt die Bilder hoch':`${s.n} gespendet${s.offen?`, ${s.offen} warten noch`:''}`}</small></div><span class="chip ${S.on?'acc':''}">${S.on?'An':'Aus'}</span></button>`)};
+// Balken unten auf Start, Spielen, Ergebnis und Profil: zeigt immer, ob gespendet wird
+const zeile=()=>{const s=Sammel.stand();return!S.on?'Aus. Hilf der KI, deine Pfeile besser zu lesen':window.CamLink?.main?.peer?'An. Das Kamera-Handy lädt die Bilder hoch':s.voll?'An. Speicher gerade voll, der Rest folgt später':s.offen?`An. ${s.n} hochgeladen, ${s.offen} warten noch`:s.n?`An. ${s.n} ${s.n===1?'Aufnahme':'Aufnahmen'} hochgeladen`:'An. Nach dem nächsten Spiel geht es los'};
+function balken(){const e=document.getElementById('saBar');if(!e)return;e.classList.toggle('an',S.on);const t=e.querySelector('small'),z=zeile();if(t.textContent!==z)t.textContent=z;e.querySelector('.chip').textContent=S.on?'An':'Einschalten'}
+const _go=go;go=function(){const r=_go.apply(this,arguments);if(!dev()&&['home','play','summary','profile'].includes(view)&&!document.getElementById('saBar')){const w=$('app').lastElementChild;
+  w?.insertAdjacentHTML('beforeend','<button id="saBar" data-act="sammel"><span class="grow"><b>Würfe spenden</b><small></small></span><span class="chip"></span></button>');balken()}return r};
+setInterval(balken,4000);
 // Anderes Konto auf diesem Gerät: die Spende gehört zum Konto, nicht zum Handy
 setInterval(()=>{const u=window.CL?.user?.id;if(A?.gast&&!dev()&&!offen()){A=A.eigen||null;sich()}if(!u||dev()||!A||A.gast)return;if(!A.wer){A.wer=u;sich()}else if(A.wer!==u){A=null;Q={};sich()}},4000);
 })();
