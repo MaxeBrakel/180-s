@@ -6,7 +6,7 @@ const URL_='https://asubokxviovyxrfuygil.supabase.co',KEY='sb_publishable_Rb2fb7
 const sb=window.supabase?.createClient?window.supabase.createClient(URL_,KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'180.auth'}}):null;
 const CL=window.CL={sb,user:null,me:null,station:store.get('station',null),queue:store.get('cq',[]),res:{},busy:false,poll:null,ready:false};
 const saveQ=()=>store.set('cq',CL.queue);
-const rpc=async(fn,args)=>{if(!sb)throw new Error('Keine Verbindung');const{data,error}=await sb.rpc(fn,args||{});if(error)throw new Error(error.message);return data};
+const rpc=async(fn,args)=>{if(!sb)throw new Error('Keine Verbindung');const{data,error,status}=await sb.rpc(fn,args||{});if(error)throw Object.assign(new Error(error.message),{code:error.code,status});return data};
 const msg=e=>{const m=String(e?.message||e);return /Failed to fetch|NetworkError|Load failed/i.test(m)?'Keine Verbindung zum Server':m.replace(/^.*?: /,'')};
 
 // Meldungen der Anmeldung kommen auf Englisch. Nur für Formulare: flush() prüft den Wortlaut des Servers selbst
@@ -50,13 +50,14 @@ function eigen(p){const alt=active;wechsel(p);active=p.id;store.set('kontoAktiv'
   if(alt!==p.id&&SETUP?.parts){if(SETUP.parts.some(q=>q.pid===p.id))SETUP.parts=SETUP.parts.filter(q=>q.pid!==alt);else for(const q of SETUP.parts)if(q.pid===alt){q.pid=p.id;q.name=p.name}store.set('setup',SETUP)}}
 
 /* ---------- Sitzung ---------- */
-async function refresh(){
+async function refresh(){await abgleich();await pendingCheckin()}
+async function abgleich(){
   if(!sb)return;
   try{const{data}=await sb.auth.getSession();CL.user=data.session?.user||null;const m=CL.user?.email;if(m)store.set('kontoMail',/@spieler\.invalid$/.test(m)?null:m)}catch{CL.user=null}
   if(CL.user){try{const m=await rpc('get_me');if(m||CL.me?.id!==CL.user?.id){CL.me=m;CL.fehlt=!m}if(CL.me){const p=mirror(CL.me,true);if(p&&(store.get('kontoAktiv',null)!==CL.me.id||!P.some(q=>q.id===active)))eigen(p);saveP()}}catch(e){console.warn(e)}}
   else CL.me=null;
   if(!CL.prices){try{const{data}=await sb.from('items').select('id,price,min_level');(data||[]).forEach(r=>{const i=item(r.id);if(i){i.p=r.price;if(r.min_level)i.lv=r.min_level}});CL.prices=true}catch{}}
-  CL.ready=true;await flush();if(CL.me)trefferbild(CL.me.id);await pendingCheckin();
+  CL.ready=true;await flush();if(CL.me)trefferbild(CL.me.id);
   // Beim Einstieg nicht neu zeichnen: Eingabe, Fokus und Tastatur blieben sonst nicht erhalten
   // Läuft gerade Anmelden oder Registrieren, bestimmt das Formular, wie es weitergeht. Sonst blitzt die Startseite auf und eine Einladung überspringt die Figur
   if(view==='onboard'&&window.Start?.laeuft())return drawTop();
@@ -81,7 +82,7 @@ function doppelAus(V,Z,start){
   return tief(N-1)?D:null}
 window.doppelAus=doppelAus;
 async function trefferbild(id){
-  if(!sb||CL.queue.length||CL.tbLaeuft)return;CL.tbLaeuft=true;
+  if(!sb||meine().length||CL.tbLaeuft)return;CL.tbLaeuft=true;
   try{
     const{data:mp,error}=await sb.from('match_players').select('match,idx,matches(ended_at)').eq('player',id).limit(1000);if(error)throw error;
     const p0=P.find(q=>q.cloud===id);if(!p0||!mp?.length||p0.tbStand==='d'+mp.length)return;
@@ -95,7 +96,7 @@ async function trefferbild(id){
         const V=sp.map(q=>{const a=[];for(const t of w)if(t.match===m.match&&t.idx===q.idx)(a[t.visit]=a[t.visit]||[]).push(t);return a.filter(Boolean)}),i=sp.findIndex(q=>q.idx===m.idx),D=i>=0&&doppelAus(V,sp.map(q=>q.summary||{}),+x.opts.start);
         if(D)for(const[t,h]of D[i]){const e=dbl[t]=dbl[t]||[0,0];e[0]++;e[1]+=h}}}
     // Erst jetzt nachsehen: inzwischen kann ein Spiel dazugekommen sein. Ersetzt wird nur, wenn der Server mehr weiß als dieses Gerät
-    const p=P.find(q=>q.cloud===id);if(!p||CL.queue.length)return;const alle=je.flat(),heat=alle.filter(t=>t.x!=null&&t.y!=null).map(t=>[Math.round(t.x),Math.round(t.y)]).slice(-1500);
+    const p=P.find(q=>q.cloud===id);if(!p||meine().length)return;const alle=je.flat(),heat=alle.filter(t=>t.x!=null&&t.y!=null).map(t=>[Math.round(t.x),Math.round(t.y)]).slice(-1500);
     if(heat.length>p.st.heat.length)p.st.heat=heat;
     if(alle.length>Object.values(p.st.seg).reduce((a,b)=>a+b,0)){const seg={};for(const t of alle){const k=lab(t);seg[k]=(seg[k]||0)+1}p.st.seg=seg}
     const zahl=o=>Object.values(o||{}).reduce((a,e)=>a+e[0],0);if(zahl(dbl)>zahl(p.st.dbl))p.st.dbl=dbl;
@@ -118,22 +119,58 @@ function payload(G){
         visits};
     })};
 }
+/* Warteschlange cq: Ein Spiel bleibt, bis der Server es hat oder klar ablehnt. Abgelehntes kommt mit Grund nach cqWeg
+   (Konto, „Nicht übertragen“) und lässt sich dort nochmal senden. Jedes Spiel gehört dem Konto, das beim Spielen angemeldet war,
+   und wartet auf genau diese Anmeldung. */
+const meine=()=>CL.queue.filter(j=>!j.konto||j.konto===CL.user?.id);
+const weg=()=>store.get('cqWeg',[]),wegMein=()=>weg().filter(w=>!w.job.konto||w.job.konto===CL.user?.id);
+const raus=job=>{CL.queue=CL.queue.filter(j=>j!==job);saveQ()};
+// netz: nichts kam an, zu: der Server hat gerade keine Zeit, nein: der Server will dieses Spiel nicht
+function fehlerArt(e){const m=msg(e),s=e?.status;
+  if(s===0||s===401||s===429||/Verbindung|JWT|fetch|network|nicht angemeldet/i.test(m))return'netz';
+  if(s>=500||/^(08|40|53|55|57|58|XX|PGRST0)/.test(e?.code||'')||/timeout|deadlock/i.test(m))return'zu';return'nein'}
+let wieder=0,pause=0,nochmal=false;
+function spaeter(){clearTimeout(wieder);wieder=setTimeout(flush,pause=Math.min(6e5,pause*2||15e3))}
+function ablegen(job,grund){store.set('cqWeg',[...weg().filter(w=>w.job.client_id!==job.client_id),{t:Date.now(),grund,job}]);raus(job);CL.res[job.client_id]={err:grund};
+  toast('Ein Spiel wurde nicht übertragen: '+esc(grund)+'. Du findest es unter Konto.',6000)}
 async function flush(){
-  if(!sb||!CL.user||CL.busy||!CL.queue.length)return;
-  CL.busy=true;
+  if(!sb||!CL.user)return;if(CL.busy){nochmal=true;return}
+  CL.busy=true;clearTimeout(wieder);let halt=false;const aus=new Set();
   try{
-    while(CL.queue.length){
-      const job=CL.queue[0];let r;
-      try{r=await rpc('submit_match',{p:job})}
-      catch(e){const m=msg(e);if(/Verbindung|JWT|fetch/i.test(m))break;
-        CL.res[job.client_id]={err:m};CL.queue.shift();saveQ();toast('Ergebnis nicht übertragen: '+esc(m));continue}
-      CL.queue.shift();saveQ();CL.res[job.client_id]=r;
+    for(let job;(job=meine().find(j=>!aus.has(j)));){
+      let r;const{konto,mal,...p}=job;
+      try{r=await rpc('submit_match',{p})}
+      catch(e){const m=msg(e),art=fehlerArt(e);
+        if(art==='netz'){halt=true;break}
+        if(art==='zu'){job.mal=(job.mal||0)+1;if(job.mal>=8)ablegen(job,'Der Server konnte es nicht verarbeiten');else{aus.add(job);halt=true}saveQ();continue}
+        // Ein Freund war nicht mehr eingecheckt: Er zählt dann als Gast, damit das Spiel für die anderen nicht verloren geht
+        const gast=/nicht eingecheckt/.test(m)&&job.players.some(q=>q.player===CL.user.id)&&job.players.filter(q=>q.player&&q.player!==CL.user.id&&m.includes(`Spieler ${q.name} ist`));
+        if(gast&&gast.length){for(const q of gast){q.player=null;q.kind='g'}saveQ();toast(`<b>${esc(gast[0].name)}</b> war nicht mehr eingecheckt. Das Spiel zählt nur für die anderen.`,6000);continue}
+        ablegen(job,m);continue}
+      pause=0;raus(job);r=r||{};
+      // dup: Der Server hatte das Spiel schon, nur die Antwort kam nie an. Die Abrechnung von damals bleibt stehen, sonst holt syncPlayers den Kontostand
+      if(!(r.dup&&CL.res[job.client_id]?.players))CL.res[job.client_id]=r.dup?{dup:true}:r;
       for(const pr of r.players||[]){const p=P.find(q=>q.cloud===pr.player);if(p)p.coins=pr.balance;}
-      saveP();await syncPlayers(r.players.map(x=>x.player));
+      saveP();await syncPlayers(r.players?.length?r.players.map(x=>x.player):null);
       if(view==='summary'&&G?.cid===job.client_id)go('summary');
     }
-  }finally{CL.busy=false;drawTop();drawSync()}
+    if(!halt&&await boni())halt=true;
+  }finally{CL.busy=false;if(halt)spaeter();else if(nochmal)setTimeout(flush,50);nochmal=false;drawTop();drawSync()}
 }
+/* Coach-Bonus (Tagesplan, Erfolge): Der Server zahlt erst, wenn die Spiele dazu bei ihm liegen. Darum merken wir ihn und holen ihn nach der
+   Übertragung ab. Er bleibt gemerkt, bis der Server zahlt oder sagt, dass er schon gezahlt hat. So geht ohne Netz nichts verloren und nichts kommt doppelt. */
+const TAG=864e5,boniL=()=>{const l=store.get('boni',[]);return Array.isArray(l)?l:[]};
+window.bonusMerken=(p,k,cid)=>{if(!p?.cloud||!p.self)return;const l=boniL();if(!l.some(b=>b.u===p.cloud&&b.k===k)){l.push({u:p.cloud,k,cid:cid||null,t:Date.now()});store.set('boni',l)}setTimeout(flush,80)};
+async function boni(){
+  const u=CL.user?.id;if(!u||!CL.me||meine().length)return false;
+  const L=boniL().filter(b=>b.u===u).sort((a,b)=>(a.k.startsWith('plan:')?0:1)-(b.k.startsWith('plan:')?0:1)||a.t-b.t);let neu=false,zu=false;
+  for(const b of L){let r;
+    try{r=await rpc('claim_bonus',{p_key:b.k})}catch(e){if(fehlerArt(e)!=='nein'){zu=true;break}r={error:msg(e)}}
+    const alt=Date.now()-b.t,ende=r?.error==='unbekannt'||alt>90*TAG||alt>16*TAG&&r?.error==='abgelaufen';
+    if(!r?.ok&&!r?.dup&&!ende)continue;   // zum Beispiel „erst spielen“: beim nächsten Abgleich wieder
+    store.set('boni',boniL().filter(x=>!(x.u===b.u&&x.k===b.k)));if(r?.ok)neu=true;
+    if(ende&&!r?.ok&&!r?.dup)toast('Ein Coach-Bonus ließ sich nicht mehr abholen.',5000)}
+  if(neu)await syncPlayers([u]);return zu}
 async function syncPlayers(ids){
   try{
     if(CL.station){const l=await rpc('station_players',{p_station:CL.station.id});(l||[]).forEach(cp=>mirror(cp,CL.user&&cp.id===CL.user.id))}
@@ -143,12 +180,15 @@ async function syncPlayers(ids){
 const _record=recordGame;
 recordGame=function(G){
   G.cid=G.cid||(crypto.randomUUID?crypto.randomUUID():uid()+uid());
+  // Letzten Pfeil korrigiert: Boni aus dem ersten Ende gelten nicht mehr, das neue Ende merkt sie wieder
+  store.set('boni',boniL().filter(b=>b.cid!==G.cid));
   const out=_record(G);
   const hasCloud=G.ps.some(pt=>pt.kind==='p'&&prof(pt.pid)?.cloud);
-  if(hasCloud){CL.queue=CL.queue.filter(j=>j.client_id!==G.cid);CL.queue.push(payload(G));saveQ();CL.res[G.cid]={pending:true};setTimeout(flush,50)}
+  if(hasCloud){CL.queue=CL.queue.filter(j=>j.client_id!==G.cid);CL.queue.push({...payload(G),konto:CL.user?.id||P.find(q=>q.self&&q.cloud)?.cloud||null});saveQ();pause=0;CL.res[G.cid]={pending:true};setTimeout(flush,50)}
   return out;
 };
-addEventListener('online',()=>flush());
+// Ohne Netz gestartet, kennt die App die Anmeldung noch nicht: dann erst neu abgleichen
+addEventListener('online',()=>{pause=0;if(!CL.user&&localStorage.getItem('180.auth'))refresh();else flush()});
 
 /* ---------- Abrechnung auf dem Ergebnis-Screen ---------- */
 const _vSummary=vSummary;
@@ -158,6 +198,7 @@ vSummary=function(){
   const queued=CL.queue.some(j=>j.client_id===G.cid);
   let box='';
   if(queued||r?.pending)box=`<section class="card row" style="gap:10px"><span class="chip">Online</span><span class="soft grow">${CL.user?'Wird übertragen…':'Gespeichert. Wird übertragen, sobald du angemeldet bist.'}</span></section>`;
+  else if(r?.dup)box=`<section class="card row" style="gap:10px"><span class="chip">Online</span><span class="soft grow">Dieses Spiel ist übertragen. Münzen und Statistik sind auf dem Stand vom Server.</span></section>`;
   else if(r?.err)box=`<section class="card"><b class="hot">Nicht übertragen</b><p class="soft">${esc(r.err)}</p></section>`;
   else if(r?.players){
     box=`<section class="card col" style="gap:12px"><div class="row"><h3 class="grow">Abrechnung</h3>${r.verified?'<span class="chip acc">Kamera-bestätigt</span>':`<span class="chip">Kamera ${Math.round((r.cam_ratio||0)*100)} %</span>`}</div>`+
@@ -172,7 +213,8 @@ vSummary=function(){
 };
 
 /* ---------- Konto-Dialog ---------- */
-function drawSync(){const b=document.getElementById('cloudDot');if(!b)return;b.className='cdot '+(!CL.user?'off':CL.queue.length?'wait':'ok');b.title=!CL.user?'Nicht angemeldet':CL.queue.length?CL.queue.length+' Ergebnis(se) warten':'Online'}
+const warten=()=>{const n=meine().length;return n===1?'1 Spiel wartet':n+' Spiele warten'};
+function drawSync(){const b=document.getElementById('cloudDot');if(!b)return;b.className='cdot '+(!CL.user?'off':meine().length?'wait':'ok');b.title=!CL.user?'Nicht angemeldet':meine().length?warten():'Online'}
 
 let authTab='in';
 const pinF=(id='uPin')=>`<input id="${id}" type="password" inputmode="numeric" pattern="\\d{4}" maxlength="4" placeholder="PIN: 4 Ziffern zum Einchecken" required aria-label="PIN" autocomplete="off">`;
@@ -208,7 +250,7 @@ function accountModal(note){
     ${p&&!p.cloud?`<label class="row soft" style="gap:8px"><input type="checkbox" id="cImp" checked style="width:auto"> Fortschritt von „${esc(p.name)}“ übernehmen (bis 3.000 Münzen)</span></label>`:''}
     <button class="btn-acc">Profil anlegen</button></form><p id="aMsg" class="hot" role="status" style="margin-top:10px"></p><button class="btn-ghost btn-sm" data-act="cOut" style="margin-top:8px">Abmelden</button>`)}
   const m=CL.me;
-  openModal(`<h2>Online-Konto</h2><div class="li" style="margin:12px 0"><div class="grow"><b>${esc(m.username)}</b><small>${/@spieler\.invalid$/.test(CL.user.email||'')?'Anmeldung mit Name':esc(CL.user.email||'')} · LV ${m.level} · ${m.coins} Münzen</small></div><span class="cdot ${CL.queue.length?'wait':'ok'}"></span></div>
+  openModal(`<h2>Online-Konto</h2><div class="li" style="margin:12px 0"><div class="grow"><b>${esc(m.username)}</b><small>${/@spieler\.invalid$/.test(CL.user.email||'')?'Anmeldung mit Name':esc(CL.user.email||'')} · LV ${m.level} · ${m.coins} Münzen</small></div><span class="cdot ${meine().length?'wait':'ok'}"></span></div>
     ${note?`<p class="acc">${esc(note)}</p>`:''}
     <div class="list">
     <button class="li" data-act="cStation"><div class="grow"><b>${CL.station?'Spielstation: '+esc(CL.station.name):'Dieses Gerät als Spielstation'}</b><small>${CL.station?'Freunde mit PIN oder QR-Code einchecken':'Freunde spielen hier mit ihrem eigenen Konto'}</small></div></button>
@@ -216,14 +258,26 @@ function accountModal(note){
     <button class="li" data-act="cPin"><div class="grow"><b>PIN ${m.has_pin?'ändern':'festlegen'}</b><small>Zum Einchecken an Spielstationen</small></div></button>
     <button class="li" data-act="cMail"><div class="grow"><b>${/@spieler\.invalid$/.test(CL.user.email||'')?'E-Mail hinterlegen':'E-Mail ändern'}</b><small>Für ein vergessenes Passwort</small></div></button>
     <button class="li" data-act="cPw"><div class="grow"><b>Passwort ändern</b></div></button>
-    <button class="li" data-act="cSync"><div class="grow"><b>Jetzt abgleichen</b><small>${CL.queue.length?CL.queue.length+' Ergebnis(se) warten':'Alles übertragen'}</small></div></button>
+    <button class="li" data-act="cSync"><div class="grow"><b>Jetzt abgleichen</b><small>${meine().length?warten():'Alles übertragen'}</small></div></button>
+    ${wegMein().length?`<button class="li" data-act="cWeg"><div class="grow"><b>Nicht übertragen</b><small>${wegMein().length===1?'1 Spiel':wegMein().length+' Spiele'} ansehen und nochmal senden</small></div></button>`:''}
     <button class="li" data-act="cOut"><div class="grow"><b class="hot">Abmelden</b></div></button></div>`);
 }
+/* Einchecken: Ein Link fragt immer erst nach, wer sich wo eincheckt. Wer den Code selbst eintippt, hat sich schon entschieden */
 async function pendingCheckin(){
-  const code=store.get('pendingCheckin',null);if(!code||!CL.user||!CL.me)return;
-  store.set('pendingCheckin',null);
+  const code=store.get('pendingCheckin',null);if(!code||!CL.user||!CL.me||view==='onboard')return;
+  store.set('pendingCheckin',null);let o={};
+  try{o=await rpc('checkin_token_info',{p_token:code})||{}}
+  catch(e){if(/abgelaufen|ungültig/i.test(msg(e)))return toast('Der Code zum Einchecken ist abgelaufen. Lass dir einen neuen zeigen.',5000);
+    if(fehlerArt(e)!=='nein')return toast('Einchecken geht gerade nicht, die Verbindung fehlt. Scanne den Code gleich nochmal.',5000)}   // Auskunft fehlt noch auf dem Server: ohne Namen fragen
+  const wo=o.owner?`<b>${esc(o.station||'Spielstation')}</b><small>gehört ${esc(o.owner)}</small>`:`<b>Spielstation</b><small>Code ${esc(code)}</small>`;
+  openModal(`<h2>Hier einchecken?</h2><div class="list" style="margin:12px 0"><div class="li"><div class="grow"><small>Wer</small><b>${esc(CL.me.username)}</b></div></div><div class="li"><div class="grow"><small>Wo</small>${wo}</div></div></div>
+    <p class="soft" style="margin-bottom:14px">Spiele an dieser Station zählen dann 12 Stunden lang für dein Konto. Mach das nur bei Leuten, die du kennst.</p>
+    <div class="grid2"><button data-act="cEinNein">Nicht einchecken</button><button class="btn-acc" data-act="cEinJa" data-c="${esc(code)}">Einchecken</button></div>`)}
+async function einchecken(code){
   try{const r=await rpc('checkin_token_use',{p_token:code});toast(`Eingecheckt bei <b>${esc(r.owner)}</b>. Viel Glück!`,5000)}catch(e){toast('Einchecken fehlgeschlagen: '+esc(msg(e)),5000)}
 }
+// Neue Spieler stellen erst ihre Figur ein, danach kommt die Frage
+const _go=go;go=function(v){const r=_go.apply(this,arguments);if(v!=='onboard'&&store.get('pendingCheckin',null))setTimeout(pendingCheckin,300);return r};
 
 /* ---------- Spielstation ---------- */
 function stationModal(tab){
@@ -302,7 +356,7 @@ document.addEventListener('submit',async e=>{
       if(view==='play'&&SETUP&&!SETUP.parts.some(q=>q.pid===p.id))SETUP.parts.push({kind:'p',pid:p.id,name:p.name});
       stationModal('pin');go(view==='game'?'game':view);
     }
-    if(k==='ccode'){const code=$('cCode').value.trim().toUpperCase();store.set('pendingCheckin',code);closeModal();await pendingCheckin()}
+    if(k==='ccode'){const code=$('cCode').value.trim().toUpperCase();closeModal();await einchecken(code)}
   }catch(er){out(klar(er))}
   finally{if(tor){Start.arbeit(false);Start.neu()}f.querySelectorAll('button').forEach(b=>b.disabled=false)}
 },true);
@@ -310,12 +364,18 @@ document.addEventListener('submit',async e=>{
 /* ---------- Aktionen ---------- */
 Object.assign(ACT,{
   cloud:()=>accountModal(),
+  cEinNein:()=>{closeModal();toast('Nicht eingecheckt.')},cEinJa:async el=>{const c=el.dataset.c;el.disabled=true;await einchecken(c);closeModal()},
   cAuth:el=>{authTab=el.dataset.v;authModal()},
   cMail:()=>openModal(`<h2>E-Mail</h2><p class="soft" style="margin:6px 0 12px">Damit du ein vergessenes Passwort zurücksetzen kannst. Du bekommst einen Bestätigungs-Link.</p><form class="col" data-form="cmail" style="gap:10px"><input id="nMail" type="email" required placeholder="E-Mail" aria-label="E-Mail"><button class="btn-acc">Speichern</button></form><p id="aMsg" class="hot" role="status"></p>`),
   cPw:()=>openModal(`<h2>Passwort ändern</h2><form class="col" data-form="cpw" style="gap:10px;margin-top:12px"><input id="nPw" type="password" minlength="6" required placeholder="Neues Passwort" autocomplete="new-password" aria-label="Neues Passwort"><button class="btn-acc">Speichern</button></form><p id="aMsg" class="hot" role="status"></p>`),
   cEigen:()=>{const p=P.find(isOwn);if(p){active=p.id;saveP();go('profile')}},
   cOut:async()=>{await sb.auth.signOut();store.set('kontoAktiv',null);CL.user=null;CL.me=null;closeModal();toast('Abgemeldet.');go(view)},
-  cSync:async()=>{await flush();await syncPlayers();accountModal(CL.queue.length?'Server nicht erreichbar. Versuch es später nochmal.':'Abgeglichen.')},
+  cWeg:()=>openModal(`<h2>Nicht übertragen</h2><p class="soft" style="margin:6px 0 12px">Der Server hat diese Spiele abgelehnt. Sie zählen dort bisher nicht.</p>
+    <div class="list">${wegMein().map(w=>`<div class="li"><div class="grow"><b>${esc(w.job.players?.[0]?.summary?.label||'Spiel')}</b><small>${new Date(+w.job.started||w.t).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})} · ${esc(w.grund)}</small></div><button class="btn-sm btn-ghost" data-act="cWegX" data-id="${esc(w.job.client_id)}">Löschen</button></div>`).join('')||'<p class="soft">Alles übertragen.</p>'}</div>
+    <div class="grid2" style="margin-top:14px"><button data-act="cloud">Zurück</button><button class="btn-acc" data-act="cWegNeu" ${wegMein().length?'':'disabled'}>Senden</button></div>`),
+  cWegX:el=>{if(!confirm('Dieses Spiel endgültig löschen?'))return;store.set('cqWeg',weg().filter(w=>w.job.client_id!==el.dataset.id));ACT.cWeg()},
+  cWegNeu:async()=>{const l=wegMein();for(const w of l){delete w.job.mal;CL.queue.push(w.job);CL.res[w.job.client_id]={pending:true}}saveQ();store.set('cqWeg',weg().filter(w=>!l.some(x=>x.job.client_id===w.job.client_id)));await flush();ACT.cWeg()},
+  cSync:async()=>{pause=0;await flush();await syncPlayers();accountModal(meine().length?'Server nicht erreichbar. Versuch es später nochmal.':'Abgeglichen.')},
   cPin:()=>openModal(`<h2>PIN</h2><form class="col" data-form="cpinset" style="gap:10px;margin-top:12px"><input id="nPin" type="password" inputmode="numeric" maxlength="4" placeholder="Neue PIN (4 Ziffern)" required aria-label="Neue PIN"><button class="btn-acc">Speichern</button></form><p id="aMsg" class="hot" role="status"></p>`),
   cCode:()=>openModal(`<h2>An Station einchecken</h2><p class="soft" style="margin:6px 0 12px">Code von der Spielstation eingeben. Den Raumcode für ein Online-Spiel gibst du auf der Startseite unter Online ein.</p><form class="col" data-form="ccode" style="gap:10px"><input id="cCode" maxlength="8" placeholder="CODE" autocapitalize="characters" required aria-label="Code" style="text-transform:uppercase;letter-spacing:.15em"><button class="btn-acc">Einchecken</button></form>`),
   cLedger:()=>{const l=CL.me?.ledger||[];openModal(`<h2>Münz-Verlauf</h2><div class="list" style="margin-top:12px">${l.map(x=>`<div class="li"><div class="grow"><b>${esc(x.r)}</b><small>${new Date(x.t).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}</small></div><b class="${x.a<0?'hot':'gold'}">${x.a>0?'+':''}${x.a}</b></div>`).join('')||'<p class="soft">Noch nichts.</p>'}</div>`)},
@@ -326,11 +386,11 @@ Object.assign(ACT,{
   cTab:el=>stationModal(el.dataset.v),
   cOutP:async el=>{const p=prof(el.dataset.id);if(!p)return;try{await rpc('checkout_player',{p_station:CL.station.id,p_player:p.cloud})}catch{}
     p.checked=0;P=P.filter(q=>q.id!==p.id);if(active===p.id)active=P[0]?.id??null;saveP();stationModal('pin');go(view==='game'?'game':view)},
-  backup:()=>{const o={app:"180's",v:1,t:Date.now(),data:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('180.')&&!['180.auth','180.tmp','180.cq','180.pendingCheckin','180.dienst','180.sammel','180.sammelQ'].includes(k))o.data[k]=localStorage.getItem(k)}
+  backup:()=>{const o={app:"180's",v:1,t:Date.now(),data:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('180.')&&!['180.auth','180.tmp','180.cq','180.cqWeg','180.boni','180.pendingCheckin','180.dienst','180.sammel','180.sammelQ'].includes(k))o.data[k]=localStorage.getItem(k)}
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='180s-backup-'+dayKey()+'.json';a.click();toast('Backup gespeichert.')},
   restore:()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const f=i.files[0];if(!f||f.size>25e6)throw 0;const o=JSON.parse(await f.text());if(o?.app!=="180's"||!o.data||typeof o.data!=='object'||Array.isArray(o.data))throw 0;
     /* nur eigene App-Schlüssel, nur Text, nie die Anmeldung oder die Online-Warteschlange */
-    const ent=Object.entries(o.data).filter(([k,v])=>/^180\.[\w.-]{1,40}$/.test(k)&&!['180.auth','180.tmp','180.cq','180.station','180.pendingCheckin','180.dienst','180.sammel','180.sammelQ'].includes(k)&&typeof v==='string');if(!ent.length)throw 0;
+    const ent=Object.entries(o.data).filter(([k,v])=>/^180\.[\w.-]{1,40}$/.test(k)&&!['180.auth','180.tmp','180.cq','180.cqWeg','180.boni','180.station','180.pendingCheckin','180.dienst','180.sammel','180.sammelQ'].includes(k)&&typeof v==='string');if(!ent.length)throw 0;
     if(!confirm('Backup einspielen? Die Daten auf diesem Gerät werden ersetzt.'))return;for(const[k,v]of ent)localStorage.setItem(k,v);location.reload()}catch{toast('Das ist keine gültige Backup-Datei.')}};i.click()}
 });
 /* Kaufen: Online-Profile kaufen über den Server – und nur auf dem eigenen Gerät */
@@ -355,7 +415,7 @@ saveEditor=function(){const e=EDIT,r=_save.apply(this,arguments);if(EDIT&&EDIT==
 const _vProfile=vProfile;
 vProfile=function(){const h=_vProfile(),p=me();
   const fremd=CL.me&&!isOwn(p);
-  const bar=`<section class="card row" style="gap:10px"><span id="cloudDot" class="cdot ${!CL.user?'off':CL.queue.length?'wait':'ok'}"></span><div class="grow"><b>${CL.me?(fremd?'Angemeldet als ':'')+esc(CL.me.username)+(fremd?'':' · online'):'Online-Konto'}</b><small class="soft" style="display:block">${fremd?`Du siehst gerade ${esc(p?.name||'')}, ${p?.cloud?'ein anderes Konto':'nur auf diesem Gerät gespeichert'}`:p?.cloud&&!isOwn(p)?'Gerade nicht angemeldet':CL.me?'Fortschritt wird gesichert':'Anmelden, um überall mit deinem Fortschritt zu spielen'}</small></div>
+  const bar=`<section class="card row" style="gap:10px"><span id="cloudDot" class="cdot ${!CL.user?'off':meine().length?'wait':'ok'}"></span><div class="grow"><b>${CL.me?(fremd?'Angemeldet als ':'')+esc(CL.me.username)+(fremd?'':' · online'):'Online-Konto'}</b><small class="soft" style="display:block">${fremd?`Du siehst gerade ${esc(p?.name||'')}, ${p?.cloud?'ein anderes Konto':'nur auf diesem Gerät gespeichert'}`:p?.cloud&&!isOwn(p)?'Gerade nicht angemeldet':CL.me?'Fortschritt wird gesichert':'Anmelden, um überall mit deinem Fortschritt zu spielen'}</small></div>
     ${fremd?`<button class="btn-sm btn-acc" data-act="cEigen">Zu ${esc(CL.me.username)}</button>`:`<button class="btn-sm" data-act="cloud">${CL.user?'Konto':'Anmelden'}</button>${CL.me?'<button class="btn-sm" data-act="cCode">Code</button>':''}`}</section>`;
   return h.replace('<div class="seg">',bar+'<div class="seg">')};
 const _vPlay=vPlay;
@@ -368,7 +428,7 @@ settingsModal=function(){_set();const l=document.querySelector('#modal .list');
 P=P.filter(p=>!p.cloud||p.self||!p.checked||p.checked>Date.now());saveP();
 
 /* ---------- Start ---------- */
-const qs=new URLSearchParams(location.search);
-if(qs.get('checkin')){store.set('pendingCheckin',qs.get('checkin').toUpperCase());history.replaceState(null,'',location.pathname);setTimeout(()=>{if(window.Start?.zu())return;if(!CL.user)accountModal('Melde dich an, um dich an der Spielstation einzuchecken.');else if(!CL.me)accountModal()},600)}
-refresh();
+const ein=new URLSearchParams(location.search).get('checkin');
+if(ein){store.set('pendingCheckin',ein.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8));history.replaceState(null,'',location.pathname)}
+refresh().finally(()=>{if(!ein||window.Start?.zu())return;if(!CL.user)accountModal('Melde dich an, um dich an der Spielstation einzuchecken.');else if(!CL.me)accountModal()});
 })();
