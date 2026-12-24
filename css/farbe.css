@@ -1,5 +1,5 @@
 /* 180's Farbwelt: kräftiges Blau als Grund, bunte Kacheln, runde Ecken. Überschreibt die Grundwerte aus brand.css */
-:root{--b-night:#22337a;--b-surface:#304798;--b-raise:#3d56ad;--b-wire:#5269bd;--b-sisal:#f5f7ff;--b-sisal-2:#d3dbfa;--b-sisal-3:#bcc7f2;
+:root{--f-disp:"Anton 180","Sofia Sans Extra Condensed",sans-serif;--f-body:"Figtree 180","Sofia Sans",sans-serif;--b-night:#22337a;--b-surface:#304798;--b-raise:#3d56ad;--b-wire:#5269bd;--b-sisal:#f5f7ff;--b-sisal-2:#d3dbfa;--b-sisal-3:#bcc7f2;
   --b-red:#dc343c;--b-green:#12855a;--b-brass:#ffc44d;--b-chalk:#fff;--b-titel:#fff;--b-r:16px;--b-r-btn:14px;--b-shadow:0 14px 36px rgba(9,16,48,.45);
   --b-rot-t:#ffa19c;--b-gruen-t:#7fe8bd;--k-gelb:#ffc44d;--k-mint:#4fd6a0;--k-himmel:#7cc0ff;--k-flieder:#c0a4ff;--k-tinte:#121b40}
 #nav{background:#1a2862;backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -96,3 +96,19 @@
   #play #scores[data-n="1"] .ps:is(.now,:not(.now)) .pl>:is(svg,img,img.av3){width:44px;height:44px}
   #play #scores[data-n="1"] .ps .sc{font-size:min(72cqw,15vh)}
 }
+
+/* ---------- Eigene Handschrift: alles kommt von der Dartscheibe ---------- */
+/* Figur im Drahtring aus 20 Feldern */
+#play #scores:is([data-n="1"],[data-n="2"]) .ps:is(.now,:not(.now)) .pl>:is(svg,img,img.av3){box-sizing:border-box;padding:clamp(4px,2.2cqw,7px);box-shadow:none;
+  background:linear-gradient(var(--b-raise),var(--b-raise)) content-box,repeating-conic-gradient(from -9deg,#fff 0 18deg,var(--k-tinte) 18deg 36deg) border-box}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps:not(.now) .pl>:is(svg,img,img.av3){background:linear-gradient(var(--b-raise),var(--b-raise)) content-box,repeating-conic-gradient(from -9deg,var(--b-sisal-3) 0 18deg,var(--b-night) 18deg 36deg) border-box}
+/* Kacheln: Text oben, Scheibensegmente laufen aus der Ecke, Zeichen groß im Anschnitt */
+.hub-rows .hub-row,.hub-rows .hub-row:last-child,.hub-rows .hub-row:is(:hover,:active){background:repeating-conic-gradient(from 270deg at 100% 100%,rgba(18,27,64,.1) 0 18deg,transparent 18deg 36deg),var(--kf,var(--b-surface))}
+.hub-rows .hub-row:not(.breit){min-height:158px}
+.hub-rows .hub-rt{position:relative;z-index:1}
+.hub-rows .hub-row:not(.breit) .hub-ix{position:absolute;inset:0;width:auto;height:auto;margin:0;overflow:hidden;border-radius:inherit}
+.hub-rows .hub-row:not(.breit) .hub-ix svg{position:absolute;right:-14px;bottom:-16px;width:92px;height:92px;stroke-width:1.5;transform:rotate(-12deg)}
+.hub-rows .breit .hub-ix,.hub-rows .breit .hub-ix svg{width:84px;height:84px}
+.hub-rows .breit .hub-ix{transform:rotate(-12deg);margin-right:-6px}
+.hub-lead,.hub-lead:hover,.hub-lead:active{background:repeating-conic-gradient(from 270deg at 100% 100%,rgba(18,27,64,.13) 0 18deg,transparent 18deg 36deg),var(--b-red)}
+h1,h2,.hub-t,.hub-hi b,.hub-go,.hub-rt>b,.btn-acc,#play .ctl button{text-transform:uppercase}

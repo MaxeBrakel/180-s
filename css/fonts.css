@@ -2,3 +2,7 @@
    Variable Schnitte, auf Latein und Latin-1 reduziert, lokal ausgeliefert. */
 @font-face{font-family:"Sofia Sans";src:url("fonts/SofiaSans-var.woff2") format("woff2");font-weight:100 1000;font-style:normal;font-display:swap}
 @font-face{font-family:"Sofia Sans Extra Condensed";src:url("fonts/SofiaSansExtraCondensed-var.woff2") format("woff2");font-weight:100 1000;font-style:normal;font-display:swap}
+/* Anton und Figtree, Open Font License (OFL-Anton.txt, OFL-Figtree.txt) */
+@font-face{font-family:"Anton 180";src:url("fonts/Anton.woff2") format("woff2");font-weight:100 1000;font-style:normal;font-display:swap;size-adjust:82%}
+@font-face{font-family:"Figtree 180";src:url("fonts/Figtree-400.woff2") format("woff2");font-weight:100 500;font-style:normal;font-display:swap;size-adjust:98%}
+@font-face{font-family:"Figtree 180";src:url("fonts/Figtree-600.woff2") format("woff2");font-weight:501 1000;font-style:normal;font-display:swap;size-adjust:98%}

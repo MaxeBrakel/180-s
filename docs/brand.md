@@ -71,3 +71,7 @@ Eigenes Strich-Set, 24 px Raster, 1,75 px Strich, runde Enden, in `js/icons.js`.
 ## Verboten
 
 Lila oder Neon-Verläufe, Glassmorphism, Glühen, Rausch-Overlay, Emojis als Icons, generische Hero-Illustrationen, Inter/Roboto/Arial als sichtbare Schrift, Pillen-Knöpfe überall, Karten mit farbigem Seitenbalken, Gedankenstriche im Text.
+
+## Aktueller Look (gilt vor allem darüber)
+Kräftiges Blau als Grund, bunte Kacheln, Schrift Anton (Überschriften, Zahlen, Knöpfe) und Figtree (Text). Alle Werte stehen in `css/farbe.css`.
+Eigene Motive kommen von der Dartscheibe: Segmentstrahlen in den Kacheln, Figur im Ring aus 20 Feldern, rollende Ziffern und Restbalken beim Herunterzählen (`js/runter.js`).
