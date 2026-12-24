@@ -58,21 +58,38 @@ async function refresh(){
 sb?.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY')CL.neuPw=true;if(ev==='SIGNED_IN'||ev==='SIGNED_OUT'||CL.neuPw)setTimeout(()=>refresh().finally(()=>{if(CL.neuPw&&!$('nPw'))ACT.cPw()}),0)});
 
 /* ---------- Trefferbild: liegt je Wurf auf dem Server und kommt auf jedes Gerät zurück ---------- */
+// Doppelquote aus gespeicherten Würfen nachrechnen: Legs nachspielen, den Anwerfer je Leg ausprobieren und nur nehmen,
+// was mit den gespeicherten Legs und Checkout-Zahlen aller Spieler genau aufgeht. V: je Spieler Aufnahmen, Z: je Spieler {coa,coh,legsw}
+function doppelAus(V,Z,start){
+  const N=V.length,pos=V.map(()=>0),legs=Array(N).fill(0),D=V.map(()=>[]);let rest=20000;
+  const leg=s=>{const rem=Array(N).fill(start);for(let k=s;;k=(k+1)%N){if(--rest<0)return-1;const v=V[k][pos[k]];if(!v)return-1;pos[k]++;let r=rem[k],zu=false,ende=false;
+    for(const d of v){if(zu||ende)break;const t=r===50?25:r<=40&&r%2===0?r/2:0;if(t)D[k].push([t,d.m===2&&d.n===t?1:0]);r-=d.n*d.m;if(r===0&&d.m===2)ende=true;else if(r<2)zu=true}
+    if(ende){legs[k]++;return k}if(!zu)rem[k]=r}};
+  const passt=()=>V.every((v,i)=>pos[i]===v.length&&legs[i]===+Z[i].legsw&&D[i].length===+Z[i].coa&&D[i].reduce((a,x)=>a+x[1],0)===+Z[i].coh);
+  const tief=(zuletzt)=>{if(rest<0)return false;if(V.every((v,i)=>pos[i]===v.length))return passt();
+    for(let j=1;j<=N;j++){const s=(zuletzt+j)%N,p0=pos.slice(),l0=legs.slice(),d0=D.map(x=>x.length);if(leg(s)>=0&&tief(s))return true;for(let i=0;i<N;i++){pos[i]=p0[i];legs[i]=l0[i];D[i].length=d0[i]}}return false};
+  return tief(N-1)?D:null}
+window.doppelAus=doppelAus;
 async function trefferbild(id){
   if(!sb||CL.queue.length||CL.tbLaeuft)return;CL.tbLaeuft=true;
   try{
     const{data:mp,error}=await sb.from('match_players').select('match,idx,matches(ended_at)').eq('player',id).limit(1000);if(error)throw error;
-    const p0=P.find(q=>q.cloud===id);if(!p0||!mp?.length||p0.tbStand===mp.length)return;
+    const p0=P.find(q=>q.cloud===id);if(!p0||!mp?.length||p0.tbStand==='d'+mp.length)return;
     mp.sort((a,b)=>String(b.matches?.ended_at||'').localeCompare(String(a.matches?.ended_at||'')));
-    const je=[];let n=0;
+    const je=[],dbl={};let n=0;
     for(let i=0;i<mp.length&&n<1500;i+=8){const teil=mp.slice(i,i+8),idx=new Map(teil.map(m=>[m.match,m.idx])),w=[];
-      for(let ab=0;;ab+=1000){const{data,error}=await sb.from('throws').select('id,match,idx,n,m,x,y').in('match',[...idx.keys()]).order('id').range(ab,ab+999);if(error)throw error;w.push(...data);if(data.length<1000)break}
-      for(const m of teil){const e=w.filter(t=>t.match===m.match&&t.idx===m.idx);je.unshift(e);n+=e.filter(t=>t.x!=null).length}}
+      for(let ab=0;;ab+=1000){const{data,error}=await sb.from('throws').select('id,match,idx,visit,n,m,x,y').in('match',[...idx.keys()]).order('id').range(ab,ab+999);if(error)throw error;w.push(...data);if(data.length<1000)break}
+      for(const m of teil){const e=w.filter(t=>t.match===m.match&&t.idx===m.idx);je.unshift(e);n+=e.filter(t=>t.x!=null).length}
+      const{data:alleS,error:e2}=await sb.from('match_players').select('match,idx,summary,matches(mode,opts)').in('match',[...idx.keys()]).order('idx');if(e2)throw e2;
+      for(const m of teil){const sp=alleS.filter(q=>q.match===m.match),x=sp[0]?.matches;if(x?.mode!=='x01'||+x.opts?.out!==2)continue;
+        const V=sp.map(q=>{const a=[];for(const t of w)if(t.match===m.match&&t.idx===q.idx)(a[t.visit]=a[t.visit]||[]).push(t);return a.filter(Boolean)}),i=sp.findIndex(q=>q.idx===m.idx),D=i>=0&&doppelAus(V,sp.map(q=>q.summary||{}),+x.opts.start);
+        if(D)for(const[t,h]of D[i]){const e=dbl[t]=dbl[t]||[0,0];e[0]++;e[1]+=h}}}
     // Erst jetzt nachsehen: inzwischen kann ein Spiel dazugekommen sein. Ersetzt wird nur, wenn der Server mehr weiß als dieses Gerät
     const p=P.find(q=>q.cloud===id);if(!p||CL.queue.length)return;const alle=je.flat(),heat=alle.filter(t=>t.x!=null&&t.y!=null).map(t=>[Math.round(t.x),Math.round(t.y)]).slice(-1500);
     if(heat.length>p.st.heat.length)p.st.heat=heat;
     if(alle.length>Object.values(p.st.seg).reduce((a,b)=>a+b,0)){const seg={};for(const t of alle){const k=lab(t);seg[k]=(seg[k]||0)+1}p.st.seg=seg}
-    p.tbStand=mp.length;saveP();if(view==='profile'&&!document.activeElement?.matches('#app input'))go('profile');
+    const zahl=o=>Object.values(o||{}).reduce((a,e)=>a+e[0],0);if(zahl(dbl)>zahl(p.st.dbl))p.st.dbl=dbl;
+    p.tbStand='d'+mp.length;saveP();if(view==='profile'&&!document.activeElement?.matches('#app input'))go('profile');
   }catch(e){console.warn(e)}finally{CL.tbLaeuft=false}
 }
 /* ---------- Ergebnisse übertragen ---------- */
