@@ -41,7 +41,7 @@ function html(){
 function neu(){if(busy||view!=='onboard'||!zu())return;if(window.CL?.user&&CL.fehlt&&!$('cName'))go('onboard')}
 // Neues Konto: gleich danach die Figur einstellen, der Name steht schon fest
 function figur(p){tab=null;EDIT={id:p.id,name:p.name,av:{...p.av},shirt:p.eq.shirt};closeModal();go('onboard');const n=$('eName');if(n)n.readOnly=true}
-window.Start={zu,drin,html,neu,figur,haelt:()=>view==='onboard'&&!!EDIT?.id,arbeit:b=>{busy=b},
+window.Start={zu,drin,html,neu,figur,haelt:()=>view==='onboard'&&!!EDIT?.id,arbeit:b=>{busy=b},laeuft:()=>busy,
   einbau(){ACT.stTab=el=>{
     // Schon Getipptes mitnehmen, wer nur den falschen Reiter erwischt hat, fängt nicht von vorn an. Vorausgefülltes vom letzten Konto gehört nicht dazu
     for(const id of['uMail','rMail','lName']){const e=$(id);if(e&&e.value!==e.defaultValue)merk.mail=/@/.test(e.value)?e.value.trim():''}

@@ -58,6 +58,8 @@ async function refresh(){
   if(!CL.prices){try{const{data}=await sb.from('items').select('id,price,min_level');(data||[]).forEach(r=>{const i=item(r.id);if(i){i.p=r.price;if(r.min_level)i.lv=r.min_level}});CL.prices=true}catch{}}
   CL.ready=true;await flush();if(CL.me)trefferbild(CL.me.id);await pendingCheckin();
   // Beim Einstieg nicht neu zeichnen: Eingabe, Fokus und Tastatur blieben sonst nicht erhalten
+  // Läuft gerade Anmelden oder Registrieren, bestimmt das Formular, wie es weitergeht. Sonst blitzt die Startseite auf und eine Einladung überspringt die Figur
+  if(view==='onboard'&&window.Start?.laeuft())return drawTop();
   if(view==='onboard'&&window.Start?.zu())return Start.neu();if(view==='onboard'&&window.Start?.haelt())return;
   if(view==='onboard'){if(P.length&&!$('eName')?.value)go('home');return}
   const f=document.activeElement;if(f?.value&&f.matches('#app input'))return drawTop();  // z. B. Raumcode oder Gastname
