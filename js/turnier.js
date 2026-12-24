@@ -80,7 +80,7 @@ const wegplan=l=>{const ich=l.find(q=>q.kind!=='bot'),b=l.filter(q=>q!==ich).sor
   if(N!==n)return[ich,...b.reverse()];   // nur bei vollem Feld geht der Weg von leicht nach schwer auf
   let seed=[0];while(seed.length<N)seed=seed.flatMap(s=>[s,seed.length*2-1-s]);const o=Array(N);seed.forEach((s,i)=>o[s]=i?b[i-1]:ich);return o};
 function los(S){
-  if(S.parts.length<3)return toast('Ein Turnier braucht mindestens drei Teilnehmer.');
+  if(S.parts.length<3)return toast('Für ein Turnier braucht ihr mindestens drei Spieler.');
   const lg=S.lm==='bo'?Math.ceil((S.ln||3)/2):S.ln||S.legs||1,parts=uniqParts(S.parts),M=parts.filter(q=>q.kind!=='bot').length,plan=S.fmt==='ko'&&S.lj==='plan'?sauber(S.plan):null;
   const o={start:S.start,out:S.out,legs:lg,sets:plan?0:S.sets||0,bo:!plan&&S.lm==='bo'?S.ln:0,in:S.din?2:0};
   T={mode:S.fmt,name:S.tn||null,o,players:parts.map(q=>q.name),pp:Object.fromEntries(parts.map(q=>[q.name,q])),auto:M&&M<parts.length?1:0,setup:{...S,parts:S.parts.map(q=>({...q}))}};
@@ -190,7 +190,7 @@ function vorlagen(){const l=leute(),frei=P.filter(p=>!l.some(q=>q.pid===p.id)),m
   ${T?`<button class="hub-row breit k-weiss tu-lauf" data-act="tour"><span class="hub-ix">${icon('trophy')}</span><span class="hub-rt"><b>${s?'Turnier beendet':'Läuft gerade'}</b><small>${esc(T.name||(T.mode==='ko'?'K.-o.-Turnier':'Jeder gegen jeden'))}, ${s?'gewonnen von '+esc(s.join(' und ')):T.players.length+' Spieler'}</small></span></button>`:''}
   <section class="card col tu-leute"><h3>Wer spielt mit?</h3>
     <div class="opts">${l.map((q,i)=>`<button data-act="tuRaus" data-i="${i}" aria-pressed="true" aria-label="${esc(q.name)} entfernen">${esc(q.name)}${ICON('close',20)}</button>`).join('')}${frei.map(p=>`<button data-act="tuRein" data-id="${p.id}">${ICON('add',20)}${esc(p.name)}</button>`).join('')}</div>
-    <form class="row" data-form="tugast"><input id="tuGast" class="grow" placeholder="Name eintragen" maxlength="16" autocomplete="off" aria-label="Name" style="width:auto"><button>Hinzufügen</button></form>
+    <form class="row" data-form="tugast"><input id="tuGast" class="grow" placeholder="Name" maxlength="16" autocomplete="off" aria-label="Name" style="width:auto"><button>Hinzufügen</button></form>
     <div class="col" style="gap:6px"><span class="label">Mit Bots auffüllen</span><div class="opts tu-feld">${[[0,'Nur wenn nötig'],[4,'Auf 4'],[8,'Auf 8'],[16,'Auf 16']].map(([n,t])=>`<button data-act="tuFeld" data-n="${n}" aria-pressed="${FELD===n}" ${n&&n<=m?'disabled':''}>${t}</button>`).join('')}</div></div></section>
   <div class="tu-vs">${V.map(kachel).join('')}</div>
   <button data-act="tuEigen">Eigenes Turnier zusammenstellen</button></div>`}
@@ -235,7 +235,7 @@ Object.assign(ACT,{
   tuAuto:el=>{T.auto=+el.dataset.v;saveG();einstellungen();if(T.auto)austragen()},
   tuBots:()=>austragen(offen().filter(x=>botSpiel(x.g)).map(x=>String(x.tag))),
   tuRunde:el=>{const b=$('rounds'),e=b?.children[el.dataset.k];if(e){b.scrollLeft=e.offsetLeft-b.offsetLeft-20;sprung()}},
-  tuNochmal:()=>{const S=T?.setup;if(!S)return;const parts=S.parts.filter(q=>q.kind!=='p'||prof(q.pid));if(parts.length<3)return toast('Es fehlen Teilnehmer. Stell das Turnier neu zusammen.');los({...S,parts:botNamen(parts,true)})}});
+  tuNochmal:()=>{const S=T?.setup;if(!S)return;const parts=S.parts.filter(q=>q.kind!=='p'||prof(q.pid));if(parts.length<3)return toast('Es fehlen Spieler. Stell das Turnier neu zusammen.');los({...S,parts:botNamen(parts,true)})}});
 document.addEventListener('submit',e=>{if(e.target.dataset?.form!=='tugast')return;e.preventDefault();const n=$('tuGast').value.trim();if(!n)return;
   if(leute().some(q=>q.name.toLowerCase()===n.toLowerCase()))return toast('Den Namen gibt es schon.');LEUTE.push({kind:'g',name:n});merk();go('turniere');$('tuGast')?.focus({preventScroll:true})});
 

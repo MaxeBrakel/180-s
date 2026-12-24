@@ -9,7 +9,7 @@ Object.assign(MODES,{
     run(G,p,ds){const h=ds.filter(d=>d.n===G.o.n&&d.m),s=h.reduce((a,d)=>a+d.m,0);return{sum:s,h:h.length,done:ds.length>=3,used:ds.length}},
     apply(G,p,j){p.pts+=j.sum;p.h+=j.h;p.vis++;p.darts+=3;G.visits.push({p:0,sum:j.sum,n:3});if(p.vis>=10){G.over=0;G.score=p.pts}},
     tile(G,p,i,j){return{big:p.pts+j.sum,sub:[['Ziel',G.o.n+'er'],['Aufnahme',Math.min(10,p.vis+1)+'/10'],['Treffer',p.h+j.h]]}},
-    hint:(G,j)=>({t:`Nur die ${G.o.n} zählt: Single 1, Double 2, Triple 3 Punkte.`}),aim:G=>({n:G.o.n,m:3}),
+    hint:(G,j)=>({t:`Nur die ${G.o.n} zählt: Einfach 1, Doppel 2, Triple 3 Punkte.`}),aim:G=>({n:G.o.n,m:3}),
     res:G=>({key:'seg'+G.o.n,v:G.score??0,txt:(G.score??0)+' von 90'}),label:G=>`Segment-Training · ${G.o.n}er · 10 Aufnahmen`},
   dfocus:{name:'Doppel-Fokus',
     init(G){G.o.n=G.o.n||16;Object.assign(G.ps[0],{vis:0,h:0,darts:0})},
@@ -72,7 +72,7 @@ function analyse(p){const m=metrics(p),out=[];
     `Dein schwächstes Doppel ist D${worstDouble(p)}. Profi-Tipp: Zum Doppel nicht schneller werden, gleicher Rhythmus wie beim Scoren.`,DR('dfocus','dfocus',{n:worstDouble(p)},'Doppel-Fokus D'+worstDouble(p)),'db',true);
   if(m.coA>=12&&m.co<.3)add('co',Math.min(1,(.35-m.co)*3),'Finishes liegen lassen',`Checkout-Quote ${pct(m.co)}.`,
     'Lerne die Wege auswendig, dann denkst du am Board nicht nach. Das Checkout-Quiz hilft dabei.',DR('cotrain','cotrain',{},'Finish-Training'),'co',true);
-  if(m.f9>0&&m.avgAll>0&&m.f9-m.avgAll>14&&(p.st.xd||0)>=150)add('stam',.4,'Nach dem Start lässt du nach',`First 9 Ø ${dec(m.f9)}, Gesamt Ø ${dec(m.avgAll)}.`,
+  if(m.f9>0&&m.avgAll>0&&m.f9-m.avgAll>14&&(p.st.xd||0)>=150)add('stam',.4,'Nach dem Start lässt du nach',`Erste 9 Pfeile: Ø ${dec(m.f9)}, insgesamt: Ø ${dec(m.avgAll)}.`,
     'Im Mittelteil verlierst du Punkte. Bleib im Rhythmus: gleiche Routine bei jeder Aufnahme, kurz durchatmen.',DR('scoring','scoring',{},'Scoring 30'),null,null);
   if(m.bullN>=15&&m.bull<.25)add('bull',.3,'Bull ausbaufähig',`${pct(m.bull)} Treffer ins Bull.`,'Bull ist für 170, 167, 164 und 161 Pflicht. Ziel tief und ruhig.',DR('bull','bull',{},'Bull-Training'),'bull',true);
   out.sort((a,b)=>b.sev-a.sev);
@@ -130,7 +130,7 @@ const CACH=[
   {id:'fix45',n:'Tschüss, 45!',d:'10 Prozentpunkte weniger Pfeile in 1 und 5 beim Zielen auf T20.',c:400,ok:s=>!!s.coach?.fixed?.nb20},
   {id:'fixco',n:'Eiskalt',d:'Checkout-Quote um 10 Prozentpunkte verbessert.',c:400,ok:s=>!!s.coach?.fixed?.co},
   {id:'fixtr',n:'Triple-Jäger',d:'Triple-Quote auf T20 um 5 Prozentpunkte verbessert.',c:400,ok:s=>!!s.coach?.fixed?.tr20},
-  {id:'form5',n:'Formkurve',d:'Average der letzten zehn Matches 5 Punkte über deinem Start.',c:400,ok:s=>!!s.coach?.fixed?.form},
+  {id:'form5',n:'Formkurve',d:'Dein Schnitt aus den letzten zehn Matches liegt 5 Punkte über deinem Start.',c:400,ok:s=>!!s.coach?.fixed?.form},
   {id:'quiz10',n:'Rechenkünstler',d:'Checkout-Quiz mit 10 von 10.',c:250,ok:s=>(s.prac.quiz||0)>=10},
   {id:'seg60',n:'Zwanziger-König',d:'Segment-Training 20 mit 40 Punkten.',c:300,ok:s=>(s.prac.seg20||0)>=40}];
 for(const a of CACH)if(!ACH.some(x=>x.id===a.id))ACH.push(a);
@@ -163,7 +163,7 @@ function qNew(){const r=Math.random;let rem;do{rem=r()<.15?2+Math.floor(r()*39):
   for(let d=1;opts.size<4&&d<170;d++)for(const r of[rem-d,rem+d]){const f=opts.size<4&&r>1&&r<=170&&Ueblich.weg(r,3);if(f)opts.add(f.map(lab).join(' · '))}
   return{rem,ok,opts:[...opts].sort(()=>r()-.5)}}
 function qShow(){const q=Q.q;openModal(`<div class="row"><h2 class="grow">Checkout-Quiz</h2><span class="chip">${Q.k+1}/10</span><span class="chip acc">${Q.ok} richtig</span></div>
-  <p class="soft" style="margin:6px 0 10px">Welcher Weg checkt diesen Rest mit Double Out?</p><div class="qrem num">${q.rem}</div>
+  <p class="soft" style="margin:6px 0 10px">Wie checkst du diesen Rest mit Double Out?</p><div class="qrem num">${q.rem}</div>
   <div class="list">${q.opts.map((o,i)=>`<button class="li qopt" data-act="qans" data-i="${i}"><b class="grow">${o}</b></button>`).join('')}</div>`)}
 ACT.quiz=()=>{Q={k:0,ok:0,q:qNew()};qShow()};
 ACT.qans=el=>{const q=Q.q,pick=q.opts[+el.dataset.i],right=valOf(pick)===q.rem;
@@ -173,15 +173,15 @@ ACT.qans=el=>{const q=Q.q,pick=q.opts[+el.dataset.i],right=valOf(pick)===q.rem;
     const p=me(),best=p.st.prac.quiz,rec=best==null||Q.ok>best;if(rec)p.st.prac.quiz=Q.ok;
     // Das Quiz selbst bringt keine Münzen (der Server kennt es nicht, mit Konto wären sie beim Abgleich wieder weg). Es zählt für Tagesplan und Erfolg.
     const hadPlan=plan(p).items.some(i=>i.mode==='quiz'&&!i.done);if(Q.ok>0)markDone(p,'quiz',{});saveP();award(p);
-    openModal(`<h2>${Q.ok}/10 richtig</h2><p class="soft" style="margin:6px 0 14px">${Q.ok===10?'Perfekt, du kennst die Wege.':Q.ok>=7?'Stark! Noch ein paar Wege üben.':'Übung macht den Meister. Der Finish-Assistent im Spiel zeigt dir die Wege.'}${rec&&best!=null?' Neuer Bestwert!':''}</p><p class="${hadPlan&&Q.ok>0?'gold':'soft'}" style="margin-bottom:14px">${hadPlan&&Q.ok>0?'Zählt für deinen Tagesplan.':'Das Quiz bringt keine Münzen, zählt aber für den Tagesplan, wenn es dort steht.'}</p><div class="grid2"><button data-act="quiz">Nochmal</button><button class="btn-acc" data-act="coach">Zum Coach</button></div>`);drawTop()},right?650:1300)};
+    openModal(`<h2>${Q.ok}/10 richtig</h2><p class="soft" style="margin:6px 0 14px">${Q.ok===10?'Perfekt, du kennst die Wege.':Q.ok>=7?'Stark! Noch ein paar Wege üben.':'Übung macht den Meister. Im Spiel steht der Weg über deinen Pfeilen.'}${rec&&best!=null?' Neuer Bestwert!':''}</p><p class="${hadPlan&&Q.ok>0?'gold':'soft'}" style="margin-bottom:14px">${hadPlan&&Q.ok>0?'Zählt für deinen Tagesplan.':'Das Quiz bringt keine Münzen, zählt aber für den Tagesplan, wenn es dort steht.'}</p><div class="grid2"><button data-act="quiz">Nochmal</button><button class="btn-acc" data-act="coach">Zum Coach</button></div>`);drawTop()},right?650:1300)};
 function valOf(s){return s.split(' · ').reduce((a,t)=>a+(t==='Bull'?50:t==='25'?25:t[0]==='T'?3*t.slice(1):t[0]==='D'?2*t.slice(1):+t),0)}
 
 /* ---------- Ansichten ---------- */
 function scatter(p){const e=p.st.co?.T20;if(!e||!e.pts.length)return'';
   const S=1.1;return`<svg viewBox="-60 -60 120 120" class="scat" role="img" aria-label="Streubild T20">
-    <rect x="-60" y="-60" width="120" height="120" fill="#0d1014"/>
-    <path d="M-60 -9 H60 M-60 9 H60" stroke="#e0312f" stroke-width="8" opacity=".55"/><line x1="-14" y1="-60" x2="-26" y2="60" stroke="#333a46"/><line x1="14" y1="-60" x2="26" y2="60" stroke="#333a46"/>
-    <text x="-50" y="-44" fill="#5a6270" font-size="10">5</text><text x="44" y="-44" fill="#5a6270" font-size="10">1</text><text x="-4" y="-44" fill="#8b93a1" font-size="10">20</text>
+    <rect x="-60" y="-60" width="120" height="120" fill="#1a2862"/>
+    <path d="M-60 -9 H60 M-60 9 H60" stroke="#e0312f" stroke-width="8" opacity=".55"/><line x1="-14" y1="-60" x2="-26" y2="60" stroke="#5269bd"/><line x1="14" y1="-60" x2="26" y2="60" stroke="#5269bd"/>
+    <text x="-50" y="-44" fill="#d3dbfa" font-size="13">5</text><text x="44" y="-44" fill="#d3dbfa" font-size="13">1</text><text x="-7" y="-44" fill="#fff" font-size="13">20</text>
     ${e.pts.map(([t,r])=>`<circle cx="${(t*S).toFixed(1)}" cy="${(-r*S).toFixed(1)}" r="2.6" fill="#2fe08b" opacity=".75"/>`).join('')}
     <circle cx="${(e.st/e.n*S).toFixed(1)}" cy="${(-e.sr/e.n*S).toFixed(1)}" r="5" fill="none" stroke="#f5b93d" stroke-width="2"/></svg>`}
 function planHtml(p,compact){const pl=plan(p),done=pl.items.filter(i=>i.done).length;
@@ -195,12 +195,12 @@ function coachView(){const p=me(),a=analyse(p),m=a.m,pr=progress(p),n=Object.val
   ${top?`<div class="ctip"><b>Tipp</b><p>${esc(top.tip)}</p></div>`:''}
   ${planHtml(p)}
   ${m.t20n>=10?`<section class="card col" style="gap:8px"><div class="row"><h3 class="grow">Streubild T20</h3><small class="soft">${Math.round(m.t20n)} Pfeile</small></div><div class="scatwrap">${scatter(p)}<div class="col" style="gap:6px">
-    <div class="kvr"><span>Im 20er-Segment</span><b>${pct(m.seg20)}</b></div><div class="kvr"><span>Triple</span><b>${pct(m.tr20)}</b></div><div class="kvr"><span>In 1 oder 5</span><b class="${m.nb20>=.3?'hot':''}">${pct(m.nb20)}</b></div>
+    <div class="kvr"><span>In der 20</span><b>${pct(m.seg20)}</b></div><div class="kvr"><span>Triple</span><b>${pct(m.tr20)}</b></div><div class="kvr"><span>In 1 oder 5</span><b class="${m.nb20>=.3?'hot':''}">${pct(m.nb20)}</b></div>
     <div class="kvr"><span>Tendenz</span><b>${Math.abs(m.mt)<4&&Math.abs(m.mr)<5?'mittig':[m.mt<-4?'links':m.mt>4?'rechts':'',m.mr>5?'hoch':m.mr<-5?'tief':''].filter(Boolean).join(' · ')}</b></div></div></div></section>`:''}
-  ${a.list.length>1?`<section class="col" style="gap:8px"><h3>Weitere Baustellen</h3>${a.list.slice(1).map(w=>`<div class="card col" style="gap:4px;padding:12px"><div class="row"><b class="grow">${esc(w.title)}</b><span class="sev" style="--s:${w.sev}"></span></div><small class="soft">${esc(w.why)}</small><small>${esc(w.tip)}</small></div>`).join('')}</section>`:''}
+  ${a.list.length>1?`<section class="col" style="gap:8px"><h3>Daran kannst du noch arbeiten</h3>${a.list.slice(1).map(w=>`<div class="card col" style="gap:4px;padding:12px"><div class="row"><b class="grow">${esc(w.title)}</b><span class="sev" style="--s:${w.sev}"></span></div><small class="soft">${esc(w.why)}</small><small>${esc(w.tip)}</small></div>`).join('')}</section>`:''}
   ${a.pros.length?`<section class="col" style="gap:6px"><h3>Deine Stärken</h3><div class="row" style="flex-wrap:wrap;gap:6px">${a.pros.map(s=>`<span class="chip acc">${esc(s)}</span>`).join('')}</div></section>`:''}
   ${pr.length?`<section class="col" style="gap:8px"><h3>Fortschritt seit Start</h3>${pr.map(x=>`<div class="kvr"><span>${x.n}</span><b>${pct(x.b)} ${ICON('arrow-right',18)} ${pct(x.v)} <span class="${Math.abs(x.d)<.01?'soft':x.d>0?'acc':'hot'}">${Math.abs(x.d)<.01?'=':ICON(x.d>0?'trend-up':'trend-down',18)}</span></b></div>`).join('')}<small class="soft">Erfolge für Verbesserung zählen neue Würfe an mindestens drei Tagen, höchstens einer pro Woche.</small></section>`:''}
-  <p class="soft" style="font-size:12px;margin-top:8px">Der Coach wertet nur Pfeile aus, die du auf der Scheibe tippst oder die die Kamera erkennt. Bei der Zahleneingabe fehlt die Position.</p></div>`)}
+  <p class="soft" style="font-size:13px;margin-top:8px">Der Coach wertet nur Pfeile aus, die du auf der Scheibe tippst oder die die Kamera erkennt. Bei der Zahleneingabe weiß er nicht, wo sie stecken.</p></div>`)}
 Object.assign(ACT,{
   coach:()=>coachView(),
   cgo:el=>{const p=me(),i=plan(p).items[+el.dataset.k];if(!i)return;closeModal();if(i.mode==='quiz')return ACT.quiz();
@@ -211,9 +211,9 @@ vHome=function(){let h=_home();const p=me();if(!p)return h;const a=analyse(p),pl
   const card=`<section class="coachcard" data-act="coach" role="button" tabindex="0"><div class="grow"><span class="label">Coach</span><b>${top?esc(top.title):'Dein Trainingsplan'}</b><small>${top?esc(top.why):p.st.darts?'Drei Übungen, passend zu deinem Spiel.':'Drei Übungen zum Einstieg. Je mehr du spielst, desto genauer wird dein Plan.'}</small></div><div class="cring" style="--f:${done/pl.items.length}"><b>${done}/${pl.items.length}</b></div></section>`;
   const i=h.indexOf('<section class="quests');return i>0?h.slice(0,i)+card+h.slice(i):h.replace('</div>',card+'</div>')};
 /* Training: Plan oben, neue Übungen */
-PRAC.push({id:'seg',d:'Zehn Aufnahmen auf ein Segment. Single 1, Double 2, Triple 3 Punkte.',vars:[['20','20er'],['19','19er'],['18','18er']]},{id:'dfocus',d:'30 Pfeile auf ein Doppel. Jeder Treffer zählt.',vars:[['16','D16'],['20','D20'],['8','D8'],['10','D10'],['25','Bull']]});
+PRAC.push({id:'seg',d:'Zehn Aufnahmen auf eine Zahl. Einfach 1, Doppel 2, Triple 3 Punkte.',vars:[['20','20er'],['19','19er'],['18','18er']]},{id:'dfocus',d:'30 Pfeile auf ein Doppel. Jeder Treffer zählt.',vars:[['16','D16'],['20','D20'],['8','D8'],['10','D10'],['25','Bull']]});
 const _vt=vTrain;
-vTrain=function(){const p=me();let h=_vt();const qz=`<button class="mode-tile" data-act="quiz"><b>Checkout-Quiz</b><small>Zehn Reste, vier Wege: welcher checkt? Trainiert das Rechnen.</small>${pracBest(p,'quiz')?`<span class="chip gold" style="margin-top:6px">Bestwert ${pracBest(p,'quiz')}</span>`:''}</button>`;
+vTrain=function(){const p=me();let h=_vt();const qz=`<button class="mode-tile" data-act="quiz"><b>Checkout-Quiz</b><small>Zehn Aufgaben: Welcher Weg checkt den Rest?</small>${pracBest(p,'quiz')?`<span class="chip gold" style="margin-top:6px">Bestwert ${pracBest(p,'quiz')}</span>`:''}</button>`;
   h=h.replace('<div class="grid2">',planHtml(p,true)+'<div class="grid2">'+qz);return h};
 /* Übungen mit Variante: seg/dfocus Option n */
 const _pg=ACT.pracgo;

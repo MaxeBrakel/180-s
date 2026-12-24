@@ -31,7 +31,7 @@ console.log('1) Ausbullen behält Sätze und Best of');
   for(const x of[.5,.75]){const r=await p.locator('#buB').boundingBox();await p.mouse.click(r.x+r.width*x,r.y+r.height*.5);await p.click('[data-act=buOk]');await p.waitForTimeout(200)}
   await p.waitForFunction(()=>view==='game');
   eq(await p.evaluate(()=>[G.o.sets,G.o.bo,G.o.legs,'bull'in G.o]),[2,5,3,false],'Einstellungen kommen im Spiel an');
-  ok(/Sätze FT 2 · Legs BO 5/.test(await p.textContent('#pInfo')),'Kopfzeile nennt Sätze und Best of 5');await p.zu()}
+  ok(/Sätze\sbis\s2 · Legs\sBest\sof\s5/.test(await p.textContent('#pInfo')),'Kopfzeile nennt Sätze und Best of 5');await p.zu()}
 
 console.log('2) Sätze mit drei und vier Spielern: alles im Bild');
 for(const[w,h]of[[390,844],[360,640],[844,390],[1194,715]]){const p=await neu(w,h);await p.gast('Anna','Uwe');await p.los();const kam=await p.locator('#camPill').isVisible();   // manche Größen blenden sie immer aus
@@ -101,9 +101,9 @@ console.log('7) Zufallsmatch gegen eigenes Modell (Startzahl '+seed+')');
   ok(!schlecht&&m.over!=null,`${n} Schritte ohne Abweichung`,[schlecht,A.slice(-10)]);
   if(!schlecht&&m.over!=null){await p.waitForFunction(()=>view==='summary');const f1=x=>x.toFixed(1).replace('.',',');
     const t=await p.evaluate(()=>Object.fromEntries([...document.querySelectorAll('.ms tr')].slice(1).map(r=>[r.children[0].textContent,[...r.querySelectorAll('td')].map(x=>x.textContent)])));
-    eq(t['3-Dart-Ø'],m.ps.map(q=>f1(q.p/q.d*3)),'Auswertung: Schnitt');eq(t['First 9 Ø'],m.ps.map(q=>f1(q.fp/q.fd*3)),'Auswertung: First 9');
+    eq(t['Schnitt'],m.ps.map(q=>f1(q.p/q.d*3)),'Auswertung: Schnitt');eq(t['Erste 9 Pfeile'],m.ps.map(q=>f1(q.fp/q.fd*3)),'Auswertung: First 9');
     eq(t.Checkout,m.ps.map(q=>q.a?`${Math.round(q.h/q.a*100)}% ${q.h}/${q.a}`:'–'),'Auswertung: Checkout-Quote');eq(t['Höchstes Finish'],m.ps.map(q=>String(q.hi||'–')),'Auswertung: höchstes Finish');
-    eq(t['Bestes Leg'],m.ps.map(q=>q.best<999?q.best+' P.':'–'),'Auswertung: bestes Leg');eq(await p.textContent('.mscore'),m.ps.map(q=>q.sets).join(' : '),'Endstand in Sätzen');
+    eq(t['Bestes Leg'],m.ps.map(q=>q.best<999?q.best+' Pfeile':'–'),'Auswertung: bestes Leg');eq(await p.textContent('.mscore'),m.ps.map(q=>q.sets).join(' : '),'Endstand in Sätzen');
     await p.click('[data-act=again]');eq(await p.evaluate(()=>[G.o.start,G.o.out,G.o.legs,G.o.sets,G.ps.map(q=>q.name+q.rem).sort().join()]),[301,2,2,2,'Anna201,Tom301,Uwe301'],'Revanche behält alles')}
   await p.zu()}
 console.log('8) Doppeltipp auf „Weiter“ und OK, Rückgängig nach dem Neuladen');

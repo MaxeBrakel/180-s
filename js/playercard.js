@@ -43,7 +43,7 @@ function figures(p){
     ['Bester Schnitt',best?dec(best):'noch keiner',best>0],
     ['Höchstes Finish',st.hiCo||NONE,!!st.hiCo],
     ['180er',st.v180||KEINE,!!st.v180],
-    ['Matches',st.m?`${st.m}<small> · ${st.w||0} ${st.w===1?'Sieg':'Siege'}</small>`:KEINE,!!st.m],
+    ['Matches',st.m?`${st.m}<small> ${st.w||0} ${st.w===1?'Sieg':'Siege'}</small>`:KEINE,!!st.m],
     ['Checkout-Quote',st.coA?dec(st.coH/st.coA*100)+' %':KEINE,!!st.coA],
     ['Bestes Leg',st.best?`${st.best}<small> Pfeile</small>`:NONE,!!st.best]];
 }

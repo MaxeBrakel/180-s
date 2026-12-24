@@ -65,7 +65,7 @@ const eq=(a,b,msg)=>ok(JSON.stringify(a)===JSON.stringify(b),`${msg}: erwartet $
     const figs=await pg.$$eval('#pcSlot .pc-figs>div',l=>l.map(d=>[d.querySelector('dt').textContent,d.querySelector('dd').textContent]));
     const F=Object.fromEntries(figs);
     eq(F['Höchstes Finish'],'141','Karte: höchstes Finish');eq(F['180er'],'2','Karte: 180er');eq(F['Bestes Leg'],'9 Pfeile','Karte: bestes Leg');
-    eq(F['Matches'],'1 · 1 Sieg','Karte: Matches');eq(F['Bester Schnitt'],'167,0','Karte: bester Schnitt');
+    eq(F['Matches'],'1 1 Sieg','Karte: Matches');eq(F['Bester Schnitt'],'167,0','Karte: bester Schnitt');
     ok(/^\d+,\d %$/.test(F['Checkout-Quote']),'Karte: Checkout-Quote '+F['Checkout-Quote']);
     await pg.waitForTimeout(1500);await E(()=>{fxP=[];document.querySelectorAll('.flash').forEach(e=>e.remove())});await pg.waitForTimeout(300);
     await shot('profile-card-375');

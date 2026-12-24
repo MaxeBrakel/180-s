@@ -29,15 +29,15 @@ function x01Stats(G){
 function statTable(G){
   const S=x01Stats(G),pc=G.ps.length;
   const rows=[
-    ['3-Dart-Ø',s=>s.darts?s.avg:null,v=>dec(v),1],
-    ['First 9 Ø',s=>s.f9d?s.f9:null,v=>dec(v),1],
+    ['Schnitt',s=>s.darts?s.avg:null,v=>dec(v),1],
+    ['Erste 9 Pfeile',s=>s.f9d?s.f9:null,v=>dec(v),1],
     ['Höchste Aufnahme',s=>s.hiV||null,v=>v,1],
     ['100 bis 139',s=>s.v100-s.v140,v=>v,1],
     ['140 bis 179',s=>s.v140-s.v180,v=>v,1],
     ['180',s=>s.v180,v=>v,1],
     ['Höchstes Finish',s=>s.hiCo||null,v=>v,1],
     ['Checkout',s=>s.coA?s.coH/s.coA:null,(v,s)=>`${Math.round(v*100)}% <small>${s.coH}/${s.coA}</small>`,1],
-    ['Bestes Leg',s=>s.bestLeg||null,v=>v+' P.',-1],
+    ['Bestes Leg',s=>s.bestLeg||null,v=>v+' Pfeile',-1],
     ['Legs',s=>s.legsWon,v=>v,1],
     ['Pfeile',s=>s.darts,v=>v,0]];
   const body=rows.map(([k,f,fmt,dir])=>{const vals=S.map(f),ok=vals.filter(v=>v!=null&&v!==0);
@@ -49,12 +49,12 @@ function legList(G){
   return`<section class="card col legs" style="gap:6px"><h3>Legs</h3>${L.map((l,k)=>{
     const vs=G.visits.filter(v=>v.leg===k),co=vs.find(v=>v.p===l.p&&v.co);
     const av=G.ps.map((p,i)=>{const m=vs.filter(v=>v.p===i),d=m.reduce((a,v)=>a+(v.n||0),0),pt=m.reduce((a,v)=>a+(v.sum||0),0);return d?`${esc(p.name)} ${dec(pt/d*3)}`:''}).filter(Boolean).join(' · ');
-    return`<div class="li"><span class="num lgn">${k+1}</span><div class="grow"><b>${esc(G.ps[l.p].name)}</b><small>Ø ${av}</small></div><div class="lgr"><b>${l.darts} P.</b>${co?`<small>Finish ${co.co}</small>`:''}</div></div>`}).join('')}</section>`}
+    return`<div class="li"><span class="num lgn">${k+1}</span><div class="grow"><b>${esc(G.ps[l.p].name)}</b><small>Schnitt: ${av}</small></div><div class="lgr"><b>${l.darts} Pfeile</b>${co?`<small>Finish ${co.co}</small>`:''}</div></div>`}).join('')}</section>`}
 const _vs=vSummary;
 vSummary=function(){let h=_vs.apply(this,arguments);if(!G||G.mode!=='x01')return h;
   h=h.replace(/<section class="card tscroll">[\s\S]*?<\/section>/,()=>statTable(G)+legList(G));
   if(MODES.x01.multi&&G.ps.length>1){const sc=G.o.sets?G.ps.map(q=>q.sets||0):G.ps.map(q=>q.legs);
-    h=h.replace('</h1>',()=>`</h1><div class="mscore num">${sc.join(' : ')}</div><small class="soft">${esc(MODES.x01.label(G))}</small>`)}
+    h=h.replace('</h1>',()=>`</h1>${sc.length<5?`<div class="mscore num">${sc.join(' : ')}</div>`:''}<small class="soft">${esc(MODES.x01.label(G))}</small>`)}
   return h};
 
 /* ---------- Lupe beim Antippen (Touch) ---------- */
