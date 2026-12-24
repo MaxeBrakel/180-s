@@ -121,3 +121,8 @@ h1,h2,.hub-t,.hub-hi b,.hub-go,.hub-rt>b,.btn-acc,#play .ctl button{text-transfo
 .dgrid small{color:var(--b-sisal-2)}.dgrid div.na{opacity:.55}
 .shop-head h1{border-bottom:0;padding-bottom:0}
 table.ms td.best{color:var(--b-gruen-t)}.shop-head h1{text-transform:uppercase!important}
+/* Bot im Zweierspiel: Seine Stärke steht schon in der Auswahl, hier zählen Schnitt und letzte Aufnahme */
+#play[data-mode="x01"] #scores[data-n="2"] .ps .strip .tag{display:none}
+#play[data-mode="x01"] #scores[data-n="2"] .ps .strip .tag+span:nth-child(2){display:inline-flex}
+#play[data-mode="x01"] #scores[data-n="2"] .ps .strip .tag~span:nth-child(3):not(:last-child){display:none}
+#tw .btn-acc{font-family:var(--f-disp)}
