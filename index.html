@@ -1272,6 +1272,10 @@ function throwDart(d,src){
   saveG();if(view==='game')updPlay();
 }
 function callScore(s){if(s===180){say('Hundert-achtzig!',.95,1.15);flash('180');confetti(160)}else{say(s>0?String(s):'No score');if(s>=140)flash(s,'goldc');else if(s>=100)flash(s,'goldc')}}
+// Knopf und Taste „Weiter“: Ein Doppeltipp darf dem nächsten Spieler keine drei Fehlwürfe geben. Gesperrt ist nur die leere Aufnahme kurz nach dem Wechsel
+let zugT=0;
+const zuFrueh=()=>!!G&&G.over===null&&!G.turn.length&&Date.now()-zugT<800;
+function weiter(){if(!zuFrueh())next()}
 function next(){
   if(!G)return;
   if(G.over!==null){return go('summary')}
@@ -1279,7 +1283,7 @@ function next(){
   while(!judge().done)G.turn.push({n:0,m:0,src:'auto'});
   const j=judge(),p=cur();
   G.turn.slice(0,j.used).forEach((d,k)=>G.log.push({p:G.cur,n:d.n,m:d.m,x:d.x,y:d.y,src:d.src,leg:G.leg}));
-  (G.zul=G.zul||{})[G.cur]={d:G.turn.slice(0,j.used).map(d=>d.src==='auto'?'–':lab(d)),s:j.bust?'überworfen':j.sum??''};G.zulP=G.cur;const nv=G.visits.length;MODES[G.mode].apply(G,p,j);G.turn=[];if(G.visits.length>nv)G.visits[G.visits.length-1].u=j.used;  // u: wirklich eingetragene Pfeile (n zählt bei Überworfen immer 3)
+  (G.zul=G.zul||{})[G.cur]={d:G.turn.slice(0,j.used).map(d=>d.src==='auto'?'–':lab(d)),s:j.bust?'überworfen':j.sum??''};G.zulP=G.cur;zugT=Date.now();const nv=G.visits.length;MODES[G.mode].apply(G,p,j);G.turn=[];if(G.visits.length>nv)G.visits[G.visits.length-1].u=j.used;  // u: wirklich eingetragene Pfeile (n zählt bei Überworfen immer 3)
   if(G.over!==null){finishGame();return}
   const q=cur();
   if(G.mode==='x01'){const f=q.rem<=170&&finish(q.rem,3,G.o.out);sayLater(`${q.name}${f?`, du brauchst ${q.rem}`:''}`,G.ps.length>1?500:0,true)}
@@ -1951,7 +1955,7 @@ const ACT={
   sel:el=>{const i=+el.dataset.i;sel=sel===i?null:i;updPlay()},
   okDart:()=>{const d=sel!==null&&G?.turn[sel];if(d){d.conf=1;recMark(d.rec,d);saveG()}sel=null;updPlay()},
   altDart:()=>{const d=sel!==null&&G?.turn[sel];const a=d&&altHit(d.x,d.y);if(a)throwDart({...a,x:d.x,y:d.y},'tap');else{sel=null;updPlay()}},
-  undo:()=>undo(),miss:()=>throwDart({n:0,m:0},'tap'),next:()=>next(),
+  undo:()=>undo(),miss:()=>throwDart({n:0,m:0},'tap'),next:()=>weiter(),
   again:()=>again(),
   tplay:el=>tplay(el.dataset.tag),
   tend:()=>{if(!confirm('Turnier wirklich beenden?'))return;T=null;if(G?.tag)G=null;saveG();go('home')}};
