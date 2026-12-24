@@ -64,8 +64,8 @@ botTick=function(){clearTimeout(botTimer);if(!G||G.over!==null||cur().kind!=='bo
   // Tempo wie am echten Brett: kurz hinstellen, dann Pfeil für Pfeil, danach stehen die drei Pfeile lang genug zum Mitlesen
   const tp=Math.max(.85,botPers(cur().bot)?.tp||1),d=j0.done?2400+Math.random()*400:tp*((G.turn.length===0?1900:fin?1700:1400)+Math.random()*700);
   botTimer=setTimeout(()=>{if(botStep())botTick()},d)};
-// Offenes Menü/Dialog, laufender Jubel (#cheer) oder Spielerkarten-Einlauf (body.intro, #pcStage): Bot wartet, statt dahinter weiterzuwerfen
-const halted=()=>!$('modal').hidden||!!document.getElementById('cheer')||!!document.getElementById('pcStage')||document.body.classList.contains('intro');
+// Offenes Menü/Dialog, Wiederholung (js/nah.js), laufender Jubel (#cheer) oder Spielerkarten-Einlauf (body.intro, #pcStage): Bot wartet, statt dahinter weiterzuwerfen
+const halted=()=>!$('modal').hidden||!!window.Nah?.laeuft()||!!document.getElementById('cheer')||!!document.getElementById('pcStage')||document.body.classList.contains('intro');
 /* Ein Bot-Pfeil für den, der in G dran ist: Zielwahl, Tagesform, Nerven, Streuung. Auch für Spiele ohne Anzeige (js/turnier.js) */
 window.botWurf=function(G,j){const p=G.ps[G.cur],lv=p.bot,B=BOTS[lv],b=bs(G,G.cur,lv);
     if(G.turn.length===0&&b.v!==G.visits.length){b.v=G.visits.length;b.z=.62*b.z+.78*gauss()*.6}  // Rhythmus: heiße/kalte Phasen

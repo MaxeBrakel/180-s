@@ -41,6 +41,10 @@ ok(await p.evaluate(()=>[...document.querySelectorAll('#nah .np small')].map(e=>
 // Zweiter Pfeil von Hand getippt: Der erste Schritt zeigt das erste Foto, nicht schon das mit allen
 await neuS(p,501);await wurf(p,20,3);await p.evaluate(()=>{const[x,y]=aimPoint({n:19,m:3});throwDart({n:19,m:3,x,y},'tap')});await wurf(p,20,3,8);await p.waitForSelector('#nah');
 ok(await p.evaluate(()=>document.querySelectorAll('#nah .nb img').length)===2,'Pfeil von Hand dazwischen: erstes Foto bleibt eigenes Bild');await p.click('#nah');
+// Der Bot wartet, bis die Wiederholung vorbei ist
+await p.evaluate(()=>{jubelAus();SET.cheer=false;SET.intro=false;startGame('x01',{start:501,out:2,legs:1},[{kind:'p',pid:me().id,name:'Maxi'},{kind:'bot',bot:5,name:'Bo'}]);G.cur=0;window.__darts=[]});await p.evaluate(()=>document.querySelector('#pcStage')?.remove());
+await wurf(p,20,3);await wurf(p,20,3,8);await wurf(p,20,3,-8);await p.waitForSelector('#nah');const bw=await p.evaluate(()=>{next();clearTimeout(botTimer);const a=G.cur===1&&!document.getElementById('pcStage')&&!document.body.classList.contains('intro')&&$('modal').hidden&&!document.getElementById('cheer')&&botStep();return[a,G.turn.length]});ok(JSON.stringify(bw)==='[true,0]','Bot wirft nicht hinter der Wiederholung '+JSON.stringify(bw));
+await p.evaluate(()=>{clearTimeout(botTimer);botStep()});await p.click('#nah');await p.waitForTimeout(100);const bd=await p.evaluate(()=>{clearTimeout(botTimer);const h=[!!document.getElementById('cheer'),!!document.getElementById('pcStage'),document.body.className,$('modal').hidden,Nah.laeuft(),!!document.getElementById('legBild')];botStep();return[G.turn.length,h]});ok(bd[0]>0,'danach wirft er '+JSON.stringify(bd));
 // Online: Anna zeigt ihre Scheibe, Ben sieht sie
 const A=await auf('Anna',{width:1180,height:820}),B=await auf('Ben',{width:393,height:852});await kamera(A);
 await A.evaluate(()=>go('online'));await A.click('[data-act=onCreate]');await A.waitForFunction(()=>Online.state().conn==='on');const code=await A.evaluate(()=>Online.state().code);
