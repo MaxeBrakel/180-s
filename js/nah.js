@@ -25,8 +25,10 @@ function merke(){if(!G||G.over!==null||!G.turn.length)return;const k=schl();bild
 const verlauf=new Map();
 function spur(){const k=schl();let v=verlauf.get(k);if(!v){verlauf.set(k,v={t:[],b:[]});if(verlauf.size>4)verlauf.delete(verlauf.keys().next().value)}return v}
 function foto(b){if(!G||G.over!==null)return;const v=spur();if(v.b.at(-1)?.t!==b.t)v.b.push(b);if(v.b.length>8)v.b.shift()}
-// Foto, auf dem Pfeil i schon steckt und der nächste noch nicht. Ohne passendes Foto bleibt das letzte Bild stehen
-function fotos(v,n,ende){const l=[];for(let i=0;i<n;i++){const a=v?.t[i],z=v?.t[i+1]??Infinity;l.push(i===n-1||a==null?ende:v.b.filter(b=>b.t>=a-60&&b.t<z-60).at(-1)||null)}return l}
+// Foto, auf dem Pfeil i schon steckt und der nächste noch nicht. Von Hand getippte Pfeile haben keine Zeit, dann gilt der nächste mit Zeit. Ohne passendes Foto bleibt das letzte Bild stehen
+function fotos(v,n,ende){const l=[];for(let i=0;i<n;i++){const a=v?.t[i],z=v?.t.slice(i+1,n).find(t=>t!=null)??Infinity;l.push(i===n-1||a==null?ende:v.b.filter(b=>b.t>=a-60&&b.t<z-60).at(-1)||null)}return l}
+// Double In: Pfeile vor dem ersten Doppel zählen nicht, sonst liefe die Summe über das Ergebnis hinaus
+function zaehlt(turn,sum){let zuviel=turn.reduce((a,d)=>a+d.n*d.m,0)-sum;return turn.map(d=>{const w=d.n*d.m,x=zuviel>0?0:w;zuviel-=w;return x})}
 /* ---------- Wiederholung: Pfeil für Pfeil, die Summe zählt mit, am Ende alle zusammen ---------- */
 let lauf=0,jetzt=null;
 const SCHRITT=820,VORLAUF=420;
@@ -43,7 +45,7 @@ async function fahrt(turn,j,name,v,seit,quelle=()=>letztes){
   const X=da.map(v=>v[0]),Y=da.map(v=>v[1]),sp=Math.max(Math.max(...X)-Math.min(...X),Math.max(...Y)-Math.min(...Y));
   const sicht=(cx,cy,z)=>({z,x:Math.min(0,Math.max(1-z,.5-cx*z)),y:Math.min(0,Math.max(1-z,.5-cy*z))}),tr=q=>`translate(${(q.x*100).toFixed(2)}%,${(q.y*100).toFixed(2)}%) scale(${q.z.toFixed(3)})`;
   const alle=sicht((Math.min(...X)+Math.max(...X))/2,(Math.min(...Y)+Math.max(...Y))/2,Math.max(1.35,Math.min(3.2,.62/Math.max(.05,sp+.1))));
-  const n=turn.length,still=ruhig(),wert=turn.map(d=>d.n*d.m),T=i=>still?0:VORLAUF+i*SCHRITT,ENDE=T(n),dauer=still?2600:ENDE+1900;
+  const n=turn.length,still=ruhig(),wert=zaehlt(turn,j.sum),T=i=>still?0:VORLAUF+i*SCHRITT,ENDE=T(n),dauer=still?2600:ENDE+1900;
   const el=document.createElement('div');el.id='nah';el.setAttribute('role','img');el.setAttribute('aria-label',`Wiederholung: ${turn.map(lab).join(', ')}, zusammen ${j.sum}`);
   el.className=(still?'ruhig ':'')+(j.win?'sieg':j.sum===180?'max':'');el.style.setProperty('--ende',ENDE+'ms');
   const titel=j.win?`Checkout ${j.sum}`:String(j.sum); // steht am Ende da, für Vorleser und Tests
