@@ -10,7 +10,7 @@ const SHAFT=[['short','kurz'],['medium','mittel'],['long','lang']];
 const FLIGHT=[['std','Standard'],['slim','Slim'],['kite','Kite'],['pear','Pear'],['small','Small'],['other','Sonstiges']];
 const HAND=[['r','rechts'],['l','links']];
 const nameOf=(L,k)=>(L.find(x=>x[0]===k)||[])[1]||'';
-const NONE='noch keins';
+const NONE='noch keins',KEINE='noch keine';
 const txt=(v,max)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,max);
 const num=v=>String(v).replace('.',',');
 
@@ -40,11 +40,11 @@ function figures(p){
   const st=p.st||{},avs=[...(st.avgs||[]).map(x=>x[1]),...(p.hist||[]).filter(h=>h.mode==='x01').map(h=>h.avg)].filter(v=>typeof v==='number'&&v>0);
   const best=avs.length?Math.max(...avs):0;
   return[
-    ['Bester Schnitt',best?dec(best):NONE,best>0],
+    ['Bester Schnitt',best?dec(best):'noch keiner',best>0],
     ['Höchstes Finish',st.hiCo||NONE,!!st.hiCo],
-    ['180er',st.v180||NONE,!!st.v180],
-    ['Matches',st.m?`${st.m}<small> · ${st.w||0} ${st.w===1?'Sieg':'Siege'}</small>`:NONE,!!st.m],
-    ['Checkout-Quote',st.coA?dec(st.coH/st.coA*100)+' %':NONE,!!st.coA],
+    ['180er',st.v180||KEINE,!!st.v180],
+    ['Matches',st.m?`${st.m}<small> · ${st.w||0} ${st.w===1?'Sieg':'Siege'}</small>`:KEINE,!!st.m],
+    ['Checkout-Quote',st.coA?dec(st.coH/st.coA*100)+' %':KEINE,!!st.coA],
     ['Bestes Leg',st.best?`${st.best}<small> Pfeile</small>`:NONE,!!st.best]];
 }
 

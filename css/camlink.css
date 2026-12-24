@@ -7,6 +7,8 @@
 .cl-st[data-s=wait]{color:var(--b-brass)}
 .cl-st[data-s=off]{color:var(--b-sisal-2)}
 .cl-pair{display:flex;flex-direction:column;gap:var(--s3)}
+/* Das runde × darf die Spalte nicht schmaler machen, sonst rutscht alles nach links */
+#modal .mo-x:has(+.cl-pair){margin-bottom:-36px}.cl-pair h2{margin-right:52px}
 .cl-pair h2{border-bottom:var(--oche);padding-bottom:var(--s2);align-self:flex-start}
 .cl-pair .qr{width:min(220px,60vw);background:var(--b-chalk);border-radius:var(--b-r);padding:var(--s2)}
 .cl-code{font:800 44px/1 var(--f-disp);font-variant-numeric:tabular-nums;text-align:center;color:var(--b-sisal);letter-spacing:.04em}

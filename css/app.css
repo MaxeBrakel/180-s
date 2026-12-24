@@ -231,7 +231,7 @@ body.playing #toast{bottom:20px}
 #camView{display:block;width:100%;touch-action:none}
 ol.steps{margin:0;padding-left:20px;color:var(--soft)}ol.steps li{margin-bottom:6px}
 table.t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}table.t th,table.t td{padding:9px 4px;text-align:right;border-bottom:1px solid var(--line)}table.t th{font-size:11px;color:var(--soft);text-transform:uppercase;letter-spacing:.12em}table.t td:nth-child(2),table.t th:nth-child(2){text-align:left;width:40%;overflow-wrap:anywhere}
-.tscroll{overflow-x:auto}.tscroll table.t{font-size:14px;min-width:340px}
+.tscroll{overflow-x:auto}.tscroll table.t{font-size:14px;min-width:340px}.tscroll table.t:not(:has(th:nth-child(5))){min-width:0}
 .m{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
 .m button{grid-column:1/-1;margin-top:6px}.m .w{color:var(--b-gruen-t);font-weight:700}.m .l{color:var(--dim)}
 #rounds{display:flex;gap:14px;overflow-x:auto;padding-bottom:8px}#rounds>div{flex:1 0 220px;display:flex;flex-direction:column;justify-content:space-around;gap:12px}
@@ -360,6 +360,13 @@ canvas,video,img{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:n
 .camfine .cf-row{display:flex;gap:12px;align-items:center}
 .camfine .cf-pad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,40px);gap:4px}
 .camfine .cf-pad button{padding:0;font-size:16px;touch-action:none}
+.camfine .cf-ziel{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:14px;max-width:460px;align-items:center;margin:10px 0}
+.camfine .cf-ziel svg{width:100%;display:block}.camfine .cf-ziel p,.camfine .cf-tu,.camfine details p{margin:0;font-size:14px;line-height:1.45}.camfine .cf-ziel span{display:block;font-weight:600}.camfine .cf-tu{margin-bottom:10px}.camfine details p{margin-bottom:10px}
+.camfine .cf-dreh{gap:8px;margin-top:10px;font-size:14px;align-items:center}
+.mehr{margin-top:8px}.mehr summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:8px}.mehr summary::-webkit-details-marker{display:none}.mehr summary::after{content:'';width:8px;height:8px;margin:-4px 4px 0;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}.mehr[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+ul.steps{margin:0;padding-left:20px;color:var(--soft)}ul.steps li{margin-bottom:6px}
+/* Läuft die Kamera, zählt nur noch das Netz: Anleitung und Koppeln machen Platz */
+.wrap:has(>#camBox:not([hidden]))>:is(#camHilfe,#clCard){display:none}
 /* Kamera-Einrichtung: Schrittanzeige und immer erreichbarer Übernehmen-Knopf */
 .camsteps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0;padding:0;counter-reset:none}
 .camsteps li{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;line-height:1.15;text-align:center;color:var(--dim);position:relative}

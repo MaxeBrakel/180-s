@@ -1464,6 +1464,7 @@ function closeModal(){$('modal').hidden=true;$('modal').innerHTML='';const b=mod
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
 
 /* Start */
+const gegen=a=>{const n=a.map(q=>q.name);return n.length>2?n.slice(0,-1).join(', ')+' und '+n.at(-1):n.join(' gegen ')};
 function vHome(){
   const p=me(),L=lvl(p.xp),ql=quests(p),fc=FEATURED[new Date().getMonth()],C=COLLS[fc],left=collLeft(fc),st=p.st;saveP();
   const su=SETUP&&SETUP.parts?.length?SETUP:null,solo=su&&su.parts.length===1,h=new Date().getHours(),run=G&&G.over===null&&MODES[G.mode];
@@ -1471,10 +1472,10 @@ function vHome(){
   const date=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
   const last=p.hist.find(x=>x.avg!=null),co=st.coA?Math.round(st.coH/st.coA*100):null,pct=Math.round(L.cur/L.need*100);
   const done=ql.filter(q=>q.done).length,fmt=n=>Number(n).toLocaleString('de-DE');
-  const qTitle=su?esc(setupName(su)):'501',qSub=su?(solo?'Allein an der Scheibe. Gegner wählst du unter Spielen.':esc(su.parts.map(q=>q.name).join(' gegen '))):'Spieler wählen und loswerfen';
+  const qTitle=su?esc(setupName(su)):'501',qSub=su?(solo?'Allein an der Scheibe. Gegner wählst du unter Spielen.':esc(gegen(su.parts))):'Spieler wählen und loswerfen';
   const gl=run?String(MODES[G.mode].label(G)).split(' · '):[];
   const lead=run
-    ?`<button class="hub-lead" data-act="resume"><span class="hub-k">Läuft gerade</span><b class="hub-t">${esc(gl[0])}</b><span class="hub-s">${esc([...gl.slice(1),G.ps.map(q=>q.name).join(' gegen ')].join(' · '))}</span><span class="hub-go">Weiterspielen</span></button>`
+    ?`<button class="hub-lead" data-act="resume"><span class="hub-k">Läuft gerade</span><b class="hub-t">${esc(gl[0])}</b><span class="hub-s">${esc([...gl.slice(1),gegen(G.ps)].join(' · '))}</span><span class="hub-go">Weiterspielen</span></button>`
     :`<button class="hub-lead" data-act="quick"><span class="hub-k">${su&&p.hist.length?'Wie zuletzt':'Schnellstart'}</span><b class="hub-t">${qTitle}</b><span class="hub-s">${qSub}</span><span class="hub-go">Spielen</span></button>`;
   const row=(act,ico,t,sub,extra='',cls='')=>`<button class="hub-row ${cls}" data-act="${act}"${extra}><span class="hub-ix">${icon(ico)}</span><span class="hub-rt"><b>${t}</b><small>${sub}</small></span></button>`;
   const stat=(v,l,cls='')=>`<div class="${cls}"><b>${v}</b><small>${l}</small></div>`;
@@ -1860,18 +1861,20 @@ function vCam(){return`<div class="wrap col" style="max-width:900px">
   <button id="cOn" class="btn-acc" data-act="camOn">Kamera starten</button>
   <div id="camBox" hidden><canvas id="camView"></canvas></div>
   <div class="row" id="cTools" hidden><button data-act="camReset">Punkte zurücksetzen</button><button class="btn-acc grow" data-act="camOk">Leere Scheibe übernehmen</button></div>
-  <section class="card"><h3 style="margin-bottom:8px">So klappt die Erkennung am besten</h3><ol class="steps">
-    <li>Handy fest auf ein Stativ, etwa 1 m vor der Scheibe, 30 bis 45 Grad seitlich und außerhalb der Flugbahn. Leicht von oben ist gut.</li>
-    <li>Die Scheibe soll das Bild fast ausfüllen. Gleichmäßiges, helles Licht von vorn, am besten ein Lichtring. Harte Schatten stören.</li>
-    <li>180's sucht die Scheibe nach dem Start automatisch und legt das gelbe Netz darüber. Klappt das nicht, „Automatisch finden“ tippen oder die vier roten Punkte selbst auf die Außenkante des Double-Rings ziehen (Draht zwischen 20 und 1, 6 und 10, 3 und 19, 11 und 14). Für den letzten Feinschliff Punkt antippen und mit den Pfeilen schieben.</li>
-    <li>Das gelbe Netz muss überall auf den Drähten liegen. Danach das Handy nicht mehr bewegen.</li>
-    <li>Nach jeder Aufnahme die Pfeile ziehen. Ist die Scheibe leer, geht es automatisch weiter.</li>
-    <li>Falsch erkannt? Den Pfeil oben antippen und das richtige Feld auf der Scheibe wählen. Die Korrektur wird als Lernaufnahme gespeichert.</li></ol></section>
-  <section class="card col" style="gap:10px"><h3>Lernaufnahmen</h3><p class="soft">${REC.length} Pfeile aus dieser Sitzung, davon ${REC.filter(r=>r.fix).length} korrigiert. Damit lässt sich die Erkennung an deiner Scheibe verbessern. Am besten schickst du sie direkt an 180's.</p>
-    <div class="row" style="gap:8px"><button class="grow btn-acc" data-act="recUpload" ${REC.length?'':'disabled'}>An 180's senden</button><button class="grow" data-act="recExport" ${REC.length?'':'disabled'}>Als Datei</button></div></section></div>`}
+  <section class="card" id="camHilfe"><h3 style="margin-bottom:8px">So geht es</h3><ol class="steps">
+    <li>Handy fest hinstellen, etwa 1 m vor der Scheibe und schräg daneben, damit kein Pfeil es trifft.</li>
+    <li>Kamera starten. Die ganze Scheibe muss im Bild sein und hell genug.</li>
+    <li>Pfeile ziehen und „Leere Scheibe übernehmen“ tippen. Ab dann das Handy nicht mehr bewegen.</li></ol>
+    <details class="mehr"><summary>Tipps für beste Erkennung</summary><ul class="steps">
+    <li>Licht von vorn, am besten ein Lichtring. Harte Schatten stören.</li>
+    <li>30 bis 45 Grad seitlich und leicht von oben ist ideal. Die Scheibe soll das Bild fast ausfüllen.</li>
+    <li>Nach jeder Aufnahme die Pfeile ziehen, dann geht es von selbst weiter.</li>
+    <li>Falsch erkannt? Im Spiel den Pfeil oben antippen und das richtige Feld wählen.</li></ul></details></section>
+  ${REC.length?`<section class="card col" style="gap:10px"><h3>Lernaufnahmen</h3><p class="soft">${REC.length} ${REC.length===1?'Pfeil':'Pfeile'} gespeichert, davon ${REC.filter(r=>r.fix).length} korrigiert. Schick sie uns, dann lernt die Erkennung deine Scheibe besser kennen.</p>
+    <div class="row" style="gap:8px"><button class="grow btn-acc" data-act="recUpload">An 180's senden</button><button class="grow" data-act="recExport">Als Datei</button></div></section>`:''}</div>`}
 function drawCam(msg){
   const s=!!Cam.stream;$('cOn').hidden=s;$('camBox').hidden=$('cTools').hidden=$('cOff').hidden=!s;
-  $('camMsg').textContent=typeof msg==='string'?msg:s?(Cam.on?'Eingerichtet. Passt das Netz noch?':'Zieh die vier Punkte auf die Drähte.'):'Das Handy schaut auf die Scheibe und zählt automatisch mit.';
+  $('camMsg').textContent=typeof msg==='string'?msg:s?(Cam.on?'Eingerichtet. Passt das Netz noch?':'Zieh die vier roten Kreise auf den Rand der Scheibe. Unten siehst du, wohin.'):'Das Handy schaut auf die Scheibe und zählt automatisch mit.';
   if(s)overlay();bindCam()}
 let drag=-1,off=[0,0];
 function overlay(){
