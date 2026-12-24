@@ -57,7 +57,7 @@ console.log('Antwort geht verloren');neu();
 {const p=await start();await plan(p);S.verschluckt=9;await spiel(p);await ruhe(p);ok((await lad(p,'cq')).length===1&&Object.keys(S.matches).length===1,'Server hat das Spiel, die App weiß es nicht');
  S.verschluckt=0;await p.evaluate(()=>dispatchEvent(new Event('online')));await ruhe(p);
  ok((await lad(p,'cq')).length===0&&S.ledger[A].filter(l=>l[0]==='Match').length===1,'zweites Senden: „schon da“ räumt auf, Münzen nur einmal');ok(await p.evaluate(()=>me().coins)===stand(A),'Kontostand geholt');
- ok(/ist übertragen/.test(await p.innerText('#app')),'Ergebnis sagt, dass es übertragen ist');ok(bon(A).length===2,'Boni trotzdem da',bon(A));
+ {const t=await p.innerText('#app');ok(/ist übertragen/.test(t),'Ergebnis sagt, dass es übertragen ist',[t.slice(0,400),await p.evaluate(()=>[view,CL.res])])}ok(bon(A).length===2,'Boni trotzdem da',bon(A));
  S.verschluckt=1;S.ledger[A]=S.ledger[A].filter(l=>l[0]==='Match');await p.evaluate(()=>bonusMerken(me(),'badge:seg60'));await ruhe(p);await p.evaluate(()=>dispatchEvent(new Event('online')));await ruhe(p);
  ok(bon(A).length===1&&(await lad(p,'boni')).length===0,'Bonus-Antwort verloren: einmal bezahlt, dann abgehakt',bon(A));await p.context().close()}
 
