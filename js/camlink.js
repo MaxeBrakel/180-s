@@ -80,6 +80,7 @@ function mainMsg(p){
     M.link.send({k:'ack',cid:M.cid,seq:M.last});mainUi();return}
   if(p.k==='st'){if(p.w==='voll'&&M.st?.w!=='voll'&&!M.voll){M.voll=true;toast('Es stecken noch Pfeile. Zieh sie, dann geht es los.',5000)}if(p.w==='ready')M.voll=false;M.st=p;if(p.cid&&p.cid!==M.cid&&p.seq===0){M.cid=p.cid;M.last=0;M.buf={};M.fix=M.fixJa=null;saveM()}
     if(M.cid===p.cid&&p.seq>M.last&&!M.buf[M.last+1])M.link.send({k:'ack',cid:M.cid,seq:M.last});mainUi();return}
+  if(p.k==='brett'){window.Nah?.neu(p);return}
   if(p.k==='img'){M.img=p.d;const im=$('clImg');if(im){im.src=p.d;im.hidden=false}return}
   if(p.k==='fixok'){if(p.cid===M.cid&&M.fix)for(const[k,l]of Object.entries(p.l||{}))if(M.fix[k]===l){delete M.fix[k];delete M.fixJa?.[k]};return}
   if(p.k==='hello'){hb(true);return}}
@@ -176,7 +177,7 @@ function img(){if(!D.wantImg||!Cam.stream||!work.width||D.link.state!=='on'||Dat
     D.link.send({k:'img',d:c.toDataURL('image/jpeg',.5)})}catch{}}
 // Eigener Wächter: dieselbe Erkennung wie im Spiel, nur meldet er an das Hauptgerät statt ins Spiel
 function watch(){D.w=new Watcher(Cam.cal,{state:s=>{if(s==='ready')D.voll=false;if(s!==D.wst){D.wst=s;devUi();status(true)}},
-  dart:t=>{const h=hitAt(t.x,t.y);D.darts.unshift(lab(h));D.darts.length=Math.min(3,D.darts.length);push({t:'dart',...(t.erst?{erst:1}:{}),n:h.n,m:h.m,x:+t.x.toFixed(1),y:+t.y.toFixed(1),conf:t.field?(t.unsure?.5:Math.max(UNSURE,t.conf)):window.CamFrage?CamFrage.lesen(t,D.cid+':'+(D.seq+1)):t.conf,...(t.plen>0?{plen:t.plen}:{}),...(t.ki?.neu?{ki:1}:{})});devUi();status(true)},
+  dart:t=>{const h=hitAt(t.x,t.y);D.darts.unshift(lab(h));D.darts.length=Math.min(3,D.darts.length);push({t:'dart',...(t.erst?{erst:1}:{}),n:h.n,m:h.m,x:+t.x.toFixed(1),y:+t.y.toFixed(1),conf:t.field?(t.unsure?.5:Math.max(UNSURE,t.conf)):window.CamFrage?CamFrage.lesen(t,D.cid+':'+(D.seq+1)):t.conf,...(t.plen>0?{plen:t.plen}:{}),...(t.ki?.neu?{ki:1}:{})});devUi();status(true);window.Nah?.senden(p=>D.link.send(p))},
   viel:()=>!!D.ew,blind:()=>push({t:'blind'}),hand:()=>push({t:'hand'}),
   takeout:()=>{D.darts=[];D.weg=D.tu?.g;D.wegT=Date.now();D.tu=null;push({t:'pull'});devUi();status(true)}});D.w.sure=!!Cam.sure;D.wst='init';devUi()}
 // Stecken noch Pfeile, wartet der Wächter, bis sie gezogen sind. Zweites Mal übernehmen heißt: die Scheibe ist leer

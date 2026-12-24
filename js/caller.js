@@ -161,17 +161,17 @@ async function record(id){
   if(asking)return;
   if(!window.MediaRecorder||!navigator.mediaDevices?.getUserMedia){toast('Aufnehmen geht in diesem Browser nicht. Bitte aktuelles Safari oder Chrome nutzen.');return}
   hush();
-  let stream;asking=true;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true}})}catch(e){toast('Kein Zugriff aufs Mikrofon. Erlaube es in den Browser-Einstellungen.');return}finally{asking=false}
-  let mr;try{mr=new MediaRecorder(stream)}catch(e){stream.getTracks().forEach(t=>t.stop());toast('Aufnehmen geht in diesem Browser nicht.');return}
+  let stream;asking=true;window.tonArt?.('play-and-record');try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true}})}catch(e){window.tonArt?.();toast('Kein Zugriff aufs Mikrofon. Erlaube es in den Browser-Einstellungen.');return}finally{asking=false}
+  let mr;try{mr=new MediaRecorder(stream)}catch(e){stream.getTracks().forEach(t=>t.stop());window.tonArt?.();toast('Aufnehmen geht in diesem Browser nicht.');return}
   const ch=[];rec=mr;mr.ondataavailable=e=>e.data&&e.data.size&&ch.push(e.data);
   const stopT=setTimeout(()=>mr.state==='recording'&&mr.stop(),3500);
-  mr.onstop=async()=>{clearTimeout(stopT);stream.getTracks().forEach(t=>t.stop());rec=null;
+  mr.onstop=async()=>{clearTimeout(stopT);stream.getTracks().forEach(t=>t.stop());rec=null;window.tonArt?.();
     try{const ab=await new Blob(ch).arrayBuffer(),b=await actx().decodeAudioData(ab),sr=b.sampleRate,x=trim(b.getChannelData(0),sr);
       if(!x){toast('Nichts gehört. Sprich bitte lauter.');return studio()}
       clips[id]={sr,data:x};playSeq([id]);
       try{await tx('readwrite',s=>s.put(clips[id],id))}catch(e){toast(/quota/i.test(e&&e.name||'')?'Speicher voll. Die Aufnahme gilt nur bis zum Neuladen.':'Speichern fehlgeschlagen. Die Aufnahme gilt nur bis zum Neuladen.')}}catch(e){toast('Aufnahme fehlgeschlagen.')}
     studio()};
-  try{mr.start()}catch(e){clearTimeout(stopT);stream.getTracks().forEach(t=>t.stop());rec=null;toast('Aufnahme fehlgeschlagen.');return}
+  try{mr.start()}catch(e){clearTimeout(stopT);stream.getTracks().forEach(t=>t.stop());rec=null;window.tonArt?.();toast('Aufnahme fehlgeschlagen.');return}
   studio(id)}
 
 /* ---------- Studio ---------- */

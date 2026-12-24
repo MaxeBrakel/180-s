@@ -71,6 +71,7 @@ function onStatus(s){
   if(ON.left)return;
   if(s==='SUBSCRIBED'){ON.conn='on';ON.err='';ON.tp.track(meMeta());hello();paint();return}
   if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(s)){ON.conn='off';paint();clearTimeout(retryT);retryT=setTimeout(connect,2500+Math.random()*1500)}}
+window.OnBild={senden:m=>send({...m,gid:R()?.gid}),dran:()=>myTurn(),wer:()=>curId(),name:id=>nameOf(id)};
 function hello(){send({t:'hello',gid:R()?.gid||null,have:ON.log.length,meta:meMeta()})}
 function onPres(state){
   const p={};for(const k in state){const id=cleanId(k);if(!id||id===myId)continue;const m=cleanMeta(state[k]?.[0]);if(m)p[id]=m}
@@ -86,6 +87,7 @@ function onMsg(m){
     case'prop':return isAuth()&&onProp(m,from);
     case'commit':return onCommit(m,from);
     case'live':return onLive(m,from);
+    case'bild':if(live()&&from===curId())window.Nah?.fremd(m,from);return;
     case'bye':return onBye(from);
     case'full':if(!R()||!R().order.includes(myId)){leave(true);ON.err='Der Raum ist voll.';go('online')}return;
   }}catch(e){console.warn('online',e)}}
@@ -366,6 +368,7 @@ function vOnline(){
     ${o.mode==='x01'?opt('start',[[301,'301'],[501,'501'],[701,'701']],'Punkte')+opt('out',[[2,'Double Out'],[1,'Single Out'],[3,'Master Out']],'Checkout')+opt('legs',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']],o.sets?'Legs je Satz':'Legs zum Sieg')+opt('sets',[[0,'Aus'],[2,'2'],[3,'3'],[4,'4']],'Sätze zum Sieg'):opt('rounds',[[15,'15'],[20,'20'],[25,'25']],'Runden')}
     ${opt('clock',CLOCKS.map(c=>[c,c?c+' s':'Aus']),'Wurfuhr je Aufnahme')}
     ${opt('first',[['rand','Zufall'],['list','Liste']],'Anwurf')}</section>
+  <button id="onBildS" class="li ${SET.onBild?'on':''}" data-act="nahAn" data-k="onBild"><div class="grow"><b>Meine Scheibe zeigen</b><small>Mit Kamera: Die anderen sehen nach jedem Pfeil ein Foto deiner Scheibe. Nichts wird gespeichert.</small></div><span class="chip ${SET.onBild?'acc':''}">${SET.onBild?'An':'Aus'}</span></button>
   ${startBtn}
   <button class="btn-ghost" data-act="onLeave">Raum verlassen</button></div>`}
 

@@ -155,3 +155,24 @@ body.playing:has(#play) #me{display:none}
 @media (min-width:700px) and (min-height:560px){#play{--weg:68px}#play #hint.wm small{font-size:17px;padding:5px var(--s3) 6px}#play #hint.wm .wk i,#play #hint.wm.fern .fernz{font-size:17px}#play #hint.wm.fern .bahn{height:9px}}
 @media (orientation:landscape) and (max-height:500px) and (min-width:560px),(orientation:portrait) and (max-height:600px){#play{--weg:32px}#play #hint.wm small{display:none}#play #hint.wm.fern{min-height:38px;gap:4px;padding:4px var(--s2)}}
 @media (prefers-reduced-motion:reduce){#play #hint.wm .um{animation:none}}
+
+/* ---------- Nahaufnahme (js/nah.js) ---------- */
+#nah{position:fixed;inset:0;z-index:58;background:var(--b-night);display:grid;place-content:center;justify-items:center;gap:var(--s3);animation:nahDa .18s ease both}
+#nah .nf{position:relative;width:min(94vw,76svh);aspect-ratio:1;overflow:hidden;border-radius:var(--b-r-btn);background:#000}
+#nah .nb{position:absolute;inset:0;transform-origin:0 0;transform:translate(var(--x),var(--y)) scale(var(--z));animation:nahFahrt 1.15s cubic-bezier(.3,0,.15,1) .15s both}
+#nah .nb img{display:block;width:100%;height:100%}
+#nah .nf i{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border:3px solid var(--b-brass);border-radius:50%;box-shadow:0 0 0 2px rgb(0 0 0/.45);animation:nahRing .32s ease-out calc(1.3s + var(--i) * .16s) both}
+#nah .nt{display:flex;flex-direction:column;align-items:center;gap:6px;animation:nahDa .3s ease 1.3s both}
+#nah .nt b{font:800 clamp(44px,9svh,84px)/.9 var(--f-disp);color:var(--b-chalk);font-variant-numeric:tabular-nums}
+#nah .nt span{font:700 clamp(20px,3.6svh,32px)/1 var(--f-disp);color:var(--b-brass);white-space:pre}
+#nah.ruhig .nb,#nah.ruhig .nf i,#nah.ruhig .nt{animation:none}
+@keyframes nahDa{from{opacity:0}}
+@keyframes nahFahrt{from{transform:none}}
+@keyframes nahRing{from{opacity:0;transform:scale(2.2)}}
+/* Scheibe des Gegners im Online-Spiel */
+#play #pRight.fremd #board{display:none!important}
+#gegner{position:relative;margin:0;width:min(100%,64svh);aspect-ratio:1;justify-self:center;border-radius:var(--b-r-btn);overflow:hidden;background:#000}
+@media (orientation:portrait){#play #pRight.fremd #gegner{width:min(100cqw,100cqh)}}
+#gegner img{display:block;width:100%;height:100%;object-fit:cover}
+#gegner figcaption{position:absolute;left:0;bottom:0;padding:7px 12px;background:var(--b-night);color:var(--b-sisal);font:700 16px/1 var(--f-disp)}
+@media (orientation:portrait) and (max-width:699px){#play #onBar{margin-top:4px}}
