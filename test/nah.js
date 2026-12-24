@@ -38,6 +38,9 @@ await neuS(p,121);await wurf(p,20,3);await wurf(p,11,3);await schief(p,166*Math.
 // Double In: Der Pfeil vor dem Doppel zählt nicht, die laufende Summe geht nie über das Ergebnis
 await p.evaluate(()=>{jubelAus();document.getElementById('nah')?.click()});await neuS(p,301);await p.evaluate(()=>{G.o.in=2;G.ps[0].drin=false});await wurf(p,20,3);await wurf(p,20,2);await wurf(p,20,3,8);await p.waitForSelector('#nah');
 ok(await p.evaluate(()=>[...document.querySelectorAll('#nah .np small')].map(e=>e.textContent).join())==='0,40,60','Double In: 0, 40, 60 gleich 100');await p.evaluate(()=>{G.o.in=0;G.ps[0].drin=true});await p.click('#nah');
+// Zweiter Pfeil von Hand getippt: Der erste Schritt zeigt das erste Foto, nicht schon das mit allen
+await neuS(p,501);await wurf(p,20,3);await p.evaluate(()=>{const[x,y]=aimPoint({n:19,m:3});throwDart({n:19,m:3,x,y},'tap')});await wurf(p,20,3,8);await p.waitForSelector('#nah');
+ok(await p.evaluate(()=>document.querySelectorAll('#nah .nb img').length)===2,'Pfeil von Hand dazwischen: erstes Foto bleibt eigenes Bild');await p.click('#nah');
 // Online: Anna zeigt ihre Scheibe, Ben sieht sie
 const A=await auf('Anna',{width:1180,height:820}),B=await auf('Ben',{width:393,height:852});await kamera(A);
 await A.evaluate(()=>go('online'));await A.click('[data-act=onCreate]');await A.waitForFunction(()=>Online.state().conn==='on');const code=await A.evaluate(()=>Online.state().code);

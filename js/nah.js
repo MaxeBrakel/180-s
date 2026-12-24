@@ -25,8 +25,8 @@ function merke(){if(!G||G.over!==null||!G.turn.length)return;const k=schl();bild
 const verlauf=new Map();
 function spur(){const k=schl();let v=verlauf.get(k);if(!v){verlauf.set(k,v={t:[],b:[]});if(verlauf.size>4)verlauf.delete(verlauf.keys().next().value)}return v}
 function foto(b){if(!G||G.over!==null)return;const v=spur();if(v.b.at(-1)?.t!==b.t)v.b.push(b);if(v.b.length>8)v.b.shift()}
-// Foto, auf dem Pfeil i schon steckt und der nächste noch nicht. Ohne passendes Foto bleibt das letzte Bild stehen
-function fotos(v,n,ende){const l=[];for(let i=0;i<n;i++){const a=v?.t[i],z=v?.t[i+1]??Infinity;l.push(i===n-1||a==null?ende:v.b.filter(b=>b.t>=a-60&&b.t<z-60).at(-1)||null)}return l}
+// Foto, auf dem Pfeil i schon steckt und der nächste noch nicht. Von Hand getippte Pfeile haben keine Zeit, dann gilt der nächste mit Zeit. Ohne passendes Foto bleibt das letzte Bild stehen
+function fotos(v,n,ende){const l=[];for(let i=0;i<n;i++){const a=v?.t[i],z=v?.t.slice(i+1,n).find(t=>t!=null)??Infinity;l.push(i===n-1||a==null?ende:v.b.filter(b=>b.t>=a-60&&b.t<z-60).at(-1)||null)}return l}
 // Double In: Pfeile vor dem ersten Doppel zählen nicht, sonst liefe die Summe über das Ergebnis hinaus
 function zaehlt(turn,sum){let zuviel=turn.reduce((a,d)=>a+d.n*d.m,0)-sum;return turn.map(d=>{const w=d.n*d.m,x=zuviel>0?0:w;zuviel-=w;return x})}
 /* ---------- Wiederholung: Pfeil für Pfeil, die Summe zählt mit, am Ende alle zusammen ---------- */
