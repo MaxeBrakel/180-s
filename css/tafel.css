@@ -118,3 +118,40 @@ body.playing:has(#play) #me{display:none}
   #play #pRight:has(#camMini:not([hidden])) #board{max-width:min(100%,46svh)!important}
   #play #camMini:not([hidden]){justify-self:center;max-width:min(100%,40svh)}
 }
+
+/* ---------- Finish-Weg wie im Fernsehen (js/weg.js): Spalten stehen genau über den Pfeil-Feldern ---------- */
+#play #hint.wm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(80px,.95fr);gap:3px;padding:3px;overflow:hidden;white-space:normal;min-height:0;line-height:1;align-items:stretch;background:var(--b-surface)}
+#play #hint.wm>.soft{display:none}
+#play #hint.wm .wf{display:flex;align-items:center;justify-content:center;height:var(--weg,40px);border-radius:3px;color:var(--b-sisal-3)}
+#play #hint.wm .wf b{font:800 calc(var(--weg,40px) * .74)/1 var(--f-disp);font-variant-numeric:tabular-nums}
+#play #hint.wm .wf.weg b{opacity:.55;font-size:calc(var(--weg,40px) * .5)}
+#play #hint.wm .wf.ja b{color:var(--b-sisal);font-size:calc(var(--weg,40px) * .5)}
+#play #hint.wm .wf.ja::after{content:'';width:.38em;height:.7em;margin:-.2em 0 0 .5em;border:solid var(--b-green);border-width:0 3px 3px 0;transform:rotate(42deg)}
+#play #hint.wm .wk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#play #hint.wm .wk i{font:600 13px/1 var(--f-body);font-style:normal;opacity:.85}
+#play #hint.wm .wk b{font:800 calc(var(--weg,40px) * .56)/1 var(--f-disp);font-variant-numeric:tabular-nums}
+#play #hint.wm small{grid-column:1/-1;padding:3px var(--s2) 4px;font:600 13px/1.2 var(--f-body);color:var(--b-sisal-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#play #hint.wm small b{font:inherit;color:var(--b-sisal)}
+/* Finish möglich: grüne Leiste, der nächste Pfeil hell, das Doppel in Messing */
+#play #hint.wm.fin{background:var(--b-green)}
+#play #hint.wm.fin .wf{color:var(--b-chalk)}
+#play #hint.wm.fin .wf.ziel{background:rgb(0 0 0/.24)}
+#play #hint.wm.fin .wf.jetzt{background:var(--b-chalk);color:var(--b-night)}
+#play #hint.wm.fin .wf.dop{background:var(--b-brass);color:var(--b-night)}
+#play #hint.wm.fin .wf.ja::after{border-color:var(--b-chalk)}
+#play #hint.wm.fin :is(small,small b,.wk){color:var(--b-chalk)}
+/* Stellen: dunkel, nur das nächste Ziel leuchtet */
+#play #hint.wm.stell .wf.jetzt{background:var(--b-sisal);color:var(--b-night)}
+#play #hint.wm.stell .wk b{color:var(--b-brass)}
+/* Weit weg: Zähler und Bahn bis zum Finish-Bereich */
+#play #hint.wm.fern{display:flex;flex-direction:column;justify-content:center;gap:7px;padding:6px var(--s3);min-height:calc(var(--weg,40px) + 29px)}
+#play #hint.wm.fern .fernz{display:flex;align-items:baseline;gap:8px;font:600 15px/1 var(--f-body);color:var(--b-sisal-2)}
+#play #hint.wm.fern .fernz b{font:800 calc(var(--weg,40px) * .74)/1 var(--f-disp);color:var(--b-sisal);font-variant-numeric:tabular-nums}
+#play #hint.wm.fern .bahn{height:6px;background:var(--b-wire);border-radius:3px;overflow:hidden}
+#play #hint.wm.fern .bahn i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--b-red),var(--b-brass))}
+#play #hint.wm.fern small{padding:0}
+#play #hint.wm .um{animation:wegUm .42s var(--m-ease) both;animation-delay:calc(var(--i) * 70ms)}
+@keyframes wegUm{0%{transform:rotateX(90deg);opacity:0}60%{transform:rotateX(-12deg);opacity:1}100%{transform:none}}
+@media (min-width:700px) and (min-height:560px){#play{--weg:68px}#play #hint.wm small{font-size:17px;padding:5px var(--s3) 6px}#play #hint.wm .wk i,#play #hint.wm.fern .fernz{font-size:17px}#play #hint.wm.fern .bahn{height:9px}}
+@media (orientation:landscape) and (max-height:500px) and (min-width:560px),(orientation:portrait) and (max-height:600px){#play{--weg:32px}#play #hint.wm small{display:none}#play #hint.wm.fern{min-height:38px;gap:4px;padding:4px var(--s2)}}
+@media (prefers-reduced-motion:reduce){#play #hint.wm .um{animation:none}}

@@ -36,14 +36,18 @@ const _finish=finish;
 finish=function(rem,left,out){if(out!==2)return _finish(rem,left,out);const r=routes(rem,left,favOf());return r.length?r[0].r:null};
 window.altRoute=(rem,left)=>{const r=routes(rem,left,favOf());if(r.length<2)return null;const f=lab(r[0].r[0]);const a=r.find(x=>lab(x.r[0])!==f&&x.r.length===r[0].r.length);return a?a.r:null};
 /* Setup-Tipp, wenn kein Finish geht */
-function setupTip(rem,left){
+function stellTipp(rem,left){
   let best=null;
   for(const d of[{n:20,m:3},{n:19,m:3},{n:18,m:3},{n:17,m:3},{n:20,m:1},{n:19,m:1},{n:18,m:1},{n:16,m:1},{n:12,m:1},{n:10,m:1},{n:8,m:1}]){
     const l=rem-val(d);if(l<2)continue;
     const r1=routes(l,1,favOf())[0],r2=routes(l,2,favOf())[0],r3=routes(l,3,favOf())[0];
     const sc=left>1?(r1?r1.c:r2?r2.c+5:r3?r3.c+20:200):(r1?r1.c-5:r2?r2.c:r3?r3.c+8:200+l/10);
     if(!best||sc<best.sc)best={d,l,sc,r:r1||r2||r3}}
-  if(!best||best.sc>=200)return null;
+  // ganz kleiner ungerader Rest: mit einer kleinen Zahl auf ein Doppel stellen
+  if(!best||best.sc>=200)for(const n of[1,3,5,7]){const l=rem-n,r=l>1&&routes(l,1,favOf())[0];if(r&&(!best||r.c<best.sc))best={d:{n,m:1},l,sc:r.c,r}}
+  return !best||best.sc>=200?null:best}
+window.stellTipp=stellTipp;
+function setupTip(rem,left){const best=stellTipp(rem,left);if(!best)return null;
   return`Kein Finish. ${lab(best.d)} spielen, dann bleibt <b>${best.l}</b>${best.r?` (${best.r.r.map(lab).join(' · ')})`:''}`}
 const _xh=MODES.x01.hint;
 MODES.x01.hint=function(G,j){const h=_xh.call(this,G,j);if(j.win||j.bust||j.done)return h;
