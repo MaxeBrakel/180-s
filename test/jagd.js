@@ -79,18 +79,20 @@ console.log('7) Zufallsmatch gegen eigenes Modell (Startzahl '+seed+')');
     if(r<.05&&H.length){m=JSON.parse(H.pop());un=true;A.push('zurück');await p.click('#bUndo')}
     else if(r<.09&&m.turn.length){const i=ri(m.turn.length),d={n:1+ri(20),m:1+ri(3)};snap();m.turn[i]=d;m.turn.length=Math.min(m.turn.length,run(P.rem,m.turn).u);A.push(`fix${i} ${d.m}x${d.n}`);await p.click(`#turn [data-i="${i}"]`);await klick(d)}
     else if(r<.1){A.push('neu laden');await p.reload();await p.waitForSelector('[data-act=resume],#bNext');if(await p.locator('[data-act=resume]').count())await p.click('[data-act=resume]');H=[]}
-    else if(j.done||r<.12){snap();A.push('weiter');while(!run(P.rem,m.turn).done)m.turn.push({n:0,m:0});const q=run(P.rem,m.turn),w=m.cur;let s=P.rem,a=0;m.turn.slice(0,q.u).forEach(d=>{if(s===50||s>0&&s<=40&&s%2===0)a++;s-=val(d)});
+    else if(j.done||r<.12){snap();A.push('weiter');while(!run(P.rem,m.turn).done)m.turn.push({n:0,m:0});const q=run(P.rem,m.turn),w=m.cur;let s=P.rem,a=0;m.turn.slice(0,q.u).forEach((d,i)=>{if(s===50&&(i===2||d.n===25)||s>0&&s<=40&&s%2===0)a++;s-=val(d)});
       const c=q.win?q.u:3;P.d+=c;P.ld+=c;P.p+=q.sum;P.a+=a;if(++P.lv<=3){P.fp+=q.sum;P.fd+=c}m.turn=[];
       if(q.win){P.h++;P.hi=Math.max(P.hi,q.sum);P.best=Math.min(P.best,P.ld);leg={n:name[w],p:`mit ${P.ld} Pfeilen`,c:q.sum,satz:false};m.ls++;if(++P.legs===2){leg.satz=true;if(++P.sets===2)m.over=w;m.ps.forEach(q=>q.legs=0);m.set++;m.ls=0}
         if(m.over==null){m.ps.forEach(q=>{q.rem=q.st;q.ld=q.lv=0});m.cur=(m.set+m.ls)%3;leg.stand=m.ps.map(q=>leg.satz?q.sets:q.legs);leg.a=name[m.cur]+' wirft an'}}
       else{P.rem=q.rem;m.cur=(m.cur+1)%3}await p.click('#bNext')}
     else{const f=j.rem,d=R()<.8?f<=40&&f%2===0?{n:f/2,m:2}:f===50?{n:25,m:2}:f<41?{n:1,m:1}:f<=60?{n:f-40,m:1}:{n:20,m:3}:{n:1+ri(20),m:1+ri(3)};snap();m.turn.push(d);A.push(d.m+'x'+d.n);await klick(d)}
     if(H.length>80)H.shift();if(m.over!=null)break;
+    if(typeof leg!=='undefined'&&leg)await p.waitForSelector('#legBild',{timeout:A.at(-2)==='zurück'?1500:9000}).catch(()=>{});   // der Balken wartet Nahaufnahme, Jubel und eine halbe Sekunde Ruhe ab
     const s=await p.evaluate(()=>{const B=$('legBild'),b=B&&!B.classList.contains('zu')?B:null;return{l:[G.cur,G.turn.map(d=>[d.n,d.m]),G.ps.map(q=>[q.rem,q.legs,q.sets||0,q.darts,q.pts])],t:[...document.querySelectorAll('#scores .ps')].map(e=>[+(e.querySelector('.rz-t')||e.querySelector('.sc')).textContent,[...e.querySelectorAll('.lg')].map(x=>x.textContent).join(' '),e.classList.contains('now')]),
       b:b&&{n:b.querySelector('strong').textContent,p:b.querySelector('.lb-i').textContent,c:+b.querySelector('.lb-c b').textContent,satz:/Satz/.test(b.querySelector('.lb-w').textContent),stand:[...b.querySelectorAll('.lb-z b')].map(x=>+x.textContent),a:b.querySelector('.lb-a').textContent}}});
     const q=run(m.ps[m.cur].rem,m.turn),pr=(a,b,t)=>{if(JSON.stringify(a)!==JSON.stringify(b)&&!schlecht)schlecht=`${t}: ist ${JSON.stringify(a)}, soll ${JSON.stringify(b)}`};
     pr(s.l,[m.cur,m.turn.map(d=>[d.n,d.m]),m.ps.map(q=>[q.rem,q.legs,q.sets,q.d,q.p])],'Stand');pr(s.t,m.ps.map((x,i)=>[i===m.cur?q.rem:x.rem,`${x.sets}Sätze ${x.legs}Legs`,i===m.cur]),'Tafel');
-    if(leg)pr(s.b,leg,'Leg-Balken');else if(un||m.turn.length)pr(s.b,null,'Balken weg')}
+    if(leg&&A.at(-2)==='zurück'){if(s.b)pr(s.b,leg,'Leg-Balken')}   // Weiter zurückgenommen und wieder gedrückt: der Balken lief schon einmal
+    else if(leg)pr(s.b,leg,'Leg-Balken');else if(un||m.turn.length&&!q.win)pr(s.b,null,'Balken weg')}
   ok(!schlecht&&m.over!=null,`${n} Schritte ohne Abweichung`,[schlecht,A.slice(-10)]);
   if(!schlecht&&m.over!=null){await p.waitForFunction(()=>view==='summary');const f1=x=>x.toFixed(1).replace('.',',');
     const t=await p.evaluate(()=>Object.fromEntries([...document.querySelectorAll('.ms tr')].slice(1).map(r=>[r.children[0].textContent,[...r.querySelectorAll('td')].map(x=>x.textContent)])));
