@@ -50,7 +50,7 @@ function figures(p){
 
 /* Karte für einen Teilnehmer: Profil, Bot oder Gast */
 function cardData(pt){
-  if(pt&&pt.kind==='bot'){const b=BOTS[pt.bot]||{};return{name:b.n||pt.name,nick:'Stufe '+(b.l||pt.bot),line:b.d||'',kit:'',music:'',av:partAv(pt),
+  if(pt&&pt.kind==='bot'){const b=BOTS[pt.bot]||{};return{name:pt.name||b.n,nick:'Stufe '+(b.l||pt.bot),line:b.d||'',kit:'',music:'',av:partAv(pt),
     figs:[['Schnitt',String(b.a||'').replace('~','um ')||NONE,true]]}}
   const p=pt&&pt.kind==='p'?prof(pt.pid):pt&&pt.st?pt:null;
   if(!p)return{name:pt?.name||'Gast',nick:'Gast',line:'',kit:'',music:'',av:partAv(pt||{kind:'g'}),figs:[]};
