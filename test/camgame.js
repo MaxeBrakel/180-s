@@ -58,7 +58,7 @@ const MOCK=`(()=>{const cv=document.createElement('canvas');cv.width=${W};cv.hei
     if(hand>Date.now()){cx.fillStyle='rgba(40,30,25,.55)';cx.fillRect(cv.width*.3,cv.height*.2,cv.width*.45,cv.height*.7)}
     if(wink>Date.now()){cx.fillStyle='rgb(170,120,90)';cx.fillRect(cv.width*(.42+.12*Math.sin(Date.now()/130)),cv.height*(.3+.1*Math.cos(Date.now()/170)),cv.width*.14,cv.height*.7)}}
   setInterval(paint,60);
-  window.__cam={async show(k){if(!cache[k]){const b=await(await fetch('/__f/'+encodeURIComponent(k))).arrayBuffer();cache[k]=new ImageData(new Uint8ClampedArray(b),${W},${H})}hand=Date.now()+350;cur=cache[k];paint()},
+  window.__cam={async show(k,ohne){if(!cache[k]){const b=await(await fetch('/__f/'+encodeURIComponent(k))).arrayBuffer();cache[k]=new ImageData(new Uint8ClampedArray(b),${W},${H})}if(!ohne)hand=Date.now()+350;cur=cache[k];paint()},
     rotate(v){rot=v},wink(ms){wink=Date.now()+ms},streams:[]};
   const gum=async c=>{const s=cv.captureStream(20);window.__cam.streams.push(s);return s};
   if(!navigator.mediaDevices)Object.defineProperty(navigator,'mediaDevices',{value:{}});

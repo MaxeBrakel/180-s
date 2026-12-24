@@ -30,7 +30,7 @@ const ARTEN=(process.env.ART||'abpraller,steckt kurz,vorbei,treffer,hand,schatte
     // Leere Scheibe, dann stecken schon 0 bis 2 Pfeile
     const st0=steck.splice(0);const fd=async x=>{const im=await bild(x);w.feed(im,null,t);const l=w.last;log.push([Math.round(x),l?.mv,l?.n,w.stab.ok?1:0,+w.stab.disp.toFixed(2),log.st]);t+=TAKT+u(-15,15)};
     for(let i=0;i<8;i++)await fd(-1e5);for(const q of st0){steck.push(q);for(let i=0;i<6;i++)await fd(-1e5)}for(let i=0;i<4;i++)await fd(-1e5);
-    log.length=0;const vorher=ev.splice(0).filter(e=>e[0]==='pfeil').length;const t0=t+u(0,TAKT);for(let i=0;i<13;i++)await fd(t-t0);
+    log.length=0;const vorher=ev.splice(0).filter(e=>e[0]==='pfeil').length;const t0=t+u(0,TAKT);for(let i=0;i<22;i++)await fd(t-t0);
     return{art,seed,vor,vorher,log:[...log],ev:ev.map(e=>[e[0],Math.round(e[1]-t0),...e.slice(2)])}}});
   const cs=S.build(s=>/alltag|licht|steil/.test(s.scen)),res=[];const T=Date.now();
   for(let i=0;i<N;i++)for(const art of ARTEN){const sp=JSON.parse(JSON.stringify(cs[(i*7+3)%cs.length])),sd=1000+i*31+art.length;try{const r=await p.evaluate(a=>ereignis(...a),[sp,art,sd,TAKT]);r.fall=sp.id;res.push(r)}catch(e){console.log(art,i,e.message.slice(0,200))}if(OUT)fs.writeFileSync(OUT,JSON.stringify(res))}

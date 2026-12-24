@@ -266,6 +266,11 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
   ok(await m.evaluate(k=>G.cur===k&&!G.turn.length,cur0),'nicht still weitergeschaltet');
   await m.click('#leerFrage [data-act=leerNein]');ok(await m.evaluate(()=>!document.querySelector('#leerFrage')),'Antwort schließt die Frage');
 
+  console.log('8c) Abpraller: Frage kommt auf dem Spielhandy an und trägt nichts von selbst ein');
+  await m.evaluate(()=>{Leer.t=0;wurfT=0});const vor=await m.evaluate(()=>G.turn.length);await c.evaluate(()=>CamLink.devState.w.cb.prall());
+  ok(await until(m,()=>!!document.querySelector('#prallFrage'),5000),'Frage erscheint auf dem Spielhandy');ok(await m.evaluate(v=>G.turn.length===v,vor),'nichts eingetragen');
+  await m.click('[data-act=prallJa]');ok(await m.evaluate(v=>G.turn.length===v+1&&G.turn[v].m===0,vor),'Ja: ein Pfeil zählt 0');
+
   console.log('9) Trennen');
   await m.evaluate(()=>{ACT.clPair();ACT.clEnd()});
   ok(await until(c,()=>CamLink.devState.bye,6000),'Kamera-Gerät erfährt das Ende der Kopplung');
