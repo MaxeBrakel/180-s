@@ -43,7 +43,7 @@ for(const[w,h]of[[390,844],[360,640],[844,390],[1194,715]]){const p=await neu(w,
 
 console.log('3) Cricket auf dem Tablet quer: Knöpfe immer im Bild');
 {const p=await neu(1194,715);for(const n of[2,3,4,6,8]){await p.evaluate(n=>startGame('cricket',{rounds:20},[...Array(n)].map((_,i)=>({kind:'g',name:'Gast '+(i+1)}))),n);
-  eq(await raus(p,['#bUndo','#bMiss','#bNext']),[],n+' Spieler');if(n<5)eq(await raus(p,['#turn','#scores']),[],n+' Spieler, Pfeil-Felder ganz zu sehen')}await p.zu()}
+  eq(await raus(p,['#bUndo','#bMiss','#bNext']),[],n+' Spieler');ok(await p.evaluate(()=>$('turn').getBoundingClientRect().bottom<=document.querySelector('.ctl').getBoundingClientRect().top),n+' Spieler, Pfeil-Felder ganz zu sehen');ok(await p.evaluate(()=>[...document.querySelectorAll('#scores .sc,#extra .crk .p')].some(e=>e.offsetWidth)),n+' Spieler, Punkte sichtbar')}await p.zu()}
 
 console.log('4) Zahleneingabe');
 {const p=await neu();await p.gast('Uwe');await p.los();await p.click('#padTog');await p.keyboard.type('60');await p.keyboard.press('Enter');await p.waitForTimeout(650);
@@ -60,6 +60,10 @@ console.log('4) Zahleneingabe');
   await p.click('[data-act=padq][data-v="60"]');await p.waitForFunction(()=>cur().kind==='bot');
   eq(await p.evaluate(()=>[/Bot wirft/.test($('pad').textContent),!!document.querySelector('[data-act=padcheck]'),$('pad').querySelectorAll('button:not(:disabled)').length]),[true,false,0],'Beim Bot gesperrt, kein altes „Gecheckt“');await p.zu()}
 
+console.log('4b) Zahlenfeld auf kleinen Handys ohne Scrollen');
+for(const[w,h]of[[360,640],[390,844]]){const p=await neu(w,h,{pad:true});for(const n of[2,4,6,8]){const r=await p.evaluate(n=>{startGame('x01',{start:501,out:2,legs:3},[...Array(n)].map((_,i)=>({kind:'g',name:'Gast '+(i+1)})));G.ps[0].rem=170;updPlay();const r=s=>document.querySelector(s).getBoundingClientRect();
+  return[document.documentElement.scrollHeight<=innerHeight+1,r('#pad [data-act=padok]').bottom<=r('#pad .bustbtn').top,r('#pad .checkbtn').bottom<=r('#bNext').top]},n);eq(r,[true,true,true],`${w}x${h} ${n} Spieler`)}await p.zu()}
+
 console.log('5) Single und Master Out: höchste Finishes');
 {const p=await neu();const f=(out,rem)=>p.evaluate(([out,rem])=>{startGame('x01',{start:501,out,legs:1},[{kind:'g',name:'A'},{kind:'g',name:'B'}]);G.ps[0].rem=rem;updPlay();return $('hint').innerText.replace(/\s+/g,' ')},[out,rem]);
   for(const out of[1,3])for(const rem of[171,180]){const t=await f(out,rem);ok(/^T20 T20 T\d+ FINISH|T20 .*Finish/i.test(t)&&!/Noch/.test(t),`Out ${out}, Rest ${rem}: Finish-Weg`,t)}
@@ -73,24 +77,25 @@ console.log('7) Zufallsmatch gegen eigenes Modell (Startzahl '+seed+')');
   const ORD=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5],xy=d=>{if(!d.m)return[0,195];if(d.n===25)return d.m===2?[0,0]:[0,11];const a=ORD.indexOf(d.n)*Math.PI/10,r=[0,136,166,103][d.m];return[r*Math.sin(a),r*Math.cos(a)]};
   const run=(rem,ds)=>{let r=rem,s=0;for(let i=0;i<ds.length;i++){r-=val(ds[i]);s+=val(ds[i]);if(!r&&ds[i].m===2)return{win:1,u:i+1,sum:s,rem:0,done:1};if(r<2)return{u:i+1,sum:0,rem,done:1}}return{rem:r,sum:s,u:ds.length,done:ds.length>2}};
   const p=await neu();await p.gast('Anna','Uwe');await p.opt('start',301);await p.opt('ln',2);await p.opt('sets',2);await p.click('[data-act=hcp][data-i="1"]');await p.click('[data-act=hcp][data-i="1"]');await p.los();
-  let m={cur:0,turn:[],over:null,set:0,ls:0,ps:[301,201,301].map(st=>({st,rem:st,legs:0,sets:0,d:0,p:0,ld:0,lv:0,fp:0,fd:0,a:0,h:0,hi:0,best:999}))},H=[],n=0,schlecht='';const A=[],snap=()=>H.push(JSON.stringify(m));
+  let m={cur:0,turn:[],over:null,set:0,ls:0,ps:[301,201,301].map(st=>({st,rem:st,legs:0,sets:0,d:0,p:0,ld:0,lv:0,fp:0,fd:0,a:0,h:0,hi:0,best:999}))},H=[],n=0,schlecht='',gez=false;   // gez: gerade zurückgenommen, dann kommt der Balken nicht ein zweites Mal
+  const A=[],snap=()=>H.push(JSON.stringify(m));
   const klick=async d=>{const B=await p.locator('#board').boundingBox(),[x,y]=xy(d);await p.mouse.click(B.x+B.width*(x+226)/452,B.y+B.height*(226-y)/452)};
-  while(m.over==null&&!schlecht&&n++<900){const P=m.ps[m.cur],j=run(P.rem,m.turn),r=R();let leg=null,un=false;
-    if(r<.05&&H.length){m=JSON.parse(H.pop());un=true;A.push('zurück');await p.click('#bUndo')}
+  while(m.over==null&&!schlecht&&n++<900){const P=m.ps[m.cur],j=run(P.rem,m.turn),r=R();let leg=null,un=false;const still=gez&&j.win;gez=false;
+    if(r<.05&&H.length){m=JSON.parse(H.pop());un=gez=true;A.push('zurück');await p.click('#bUndo')}
     else if(r<.09&&m.turn.length){const i=ri(m.turn.length),d={n:1+ri(20),m:1+ri(3)};snap();m.turn[i]=d;m.turn.length=Math.min(m.turn.length,run(P.rem,m.turn).u);A.push(`fix${i} ${d.m}x${d.n}`);await p.click(`#turn [data-i="${i}"]`);await klick(d)}
-    else if(r<.1){A.push('neu laden');await p.reload();await p.waitForSelector('[data-act=resume],#bNext');if(await p.locator('[data-act=resume]').count())await p.click('[data-act=resume]');H=[]}
+    else if(r<.1){A.push('neu laden');await p.reload();await p.waitForSelector('[data-act=resume],#bNext');if(await p.locator('[data-act=resume]').count())await p.click('[data-act=resume]');H=H.slice(-24)}
     else if(j.done||r<.12){snap();A.push('weiter');while(!run(P.rem,m.turn).done)m.turn.push({n:0,m:0});const q=run(P.rem,m.turn),w=m.cur;let s=P.rem,a=0;m.turn.slice(0,q.u).forEach(d=>{if(s===50||s>0&&s<=40&&s%2===0)a++;s-=val(d)});
       const c=q.win?q.u:3;P.d+=c;P.ld+=c;P.p+=q.sum;P.a+=a;if(++P.lv<=3){P.fp+=q.sum;P.fd+=c}m.turn=[];
       if(q.win){P.h++;P.hi=Math.max(P.hi,q.sum);P.best=Math.min(P.best,P.ld);leg={n:name[w],p:`mit ${P.ld} Pfeilen`,c:q.sum,satz:false};m.ls++;if(++P.legs===2){leg.satz=true;if(++P.sets===2)m.over=w;m.ps.forEach(q=>q.legs=0);m.set++;m.ls=0}
         if(m.over==null){m.ps.forEach(q=>{q.rem=q.st;q.ld=q.lv=0});m.cur=(m.set+m.ls)%3;leg.stand=m.ps.map(q=>leg.satz?q.sets:q.legs);leg.a=name[m.cur]+' wirft an'}}
-      else{P.rem=q.rem;m.cur=(m.cur+1)%3}await p.click('#bNext')}
+      else{P.rem=q.rem;m.cur=(m.cur+1)%3}if(!A.at(-2)?.includes('x'))await p.waitForTimeout(850);await p.click('#bNext')}
     else{const f=j.rem,d=R()<.8?f<=40&&f%2===0?{n:f/2,m:2}:f===50?{n:25,m:2}:f<41?{n:1,m:1}:f<=60?{n:f-40,m:1}:{n:20,m:3}:{n:1+ri(20),m:1+ri(3)};snap();m.turn.push(d);A.push(d.m+'x'+d.n);await klick(d)}
-    if(H.length>80)H.shift();if(m.over!=null)break;
+    if(H.length>80)H.shift();if(m.over!=null)break;if(still)leg=null;if(leg)await p.waitForSelector('#legBild:not(.zu)',{timeout:5000}).catch(()=>{});
     const s=await p.evaluate(()=>{const B=$('legBild'),b=B&&!B.classList.contains('zu')?B:null;return{l:[G.cur,G.turn.map(d=>[d.n,d.m]),G.ps.map(q=>[q.rem,q.legs,q.sets||0,q.darts,q.pts])],t:[...document.querySelectorAll('#scores .ps')].map(e=>[+(e.querySelector('.rz-t')||e.querySelector('.sc')).textContent,[...e.querySelectorAll('.lg')].map(x=>x.textContent).join(' '),e.classList.contains('now')]),
       b:b&&{n:b.querySelector('strong').textContent,p:b.querySelector('.lb-i').textContent,c:+b.querySelector('.lb-c b').textContent,satz:/Satz/.test(b.querySelector('.lb-w').textContent),stand:[...b.querySelectorAll('.lb-z b')].map(x=>+x.textContent),a:b.querySelector('.lb-a').textContent}}});
     const q=run(m.ps[m.cur].rem,m.turn),pr=(a,b,t)=>{if(JSON.stringify(a)!==JSON.stringify(b)&&!schlecht)schlecht=`${t}: ist ${JSON.stringify(a)}, soll ${JSON.stringify(b)}`};
     pr(s.l,[m.cur,m.turn.map(d=>[d.n,d.m]),m.ps.map(q=>[q.rem,q.legs,q.sets,q.d,q.p])],'Stand');pr(s.t,m.ps.map((x,i)=>[i===m.cur?q.rem:x.rem,`${x.sets}Sätze ${x.legs}Legs`,i===m.cur]),'Tafel');
-    if(leg)pr(s.b,leg,'Leg-Balken');else if(un||m.turn.length)pr(s.b,null,'Balken weg')}
+    if(leg)pr(s.b,leg,'Leg-Balken');else if((un||m.turn.length)&&!q.win)pr(s.b,null,'Balken weg')}
   ok(!schlecht&&m.over!=null,`${n} Schritte ohne Abweichung`,[schlecht,A.slice(-10)]);
   if(!schlecht&&m.over!=null){await p.waitForFunction(()=>view==='summary');const f1=x=>x.toFixed(1).replace('.',',');
     const t=await p.evaluate(()=>Object.fromEntries([...document.querySelectorAll('.ms tr')].slice(1).map(r=>[r.children[0].textContent,[...r.querySelectorAll('td')].map(x=>x.textContent)])));
@@ -99,4 +104,26 @@ console.log('7) Zufallsmatch gegen eigenes Modell (Startzahl '+seed+')');
     eq(t['Bestes Leg'],m.ps.map(q=>q.best<999?q.best+' P.':'–'),'Auswertung: bestes Leg');eq(await p.textContent('.mscore'),m.ps.map(q=>q.sets).join(' : '),'Endstand in Sätzen');
     await p.click('[data-act=again]');eq(await p.evaluate(()=>[G.o.start,G.o.out,G.o.legs,G.o.sets,G.ps.map(q=>q.name+q.rem).sort().join()]),[301,2,2,2,'Anna201,Tom301,Uwe301'],'Revanche behält alles')}
   await p.zu()}
+console.log('8) Doppeltipp auf „Weiter“ und OK, Rückgängig nach dem Neuladen');
+{const p=await neu();await p.gast('Uwe');await p.los();const st=()=>p.evaluate(()=>[G.cur,G.visits.length,G.turn.length,HIST.length>0&&!$('bUndo').disabled]);
+  for(let i=0;i<3;i++)await p.click('#bMiss');await p.dblclick('#bNext');eq(await st(),[1,1,0,true],'Doppeltipp: Uwe ist dran und hat noch alle Pfeile');
+  await p.waitForTimeout(900);await p.click('#bNext');eq(await st(),[0,2,0,true],'kurz danach zählt „Weiter“ ohne Pfeile wieder');
+  await p.click('#bMiss');await p.click('#bNext');eq(await st(),[1,3,0,true],'schnelles Spielen: ein Pfeil, sofort „Weiter“');
+  await p.click('#bMiss');const vor=await p.evaluate(()=>JSON.stringify([HIST.slice(-24),G]));
+  const wieder=async()=>{await p.reload();await p.waitForSelector('[data-act=resume],#bNext');if(await p.locator('[data-act=resume]').count())await p.click('[data-act=resume]')};await wieder();
+  ok(vor===await p.evaluate(()=>JSON.stringify([HIST,G])),'Neuladen: Spielstand und letzte Schritte sind genau gleich');
+  await p.click('#bUndo');await p.click('#bUndo');eq(await st(),[0,2,1,true],'Rückgängig geht nach dem Neuladen bis in die Aufnahme davor');
+  // Speicher randvoll: Der Spielstand hat Vorrang
+  await p.evaluate(()=>{let t='x'.repeat(1e6);while(t.length)try{localStorage.setItem('voll'+Math.random(),t)}catch{t=t.slice(0,t.length>>1)}});
+  for(let i=0;i<9;i++){await p.click('#bMiss');await p.click('#bNext')}
+  const v=await p.evaluate(()=>[JSON.parse(localStorage.getItem('180.game')).visits.length===G.visits.length,!!store.full]);ok(v[0]||v[1],'voller Speicher: Stand gesichert oder gemeldet',v);
+  await p.evaluate(()=>{for(const k of Object.keys(localStorage))if(k.startsWith('voll'))localStorage.removeItem(k)});await p.click('#bMiss');const g=await p.evaluate(()=>JSON.stringify(G));await wieder();ok(g===await p.evaluate(()=>JSON.stringify(G)),'danach wird wieder alles gesichert');
+  await p.evaluate(()=>{SET.pad=true;updPlay()});if(await p.evaluate(()=>G.turn.length>0))await p.click('#bNext');const c=await p.evaluate(()=>[G.cur,G.visits.length]);
+  await p.click('[data-act=padk][data-v="6"]');await p.click('[data-act=padk][data-v="0"]');await p.click('[data-act=padok]');await p.waitForFunction(v=>G.visits.length>v,c[1]);await p.click('[data-act=padok]');await p.waitForTimeout(700);
+  eq(await p.evaluate(()=>[G.visits.length,G.turn.length]),[c[1]+1,0],'Zahlen: ein zweites OK gibt dem Nächsten keine 0');await p.zu()}
+console.log('9) Siegpfeil der Kamera berichtigen: Der Leg-Balken verdeckt die Auswahl nicht');
+{const p=await neu();await p.gast('Uwe');await p.opt('ln',2);await p.los();const wurf=()=>p.evaluate(()=>{G.ps[0].rem=40;throwDart({n:20,m:2,x:0,y:166,conf:1},'cam')}),da=()=>p.locator('#legBild:not(.zu)').count();
+  await wurf();await p.click('#turn [data-i="0"]');await p.waitForTimeout(1500);eq([await p.locator('#fixSheet').count(),await da()],[1,0],'sofort angetippt: Auswahl frei, kein Balken');
+  await p.click('#fixSheet .fx-ok');await p.waitForSelector('#legBild:not(.zu)',{timeout:5000}).catch(()=>{});eq(await da(),1,'bestätigt: Balken kommt');
+  await p.click('#turn [data-i="0"]');await p.waitForTimeout(200);eq(await da(),0,'Balken zu sehen, dann angetippt: Balken geht weg');await p.zu()}
 console.log(`\n${passes} ok, ${fails} Fehler`);await br.close();process.exit(fails?1:0)})().catch(e=>{console.error(e);process.exit(1)});
