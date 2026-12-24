@@ -45,7 +45,7 @@ const _modal=itemModal;
 itemModal=function(id){_modal(id);const i=item(id),p=me();
   const b=document.querySelector('#modal [data-act=equip]');if(b&&OPT.includes(i.t)&&p.eq[i.t]===id){b.disabled=false;b.textContent='Ablegen'}
   if(window.A3D&&['shirt','pants','shoes','head','acc','cel'].includes(i.t)){const pv=document.querySelector('#modal .pv');if(pv){pv.innerHTML='<canvas class="c3" style="width:100%;height:100%;display:block"></canvas>';
-    A3D.mount(pv.firstChild,{av:i.t==='shirt'||i.t==='pants'?Trikot.ohne(p.av,['tr']):p.av,eq:i.t==='cel'?p.eq:{...p.eq,[i.t]:id},anim:i.t==='cel'?id:'idle',orbit:true,mode:'full'})}}};
+    const m=A3D.mount(pv.firstChild,{av:i.t==='shirt'||i.t==='pants'?Trikot.ohne(p.av,['tr']):p.av,eq:i.t==='cel'?p.eq:{...p.eq,[i.t]:id},anim:i.t==='cel'?id:'idle',orbit:true,mode:'full',...(i.t==='cel'&&A3D_H?.rund?{buehne:JubelFarbe(id),eng:true,mode:'jubel'}:{})});if(i.t==='cel')window.celSchau=m;pv.insertAdjacentHTML('beforeend','<span class="hint3d" style="position:absolute;z-index:2;color:#fff">Zum Drehen wischen</span>')}}};
 
 /* Garderobe im Profil: alle Kategorien */
 const _vProfile=vProfile;

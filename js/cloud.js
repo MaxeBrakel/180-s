@@ -29,6 +29,7 @@ function mirror(cp,self){
   p.xp=+(cp.xp??p.xp)||0;if(cp.coins!=null)p.coins=+cp.coins||0;
   if(Array.isArray(cp.inventory))p.own=[...new Set([...cp.inventory.filter(known)])];
   const lo=cp.loadout||{};for(const t of['shirt','flight','board','title','cel','pants','shoes','head','acc'])if(lo[t]!==undefined)p.eq[t]=lo[t]&&known(lo[t])?lo[t]:t==='title'?null:p.eq[t];
+  window.celNach?.(p);
   if(cp.achievements)for(const k of Object.keys(cp.achievements)){const a=ACH_SRV[k]||k;p.ach[a]=p.ach[a]||cp.achievements[k]}
   const s=cp.stats;if(s){const st=p.st;Object.assign(st,{darts:s.darts??st.darts,xd:s.xd??st.xd,pts:s.pts??st.pts,f9p:s.f9p??st.f9p,f9d:s.f9d??st.f9d,v100:s.v100??st.v100,v140:s.v140??st.v140,v180:s.v180??st.v180,hiV:s.hiV??st.hiV,coA:s.coA??st.coA,coH:s.coH??st.coH,hiCo:s.hiCo??st.hiCo,legs:s.legs??st.legs,legsW:s.legsW??st.legsW,m:s.m??st.m,w:s.w??st.w,best:s.best||st.best,prN:s.prN??st.prN});
     if(Array.isArray(s.vb)&&s.vb.length===7)st.vb=s.vb;if(Array.isArray(s.avgs)&&s.avgs.length)st.avgs=s.avgs;if(s.prac)st.prac={...st.prac,...s.prac};if(s.botMax)p.botMax=Math.max(p.botMax||0,Math.min(20,+s.botMax||0));p.st=cleanStats(st)}
@@ -340,7 +341,7 @@ ACT.buy=async el=>{const p=me();if(!p?.cloud)return _buy(el);
   const i=item(el.dataset.id);try{CL.me=await rpc('buy_item',{p_item:i.id});await rpc('set_loadout',{p:{[i.t]:i.id}}).catch(()=>{});CL.me=await rpc('get_me');mirror(CL.me,true);closeModal();sfx('hit');confetti(60);toast(`<b>${esc(i.n)}</b> gekauft und angelegt.`);go(view)}
   catch(e){toast(esc(msg(e)))}};
 const _equip=ACT.equip;
-ACT.equip=async el=>{const p=me();_equip(el);if(isOwn(p)){const i=item(el.dataset.id);try{await rpc('set_loadout',{p:{[i.t]:p.eq[i.t]}})}catch(e){console.warn(e)}}};
+ACT.equip=async el=>{const p=me();_equip(el);if(isOwn(p)){const i=item(el.dataset.id);if(i?.nurHier)return;try{await rpc('set_loadout',{p:{[i.t]:p.eq[i.t]}})}catch(e){console.warn(e)}}};
 window.figurSenden=async p=>{if(!isOwn(p))return false;CL.me=await rpc('create_profile',{p_username:p.name,p_avatar:p.av,p_pin:null,p_shirt:p.eq.shirt});return true};
 const _save=saveEditor;
 saveEditor=function(){const e=EDIT,r=_save.apply(this,arguments);if(EDIT&&EDIT===e)return r;   // Fenster noch offen: nichts gespeichert, also auch nichts senden

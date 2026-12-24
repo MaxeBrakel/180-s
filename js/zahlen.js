@@ -49,6 +49,7 @@ function greif(r,s,P,k,aussen=1){if(k<=0)return;r.root.updateMatrixWorld(true);c
   for(let i=0;i<5;i++){const hb=sst(-.35,.75,e.y/e.length()),auf=V(-.05*hb,.20*hb,.05*sst(.2,.9,e.z/e.length()));h=Z.clone().sub(auf).addScaledVector(f,-.17);const d=Math.min(h.length(),1.84),u=h.clone().normalize();h=u.clone().multiplyScalar(d);
     const a=cl(d*.515,.74,1),b=cl(d*.5,.76,.88),x=cl((d*d+a*a-b*b)/(2*d),-a,a),q=Math.sqrt(Math.max(0,a*a-x*x)),p=V(.8*aussen,-.55,-.15);p.addScaledVector(u,-p.dot(u)).normalize();e=u.clone().multiplyScalar(x).addScaledVector(p,q);f=h.clone().sub(e).normalize()}
   const o=r.arm[s];['x','y','z'].forEach((c,i)=>{o.e[i]=mix(o.e[i],e[c],k);o.h[i]=mix(o.h[i],h[c],k)});o.d=mix(o.d||0,20,k)}
+A3D_H.werk.greif=greif;
 const hand=(r,s)=>r['hand'+s].localToWorld(V(0,-.17,.02));
 
 Object.assign(arme,{zeig:{e:[.34,-.16,.66],h:[.30,.10,1.34],d:0},durch:{e:[.30,-.30,.62],h:[-.05,-.72,1.0],d:0},reck:{e:[.52,.60,-.22],h:[.56,1.30,-.12],d:0},faust:{e:[.30,-.10,.70],h:[.12,-.70,1.02],d:0},schrei:{e:[.80,-.16,.14],h:[1.06,.52,.40],d:60}});
@@ -131,7 +132,7 @@ function start(rig,sc,cam,o){
   const los=[W1,W2,W3],ab=[];let uebergang=null;
   const E=[[V(.55,4.9,13.7),new T.Quaternion().setFromEuler(new T.Euler(.1,.25,.12)),V(1,0,0)],[V(1.7,2.5,13.7),new T.Quaternion().setFromEuler(new T.Euler(0,-.25,-.2)),V(0,1,0)],[V(-.35,5.2,13.7),new T.Quaternion().setFromEuler(new T.Euler(-.25,0,.3)),V(0,0,1)]];
   const wucht=t=>{let s=0;for(const[a,k]of gold?[[.2,.5],[HIT,.9],[BR,1.5],[1.68,.5],[2.5,.3]]:[[.22,.5],[W1,.7],[W1+.42,1],[W2,.8],[W2+.42,1.1],[W3,.8],[W3+.42,1.2]])if(t>a)s+=k*Math.exp(-(t-a)*9)*Math.sin((t-a)*62+a*9);return s};
-  const api={TS,T:TS+TJ,
+  const api={TS,T:TS+TJ,JV,JF,
     vor(t){if(o.ruhig){A3D_H.werk.ruheStand(rig);return}
       if(t<TS){A3D_H.spiel(rig,art,t);return}
       if(!uebergang){uebergang={};for(const s of['L','R'])uebergang[s]=JSON.parse(JSON.stringify(rig.arm[s]));uebergang.sp=D(art,'sp');uebergang.kp=D(art,'kp');rig.root.position.set(0,0,0);o.jubel_?.()}
@@ -154,7 +155,10 @@ function start(rig,sc,cam,o){
             const a=cl(u/s.tf),nx=(u-s.tf)/.22;s.m.position.set(mix(s.p.x,s.zx,a),u<s.tf?s.p.y+s.vy*u-7.5*u*u:s.yl+(nx<1?.5*nx*(1-nx)*(s.ar?.45:.8):0),mix(s.p.z,s.zz,a));if(s.kl)s.m.scale.setScalar(s.kl);
             s.m.quaternion.set(0,0,0,1).slerp(s.q,sst(0,1,a)).premultiply(q.setFromAxisAngle(s.ax,PI*2*s.n*a*(1.6-.6*a)))}}}},
     /* Gleicher Maßstab und gleiche Stelle wie beim Jubel ohne Szene, nur über den ganzen Bildschirm */
-    bild(W,H,t){const w=Math.min(W,460),h=w*1.25,y=2.86,hh=3.52,un=H*.04+Math.min(H*.08,Math.max(0,(H-h)*.16));cam.fov=2*Math.atan(hh/15)*180/PI;cam.aspect=.8;cam.position.set(0,y+.25,15);cam.lookAt(0,y,0);const s=o.ruhig?0:wucht(t);cam.setViewOffset(w,h,-(W-w)/2+s*w*.012,-(H-h-un)+s*w*.020,W,H)},
+    bild(W,H,t){
+      // Beim Jubel fährt die Kamera mit, eingeblendet über eine Drittelsekunde
+      if(!o.ruhig&&t>=TS&&A3D_H.kamera&&A3D_H.JUBEL[o.jubel]?.kam)return A3D_H.kamera(cam,o.jubel,JV+(t-TS)*JF,W,H,{k:sst(0,.35,t-TS),wucht:wucht(t)});
+      const w=Math.min(W,460,H*.80),h=w*1.25,y=2.86,hh=3.52,un=H*.04+Math.min(H*.08,Math.max(0,(H-h)*.16));cam.fov=2*Math.atan(hh/15)*180/PI;cam.aspect=.8;cam.position.set(0,y+.25,15);cam.lookAt(0,y,0);const s=o.ruhig?0:wucht(t);cam.setViewOffset(w,h,-(W-w)/2+s*w*.012,-(H-h-un)+s*w*.020,W,H)},
     ende(){sc.remove(G);rig._zx=null;for(const x of weg_)x.dispose();for(const n of zi)geos[n].dispose()}};
   const D=(a,k)=>zahl(a==='sz_180'?3.44:3.14,(a==='sz_180'?D180:DF)[k]);
   return api}

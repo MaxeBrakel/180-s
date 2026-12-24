@@ -357,7 +357,7 @@ let zeit=0,zeitT=0,nachT=0;
 const satt=()=>{if(!zeitT)zeitT=setTimeout(()=>{zeitT=0;zeit=0},0);return zeit>25};
 function nachher(){if(!nachT)nachT=setTimeout(()=>requestAnimationFrame(()=>{nachT=0;swapPend()}),20)}
 function snap(av,eq,mode='bust',pose='idle'){
-  const key=(window.FIGUR==='rund'?'rund ':'')+JSON.stringify([av,eq,mode,pose]);if(cache.has(key))return cache.get(key);
+  const key=(window.FIGUR==='rund'?'rund ':'')+JSON.stringify([av?.ju||av?.ts?Trikot.ohne(av,['ts','ju']):av,eq,mode,pose]);if(cache.has(key))return cache.get(key);
   if(!diskOk)return BLANK;const du=disk.get(key);if(du){cache.set(key,du);return du}
   // Viele neue Bilder auf einmal (Shop) würden die App für Sekunden anhalten: nach kurzer Zeit kommt der Rest einzeln nach
   if(satt()){nachher();return BLANK}
@@ -389,27 +389,40 @@ function mount(canvas,o){
   const w=canvas.clientWidth||300,h=canvas.clientHeight||400;
   const r=liveR(canvas,w,h),s=scene();canvas=r.domElement;s.environment=envFor(r);const cam=new T.PerspectiveCamera(26,w/h,.1,100);let rig=build(o.av,o.eq);s.add(rig.root);frame(cam,o.mode||'full',w/h,rig);
   // Szene mit Zahl (js/zahlen.js): füllt den Bildschirm, daher etwas gröber gerechnet. Die Uhr läuft erst nach dem ersten fertigen Bild
-  const sz=o.szene&&rig.rund&&window.ZAHLEN?ZAHLEN.start(rig,s,cam,o.szene):null;if(sz)r.setPixelRatio(Math.min(1.5,devicePixelRatio||1));
-  const st={rig,anim:o.anim||'idle',rot:o.rot||0,drag:null,t0:performance.now(),on:true,o};
+  // o.buehne: Farbe der Bühne. Boden, Lichter und Kamerafahrt kommen aus js/jubel.js, o.eng nutzt die ganze Fläche (Vorschau)
+  const sz=o.szene&&rig.rund&&window.ZAHLEN?ZAHLEN.start(rig,s,cam,o.szene):null,bu=o.buehne&&rig.rund&&A3D_H.buehne?A3D_H.buehne(s,o.buehne):null;const grob=sz||bu&&!o.eng;if(grob)r.setPixelRatio(Math.min(1.5,devicePixelRatio||1));
+  const st={rig,anim:o.anim||'idle',rot:o.rot||0,drag:null,t0:performance.now(),on:true,o,tempo:o.tempo||1,ab:o.ab||0,schwung:0};
+  const zeit_=()=>st.ab+(st.los?(performance.now()-st.t0)/1000*st.tempo:0);
+  const stelle=(W,H,t)=>{if(bu)A3D_H.kamera(cam,st.anim,t,W,H,{eng:o.eng,ruhig:o.ruhig,k:st.drag||st.gedreht?.4:1});else if(st.nah&&rig.rund)blick(cam,W/H);else frame(cam,o.mode||'full',W/H,st.rig)};
+  // Weiche Fahrt auf einen Ausschnitt: y Mitte, h halbe Höhe, b halbe Mindestbreite
+  const blick=(cam,asp)=>{const n=st.nah,j=st.jetzt||(st.jetzt={...n}),k=o.ruhig?1:.16;for(const q of['y','h','b'])j[q]+=(n[q]-j[q])*k;const h=Math.max(j.h,j.b/asp);cam.fov=2*Math.atan(h/15)*180/Math.PI;cam.position.set(0,j.y+.35,15);cam.lookAt(0,j.y,0);cam.aspect=asp;cam.updateProjectionMatrix()};
   const loop=(now)=>{if(!st.on)return;if(!canvas.isConnected){stop();return}
     // Akku schonen: max. 30 Bilder/s, Pause wenn unsichtbar
     if(now-(st.last||0)<32||document.hidden){requestAnimationFrame(loop);return}
     const bb=canvas.getBoundingClientRect();if(bb.bottom<0||bb.top>innerHeight||!bb.width){st.last=now+200;requestAnimationFrame(loop);return}
     st.last=now;
-    const t=(performance.now()-st.t0)/1000;
+    const t=zeit_();
     if(sz){const W=canvas.clientWidth,H=canvas.clientHeight,z=st.los?t:0;if(z>sz.T){o.szene.ende_?.();stop();return}if(W&&H&&(W!==st.w||H!==st.h)){st.w=W;st.h=H;r.setSize(W,H,false)}
       reset(st.rig);sz.vor(z);life(st.rig,z,'');st.rig.sync();sz.nach(z);sz.bild(st.w||w,st.h||h,z);r.render(s,cam);if(!st.los){st.los=1;st.t0=performance.now()}if(!o.szene.ruhig)requestAnimationFrame(loop);return}
-    reset(st.rig);(POSE[st.anim]||POSE.idle)(st.rig,t);life(st.rig,t,st.anim);st.rig.sync&&st.rig.sync();st.rig.root.rotation.y+=st.rot;
-    const W=canvas.clientWidth,H=canvas.clientHeight;if(W&&H&&(W!==st.w||H!==st.h)){st.w=W;st.h=H;r.setSize(W,H,false);frame(cam,o.mode||'full',W/H,st.rig)}
-    r.render(s,cam);requestAnimationFrame(loop)};
+    if(bu)bu.takt(t);if(!st.drag&&Math.abs(st.schwung)>.0005){st.rot+=st.schwung;st.schwung*=.90}
+    reset(st.rig);if(o.ruhig&&bu)A3D_H.werk.ruheStand(st.rig);else(POSE[st.anim]||POSE.idle)(st.rig,t);life(st.rig,t,st.anim);st.rig.sync&&st.rig.sync();st.rig.root.rotation.y+=st.rot;
+    const W=canvas.clientWidth,H=canvas.clientHeight;if(W&&H&&(W!==st.w||H!==st.h)){st.w=W;st.h=H;r.setSize(W,H,false);if(!bu&&!st.nah)frame(cam,o.mode||'full',W/H,st.rig)}
+    if(bu||st.nah)stelle(st.w||w,st.h||h,t);o.vorBild?.(st);r.render(s,cam);if(!st.los){st.los=1;st.t0=performance.now()}requestAnimationFrame(loop)};
   const ev=[];
-  const stop=()=>{if(st.zu)return;st.zu=true;st.on=false;window.removeEventListener('a3d-ready',onReady);for(const[k,f]of ev)canvas.removeEventListener(k,f);if(sz){sz.ende();r.setPixelRatio(Math.min(2,devicePixelRatio||1))}s.remove(st.rig.root);dispose(st.rig.root);live.delete(st);
+  const stop=()=>{if(st.zu)return;st.zu=true;st.on=false;window.removeEventListener('a3d-ready',onReady);for(const[k,f]of ev)canvas.removeEventListener(k,f);bu?.ende();cam.clearViewOffset();if(sz)sz.ende();if(grob){r.setPixelRatio(Math.min(2,devicePixelRatio||1))}s.remove(st.rig.root);dispose(st.rig.root);live.delete(st);
     if(!canvas.isConnected&&pool.length<2&&!r.getContext().isContextLost()){r.setSize(1,1,false);pool.push(r)}else{r.dispose();try{r.forceContextLoss()}catch{}}};
-  if(o.orbit){canvas.style.touchAction='pan-y';ev.push(['pointerdown',e=>{st.drag=[e.clientX,st.rot];canvas.setPointerCapture(e.pointerId)}],
-    ['pointermove',e=>{if(st.drag)st.rot=st.drag[1]+(e.clientX-st.drag[0])/80}],['pointerup',()=>st.drag=null]);for(const[k,f]of ev)canvas.addEventListener(k,f)}
-  st.update=(av,eq)=>{o.av=av;o.eq=eq;const old=st.rig.root;s.remove(old);st.rig=build(av,eq);s.add(st.rig.root);r.compile(s,cam);dispose(old);frame(cam,o.mode||'full',(st.w||w)/(st.h||h),st.rig)};
+  // Was liegt unter dem Finger? Teil der Figur, beim Rumpf dazu die Richtung vom Bauch aus (x links, y hoch, z vorn)
+  st.treffer=(cx,cy)=>{const b=canvas.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((cx-b.left)/b.width*2-1,1-(cy-b.top)/b.height*2),cam);const l=[];st.rig.root.traverse(m=>{if(!m.isMesh||!m.visible||m.material.transparent)return;m.geometry.boundingSphere=null;l.push(m)});
+    const h=ray.intersectObjects(l,false)[0];if(!h)return null;const teil=st.rig.teilVon?.(h.object)||null;let d=null;if(teil==='rumpf'){d=st.rig.teile.rumpf.worldToLocal(h.point.clone())}return{teil,d}};
+  if(o.orbit){canvas.style.touchAction='pan-y';let x0=0,zug=0,letzt=0;ev.push(['pointerdown',e=>{st.drag=[e.clientX,st.rot];x0=letzt=e.clientX;zug=0;st.schwung=0;canvas.setPointerCapture(e.pointerId)}],
+    ['pointermove',e=>{if(st.drag){st.rot=st.drag[1]+(e.clientX-st.drag[0])/80;st.schwung=(e.clientX-letzt)/80*.7;letzt=e.clientX;zug=Math.max(zug,Math.abs(e.clientX-x0));if(zug>8)st.gedreht=true}}],
+    ['pointerup',e=>{if(!st.drag)return;st.drag=null;if(zug<9&&o.tipp){st.schwung=0;o.tipp(st.treffer(e.clientX,e.clientY),e)}}],['pointercancel',()=>st.drag=null]);for(const[k,f]of ev)canvas.addEventListener(k,f)}
+  st.update=(av,eq)=>{o.av=av;o.eq=eq;
+    // Nur das Trikot ist anders: neu einfärben statt neu bauen
+    const T2=window.Trikot?.dabei(av),kern=JSON.stringify([Trikot.ohne(av),eq]);if(T2&&st.kern===kern&&st.rig.umziehen?.(T2,T2.h?'#'+T2.h:itemOf(eq.pants)?.c1||av.pc||'#2f3a4c'))return;st.kern=kern;
+    const old=st.rig.root;s.remove(old);st.rig=build(av,eq);s.add(st.rig.root);r.compile(s,cam);dispose(old);if(!st.nah&&!bu)frame(cam,o.mode||'full',(st.w||w)/(st.h||h),st.rig)};
   const onReady=()=>{if(!st.on){window.removeEventListener('a3d-ready',onReady);return}if(st.rig.pending)st.update(o.av,o.eq)};window.addEventListener('a3d-ready',onReady);
-  st.play=(a)=>{st.anim=a;st.t0=performance.now()};st.stop=stop;
+  st.play=(a,ab=0)=>{st.anim=a;st.ab=ab;st.t0=performance.now()};st.hopsen=()=>{if(sz){const z=zeit_()-sz.TS;if(z>0&&st.rig.hopser==null)st.rig.hopser=sz.JV+z*sz.JF;return}const j=A3D_H?.JUBEL?.[st.anim],t=zeit_();if(j&&(st.rig.hopser==null||t-st.rig.hopser>.30))st.rig.hopser=t%j.T};st.uhr=zeit_;st.stop=stop;
   live.add(st);requestAnimationFrame(loop);return st;
 }
 window.A3D={ok:true,wenn:f=>diskOk?f():wart.push(f),snap,mount,build,POSE,img:(av,eq,mode='bust',cls='',pose)=>{const u=snap(av,eq,mode,pose);if(!u)return null;let pa='';if(u===BLANK){const id=++pendN;pendImg.set(id,[av,eq,mode,pose]);pa=` data-a3p="${id}"`}return`<img class="av3 ${cls}" src="${u}"${pa} alt="" draggable="false">`}};
