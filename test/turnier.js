@@ -102,6 +102,11 @@ let pass=0,fail=0;const ok=(c,m,x)=>{if(c)pass++;else{fail++;console.log('  FAIL
   // Zahlenfeld gewählt, aber noch kein Doppel: Tippen auf der Tastatur bucht nichts und blendet das Brett nicht aus
   await pg.evaluate(()=>{G=null;SET.pad=true;startGame('x01',{start:301,out:2,legs:2,in:2},[{kind:'g',name:'A'},{kind:'g',name:'B'}])});await pg.keyboard.type('60');await pg.keyboard.press('Enter');await pg.waitForTimeout(300);
   const ta=await pg.evaluate(()=>{const o=[G.cur,G.log.length,G.turn.length,!!document.getElementById('pad'),document.getElementById('board').style.display];SET.pad=false;return o});ok(J(ta)==='[0,0,0,false,""]','Tastatur vor dem ersten Doppel zählt nichts',ta);
+  // Der Server rechnet aus den Pfeilen: drei T20 vor dem Doppel dürfen dort keine 180 sein
+  const sv=await pg.evaluate(()=>{const p=me();p.cloud='00000000-0000-4000-8000-000000000001';startGame('x01',{start:301,out:2,legs:1,in:2},[{kind:'p',pid:p.id,name:p.name},{kind:'g',name:'B'}]);
+    const t=l=>{for(const[n,m]of l)throwDart({n,m},'tap');next()};t([[20,3],[20,3],[20,3]]);t([[1,1],[1,1],[1,1]]);t([[20,2],[20,3],[20,3]]);t([[1,1],[1,1],[1,1]]);G.ps[0].rem=40;t([[20,2]]);
+    const j=JSON.parse(localStorage.getItem('180.cq')||'[]').at(-1);p.cloud=null;return j&&[j.players[0].summary.v180,j.players[0].visits.map(v=>[v.bust,v.co])]});
+  ok(J(sv)==='[0,[[true,0],[false,0],[false,40]]]','Übertragen: Aufnahme ohne Doppel zählt auch beim Server nicht',sv);
   const bi=await pg.evaluate(async()=>{const r=[];for(const b of[1,10,20]){T={mode:'ko',o:{start:301,out:2,legs:1,in:2},players:['X','Y'],pp:{X:{kind:'bot',bot:b,name:'X'},Y:{kind:'bot',bot:b,name:'Y'}},rounds:[[{a:'X',b:'Y',w:null}]]};r.push((await Turnier.simuliere(T,[0,0])).over!==null)}T=null;return r});
   ok(bi.every(Boolean),'Bots kommen mit Double In zurecht',bi);
   // Ohne Anzeige ausgespielte Spiele: gleicher Schnitt wie dieselben Duelle am Brett

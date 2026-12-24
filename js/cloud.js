@@ -110,7 +110,8 @@ function payload(G){
     players:G.ps.map((pt,i)=>{
       const p=pt.kind==='p'?prof(pt.pid):null,s=gameStats(G,i),res=!multi&&MODES[G.mode].res?MODES[G.mode].res(G):null;
       const vs=G.visits.filter(v=>v.p===i),ds=G.log.filter(d=>d.p===i),visits=[];let k=0;
-      for(const v of vs){const n=v.u??v.n??3;visits.push({bust:!!v.bust,co:v.co||0,darts:ds.slice(k,k+n).map(d=>({n:d.n,m:d.m,x:d.x==null?null:+(+d.x).toFixed(1),y:d.y==null?null:+(+d.y).toFixed(1),src:d.src||'tap'}))});k+=n}
+      // Double In: Aufnahmen ohne Doppel zählen nicht. Der Server rechnet aus den Pfeilen, für ihn sind sie wie überworfen
+      for(const v of vs){const n=v.u??v.n??3;visits.push({bust:!!v.bust||G.o.in===2&&!v.sum,co:v.co||0,darts:ds.slice(k,k+n).map(d=>({n:d.n,m:d.m,x:d.x==null?null:+(+d.x).toFixed(1),y:d.y==null?null:+(+d.y).toFixed(1),src:d.src||'tap'}))});k+=n}
       while(k<ds.length){visits.push({darts:ds.slice(k,k+3).map(d=>({n:d.n,m:d.m,x:d.x??null,y:d.y??null,src:d.src||'tap'}))});k+=3}
       const vb=[0,0,0,0,0,0,0];if(G.mode==='x01')for(const v of vs){const x=v.sum||0;vb[x>=180?6:x>=140?5:x>=100?4:x>=80?3:x>=60?2:x>=40?1:0]++}
       return{player:p?.cloud||null,name:pt.name,kind:pt.kind==='bot'?'bot':p?.cloud?'p':'g',bot:pt.kind==='bot'?Math.max(1,Math.min(20,pt.bot|0)):null,won:multi&&G.over===i,
