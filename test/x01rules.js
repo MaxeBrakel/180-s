@@ -46,7 +46,7 @@ function eq(a,b,msg){ok(JSON.stringify(a)===JSON.stringify(b),`${msg}: erwartet 
      await E(()=>[170,167,164,161,160].map(r=>finish(r,3,2).map(lab).join(' '))),'170/167/164/161/160 checkbar');
   eq(await E(()=>finish(170,3,2).map(lab)),['T20','T20','Bull'],'170 = T20 T20 Bull');
   eq(await E(()=>[[131,3],[130,3],[129,3],[125,3],[121,3],[110,3],[107,3],[101,3],[100,3],[99,3],[90,3],[65,3],[61,3],[101,2],[98,2],[131,2]].map(([r,k])=>{const f=finish(r,k,2);return f?f.map(lab).join(' '):null})),
-    ['T20 T13 D16','T20 T18 D8','T19 T16 D12','25 T20 D20','T20 T11 D14','T20 Bull','T19 Bull','T17 Bull','T20 D20','T19 10 D16','T18 D18','25 D20','T15 D8','T17 Bull','T20 D19',null],'Profi-Wege (Double Out)');
+    ['T20 T13 D16','T20 T18 D8','T19 T16 D12','25 T20 D20','T20 T11 D14','T20 10 D20','T19 10 D20','T20 9 D16','T20 D20','T19 10 D16','T18 D18','25 D20','T15 D8','T17 Bull','T20 D19',null],'Profi-Wege (Double Out)');
   const pro=await E(()=>{const r=[];for(let x=99;x<=170;x++){const f=finish(x,3,2);if(f&&f[0].n!==20&&f[0].n!==19&&!(x<=129))r.push(x+':'+f.map(lab).join(' '))}return r});
   eq(pro,[],'Ab 130 beginnt jeder Weg mit T20/T19');
   eq(await E(()=>[finish(1,3,2),finish(1,3,3),finish(1,1,1)&&finish(1,1,1).length]),[null,null,1],'Rest 1');

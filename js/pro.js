@@ -8,44 +8,63 @@ const DC={20:0,16:0,18:.5,8:.7,12:.9,10:1,14:1.4,4:1.6,6:1.8,19:2,17:2.2,15:2.4,
 const TC={20:1,19:1.3,18:1.5,17:1.6,16:1.8,15:2};
 const SETUPS=ALL.filter(d=>d.m);   // alles außer Miss
 const favOf=()=>{try{const pt=G?.ps?.[G.cur];const p=pt?.kind==='p'?prof(pt.pid):null;return p?.st?.dbl||null}catch{return null}};
-function dblCost(d,fav){
-  let c=DC[d.n];
-  const f=fav?.[d.n];if(f&&f[0]>=8){const r=f[1]/f[0];c-=Math.max(-2,Math.min(3,(r-.3)*8))}
-  return c}
+// Eigene Quote auf ein Doppel (ab 8 Versuchen): macht es bis 3 Punkte attraktiver oder bis 2 Punkte unattraktiver
+const favD=(n,fav)=>{const f=fav?.[n];return f&&f[0]>=8?-Math.max(-2,Math.min(3,(f[1]/f[0]-.3)*8)):0};
+const dblCost=(d,fav)=>DC[d.n]+favD(d.n,fav);
 const setCost=d=>d.m===1?(d.n===25?2:.3):d.m===3?(TC[d.n]??2.6):d.n===25?3.5:4;
-/* Gängige Profi-Wege (Double Out): mit drei Pfeilen bzw. zwei Pfeilen in der Hand */
-const pd=t=>t.split(' ').map(x=>x==='B'?{n:25,m:2}:x==='25'?{n:25,m:1}:{n:+x.slice(1),m:{S:1,D:2,T:3}[x[0]]});
-const STD3=Object.fromEntries(Object.entries({170:'T20 T20 B',167:'T20 T19 B',164:'T20 T18 B',161:'T20 T17 B',160:'T20 T20 D20',158:'T20 T20 D19',157:'T20 T19 D20',156:'T20 T20 D18',155:'T20 T19 D19',154:'T20 T18 D20',153:'T20 T19 D18',152:'T20 T20 D16',151:'T20 T17 D20',150:'T20 T18 D18',
+/* Übliche Wege (Double Out), je nachdem wie viele Pfeile noch in der Hand sind.
+   Grundsätze: Bull nur mit dem letzten Pfeil (50 mit zwei oder drei Pfeilen ist 10, D20, darum auch 110 zu dritt T20, 10, D20).
+   Nach einem Treffer geht derselbe Weg weiter. Einzige Ausnahme ist 121: T20 T11 D14 lässt bei einfacher 11 das Bull,
+   ein nackter Rest 61 mit zwei Pfeilen wird über 25 D18 gespielt.
+   Steht nur der erste Pfeil da, bleibt danach ein Rest bis 60 und der wird wie dort gespielt (Zahl, dann Doppel). */
+const pd=t=>t.split(' ').map(x=>x==='B'?{n:25,m:2}:x==='25'?{n:25,m:1}:/^\d/.test(x)?{n:+x,m:1}:{n:+x.slice(1),m:{D:2,T:3}[x[0]]});
+const tab=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,pd(v)]));
+const STD2=tab({110:'T20 B',107:'T19 B',104:'T18 B',101:'T17 B',100:'T20 D20',98:'T20 D19',97:'T19 D20',96:'T20 D18',95:'T19 D19',94:'T18 D20',93:'T19 D18',92:'T20 D16',91:'T17 D20',90:'T18 D18',89:'T19 D16',88:'T20 D14',87:'T17 D18',86:'T18 D16',85:'T15 D20',
+  84:'T20 D12',83:'T17 D16',82:'T14 D20',81:'T19 D12',80:'T20 D10',79:'T13 D20',78:'T18 D12',77:'T19 D10',76:'T20 D8',75:'T17 D12',74:'T14 D16',73:'T19 D8',72:'T16 D12',71:'T13 D16',70:'T18 D8',69:'T19 D6',68:'T20 D4',67:'T17 D8',66:'T16 D9',65:'25 D20',64:'T16 D8',63:'T13 D12',62:'T10 D16',61:'25 D18'});
+const STD3=tab({170:'T20 T20 B',167:'T20 T19 B',164:'T20 T18 B',161:'T20 T17 B',160:'T20 T20 D20',158:'T20 T20 D19',157:'T20 T19 D20',156:'T20 T20 D18',155:'T20 T19 D19',154:'T20 T18 D20',153:'T20 T19 D18',152:'T20 T20 D16',151:'T20 T17 D20',150:'T20 T18 D18',
   149:'T20 T19 D16',148:'T20 T20 D14',147:'T20 T17 D18',146:'T20 T18 D16',145:'T20 T15 D20',144:'T20 T20 D12',143:'T20 T17 D16',142:'T20 T14 D20',141:'T20 T19 D12',140:'T20 T20 D10',139:'T20 T13 D20',138:'T20 T18 D12',137:'T20 T19 D10',136:'T20 T20 D8',135:'T20 T17 D12',
-  134:'T20 T14 D16',133:'T20 T19 D8',132:'T20 T16 D12',131:'T20 T13 D16',130:'T20 T18 D8',129:'T19 T16 D12',128:'T18 T14 D16',127:'T20 T17 D8',126:'T19 T19 D6',125:'25 T20 D20',124:'T20 T16 D8',123:'T19 T16 D9',122:'T18 T20 D4',121:'T20 T11 D14',120:'T20 S20 D20',
-  119:'T19 T12 D13',118:'T20 S18 D20',117:'T20 S17 D20',116:'T20 S16 D20',115:'T20 S15 D20',114:'T20 S14 D20',113:'T20 S13 D20',112:'T20 S12 D20',111:'T20 S11 D20',109:'T20 S9 D20',108:'T20 S16 D16',106:'T20 S14 D16',105:'T20 S13 D16',103:'T19 S6 D20',102:'T20 S10 D16',99:'T19 S10 D16'}).map(([k,v])=>[k,pd(v)]));
-const STD2=Object.fromEntries(Object.entries({110:'T20 B',107:'T19 B',104:'T18 B',101:'T17 B',100:'T20 D20',98:'T20 D19',97:'T19 D20',96:'T20 D18',95:'T19 D19',94:'T18 D20',93:'T19 D18',92:'T20 D16',91:'T17 D20',90:'T18 D18',89:'T19 D16',88:'T20 D14',87:'T17 D18',86:'T18 D16',85:'T15 D20',
-  84:'T20 D12',83:'T17 D16',82:'T14 D20',81:'T19 D12',80:'T20 D10',79:'T19 D11',78:'T18 D12',77:'T19 D10',76:'T20 D8',75:'T17 D12',74:'T14 D16',73:'T19 D8',72:'T16 D12',71:'T13 D16',70:'T18 D8',69:'T19 D6',68:'T20 D4',67:'T17 D8',66:'T10 D18',65:'25 D20',64:'T16 D8',63:'T13 D12',62:'T10 D16',61:'T15 D8'}).map(([k,v])=>[k,pd(v)]));
+  134:'T20 T14 D16',133:'T20 T19 D8',132:'T20 T16 D12',131:'T20 T13 D16',130:'T20 T18 D8',129:'T19 T16 D12',128:'T18 T14 D16',127:'T20 T17 D8',126:'T19 T19 D6',125:'25 T20 D20',124:'T20 T16 D8',123:'T19 T16 D9',122:'T18 T20 D4',121:'T20 T11 D14',120:'T20',
+  119:'T19 T10 D16',118:'T20',117:'T20',116:'T20',115:'T20',114:'T20',113:'T20',112:'T20',111:'T20',110:'T20',109:'T20',108:'T20',107:'T19',106:'T20',105:'T20',104:'T18',103:'T19',102:'T20',101:'T20',99:'T19',79:'T19 D11',66:'T10 D18',61:'T15 D8'});
+/* Die gängige zweite Möglichkeit mit gleich vielen Pfeilen, 0 heißt: keine, die man empfehlen würde */
+const ALT2=tab({79:'T19 D11',70:'T20 D5',68:'T18 D7',66:'T10 D18',65:'T15 D10',62:'T12 D13',61:'T11 D14'});
+const ALT3=Object.assign(tab({157:'T19 T20 D20',155:'T19 T20 D19',142:'T19 T15 D20',141:'T19 T20 D12',139:'T19 T14 D20',136:'T19 T19 D11',135:'25 T20 B',134:'T19 T19 D10',133:'T19 T20 D8',132:'B B D16',131:'T19 T14 D16',129:'T20 T19 D6',126:'T20 T16 D9',123:'T20 T13 D12',121:'25 T20 D18',
+  110:'T19 13 D20',107:'T20 15 D16',104:'T19 15 D16',101:'T17 10 D20',82:'B D16',79:'T13 D20',78:'T20 D9',77:'T15 D16',76:'T16 D14',75:'T15 D15',73:'T15 D14',72:'T20 D6',71:'T17 D10',70:'T10 D20',69:'T15 D12',68:'T16 D10',66:'T14 D12',65:'T19 D4',64:'T14 D11',63:'T17 D6',62:'T14 D10',61:'25 D18',7:'1 D3'}),
+  {158:0,120:0,100:0,98:0,95:0,60:0,59:0,58:0});
+const PREF={46:'6',50:'10'};   // gleich gute Doppel, aber dieser Weg ist der übliche
 const cache=new Map();
 function routes(rem,left,fav){
   const key=rem+'|'+left+'|'+JSON.stringify(fav||0);if(cache.has(key))return cache.get(key);
   const out=[];const ends=FIN;
-  for(const e of ends)if(val(e)===rem)out.push({r:[e],c:10+dblCost(e,fav)});
-  if(left>=2)for(const a of SETUPS){const r=rem-val(a);if(r<2)continue;for(const e of ends)if(val(e)===r)out.push({r:[a,e],c:20+setCost(a)+dblCost(e,fav)})}
-  if(left>=3&&rem>40)for(let i=0;i<SETUPS.length;i++)for(let k=i;k<SETUPS.length;k++){const a=SETUPS[i],b=SETUPS[k],r=rem-val(a)-val(b);if(r<2||r>50)continue;
+  for(const e of ends)if(val(e)===rem)out.push({r:[e],c:(rem===50&&left>1?26:10)+dblCost(e,fav)});
+  // bis 60 reicht eine einfache Zahl, darüber braucht es ein Triple oder das Bull
+  if(left>=2)for(const a of SETUPS){const r=rem-val(a);if(r<2||rem<=60&&a.m!==1)continue;for(const e of ends)if(val(e)===r)out.push({r:[a,e],c:20+setCost(a)+dblCost(e,fav)-(lab(a)===PREF[rem]?.1:0)})}
+  if(left>=3&&rem>98)for(let i=0;i<SETUPS.length;i++)for(let k=i;k<SETUPS.length;k++){const a=SETUPS[i],b=SETUPS[k],r=rem-val(a)-val(b);if(r<2||r>50)continue;
     for(const e of ends)if(val(e)===r)out.push({r:[a,b,e],c:30+setCost(a)+setCost(b)+dblCost(e,fav)})}
-  const std=(left>=3&&STD3[rem])||(left>=2&&STD2[rem]);
-  if(std){const k=std.map(lab).join();const i=out.findIndex(x=>x.r.map(lab).join()===k);if(i>=0)out.splice(i,1);out.push({r:std,c:5})}
+  let std=(left>=3&&STD3[rem])||(left>=2&&STD2[rem]);
+  if(std){if(std.length<2)std=[std[0],...routes(rem-val(std[0]),left-1,fav)[0].r];
+    const k=std.map(lab).join();const i=out.findIndex(x=>x.r.map(lab).join()===k);if(i>=0)out.splice(i,1);out.push({r:std,c:5})}
   out.sort((x,y)=>x.c-y.c);if(cache.size>4000)cache.clear();cache.set(key,out);return out}
 const _finish=finish;
-finish=function(rem,left,out){if(out!==2)return _finish(rem,left,out);const r=routes(rem,left,favOf());return r.length?r[0].r:null};
-window.altRoute=(rem,left)=>{const r=routes(rem,left,favOf());if(r.length<2)return null;const f=lab(r[0].r[0]);const a=r.find(x=>lab(x.r[0])!==f&&x.r.length===r[0].r.length);return a?a.r:null};
-/* Setup-Tipp, wenn kein Finish geht */
+finish=function(rem,left,out){
+  if(out===3&&rem===50&&left>1)return pd('10 D20');   // auch bei Master Out: Bull nur mit dem letzten Pfeil
+  if(out!==2)return _finish(rem,left,out);const r=routes(rem,left,favOf());return r.length?r[0].r:null};
+window.altRoute=(rem,left)=>{const fav=favOf(),r=routes(rem,left,fav);if(r.length<2)return null;const b=r[0].r,f=lab(b[0]);
+  const l=r.filter(x=>lab(x.r[0])!==f&&x.r.length===b.length);
+  // ein Doppel, das dieser Spieler besonders gut trifft, geht vor
+  if(rem>60&&b.length===2){const a=l.find(x=>(x.r[0].m===3&&x.r[0].n>=10||x.r[0].n===25&&x.r[0].m===1)&&x.r[1].n!==b[1].n&&favD(x.r[1].n,fav)<=-1);if(a)return a.r}
+  const t=left<3&&ALT2[rem]||ALT3[rem];if(t===0)return null;
+  if(t&&t.length===b.length&&lab(t[0])!==f)return t;
+  return l[0]?.r||null};
+/* Wohin, wenn mit den Pfeilen in der Hand kein Finish geht: derselbe erste Pfeil wie beim üblichen Weg.
+   Bis 60 stellt er ein Doppel, darüber lässt auch die einfache Zahl einen guten Rest. */
 function stellTipp(rem,left){
-  let best=null;
-  for(const d of[{n:20,m:3},{n:19,m:3},{n:18,m:3},{n:17,m:3},{n:20,m:1},{n:19,m:1},{n:18,m:1},{n:16,m:1},{n:12,m:1},{n:10,m:1},{n:8,m:1}]){
-    const l=rem-val(d);if(l<2)continue;
-    const r1=routes(l,1,favOf())[0],r2=routes(l,2,favOf())[0],r3=routes(l,3,favOf())[0];
-    const sc=left>1?(r1?r1.c:r2?r2.c+5:r3?r3.c+20:200):(r1?r1.c-5:r2?r2.c:r3?r3.c+8:200+l/10);
-    if(!best||sc<best.sc)best={d,l,sc,r:r1||r2||r3}}
-  // ganz kleiner ungerader Rest: mit einer kleinen Zahl auf ein Doppel stellen
-  if(!best||best.sc>=200)for(const n of[1,3,5,7]){const l=rem-n,r=l>1&&routes(l,1,favOf())[0];if(r&&(!best||r.c<best.sc))best={d:{n,m:1},l,sc:r.c,r}}
-  return !best||best.sc>=200?null:best}
+  const fav=favOf(),gut=l=>routes(l,3,fav).length>0;let d={n:20,m:3};
+  if(rem<=118){const r=routes(rem,rem<=60?2:3,fav)[0];if(!r)return null;d=r.r[0]}
+  // letzter Pfeil: Lässt die einfache 20 eine Zahl ohne Finish stehen, auf die 19 oder 18 wechseln
+  else if(left===1&&!gut(rem-20)&&rem-20<=170){const n=[19,18].find(n=>gut(rem-n)&&gut(rem-3*n));if(n)d={n,m:3}}
+  const l=rem-val(d);if(!gut(l))return null;
+  const r=left>1&&routes(l,left-1,fav)[0]||routes(l,3,fav)[0];
+  return{d,l,sc:r.c,r}}
 window.stellTipp=stellTipp;
 function setupTip(rem,left){const best=stellTipp(rem,left);if(!best)return null;
   return`Kein Finish. ${lab(best.d)} spielen, dann bleibt <b>${best.l}</b>${best.r?` (${best.r.r.map(lab).join(' · ')})`:''}`}
