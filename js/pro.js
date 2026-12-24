@@ -88,7 +88,7 @@ updPlay=function(){_upd();if(!G||view!=='game')return;const j=judge();if(G.over!
 const _throw=throwDart;
 throwDart=function(d,src){
   let tgt=null,pi=null;
-  if(G&&G.over===null&&G.mode==='x01'&&G.o.out===2&&src!=='bot'&&src!=='key'&&sel===null&&cur().kind!=='bot'){const j=judge();if(!j.done){const r=j.rem;if(r===50)tgt=25;else if(r<=40&&r%2===0)tgt=r/2;pi=G.cur}}
+  if(G&&G.over===null&&G.mode==='x01'&&G.o.out===2&&src!=='bot'&&src!=='key'&&sel===null&&cur().kind!=='bot'){const j=judge();if(!j.done){const r=j.rem;if(r===50){if(G.turn.length===2||d.n===25)tgt=25}else if(r<=40&&r%2===0)tgt=r/2;pi=G.cur}}
   // Korrektur eines Pfeils: Doppelquote mitkorrigieren (Treffer neu bewerten, weggefallene Pfeile austragen)
   const fix=G&&G.over===null&&sel!==null&&src!=='bot'&&src!=='cam'?{i:sel,pi:G.cur,old:G.turn.slice()}:null;
   const n0=G?.turn?.length;_throw(d,src);
