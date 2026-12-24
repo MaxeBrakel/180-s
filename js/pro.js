@@ -151,7 +151,7 @@ document.addEventListener('keydown',e=>{if(!padOn()||view!=='game'||!document.ge
 
 /* ---------- Erklär-Tipps beim ersten Mal ---------- */
 const TIPS={
-  home:['Willkommen bei 180’s','Die große Karte startet sofort ein 501. Einen Gegner suchst du dir unter <b>Gegen Bot</b> oder <b>Spielen</b> aus. Mit der <b>Kamera</b> zählt 180’s deine Pfeile selbst. Gute Aufnahmen, Finishes und Siege bringen Münzen für den Shop.'],
+  home:['Willkommen bei 180’s','Über die große Karte richtest du dein erstes Spiel ein. Danach startet sie es immer sofort wieder. Allein da? Such dir unter <b>Gegen Bot</b> einen Gegner. Mit der <b>Kamera</b> zählt 180’s deine Pfeile selbst. Gute Aufnahmen, Finishes und Siege bringen Münzen für den Shop.'],
   game:['So zählst du',()=>'Tippe auf die Scheibe, <b>wo dein Pfeil steckt</b>. Falsch getippt? Den Pfeil oben antippen und neu tippen.'+(G?.mode==='x01'?' Lieber nur die Summe eingeben? Oben auf <b>Zahlen</b>.':'')+' Mit der <b>Kamera</b> zählt 180’s von selbst.'],
   pad:['Zahleneingabe','Summe der drei Pfeile eintippen und OK oder eine Schnelltaste. Beim Finish auf <b>Gecheckt</b>. Die Doppelquote zählt nur, wenn du auf der Scheibe tippst.'],
   play:['Spiel einrichten','Modus und Länge wählen, dann Mitspieler dazu: Gäste, Bots oder Freunde mit Konto über <b>Einchecken</b>. Ungleich stark? Mit <b>Vorgabe</b> startet der Schwächere mit weniger Punkten.'],
