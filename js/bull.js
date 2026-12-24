@@ -41,7 +41,8 @@ function starte(f){const re=Cam.rearm,steckt=Cam.w?.darts>0;if(steckt)Cam.rearm=
 const _sg=startGame;
 startGame=function(mode,o,parts,tag){
   if(!o?.bull)return _sg.apply(this,arguments);
-  o={...o};delete o.bull;if(parts.length<2)return _sg(mode,o,parts,tag);
+  // Sätze und Best of gibt js/match.js nur während des Startens mit, das Spiel beginnt hier aber erst nach dem Ausbullen
+  o={...o,...(mode==='x01'&&window.fmtPend?.()||{})};delete o.bull;if(parts.length<2)return _sg(mode,o,parts,tag);
   L={mode,o,parts,tag,b:neu(parts.map((_,i)=>String(i)))};mein=null;Cam.ready();go('bull');lokal()};
 const _go=go;
 go=function(v){if(L&&!['bull','camera'].includes(v)){L=null;clearTimeout(ausT);clearTimeout(botT)}clearTimeout(uhr);
