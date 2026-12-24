@@ -93,7 +93,9 @@ try{
   ok(!late.length,'nach Zurück keine veraltete Ansage („Ben“)',late);
   ok(await p.evaluate(()=>!speechSynthesis.speaking),'Zurück bricht laufende Ansage ab');
   // Satz-Ansage bei Zurück ebenfalls verworfen
-  ok(await p.evaluate(()=>typeof sayLater==='function'&&/sayLater/.test(String(MODES.x01.apply))),'Satz-Ansage läuft über sayLater (verwerfbar)');
+  const satz=await p.evaluate(()=>{const alt=sayLater,g0=G,da=[];sayLater=(t,ms,q)=>da.push([t,ms,q]);
+    try{startGame('x01',{start:301,out:2,legs:1,sets:2},[{kind:'g',name:'Ada'},{kind:'g',name:'Bo'}]);const q=G.ps[0];q.rem=40;G.turn=[{n:20,m:2}];next();return da}finally{sayLater=alt;G=g0}});
+  ok(satz.some(([t,ms,q])=>/^Satz für Ada/.test(t)&&ms>0&&q===true),'Satz-Ansage läuft über sayLater (verwerfbar)',satz);
   // Ton aus
   await p.evaluate(()=>{SET.voice=false;window.__tts.log.length=0;callScore(100);SET.voice=true});ok(!(await log(p)).length,'Ton aus → keine Ansage');
   // Lautstärke
