@@ -684,7 +684,7 @@ class Watcher{
     // Kamera hat sich verschoben und steht wieder still: gleich neu auswerten statt bis zur nächsten Runde zu warten
     if(this.quiet>4&&Math.abs(S.disp-(this.evD||0))>1&&S.stable())this.quiet=3;
     this.hist.push(d);if(this.hist.length>4)this.hist.shift();
-    if(++this.quiet!==4){if(this.empty&&!this.pull&&!this.big&&(this.quiet%16===6||this.quiet%16===9))this.rand(d,full);if(this.quiet>(this.pull||this.big?9:this.darts?22:40)){this.quiet=0;this.hist=[]}return}
+    if(++this.quiet!==4){if(this.empty&&!this.pull&&!this.big&&!this.alt&&(this.quiet%16===6||this.quiet%16===9))this.rand(d,full);if(this.quiet>(this.pull||this.big?9:this.darts?22:40)){this.quiet=0;this.hist=[]}return}
     const fr=this.hist;this.hist=[];if(full)d=full();if(S.disp<.15&&this.empty)d=this.avg(fr,d,full?S.box():null);this.evD=S.disp;let A=this.aligned(d);
     if(!this.empty){if(!A.raw){this.rebase(d);A={c:d,raw:true}}
       // Beim Übernehmen stecken noch Pfeile: nicht als leere Scheibe nehmen, sondern warten, bis sie gezogen sind (sure: der Spieler sagt, sie ist leer)
@@ -700,7 +700,7 @@ class Watcher{
     // Leer? Maßstab sind die Pfeile dieser Aufnahme: verstreute Reste (Licht, Einstichlöcher, Kantenrauschen) dürfen „Pfeile ziehen“ nicht festhalten
     const eb=e.n<min?0:Vision.blob(e);
     // Nach einem Kameraausfall ist schon der Nächste dran (alt): Was jetzt noch steckt, gehört zur alten Aufnahme. Warten, bis es gezogen ist, und nichts davon zählen
-    if(this.alt&&e.n<=cal.area*.14){if(!this.sure&&eb>=min&&(eb>=this.alt*.35||Vision.stuck(cal,A.c).hit)){if(!this.voll){this.voll=true;this.note('voll',{})}this.cb.state('voll');return}
+    if(this.alt&&e.n<=cal.area*.14){if(!this.sure&&(eb>=min||this.aussen(d))){this.quiet=0;if(!this.voll){this.voll=true;this.note('voll',{})}this.cb.state('voll');return}
       this.alt=this.voll=false;if(e.n>=min){this.empty=this.refI=this.keep(A);this.softE=this.softR=!A.raw;this.clear();this.cb.state('ready');return}}
     const lim=this.sz&&this.pull?Math.max(min,this.sz*.35):min;
     if(this.pull&&e.n>=min){if(Math.abs(e.n-this.rest)<Math.max(min,this.rest*.15))this.restN++;else{this.rest=e.n;this.restN=0}}
@@ -764,11 +764,16 @@ class Watcher{
     else{if(!this.cand)this.cb.blind?.();this.note('unklar',{D:D.n})}this.cb.state('ready');
   }
   out(){this.ad=[];this.wait=false;this.cb.takeout()}
+  // Weiterer Umkreis um die Scheibe
+  weit(){const cal=this.cal;
+    if(this.oC!==cal){this.oC=cal;let x0=cal.w,x1=0,y0=cal.h,y1=0;for(let i=0;i<36;i++){const a=i*Math.PI/18,p=Vision.map(cal.H,340*Math.sin(a),340*Math.cos(a));x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
+      this.cO={...cal,roi:[Math.max(0,x0|0),Math.max(0,y0|0),Math.min(cal.w,x1|0),Math.min(cal.h,y1|0)]};this.refO=this.known=this.cand=null;this.ad=[];this.wait=false}}
+  // Ragt neben den Ringen ein Pfeil nach außen? Vergleich mit dem Leerbild
+  aussen(d){this.weit();const co=this.cO,A=this.aligned(d,co.roi),D=Vision.diff(this.empty,A.c,co,30,!A.raw||this.softE);if(D.n<this.cal.area*.0015)return false;const t=Vision.dart(D,co,this.empty,A.c);return!!(t&&this.slim(D,co,t))}
   // Pfeile neben dem Double, die nach außen ragen: Barrel und Flight liegen außerhalb des Prüfbereichs, die Nadel allein ist zu klein.
   // Darum bei ruhigem Bild ein zweiter Vergleich mit weiterem Umkreis gegen die leere Umgebung. Gemeldet wird nur, was zweimal gleich aussieht, schlank ist und mit der Spitze neben den Ringen steckt
   rand(d,full){const S=this.stab,cal=this.cal;if(!S.ok||!S.stable())return;if(full)d=full();
-    if(this.oC!==cal){this.oC=cal;let x0=cal.w,x1=0,y0=cal.h,y1=0;for(let i=0;i<36;i++){const a=i*Math.PI/18,p=Vision.map(cal.H,340*Math.sin(a),340*Math.cos(a));x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
-      this.cO={...cal,roi:[Math.max(0,x0|0),Math.max(0,y0|0),Math.min(cal.w,x1|0),Math.min(cal.h,y1|0)]};this.refO=this.known=this.cand=null;this.ad=[];this.wait=false}
+    this.weit();
     const co=this.cO,A=this.aligned(d,co.roi);if(!this.refO){if(this.empty&&!this.softE){this.refO=this.empty;this.softO=false}else if(!this.darts){this.refO=this.keep(A);this.softO=!A.raw;return}else return}
     const D=Vision.diff(this.refO,A.c,co,30,!A.raw||this.softO),{m,W,Hh}=D,C=8,cw=Math.ceil(W/C),ch=Math.ceil(Hh/C),min=cal.area*.0015,cells=()=>{const c=new Uint16Array(cw*ch);for(let y=0;y<Hh;y++)for(let x=0;x<W;x++)if(m[y*W+x]===2)c[(y>>3)*cw+(x>>3)]++;
       const o=new Uint8Array(cw*ch);for(let y=0;y<ch;y++)for(let x=0;x<cw;x++)if(c[y*cw+x]>3)for(let b=Math.max(0,y-1);b<=Math.min(ch-1,y+1);b++)o.fill(1,b*cw+Math.max(0,x-1),b*cw+Math.min(cw-1,x+1)+1);return o};
@@ -1818,7 +1823,7 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
   fort(neu,a,k=Leer.key(),n=G?.turn.length){const w=a?.w;if(!w||!neu||w===neu||!w.empty||Date.now()-a.t>300000||w.cal.w!==neu.cal.w||w.cal.h!==neu.cal.h)return neu;
     if(Vision.ref.some(([x,y])=>{const p=Vision.map(w.cal.H,x,y),q=Vision.map(neu.cal.H,x,y);return Math.hypot(p[0]-q[0],p[1]-q[1])>8}))return neu;   // Handy steht jetzt anders
     w.cb=neu.cb;w.sure=neu.sure;w.prev=w.prevR=null;w.hist=[];w.quiet=w.mvT=w.handT=w.handL=w.big=0;
-    if(a.k!==k){const g=[...w.szs||[]].sort((x,y)=>x-y);w.clear();w.refI=w.empty;w.softR=w.softE;w.ad=[];w.wait=w.voll=false;w.alt=n?false:g[g.length>>1]||w.cal.area*.0036}return w},   // n: Pfeile, die für den Nächsten schon eingetragen sind
+    if(a.k!==k){w.clear();w.refI=w.empty;w.softR=w.softE;w.ad=[];w.wait=w.voll=false;w.neu=0;w.alt=!n}return w},   // n: Pfeile, die für den Nächsten schon eingetragen sind
   stop(){this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.on=false;this.w=null;this.wasOn=false;this.lost=null;this.lock?.release?.().catch(()=>{});drawPill();if(view==='camera')drawCam()},
   loop(g=this.gen){
     if(!this.stream||g!==this.gen)return;const t0=performance.now(),D=this.dbg||(this.dbg={fr:0,fd:0,stall:0,err:'',ct:-1,kick:0});

@@ -2,6 +2,7 @@
 // Künstliche Kamera wie in test/camgame.js, wahlweise mit einem Handy oder mit zweitem Kamera-Handy. Die Verbindung der beiden wird nachgebildet, nichts geht ins Internet.
 // Ein eigenes Modell zählt mit. Nach jedem Schritt müssen Pfeile, Reste, Spieler und Kamera-Schild stimmen, sonst steht das Ereignis mit Verlauf in der Ausgabe.
 // Aufruf: node test/ausdauer.js http://localhost:8102/ [eins|zwei] [Startzahl] [Minuten] [Ordner für Bilder]
+// OHNEBOT=1: nur Spiele gegen einen Gast, damit NUR=... öfter drankommt
 const fs=require('fs'),path=require('path');let pw;try{pw=require('playwright')}catch{pw=require('/opt/node22/lib/node_modules/playwright')}
 const URL=process.argv[2]||'http://localhost:8102/',ZWEI=process.argv[3]==='zwei',MIN=+process.argv[5]||4,OUT=process.argv[6];let seed=+process.argv[4]||1;
 const NUR=(process.env.NUR||'').split(',').filter(Boolean);   // nur diese Ereignisse, zum Nachstellen
@@ -47,7 +48,7 @@ const NETZ=`(()=>{__netzNeu();const f=()=>({createClient:()=>({auth:{getSession:
   await zeig([]);await einrichten();
   /* ---------- Modell ---------- */
   const run=(rem,ds)=>{let r=rem;for(let i=0;i<ds.length;i++){r-=val(ds[i]);if(!r&&ds[i].m===2)return{win:1,u:i+1,rem:0,done:1};if(r<2)return{u:i+1,rem,done:1,bust:1}}return{rem:r,u:ds.length,done:ds.length>2}};
-  let m;const neuesSpiel=async()=>{const bot=R()<.5;m={bot,cur:0,turn:[],rem:[101,101],legs:[0,0],leg:0};log('neues Spiel gegen '+(bot?'Bot':'Tom'));brett=[];await zeig([]);
+  let m;const neuesSpiel=async()=>{const bot=!process.env.OHNEBOT&&R()<.5;m={bot,cur:0,turn:[],rem:[101,101],legs:[0,0],leg:0};log('neues Spiel gegen '+(bot?'Bot':'Tom'));brett=[];await zeig([]);
     await p.evaluate(b=>{closeModal();startGame('x01',{start:101,out:2,legs:3},[{kind:'p',pid:me().id,name:me().name},b?botPart(2):{kind:'g',name:'Tom'}])},bot)};
   const soll=async(t)=>{const s=await st();if(s.over!==null)return m.over||(await melde(t+': Spiel vorbei, laut Modell nicht'),false);
     if(m.bot&&s.bot){return true}const a=JSON.stringify([s.cur,s.turn,s.rem[m.cur]]),b=JSON.stringify([m.cur,m.turn.map(lab),m.rem[m.cur]]);if(a!==b){await melde(`${t}: ist ${a}, soll ${b}`);return false}return true};
@@ -86,9 +87,9 @@ const NETZ=`(()=>{__netzNeu();const f=()=>({createClient:()=>({auth:{getSession:
     // Wie eben, aber die alten Pfeile stecken noch, wenn die Kamera wieder läuft. Sie gehören nicht dem Nächsten
     async kameraSteckt(){if(m.bot||run(m.rem[m.cur],m.turn).done)return true;log('Kamera fällt aus, Pfeile bleiben stecken');await k.evaluate(()=>Cam.stream.getVideoTracks()[0].dispatchEvent(new Event('ended')));if(!await until(p,()=>$('camPill').dataset.f==='rot'&&!!document.getElementById('camAlarm'),9000)){await melde('Ausfall wird nicht gemeldet');return false}
       while(!run(m.rem[m.cur],m.turn).done){const d=ziel();log(`trägt ${lab(d)} von Hand ein`);await klick(d);m.turn.push(d);await zeig([...brett,frei(d)]);if(!await soll('von Hand'))return false}
-      if(run(m.rem[m.cur],m.turn).win)await sleep(6000);await p.click('#bNext');wechsel();log('Weiter von Hand, Pfeile stecken noch');if(m.over)return false;await sleep(1500);
+      if(run(m.rem[m.cur],m.turn).win)await sleep(6000);await p.click('#bNext');wechsel();log('Weiter von Hand, Pfeile stecken noch');await sleep(1500);
       log('startet die Kamera neu');if(ZWEI)await k.evaluate(()=>ACT.clDRestart());else await p.evaluate(()=>Cam.revive());if(!await until(k,()=>Cam.on,15000)){await melde('Kamera startet nicht');return false}
-      await sleep(5000);if(!await soll('alte Pfeile stecken noch'))return false;log('zieht die alten Pfeile');await zeig([]);await sleep(4000);if(!await soll('alte Pfeile gezogen'))return false;await schild('Ziehen der alten Pfeile');return wurf(ziel(),'erster Pfeil danach')},
+      if(m.over)return false;await sleep(5000);if(!await soll('alte Pfeile stecken noch'))return false;log('zieht die alten Pfeile');await zeig([]);await sleep(4000);if(!await soll('alte Pfeile gezogen'))return false;await schild('Ziehen der alten Pfeile');return wurf(ziel(),'erster Pfeil danach')},
     // Handy mit eigener Kamera kurz gedreht: Das Bildformat wechselt, danach muss es mit steckenden Pfeilen genau da weitergehen
     async kameraDrehen(){if(ZWEI)return true;log('dreht das Handy mit der Kamera hin und zurück');await k.evaluate(()=>__cam.rotate(true));await sleep(1500);await k.evaluate(()=>__cam.rotate(false));if(!await until(k,()=>Cam.on&&Cam.st==='ready',15000)){await melde('nach dem Drehen nicht bereit');return false}await sleep(1500);return soll('nach dem Drehen')},
     // Knapp am Draht: Die Kamera fragt nach, der Spieler zieht aber einfach
