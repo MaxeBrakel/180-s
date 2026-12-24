@@ -37,9 +37,11 @@ function lesen(s){
     o={c1:a[1],c2:a[2],c3:a[3],m:a[4],k:a[5],b:a[6]==='1',f:a[7],s:a[8],w1:a[9],w2:a[10],h:a[11],u:a[12],x:a[13]==='1',z:a[14]===''?null:+a[14],...LEER,n:name(a[neu?23:15]).trim()};
     if(neu)ZUS.forEach(([k],i)=>o[k]=k==='nv'?a[15+i]==='1':a[15+i]);Object.freeze(o)}
   if(merk.size>200)merk.clear();merk.set(s,o);return o}
+// Feste Liste statt Katalog: Profile werden schon geprüft, bevor js/cheer.js seine Artikel anmeldet
+const JUBELN='fist nod jump spin flex crowd slide fire ice snow crown tanz prost trikot mikro ritt pokal'.split(' ').map(x=>'cel_'+x);
 /* Für cleanAv: nur gültige Trikots kommen durch, immer neu zusammengesetzt */
 const rein=s=>{const o=lesen(s);return o?text(o):null};
-function putzen(av,o){const t=rein(av.tr);if(t)o.tr=t;if(Array.isArray(av.ts)){const l=av.ts.slice(0,3).map(x=>rein(x)||'');while(l.length&&!l.at(-1))l.pop();if(l.length)o.ts=l}if(typeof av.ju==='string'&&/^(\w{0,16},){4}\w{0,16}$/.test(av.ju)){const j=av.ju.split(',').map(x=>/^cel_[a-z]{2,11}$/.test(x)&&typeof item==='function'&&item(x)?.t==='cel'?x:'').join();if(j!==',,,,')o.ju=j}return o}
+function putzen(av,o){const t=rein(av.tr);if(t)o.tr=t;if(Array.isArray(av.ts)){const l=av.ts.slice(0,3).map(x=>rein(x)||'');while(l.length&&!l.at(-1))l.pop();if(l.length)o.ts=l}if(typeof av.ju==='string'&&/^(\w{0,16},){4}\w{0,16}$/.test(av.ju)){const j=av.ju.split(',').map(x=>JUBELN.includes(x)?x:'').join();if(j!==',,,,')o.ju=j}return o}
 const ohne=(av,k=['tr','ts','ju'])=>{if(!av)return av;const o={...av};for(const x of k)delete o[x];return o};
 /* Profil vom Server: kennt er die Trikots (noch) nicht oder ist hier etwas ungesendet, bleibt der Stand dieses Geräts */
 const zusammen=(alt,neu,offen)=>{if(!alt||!neu)return neu;let o=neu;if((alt.ts||alt.tr)&&(offen||!neu.ts)){o=ohne(neu,['tr','ts']);if(alt.tr)o.tr=alt.tr;if(alt.ts)o.ts=alt.ts}if(offen||alt.ju&&!neu.ju){o={...o};if(alt.ju)o.ju=alt.ju;else delete o.ju}return o};

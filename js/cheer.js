@@ -100,7 +100,7 @@ const css=`
 @keyframes pBleib{0%{transform:translate(calc(50vw - 50%),70vh)}8%,93%{transform:translate(calc(50vw - 50%),0)}100%{transform:translate(calc(50vw - 50%),90vh)}}
 @keyframes pRutsch{0%{transform:translate(-90vw,0)}25%,93%{transform:translate(calc(50vw - 50%),0)}100%{transform:translate(calc(50vw - 50%),90vh)}}
 #cheer.rund .dancer.d3{width:min(100vw,460px);aspect-ratio:4/5;animation-timing-function:cubic-bezier(.2,.8,.3,1)}#cheer.rund .shadow,#cheer.rund .spot{display:none}#cheer.rund .body canvas{filter:none}
-#cheer.szene{pointer-events:auto;touch-action:manipulation}#cheer.szene .dim{animation:chDim2 var(--TG) linear both}#cheer.rund .dancer.d3.voll{inset:0;width:100%;height:100%;aspect-ratio:auto;transform:none;animation:chWeg var(--TG) linear both}
+#cheer.rund .body{animation:none}#cheer.szene{pointer-events:auto;touch-action:manipulation}#cheer.szene .dim{animation:chDim2 var(--TG) linear both}#cheer.rund .dancer.d3.voll{inset:0;width:100%;height:100%;aspect-ratio:auto;transform:none;animation:chWeg var(--TG) linear both}
 #cheer.auf{pointer-events:auto;touch-action:manipulation}#cheer .cap,#cheer .volk,#cheer .kegel,#cheer i{pointer-events:none}@keyframes chDim2{0%,100%{opacity:0}3%,95%{opacity:1}}@keyframes chWeg{0%,95%{opacity:1}100%{opacity:0}}
 @keyframes mNone{0%,100%{transform:none}}
 #cheer .dancer.d3{aspect-ratio:3/4;width:min(72vw,420px)}

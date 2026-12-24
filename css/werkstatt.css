@@ -44,7 +44,7 @@ body.tw-an{overflow:hidden}body.tw-an #modal{z-index:80}
 #tw .tw-w [aria-pressed=true],#tw .tw-cs [aria-pressed=true]{background:#fff;color:var(--k-tinte)}
 #tw .tw-paare button{flex-direction:row;gap:8px;padding:0 14px 0 9px}
 .tw-mu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
-#tw .tw-mu button{min-width:0;padding:5px;justify-content:flex-start}.tw-mu img{width:100%;height:46px;object-fit:cover;border-radius:10px;display:block}#tw .tw-mu small{white-space:normal;font-size:13px;overflow-wrap:anywhere;hyphens:auto}
+#tw .tw-mu button{min-width:0;padding:5px;justify-content:flex-start}.tw-mu img{width:100%;height:46px;object-fit:cover;border-radius:10px;display:block}#tw .tw-mu small{white-space:normal;font-size:12px;letter-spacing:-.01em;overflow-wrap:anywhere;hyphens:auto}
 .tw-sy svg{width:36px;height:36px}.tw-kr svg{width:60px;height:44px}#tw .tw-t button{min-width:56px;padding:0 16px}
 .tw-sf b{font-size:30px;line-height:1}.sf-schmal{font-family:"Sofia Sans Extra Condensed"}.sf-kraft{font-family:"Anton 180"}.sf-rund{font-family:"Figtree 180"}#tw .tw-sf button{min-width:90px}
 .tw-cs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-bottom:var(--s2)}.tw-cs:empty{display:none}
