@@ -1,0 +1,18 @@
+// Trefferquote: Vergleich Kamera gegen Endstand. Aufruf: node test/quote.js http://localhost:8099/ [Bildordner]
+const{chromium}=require('playwright');const U=process.argv[2]||'http://localhost:8099/',O=process.argv[3];let f=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FEHLER ')+t);if(!c)f++};
+(async()=>{const b=await chromium.launch(),c=await b.newContext({viewport:{width:393,height:852},deviceScaleFactor:O?2:1,serviceWorkers:'block'}),p=await c.newPage(),err=[];p.on('pageerror',e=>err.push(e.message));await c.route(/supabase/,r=>r.abort());
+await p.addInitScript(()=>localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1})));await p.goto(U);await p.fill('#eName','Tom');await p.click('[data-act=esave]');await p.waitForFunction(()=>me()?.name==='Tom');
+await p.evaluate(()=>{window.w=(n,m,src='cam')=>throwDart({n,m},src);window.zug=l=>{for(const[n,m,s]of l)w(n,m,s);next()};window.neu=(st=501)=>{startGame('x01',{start:st,out:1,legs:1},[{kind:'p',pid:me().id,name:'Tom'},{kind:'g',name:'Gast'}]);Cam.on=true};window.q=()=>Quote.zaehle(G)});
+let r=await p.evaluate(()=>{neu();zug([[20,3],[20,1],[5,1]]);return q()});ok(r.n===3&&r.ok===3&&!r.l.length,'alles richtig: 3 von 3');
+r=await p.evaluate(()=>{w(19,3);w(20,1);w(1,1);sel=0;w(19,1,'tap');sel=1;w(20,1,'tap');next();return q()});ok(r.n===6&&r.ok===5&&r.falsch===1&&r.l[0].join()==='T19,19','geändert zählt als falsch, bestätigt als richtig '+JSON.stringify(r.l));
+r=await p.evaluate(()=>{w(20,1);sel=0;w(5,1,'tap');sel=0;w(20,1,'tap');w(3,1,'tap');w(0,0,'tap');next();return q()});ok(r.n===8&&r.ok===6&&r.nicht===1,'zurückgeändert ist richtig, von Hand ist nicht gesehen, Daneben von Hand zählt nicht');
+r=await p.evaluate(()=>{w(20,1);undo();w(1,1);w(18,1);undo();next();return q()});ok(r.n===9&&r.ok===7&&r.zuviel===2,'gelöschte Pfeile sind zu viel gezählt '+JSON.stringify(r));
+r=await p.evaluate(()=>{w(20,3);undo();w(20,1,'tap');next();return q()});ok(r.n===10&&r.falsch===2&&r.zuviel===2,'gelöscht und von Hand neu: falsch gelesen');
+r=await p.evaluate(()=>{w(7,1);w(8,1);next();const a=q().ok;while(G.log.length>17)undo();return[a,G.turn.length,G.log.length]});r=await p.evaluate(()=>{const n=q();return n});ok(!err.length,'ganze Aufnahme zurück ohne Fehler');
+r=await p.evaluate(()=>{neu(40);Cam.on=false;w(1,1,'tap');next();return q()});ok(r.n===0,'ohne Kamera keine Quote');
+await p.evaluate(()=>{neu(101);zug([[20,1],[1,1],[1,1]]);zug([[20,1,'bot'],[5,1],[5,1]]);w(20,1);w(19,3);sel=1;w(19,1,'tap');w(20,1,'tap');next();zug([[5,1],[5,1],[5,1]]);w(20,1);undo();w(20,1)});
+r=await p.evaluate(()=>{next();return{o:G.over,n:Quote.liste().length,q:Quote.liste().slice(-1)[0]}});ok(r.o===0&&r.n===1&&r.q.falsch===1&&r.q.nicht===1&&r.q.zuviel===1,'nach dem Spiel gespeichert '+JSON.stringify(r));
+await p.waitForFunction(()=>view==='summary');await p.waitForSelector('.qt');await p.waitForTimeout(2500);await p.evaluate(()=>{document.querySelector('.qt').scrollIntoView({block:'center'})});ok(/richtig erkannt/.test(await p.textContent('.qt')),'Karte im Ergebnis');if(O)await p.screenshot({path:O+'/quote.png'});
+ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'nichts ragt seitlich heraus');
+await p.evaluate(()=>{neu(20);w(20,1);next()});await p.waitForFunction(()=>view==='summary'&&/Letzte 2 Spiele/.test(document.querySelector('.qt')?.textContent||''));ok(true,'zweites Spiel: Schnitt über die letzten Spiele');
+ok(!err.length,'keine Seitenfehler '+err.join(' | '));await b.close();process.exit(f?1:0)})().catch(e=>{console.log('  FEHLER Abbruch',e.message.slice(0,400));process.exit(1)});
