@@ -3,7 +3,7 @@ from lade import *
 from PIL import Image
 import jax,jax.numpy as jnp,optax
 from jax import lax,random
-N=96;MM=.5
+N=96;MM=float(os.environ.get('KI_MM','.5')) # mm je Bildpunkt, .75 = weiter Blick
 def init(key,ch=(8,16,32,48),inp=9):
     P={};ks=iter(random.split(key,40))
     def c(n,i,o,k=3):P[n]={'w':random.normal(next(ks),(k,k,i,o))*np.sqrt(2/(k*k*i)),'b':jnp.zeros(o)}
