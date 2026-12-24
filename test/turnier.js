@@ -99,6 +99,9 @@ let pass=0,fail=0;const ok=(c,m,x)=>{if(c)pass++;else{fail++;console.log('  FAIL
   ok(di.b[0]===92&&di.rb===209,'Ab dem ersten Doppel zählt alles',di.b);ok(di.c[0]===170&&di.rc===131,'Bull öffnet auch',di.c);ok(di.rd===149,'Danach zählt jeder Pfeil',di.rd);
   ok(di.win&&di.leg[0]===1&&di.leg[1].every(x=>x[0]===301&&!x[1]),'Neues Leg: wieder erst ein Doppel',di.leg);ok(!di.pad&&!di.brett&&di.pad2,'Zahlenfeld erst, wenn das Doppel da ist',[di.pad,di.brett,di.pad2]);
   ok(di.un[0]===0&&di.un[1]===true,'Rückgängig stellt auch das Doppel wieder her',di.un);
+  // Zahlenfeld gewählt, aber noch kein Doppel: Tippen auf der Tastatur bucht nichts und blendet das Brett nicht aus
+  await pg.evaluate(()=>{G=null;SET.pad=true;startGame('x01',{start:301,out:2,legs:2,in:2},[{kind:'g',name:'A'},{kind:'g',name:'B'}])});await pg.keyboard.type('60');await pg.keyboard.press('Enter');await pg.waitForTimeout(300);
+  const ta=await pg.evaluate(()=>{const o=[G.cur,G.log.length,G.turn.length,!!document.getElementById('pad'),document.getElementById('board').style.display];SET.pad=false;return o});ok(J(ta)==='[0,0,0,false,""]','Tastatur vor dem ersten Doppel zählt nichts',ta);
   const bi=await pg.evaluate(async()=>{const r=[];for(const b of[1,10,20]){T={mode:'ko',o:{start:301,out:2,legs:1,in:2},players:['X','Y'],pp:{X:{kind:'bot',bot:b,name:'X'},Y:{kind:'bot',bot:b,name:'Y'}},rounds:[[{a:'X',b:'Y',w:null}]]};r.push((await Turnier.simuliere(T,[0,0])).over!==null)}T=null;return r});
   ok(bi.every(Boolean),'Bots kommen mit Double In zurecht',bi);
   // Ohne Anzeige ausgespielte Spiele: gleicher Schnitt wie dieselben Duelle am Brett

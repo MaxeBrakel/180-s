@@ -125,7 +125,8 @@ function split(S){let best=null;
   for(let a=0;a<LIST.length;a++)for(let b=a;b<LIST.length;b++){const r=S-val(LIST[a])-val(LIST[b]);if(r<0)continue;
     for(let c=b;c<LIST.length;c++){if(val(LIST[c])!==r)continue;const ds=[LIST[a],LIST[b],LIST[c]],cost=ds.reduce((s,d)=>s+tier(d)+(d.n===20||!d.m?0:.01),0);if(!best||cost<best.c)best={ds,c:cost}}}
   return best?.ds.sort((x,y)=>val(y)-val(x))||null}
-const padOn=()=>SET.pad&&G&&G.mode==='x01'&&G.over===null;
+// Vor dem ersten Doppel (Double In) zählt man auf der Scheibe, dann nimmt auch die Tastatur keine Summe an
+const padOn=()=>SET.pad&&G&&G.mode==='x01'&&G.over===null&&!(G.o.in===2&&!cur().drin);
 function enter(S,darts){
   if(!G||G.turn.length||cur().kind==='bot')return;
   const j=judge(),rem=j.rem,out=G.o.out;let ds,bust=false;
