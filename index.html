@@ -1464,6 +1464,7 @@ function closeModal(){$('modal').hidden=true;$('modal').innerHTML='';const b=mod
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
 
 /* Start */
+const gegen=a=>{const n=a.map(q=>q.name);return n.length>2?n.slice(0,-1).join(', ')+' und '+n.at(-1):n.join(' gegen ')};
 function vHome(){
   const p=me(),L=lvl(p.xp),ql=quests(p),fc=FEATURED[new Date().getMonth()],C=COLLS[fc],left=collLeft(fc),st=p.st;saveP();
   const su=SETUP&&SETUP.parts?.length?SETUP:null,solo=su&&su.parts.length===1,h=new Date().getHours(),run=G&&G.over===null&&MODES[G.mode];
@@ -1471,10 +1472,10 @@ function vHome(){
   const date=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
   const last=p.hist.find(x=>x.avg!=null),co=st.coA?Math.round(st.coH/st.coA*100):null,pct=Math.round(L.cur/L.need*100);
   const done=ql.filter(q=>q.done).length,fmt=n=>Number(n).toLocaleString('de-DE');
-  const qTitle=su?esc(setupName(su)):'501',qSub=su?(solo?'Allein an der Scheibe. Gegner wählst du unter Spielen.':esc(su.parts.map(q=>q.name).join(' gegen '))):'Spieler wählen und loswerfen';
+  const qTitle=su?esc(setupName(su)):'501',qSub=su?(solo?'Allein an der Scheibe. Gegner wählst du unter Spielen.':esc(gegen(su.parts))):'Spieler wählen und loswerfen';
   const gl=run?String(MODES[G.mode].label(G)).split(' · '):[];
   const lead=run
-    ?`<button class="hub-lead" data-act="resume"><span class="hub-k">Läuft gerade</span><b class="hub-t">${esc(gl[0])}</b><span class="hub-s">${esc([...gl.slice(1),G.ps.map(q=>q.name).join(' gegen ')].join(' · '))}</span><span class="hub-go">Weiterspielen</span></button>`
+    ?`<button class="hub-lead" data-act="resume"><span class="hub-k">Läuft gerade</span><b class="hub-t">${esc(gl[0])}</b><span class="hub-s">${esc([...gl.slice(1),gegen(G.ps)].join(' · '))}</span><span class="hub-go">Weiterspielen</span></button>`
     :`<button class="hub-lead" data-act="quick"><span class="hub-k">${su&&p.hist.length?'Wie zuletzt':'Schnellstart'}</span><b class="hub-t">${qTitle}</b><span class="hub-s">${qSub}</span><span class="hub-go">Spielen</span></button>`;
   const row=(act,ico,t,sub,extra='',cls='')=>`<button class="hub-row ${cls}" data-act="${act}"${extra}><span class="hub-ix">${icon(ico)}</span><span class="hub-rt"><b>${t}</b><small>${sub}</small></span></button>`;
   const stat=(v,l,cls='')=>`<div class="${cls}"><b>${v}</b><small>${l}</small></div>`;

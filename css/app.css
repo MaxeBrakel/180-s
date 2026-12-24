@@ -231,7 +231,7 @@ body.playing #toast{bottom:20px}
 #camView{display:block;width:100%;touch-action:none}
 ol.steps{margin:0;padding-left:20px;color:var(--soft)}ol.steps li{margin-bottom:6px}
 table.t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}table.t th,table.t td{padding:9px 4px;text-align:right;border-bottom:1px solid var(--line)}table.t th{font-size:11px;color:var(--soft);text-transform:uppercase;letter-spacing:.12em}table.t td:nth-child(2),table.t th:nth-child(2){text-align:left;width:40%;overflow-wrap:anywhere}
-.tscroll{overflow-x:auto}.tscroll table.t{font-size:14px;min-width:340px}
+.tscroll{overflow-x:auto}.tscroll table.t{font-size:14px;min-width:340px}.tscroll table.t:not(:has(th:nth-child(5))){min-width:0}
 .m{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
 .m button{grid-column:1/-1;margin-top:6px}.m .w{color:var(--b-gruen-t);font-weight:700}.m .l{color:var(--dim)}
 #rounds{display:flex;gap:14px;overflow-x:auto;padding-bottom:8px}#rounds>div{flex:1 0 220px;display:flex;flex-direction:column;justify-content:space-around;gap:12px}
