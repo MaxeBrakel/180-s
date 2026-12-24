@@ -127,7 +127,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const st=()=>m.evaluate(()=>({cur:G.cur,turn:G.turn.map(d=>lab(d)+(d.src==='cam'?'*':'')),rem:G.ps.map(q=>q.rem),over:G.over,log:G.log.length}));
   const ready=()=>until(c,()=>CamLink.devState.wst==='ready'&&CamLink.devState.gate==='play',10000);
   ok(await ready(),'Kamera-Gerät: bereit und zählt');
-  ok(await until(m,()=>$('camPill').textContent.includes('bereit'),5000),'Hauptgerät zeigt „Handy: bereit“');
+  ok(await until(m,()=>$('camPill').textContent==='Kamera bereit'||$('camPill').textContent==='Kamera läuft',5000),'Hauptgerät zeigt „Kamera läuft“');
   await sleep(3500);await shot(c,'3-kamera-gesperrt');
   // Geprüft wird die Übertragung: was das Kamera-Gerät erkannt hat, kommt genau einmal am Hauptgerät an.
   // Liest die Bilderkennung unter Last mal ein falsches Feld (kommt auch in test/camgame.js vor), wird es wie im echten Spiel

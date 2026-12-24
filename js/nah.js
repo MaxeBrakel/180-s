@@ -106,5 +106,5 @@ settingsModal=function(){_set.apply(this,arguments);const l=document.querySelect
   l.insertAdjacentHTML('beforeend',z('nah',SET.nah!==false,'Nahaufnahme','Bei Finish, 180 und ab 140 fährt das Kamerabild auf deine Pfeile')+
     z('onBild',!!SET.onBild,'Meine Scheibe online zeigen','Dein Gegner sieht nach jedem Pfeil ein Foto deiner Scheibe. Nur der Bereich um die Scheibe, nichts wird gespeichert.'))};
 ACT.nahAn=el=>{const k=el.dataset.k;SET[k]=k==='nah'?SET.nah===false:!SET[k];saveS();if($('onBildS'))go('online');else settingsModal()};
-window.Nah={neu,fremd,senden:f=>{const b=bild(640,.68);if(b)f({k:'brett',...b})},stand,nach,get bild(){return letztes}};
+window.Nah={neu,fremd,senden:f=>{const b=bild(640,.68);if(b)f({k:'brett',...b})},stand,nach,laeuft:()=>!!vorher,get bild(){return letztes}};
 })();

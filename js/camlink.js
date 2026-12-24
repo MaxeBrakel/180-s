@@ -53,7 +53,7 @@ const CL=window.CamLink={dev:DEV,hold:()=>DEV||!!(M.room&&M.peer),versatz:()=>DE
 const M={room:null,link:null,me:rid(),peer:false,conn:'off',st:null,img:null,cid:null,last:0,buf:{},gate:null,hbT:0};
 const saveM=()=>store.set('camlink',M.room?{room:M.room,cid:M.cid,last:M.last}:null);
 function mainOpen(code){
-  if(M.link)M.link.close();M.room=code;M.peer=false;M.st=null;M.img=null;
+  if(M.link)M.link.close();M.room=code;M.peer=false;M.st=null;M.stT=0;M.auf=Date.now();M.img=null;
   const s=store.get('camlink',null);if(s&&s.room===code){M.cid=s.cid;M.last=s.last||0}else{M.cid=null;M.last=0}
   saveM();
   M.link=Link(code,'main',M.me,{msg:mainMsg,peers:l=>{const was=M.peer;M.peer=l.some(x=>x.role==='cam');if(M.peer&&!was)hb(true);mainUi()},status:s=>{M.conn=s;if(s==='on')hb(true);mainUi()}});
@@ -71,6 +71,7 @@ function hb(force){if(!M.link)return;const g=gateNow(),want=!!($('clModal')||vie
   if(!force&&g===M.gate&&tk===M.tk&&Date.now()-M.hbT<HB)return;M.gate=g;M.tk=tk;M.hbT=Date.now();
   M.link.send({k:'hb',gate:g,tu,sh:window.CamLearn?.s||[0,0],ew:!!window.Einwerfen?.on(),img:want,ack:M.cid?{cid:M.cid,seq:M.last}:null,...(M.fix&&Object.keys(M.fix).length?{fix:{cid:M.cid,l:M.fix,ja:M.fixJa}}:{}),dienst:window.Dienst?.key()||null,sa:window.Sammel?.key()||null,soll:window.CamLog?.hin()||[]})}
 function mainMsg(p){
+  if(p.k==='st'||p.k==='ev'){M.stT=Date.now();if(p.k==='st')M.ruf=true}
   if(p.k==='ev'){M.peer=true;
     if(p.cid!==M.cid){M.cid=p.cid;M.last=0;M.buf={};M.fix=M.fixJa=null}
     if(p.seq<=M.last){M.link.send({k:'ack',cid:M.cid,seq:M.last});return}
@@ -167,7 +168,10 @@ function push(e){e.at=Date.now();D.seq++;const m={seq:D.seq,e,sent:0};D.out.push
 function send(m){if(D.link.send({k:'ev',cid:D.cid,seq:m.seq,e:m.e}))m.sent=Date.now()}
 // Unbestätigtes erneut senden; nach Wiederverbinden oder Lücken-Meldung sofort ab der gemeldeten Nummer
 function resend(now,from){if(D.link.state!=='on')return;const t=Date.now();for(const m of D.out){if(m.seq<=(from??D.acked))continue;if(now||t-m.sent>RESEND)send(m)}}
-function devState(){return{k:'st',cid:D.cid,seq:D.seq,armed:!!(Cam.on&&D.w),lost:!!Cam.lost,w:Cam.stream?(Cam.on&&D.w?D.wst:'setup'):'off',darts:D.darts.slice(0,3)}}
+function devState(){return{k:'st',cid:D.cid,seq:D.seq,armed:!!(Cam.on&&D.w),lost:!!Cam.lost,w:Cam.stream?(Cam.on&&D.w?D.wst:'setup'):'off',darts:D.darts.slice(0,3),...(steht()?{steht:1}:{}),...(D.akku!=null&&D.akku<=.2?{akku:Math.round(D.akku*20)*5}:{})}}
+// Bild eingefroren: Die Kamera liefert, aber es kommt seit 4 Sekunden kein neues Bild
+let vt=-1,vtT=0;function steht(){if(!Cam.stream||document.hidden){vt=-1;vtT=Date.now();return false}if(video.currentTime!==vt){vt=video.currentTime;vtT=Date.now()}return Date.now()-vtT>4000}
+if(DEV)navigator.getBattery?.().then(b=>{const f=()=>{D.akku=b.charging?null:b.level};f();b.onlevelchange=b.onchargingchange=f}).catch(()=>{})
 function status(force){if(D.link.state!=='on')return;const s=devState(),k=JSON.stringify(s);if(!force&&k===D.sent&&Date.now()-D.stT<HB)return;D.sent=k;D.stT=Date.now();D.link.send(s)}
 // Gelegentliches kleines Standbild: nur der Scheibenausschnitt, stark verkleinert, nur wenn das Hauptgerät es gerade zeigt
 function img(){if(!D.wantImg||!Cam.stream||!work.width||D.link.state!=='on'||Date.now()-D.imgT<IMG)return;D.imgT=Date.now();

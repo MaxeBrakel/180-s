@@ -247,7 +247,10 @@ const SFX={
   tap:(a,t)=>knock(a,t,{f:2400,q:2.2,len:.018,body:620,drop:.7,gain:.28,bodyGain:.08}),
   hit:(a,t)=>knock(a,t,{f:1900,q:1.4,len:.04,body:150,drop:.45,gain:.55,bodyGain:.38}),
   miss:(a,t)=>knock(a,t,{f:420,q:.8,len:.09,body:85,drop:.6,gain:.4,bodyGain:.3}),
-  leg:(a,t)=>{[0,.085,.17].forEach((dt,i)=>knock(a,t+dt,{f:1700+i*350,q:1.6,len:.035,body:140+i*40,drop:.5,gain:.42+i*.08,bodyGain:.3}))}};
+  leg:(a,t)=>{[0,.085,.17].forEach((dt,i)=>knock(a,t+dt,{f:1700+i*350,q:1.6,len:.035,body:140+i*40,drop:.5,gain:.42+i*.08,bodyGain:.3}))},
+  camweg:(a,t)=>[[0,660],[.2,440],[.55,660],[.75,440]].forEach(([d,f])=>ton(a,t+d,f,.17)),
+  camda:(a,t)=>[[0,523],[.13,784]].forEach(([d,f])=>ton(a,t+d,f,.14))};
+function ton(a,t,f,len){const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0008,t);g.gain.exponentialRampToValueAtTime(.4,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g).connect(a.destination);o.start(t);o.stop(t+len+.02)}
 sfx=function(k){if(!SET.sfx)return;const f=SFX[k];if(!f)return;try{const a=actx();if(a.state==='suspended')a.resume();f(a,a.currentTime+.005)}catch(e){}};
 
 window.Caller={numIds,parts,clips,NEED,LABEL,playSeq,stop:()=>stop(),trim,ready,thorsten:{preload:thPreload,play:thPlay,played,state:TH,on:thOn,busy:()=>left()>0}};

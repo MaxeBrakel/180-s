@@ -212,3 +212,15 @@ table.ms td.best{color:var(--b-gruen-t)}.shop-head h1{text-transform:uppercase!i
 #toast div{background:var(--k-gelb);color:var(--k-tinte);border-radius:18px;padding:13px 20px;font:700 17px/1.3 var(--f-body);text-align:center;box-shadow:0 14px 34px rgba(9,16,48,.42);animation:toRein .38s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes toRein{from{transform:translateY(-14px) scale(.9);opacity:0}}
 @media (prefers-reduced-motion:reduce){#toast div{animation:none}}
+/* Kamera-Ampel: Schild oben und Balken bei Ausfall */
+#camPill[data-f=gruen]{background:var(--b-green);border-color:var(--b-green);color:#fff}#camPill[data-f=gelb]{background:var(--k-gelb);border-color:var(--k-gelb);color:var(--k-tinte)}#camPill[data-f=rot]{background:var(--b-red);border-color:#fff;color:#fff}
+#camPill[data-f=gruen]::before,#camPill[data-f=rot]::before{background:#fff}#camPill[data-f=gelb]::before{background:var(--k-tinte)}
+#camPill[data-f=gruen]::before{animation:clPuls 2s infinite}@keyframes clPuls{50%{opacity:.35}}
+#camAlarm{position:fixed;z-index:57;top:max(8px,env(safe-area-inset-top,0px));left:10px;right:10px;max-width:760px;margin:0 auto;display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:14px 56px 14px 18px;border-radius:20px;background:var(--b-red);color:#fff;box-shadow:0 0 0 4px #fff,0 18px 44px rgba(9,16,48,.5);animation:caRein .35s cubic-bezier(.2,1.2,.4,1) both}
+#camAlarm.gelb{background:var(--k-gelb);color:var(--k-tinte)}#camAlarm.gut{background:var(--b-green);padding-right:18px}
+#camAlarm>div{flex:1 1 220px}#camAlarm b{display:block;font:400 24px/1.15 var(--f-disp)}#camAlarm span{display:block;font:600 16px/1.35 var(--f-body);margin-top:3px}
+#camAlarm button{min-height:48px;padding:0 18px;border:0;border-radius:14px;background:#fff;color:var(--k-tinte);font:700 17px/1 var(--f-body)}
+#camAlarm .x{position:absolute;right:6px;top:8px;width:44px;min-height:44px;padding:0;background:none;color:inherit;display:grid;place-items:center}
+@keyframes caRein{from{transform:translateY(-120%)}}
+@media (min-width:700px){#camAlarm b{font-size:30px}#camAlarm span{font-size:19px}}
+@media (prefers-reduced-motion:reduce){#camAlarm,#camPill::before{animation:none!important}}

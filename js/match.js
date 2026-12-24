@@ -68,7 +68,7 @@ botTick=function(){clearTimeout(botTimer);if(!G||G.over!==null||cur().kind!=='bo
   botTimer=setTimeout(()=>{if(botStep())botTick()},d)};
 // Offenes Menü/Dialog, laufender Jubel (#cheer) oder Spielerkarten-Einlauf (body.intro, #pcStage): Bot wartet, statt dahinter weiterzuwerfen
 const halted=()=>!$('modal').hidden||!!document.getElementById('cheer')||!!document.getElementById('pcStage')||document.body.classList.contains('intro');
-function botStep(){if(!G||G.over!==null||cur().kind!=='bot')return false;if(halted())return true;const j=judge();if(j.done){next();return false}
+function botStep(){if(!G||G.over!==null||cur().kind!=='bot')return false;if(halted())return true;const j=judge();if(j.done){next();return false}if(document.getElementById('legBild'))return true;
     const p=cur(),lv=p.bot,B=BOTS[lv],b=bs(G,G.cur,lv);
     if(G.turn.length===0&&b.v!==G.visits.length){b.v=G.visits.length;b.z=.62*b.z+.78*gauss()*.6}  // Rhythmus: heiße/kalte Phasen
     const t=botAim(G,j),[x,y]=aimPoint(t);

@@ -1,0 +1,57 @@
+/* 180's – Kamera-Ampel: Läuft die Kamera? Oben steht es immer als farbiges Schild, grün, gelb oder rot.
+   Fällt sie im Spiel aus, kommt ein Balken mit Grund und nächstem Schritt, dazu ein Ton, denn der Spieler steht zwei Meter weg.
+   Gilt für die eigene Kamera und für das gekoppelte Kamera-Handy (js/camlink.js). Das Kamera-Handy selbst zeigt nichts davon. */
+(()=>{
+if(window.CamLink?.dev)return;
+const STUMM=9000;   // So lange darf das Kamera-Handy schweigen, es meldet sich sonst alle 3 Sekunden
+const M=()=>window.CamLink?.main;
+// warte: erst nach so vielen ms melden. Eine Hand vor der Scheibe ist normal, ein Ausfall nicht
+const z=(f,kurz,t,u,warte=0,akt)=>({f,kurz,t,u,warte,akt});
+function lage(){
+  const m=M(),spiel=G&&view==='game'&&G.over===null,dran=spiel?human():true;
+  if(m?.room&&!Cam.stream){
+    if(m.conn!=='on')return z('rot','kein Netz','Keine Verbindung','Prüfe das Internet an diesem Handy. Deine Pfeile kannst du solange antippen.',4000);
+    if(!m.peer)return z('rot','getrennt','Kamera-Handy ist nicht da','Ist die App dort offen und der Bildschirm an?',m.ruf?2500:9000,['clPair','Verbinden']);
+    if(Date.now()-Math.max(m.stT||0,m.auf||0)>STUMM)return z('rot','antwortet nicht','Kamera-Handy antwortet nicht','Schau nach, ob dort die App offen und der Bildschirm an ist.',0,['clPair','Ansehen']);
+    const s=m.st;if(!s)return z('gelb','verbindet','','',1e9);
+    if(s.lost)return z('rot','ausgefallen','Kamera ist ausgefallen','Deine Pfeile werden gerade nicht gezählt.',500,['clCmd','Neu starten','restart']);
+    if(!s.armed)return z('gelb','einrichten','Kamera ist noch nicht eingerichtet','Tippe am Kamera-Handy auf Einrichtung und übernimm die leere Scheibe.',4000);
+    if(s.steht)return z('rot','Bild steht','Das Kamerabild steht still','Deine Pfeile werden gerade nicht gezählt.',0,['clCmd','Neu starten','restart']);
+    const a=s.akku?z('gelb','Akku '+s.akku+' %',`Kamera-Handy hat noch ${s.akku} Prozent Akku`,'Steck es am besten ans Ladekabel.',0):null;
+    return sicht(s.w,dran,['clCmd','Scheibe neu übernehmen','rearm'],a)}
+  if(Cam.lost)return z('rot','ausgefallen','Kamera ist ausgefallen','Deine Pfeile werden gerade nicht gezählt.',500,['camRestart','Neu starten']);
+  if(Cam.on)return sicht(Cam.st,dran,['camera','Zur Kamera'],null);
+  if(Cam.stream)return z('gelb','einrichten','','',1e9);
+  return null}
+function sicht(w,dran,akt,akku){
+  if(w==='shift')return z('gelb','verrutscht','Kamera ist verrutscht','Stell das Handy fest hin und richte die Scheibe neu aus.',2500,M()?.room?undefined:akt);
+  if(!dran)return akku||z('gruen','bereit');
+  if(w==='blocked')return z('gelb','verdeckt','Sicht auf die Scheibe ist verdeckt','Geh kurz aus dem Bild, dann zählt die Kamera weiter.',6000);
+  if(w==='init')return z('gelb','sucht die Scheibe','Kamera sucht die leere Scheibe','Lass die Scheibe kurz frei.',9000,akt);
+  if(w==='move')return z('gelb','unruhig','Kamerabild ist unruhig','Steht das Handy fest?',9000);
+  if(w==='pull'||w==='voll')return z('gelb','Pfeile ziehen');
+  return akku||z('gruen','läuft')}
+let seit=0,war='',an='',gemeldet=false,zu='';
+function takt(){
+  const l=lage(),k=l?l.f+l.kurz:'';if(k!==war){war=k;seit=Date.now()}
+  schild(l);
+  const spiel=G&&view==='game'&&G.over===null,zeig=spiel&&l&&l.t&&Date.now()-seit>=l.warte&&zu!==k;
+  if(l?.f==='gruen')zu='';
+  if(zeig){if(an!==k){an=k;balken(l)}if(l.f==='rot'&&!gemeldet){gemeldet=true;sfx('camweg')}}
+  else if(an){an='';const e=document.getElementById('camAlarm');
+    // Kurz bestätigen, dass es wieder geht, danach verschwindet der Balken
+    if(gemeldet&&spiel&&(l?.f==='gruen'||l?.f==='gelb'&&!l.t)){e.className='gut';e.innerHTML='<div><b>Kamera läuft wieder</b><span>Du kannst weiterwerfen.</span></div>';sfx('camda');setTimeout(()=>{if(!an)e.remove()},2600)}else e?.remove();
+    gemeldet=false}
+  if(!spiel)gemeldet=false}
+function balken(l){let e=document.getElementById('camAlarm');if(!e){e=document.createElement('div');e.id='camAlarm';e.setAttribute('role','alert');document.body.append(e)}
+  e.className=l.f;e.innerHTML=`<div><b>${esc(l.t)}</b><span>${esc(l.u)}</span></div>${l.akt?`<button data-act="${l.akt[0]}"${l.akt[2]?` data-c="${l.akt[2]}"`:''}>${esc(l.akt[1])}</button>`:''}<button class="x" data-act="camZu" aria-label="Hinweis schließen">${window.ICON?.('close',20)||'×'}</button>`}
+function schild(l){const b=$('camPill');if(!b)return;b.dataset.f=l?l.f:'';if(!l)return;const t='Kamera '+l.kurz;
+  b.hidden=false;if(l.kurz==='Pfeile ziehen')b.textContent=l.kurz;else if(b.textContent!==t)b.textContent=t}
+const _pill=drawPill;drawPill=function(){_pill.apply(this,arguments);schild(lage())};
+const _go=go;go=function(){const r=_go.apply(this,arguments);if(view!=='game'){document.getElementById('camAlarm')?.remove();an=''}return r};
+ACT.camZu=()=>{zu=an;an='';document.getElementById('camAlarm')?.remove()};
+// Nach dem Aufwecken dieses Handys erst einmal auf das nächste Lebenszeichen warten
+document.addEventListener('visibilitychange',()=>{const m=M();if(!document.hidden&&m)m.auf=Date.now()});
+setInterval(takt,400);
+window.CamLicht={lage,takt};
+})();
