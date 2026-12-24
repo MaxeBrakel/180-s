@@ -1806,8 +1806,14 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
   // Gespeicherte Punkte für eine Bildgröße (Hoch- und Querformat getrennt)
   calFor(w,h){const c=store.get('cal',null);if(c&&c.w===w&&c.h===h)return c.pts;return store.get('calBy',{})[w+'x'+h]||null},
   // Kamera ist während eines Spiels weggebrochen (Spur beendet, z. B. App im Hintergrund): mit den alten Punkten neu starten
-  lostStream(){const was=this.on;this.stop();if(!was)return;this.lost=true;drawPill();if(view==='game')toast('Kamera unterbrochen. Tippe oben auf „Kamera neu starten“.',5000)},
-  async revive(){if(!this.lost||this.stream||this.reviving)return false;this.reviving=true;try{await this.start();this.arm();drawPill();toast('Kamera läuft wieder. Lass die Scheibe frei, bis „Bereit“ erscheint.');return true}catch{toast('Kamera ließ sich nicht starten');return false}finally{this.reviving=false}},
+  lostStream(){const was=this.on,w=this.w;this.stop();if(!was)return;this.lost=true;this.alt=w&&{w,t:Date.now(),k:Leer.key()};drawPill();if(view==='game'&&!window.CamLicht)toast('Kamera unterbrochen. Tippe oben auf „Kamera neu starten“.',5000)},
+  async revive(){if(!this.lost||this.stream||this.reviving)return false;this.reviving=true;try{const a=this.alt;await this.start();this.arm();this.w=this.fort(this.w,a);drawPill();toast(this.w===a?.w?'Kamera läuft wieder und zählt weiter.':'Kamera läuft wieder. Lass die Scheibe frei, bis „Bereit“ erscheint.');return true}catch{toast('Kamera ließ sich nicht starten');return false}finally{this.reviving=false}},
+  // Nach einem Ausfall mitten im Spiel: Der alte Wächter kennt die leere Scheibe und die Pfeile, die schon gezählt sind. Mit ihm geht es genau da weiter.
+  // Ein neuer hielte steckende Pfeile im schlechten Fall für die leere Scheibe und zählte sie beim Ziehen noch einmal. a: {w,t,k} vom Ausfall, k: welche Aufnahme es war
+  fort(neu,a,k=Leer.key()){const w=a?.w;if(!w||!neu||w===neu||!w.empty||Date.now()-a.t>300000||w.cal.w!==neu.cal.w||w.cal.h!==neu.cal.h)return neu;
+    if(Vision.ref.some(([x,y])=>{const p=Vision.map(w.cal.H,x,y),q=Vision.map(neu.cal.H,x,y);return Math.hypot(p[0]-q[0],p[1]-q[1])>8}))return neu;   // Handy steht jetzt anders
+    w.cb=neu.cb;w.sure=neu.sure;w.prev=w.prevR=null;w.hist=[];w.quiet=w.mvT=w.handT=w.handL=w.big=0;
+    if(a.k!==k){w.clear();w.refI=w.empty;w.softR=w.softE;w.ad=[];w.wait=false}return w},
   stop(){this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.on=false;this.w=null;this.wasOn=false;this.lost=null;this.lock?.release?.().catch(()=>{});drawPill();if(view==='camera')drawCam()},
   loop(g=this.gen){
     if(!this.stream||g!==this.gen)return;const t0=performance.now(),D=this.dbg||(this.dbg={fr:0,fd:0,stall:0,err:'',ct:-1,kick:0});
@@ -1947,7 +1953,7 @@ const ACT={
   toggle:el=>{SET[el.dataset.k]=!SET[el.dataset.k];saveS();if(el.dataset.k==='voice'&&!SET.voice)hush();settingsModal();if(view==='game')updPlay()},
   delprof:()=>{const p=me();if(!confirm(`${p.name} mit allen Statistiken löschen?`))return;P=P.filter(q=>q.id!==p.id);active=P[0]?.id??null;saveP();closeModal();go('home')},
   camera:()=>{if(view==='game'&&Cam.lost&&!Cam.stream){Cam.revive();return}if(view==='game'&&Cam.on&&Cam.st!=='ready')return camDiag();camFrom=view==='camera'?camFrom:view;go('camera')},
-  camRestart:async()=>{closeModal();const pts=Cam.pts;try{Cam.stop();await Cam.start();if(pts&&pts.length)Cam.pts=pts;Cam.arm();drawPill();toast('Kamera neu gestartet')}catch{toast('Kamera ließ sich nicht starten')}},
+  camRestart:async()=>{closeModal();if(Cam.lost&&!Cam.stream)return Cam.revive();const pts=Cam.pts;try{Cam.stop();await Cam.start();if(pts&&pts.length)Cam.pts=pts;Cam.arm();drawPill();toast('Kamera neu gestartet')}catch{toast('Kamera ließ sich nicht starten')}},
   camGo:()=>{closeModal();camFrom='game';go('camera')},
   camBack:()=>go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom),
   camOn:()=>camOn(),camOff:()=>Cam.stop(),
