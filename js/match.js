@@ -28,18 +28,16 @@ let PEND=null;window.fmtPend=()=>PEND;
 const _sg=startGame;
 startGame=function(mode,o,parts,tag){if(mode==='x01'&&PEND){o={...o,...PEND}}return _sg(mode,o,parts,tag)};
 const _ss=startSetup;
-startSetup=function(){const S=SETUP;if(S&&S.mode==='x01'){noBo(S);S.legs=legsOf(S);PEND={sets:S.sets||0,bo:S.lm==='bo'?S.ln:0}}
-  try{_ss()}finally{const p=PEND;PEND=null;if(T&&p&&!G&&view==='tour'){T.o={...T.o,...p};store.set('tour',T);go('tour')}}};
+startSetup=function(){const S=SETUP;if(S&&S.mode==='x01'){noBo(S);S.legs=legsOf(S);PEND={sets:S.sets||0,bo:S.lm==='bo'?S.ln:0,in:S.din?2:0}}
+  try{_ss()}finally{PEND=null}};  // Turniere rechnen ihr Format selbst (js/turnier.js)
 /* Turnierspiele: Satz-Info weitergeben */
 const _again=again;
-again=function(){if(G?.mode==='x01')PEND={sets:G.o.sets||0,bo:G.o.bo||0};try{_again()}finally{PEND=null}};
+again=function(){if(G?.mode==='x01')PEND={sets:G.o.sets||0,bo:G.o.bo||0,in:G.o.in||0};try{_again()}finally{PEND=null}};
 const _tr=tourResult;
-tourResult=function(g0){if(T&&T.o?.sets&&!g0.o.sets)g0.o.sets=T.o.sets;_tr(g0);if(g0.o.sets){const g=tGame(g0.tag);[g.sa,g.sb]=[g.a,g.b].map(n=>g0.ps.find(p=>p.name===n).sets||0);if(T.mode==='ko')spread(T.rounds)}};
+tourResult=function(g0){if(T&&T.o?.sets&&g0.o.sets==null)g0.o.sets=T.o.sets;_tr(g0);if(g0.o.sets){const g=tGame(g0.tag);[g.sa,g.sb]=[g.a,g.b].map(n=>g0.ps.find(p=>p.name===n).sets||0);if(T.mode==='ko')spread(T.rounds)}};
 /* Turnier startet Spiele mit T.o – Sätze mitnehmen */
 const _sg2=startGame;
 startGame=function(mode,o,parts,tag){if(mode==='x01'&&tag!=null&&T?.o?.sets&&o&&o.sets==null)o={...o,sets:T.o.sets,bo:T.o.bo||0};return _sg2(mode,o,parts,tag)};
-const _vTour=vTour;
-vTour=function(){let h=_vTour();if(T?.o&&(T.o.sets||T.o.bo))h=h.replace(/(<p class="soft">[^<]*Out · )(First to \d+|1 Leg)(<\/p>)/,(m,a,b,c)=>a+fmtLabel(T.o)+c);return h};
 /* Regeln: Sätze */
 const X=MODES.x01,_ap=X.apply;
 X.apply=function(G,p,j){
@@ -68,14 +66,16 @@ botTick=function(){clearTimeout(botTimer);if(!G||G.over!==null||cur().kind!=='bo
   botTimer=setTimeout(()=>{if(botStep())botTick()},d)};
 // Offenes Menü/Dialog, laufender Jubel (#cheer) oder Spielerkarten-Einlauf (body.intro, #pcStage): Bot wartet, statt dahinter weiterzuwerfen
 const halted=()=>!$('modal').hidden||!!document.getElementById('cheer')||!!document.getElementById('pcStage')||document.body.classList.contains('intro');
-function botStep(){if(!G||G.over!==null||cur().kind!=='bot')return false;if(halted())return true;const j=judge();if(j.done){next();return false}if(document.getElementById('legBild'))return true;
-    const p=cur(),lv=p.bot,B=BOTS[lv],b=bs(G,G.cur,lv);
+/* Ein Bot-Pfeil für den, der in G dran ist: Zielwahl, Tagesform, Nerven, Streuung. Auch für Spiele ohne Anzeige (js/turnier.js) */
+window.botWurf=function(G,j){const p=G.ps[G.cur],lv=p.bot,B=BOTS[lv],b=bs(G,G.cur,lv);
     if(G.turn.length===0&&b.v!==G.visits.length){b.v=G.visits.length;b.z=.62*b.z+.78*gauss()*.6}  // Rhythmus: heiße/kalte Phasen
     const t=botAim(G,j),[x,y]=aimPoint(t);
     let s=B.s*b.f*Math.exp(b.pr.hs*b.z);
     if(t.m===2){s*=t.n===25?Math.max(1,b.pr.nv):b.pr.nv;if(canWinMatch(G,p))s*=1.08+Math.random()*.1}
     if(t.m===2&&G.mode==='x01'&&G.turn.length===0&&b.z<-.4)s*=1.08;
     if(Math.random()<b.pr.sl)s*=2.6;  // Ausrutscher
-    throwDart(hitAt(x+b.bx*B.s*.4+gauss()*s,y+b.by*B.s*.4+gauss()*s),'bot');return true}
+    return hitAt(x+b.bx*B.s*.4+gauss()*s,y+b.by*B.s*.4+gauss()*s)};
+function botStep(){if(!G||G.over!==null||cur().kind!=='bot')return false;if(halted())return true;const j=judge();if(j.done){next();return false}if(document.getElementById('legBild'))return true;
+  throwDart(botWurf(G,j),'bot');return true}
 window.botStep=botStep;
 })();

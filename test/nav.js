@@ -129,6 +129,9 @@ const eq=(a,b,msg)=>ok(JSON.stringify(a)===JSON.stringify(b),`${msg}: erwartet $
     await tab('play');
     await E(()=>{const p=me();SETUP={...defSetup(),mode:'x01',fmt:'rr',parts:[{kind:'p',pid:p.id,name:p.name},botPart(1),botPart(2)]};startSetup()});await pg.waitForTimeout(200);
     eq(await V(),'tour','Turnier offen');await pg.click('[data-act=tplay]');await pg.waitForTimeout(250);eq(await V(),'game','Turnierspiel');
+    // Das eigene Spiel steht vorn, also läuft erst der Einlauf: Zurück schließt ihn, das nächste Zurück öffnet die Pause
+    ok(await E(()=>!!document.getElementById('pcStage')),'Einlauf im eigenen Turnierspiel');await back();await pg.waitForTimeout(300);
+    ok(await E(()=>!document.getElementById('pcStage')),'Zurück schließt den Einlauf');eq(await V(),'game','Spiel bleibt offen');
     await back();ok(await modalOpen(),'Pause im Turnierspiel');await pg.click('#modal [data-act=tour]');await pg.waitForTimeout(400);
     eq(await V(),'tour','zurück im Turnier');const s=await E(()=>Nav.state());eq(s.S.slice(1),['home','play','tour'],'Verlauf ohne Doppelungen');
     await back();eq(await V(),'play','Zurück aus dem Turnier: Spielen');

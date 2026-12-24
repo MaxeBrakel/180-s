@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="261224181756">
+<meta name="build" content="261224223051">
 <title>180's</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#22337a">
@@ -14,27 +14,29 @@
 <meta name="description" content="180's: Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
 <link rel="preload" href="css/fonts/Figtree-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="css/fonts/Anton.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/brand.css?v=261224181756">
-<link rel="stylesheet" href="css/fonts.css?v=261224181756">
-<link rel="stylesheet" href="css/app.css?v=261224181756">
-<link rel="stylesheet" href="css/components.css?v=261224181756">
-<link rel="stylesheet" href="css/play.css?v=261224181756">
-<link rel="stylesheet" href="css/playercard.css?v=261224181756">
-<link rel="stylesheet" href="css/home.css?v=261224181756">
-<link rel="stylesheet" href="css/icons.css?v=261224181756">
-<link rel="stylesheet" href="css/game.css?v=261224181756">
-<link rel="stylesheet" href="css/caller.css?v=261224181756">
-<link rel="stylesheet" href="css/shop.css?v=261224181756">
-<link rel="stylesheet" href="css/werkstatt.css?v=261224181756">
-<link rel="stylesheet" href="css/online.css?v=261224181756">
-<link rel="stylesheet" href="css/camlink.css?v=261224181756">
-<link rel="stylesheet" href="css/einwerfen.css?v=261224181756">
-<link rel="stylesheet" href="css/klein.css?v=261224181756">
-<link rel="stylesheet" href="css/tafel.css?v=261224181756">
-<link rel="stylesheet" href="css/bull.css?v=261224181756">
-<link rel="stylesheet" href="css/start.css?v=261224181756">
-<link rel="stylesheet" href="css/quote.css?v=261224181756">
-<link rel="stylesheet" href="css/farbe.css?v=261224181756">
+<link rel="stylesheet" href="css/brand.css?v=261224223051">
+<link rel="stylesheet" href="css/fonts.css?v=261224223051">
+<link rel="stylesheet" href="css/app.css?v=261224223051">
+<link rel="stylesheet" href="css/components.css?v=261224223051">
+<link rel="stylesheet" href="css/play.css?v=261224223051">
+<link rel="stylesheet" href="css/playercard.css?v=261224223051">
+<link rel="stylesheet" href="css/home.css?v=261224223051">
+<link rel="stylesheet" href="css/icons.css?v=261224223051">
+<link rel="stylesheet" href="css/game.css?v=261224223051">
+<link rel="stylesheet" href="css/caller.css?v=261224223051">
+<link rel="stylesheet" href="css/shop.css?v=261224223051">
+<link rel="stylesheet" href="css/werkstatt.css?v=261224223051">
+<link rel="stylesheet" href="css/online.css?v=261224223051">
+<link rel="stylesheet" href="css/camlink.css?v=261224223051">
+<link rel="stylesheet" href="css/einwerfen.css?v=261224223051">
+<link rel="stylesheet" href="css/klein.css?v=261224223051">
+<link rel="stylesheet" href="css/tafel.css?v=261224223051">
+<link rel="stylesheet" href="css/bull.css?v=261224223051">
+<link rel="stylesheet" href="css/start.css?v=261224223051">
+<link rel="stylesheet" href="css/quote.css?v=261224223051">
+<link rel="stylesheet" href="css/turnier.css?v=261224223051">
+<link rel="stylesheet" href="css/farbe.css?v=261224223051">
+<link rel="stylesheet" href="css/jubel.css?v=261224223051">
 </head>
 <body>
 <header id="top">
@@ -49,10 +51,10 @@
 <div id="toast" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 <video id="video" playsinline muted autoplay disablepictureinpicture style="position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none"></video>
-<script src="js/icons.js?v=261224181756"></script>
-<script src="js/coins.js?v=261224181756"></script>
-<script src="js/trikot.js?v=261224181756"></script>
-<script src="js/start.js?v=261224181756"></script>
+<script src="js/icons.js?v=261224223051"></script>
+<script src="js/coins.js?v=261224223051"></script>
+<script src="js/trikot.js?v=261224223051"></script>
+<script src="js/start.js?v=261224223051"></script>
 <script>
 /* ---------- Scheibe ---------- */
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -616,7 +618,7 @@ class Stab{
 class Watcher{
   constructor(cal,cb){this.cal=cal;this.cb=cb;this.reset()}
   reset(){this.voll=false;this.frei=0;this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.tips=[];this.darts=0;this.seen=0;this.pull=false;this.big=0;
-    this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0;this.refO=this.known=this.cand=null;this.ad=[];this.neu=this.odd=0;this.wait=false}
+    this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0;this.refO=this.known=this.cand=null;this.ad=[];this.neu=this.odd=0;this.wait=this.alt=false}
   note(k,x){this.info={...x,k,disp:+this.stab.disp.toFixed(2),darts:this.darts};(this.cb.note||Watcher.note)?.(this.info,this)}
   // Mittelwert der ruhigen Bilder im Scheibenbereich (halbiert Sensorrauschen, dünne Spitzen heben sich besser ab). fr: Bilder oder Ausschnitte (box), d: volles letztes Bild.
   // Nur Bilder, die dem letzten gleichen: ein Pfeil, der ohne erkannte Bewegung dazukam, darf nicht halb eingeblendet werden
@@ -682,7 +684,7 @@ class Watcher{
     // Kamera hat sich verschoben und steht wieder still: gleich neu auswerten statt bis zur nächsten Runde zu warten
     if(this.quiet>4&&Math.abs(S.disp-(this.evD||0))>1&&S.stable())this.quiet=3;
     this.hist.push(d);if(this.hist.length>4)this.hist.shift();
-    if(++this.quiet!==4){if(this.empty&&!this.pull&&!this.big&&(this.quiet%16===6||this.quiet%16===9))this.rand(d,full);if(this.quiet>(this.pull||this.big?9:this.darts?22:40)){this.quiet=0;this.hist=[]}return}
+    if(++this.quiet!==4){if(this.empty&&!this.pull&&!this.big&&!this.alt&&(this.quiet%16===6||this.quiet%16===9))this.rand(d,full);if(this.quiet>(this.pull||this.big?9:this.darts?22:40)){this.quiet=0;this.hist=[]}return}
     const fr=this.hist;this.hist=[];if(full)d=full();if(S.disp<.15&&this.empty)d=this.avg(fr,d,full?S.box():null);this.evD=S.disp;let A=this.aligned(d);
     if(!this.empty){if(!A.raw){this.rebase(d);A={c:d,raw:true}}
       // Beim Übernehmen stecken noch Pfeile: nicht als leere Scheibe nehmen, sondern warten, bis sie gezogen sind (sure: der Spieler sagt, sie ist leer)
@@ -696,7 +698,11 @@ class Watcher{
     // Starker örtlicher Lichtwechsel (Schatten, Hand): erst noch einmal ruhige Bilder abwarten, bleibt er, wird ausgewertet
     if(!Vision.flat(e.M,.15,.1)&&!this.lw){this.lw=1;this.quiet=0;this.cb.state('move');return}this.lw=0;
     // Leer? Maßstab sind die Pfeile dieser Aufnahme: verstreute Reste (Licht, Einstichlöcher, Kantenrauschen) dürfen „Pfeile ziehen“ nicht festhalten
-    const eb=e.n<min?0:Vision.blob(e),lim=this.sz&&this.pull?Math.max(min,this.sz*.35):min;
+    const eb=e.n<min?0:Vision.blob(e);
+    // Nach einem Kameraausfall ist schon der Nächste dran (alt): Was jetzt noch steckt, gehört zur alten Aufnahme. Warten, bis es gezogen ist, und nichts davon zählen
+    if(this.alt&&e.n<=cal.area*.14){if(!this.sure&&(eb>=min||this.aussen(d))){this.quiet=0;if(!this.voll){this.voll=true;this.note('voll',{})}this.cb.state('voll');return}
+      this.alt=this.voll=false;if(e.n>=min){this.empty=this.refI=this.keep(A);this.softE=this.softR=!A.raw;this.clear();this.cb.state('ready');return}}
+    const lim=this.sz&&this.pull?Math.max(min,this.sz*.35):min;
     if(this.pull&&e.n>=min){if(Math.abs(e.n-this.rest)<Math.max(min,this.rest*.15))this.restN++;else{this.rest=e.n;this.restN=0}}
     // Hängt „Pfeile ziehen“, obwohl nichts mehr passiert: unabhängig vom Leerbild nachsehen, ob überhaupt noch etwas in den Feldern steckt
     const frei=this.pull&&e.n>=min&&this.restN>0&&!Vision.stuck(cal,A.c).hit&&(Vision.verify(cal,A.c)??0)>=.75;
@@ -758,11 +764,16 @@ class Watcher{
     else{if(!this.cand)this.cb.blind?.();this.note('unklar',{D:D.n})}this.cb.state('ready');
   }
   out(){this.ad=[];this.wait=false;this.cb.takeout()}
+  // Weiterer Umkreis um die Scheibe
+  weit(){const cal=this.cal;
+    if(this.oC!==cal){this.oC=cal;let x0=cal.w,x1=0,y0=cal.h,y1=0;for(let i=0;i<36;i++){const a=i*Math.PI/18,p=Vision.map(cal.H,340*Math.sin(a),340*Math.cos(a));x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
+      this.cO={...cal,roi:[Math.max(0,x0|0),Math.max(0,y0|0),Math.min(cal.w,x1|0),Math.min(cal.h,y1|0)]};this.refO=this.known=this.cand=null;this.ad=[];this.wait=false}}
+  // Ragt neben den Ringen ein Pfeil nach außen? Vergleich mit dem Leerbild
+  aussen(d){this.weit();const co=this.cO,A=this.aligned(d,co.roi),D=Vision.diff(this.empty,A.c,co,30,!A.raw||this.softE);if(D.n<this.cal.area*.0015)return false;const t=Vision.dart(D,co,this.empty,A.c);return!!(t&&this.slim(D,co,t))}
   // Pfeile neben dem Double, die nach außen ragen: Barrel und Flight liegen außerhalb des Prüfbereichs, die Nadel allein ist zu klein.
   // Darum bei ruhigem Bild ein zweiter Vergleich mit weiterem Umkreis gegen die leere Umgebung. Gemeldet wird nur, was zweimal gleich aussieht, schlank ist und mit der Spitze neben den Ringen steckt
   rand(d,full){const S=this.stab,cal=this.cal;if(!S.ok||!S.stable())return;if(full)d=full();
-    if(this.oC!==cal){this.oC=cal;let x0=cal.w,x1=0,y0=cal.h,y1=0;for(let i=0;i<36;i++){const a=i*Math.PI/18,p=Vision.map(cal.H,340*Math.sin(a),340*Math.cos(a));x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
-      this.cO={...cal,roi:[Math.max(0,x0|0),Math.max(0,y0|0),Math.min(cal.w,x1|0),Math.min(cal.h,y1|0)]};this.refO=this.known=this.cand=null;this.ad=[];this.wait=false}
+    this.weit();
     const co=this.cO,A=this.aligned(d,co.roi);if(!this.refO){if(this.empty&&!this.softE){this.refO=this.empty;this.softO=false}else if(!this.darts){this.refO=this.keep(A);this.softO=!A.raw;return}else return}
     const D=Vision.diff(this.refO,A.c,co,30,!A.raw||this.softO),{m,W,Hh}=D,C=8,cw=Math.ceil(W/C),ch=Math.ceil(Hh/C),min=cal.area*.0015,cells=()=>{const c=new Uint16Array(cw*ch);for(let y=0;y<Hh;y++)for(let x=0;x<W;x++)if(m[y*W+x]===2)c[(y>>3)*cw+(x>>3)]++;
       const o=new Uint8Array(cw*ch);for(let y=0;y<ch;y++)for(let x=0;x<cw;x++)if(c[y*cw+x]>3)for(let b=Math.max(0,y-1);b<=Math.min(ch-1,y+1);b++)o.fill(1,b*cw+Math.max(0,x-1),b*cw+Math.min(cw-1,x+1)+1);return o};
@@ -820,7 +831,7 @@ function edgeDist(x,y){
 
 /* ---------- Grundlagen ---------- */
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const store={get(k,d){try{return JSON.parse(localStorage.getItem('180.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('180.'+k,JSON.stringify(v))}catch{if(!store.full){store.full=true;setTimeout(()=>toast('Der Speicher auf diesem Gerät ist voll. Neue Spielstände gehen beim Schließen verloren.',7000),0)}}}};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('180.'+k))??d}catch{return d}},set(k,v){try{const t=JSON.stringify(v);try{localStorage.setItem('180.'+k,t)}catch(e){if(localStorage.getItem('180.zurueck')==null)throw e;localStorage.removeItem('180.zurueck');localStorage.setItem('180.'+k,t)}}catch{if(!store.full){store.full=true;setTimeout(()=>toast('Der Speicher auf diesem Gerät ist voll. Neue Spielstände gehen beim Schließen verloren.',7000),0)}}}};
 const dec=(v,n=1)=>Number(v).toFixed(n).replace('.',',');
 const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const yday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dayKey(d)};
@@ -956,7 +967,7 @@ function itemPreview(it,p){
 
 /* ---------- Gegner (Bots) ---------- */
 const BOTS=[null];  // 20 Stufen mit Figur und Persönlichkeit: js/bots.js
-const botPart=l=>({kind:'bot',bot:l,name:BOTS[l].n});
+const botPart=(l,n)=>({kind:'bot',bot:l,name:n||botName(l)});
 
 /* ---------- Profile, Level ---------- */
 const RANKS=[[1,'Kneipe'],[5,'Verein'],[10,'Kreisliga'],[15,'Bezirksliga'],[20,'Landesliga'],[25,'Aufsteiger-Tour'],[30,'Profi-Tour'],[40,'Major-Bühne'],[50,'Weltklasse'],[60,'Legende']];
@@ -1038,7 +1049,7 @@ const QPOOL=[
 // die Bot-Aufgabe zielt auf den eigenen Bot-Bestwert (sonst auf eine Stufe knapp unter dem eigenen Average). Ziel/Stufe stehen im Eintrag (alte Einträge ohne g/lv: Standardwerte).
 const QHARD=['t140','t20','co60'],QEASY={ton:1,dbl:8,trip:10,bull:3};
 const QT=(id,g)=>({ton:g===1?'Wirf eine 100+':`Wirf ${g}× 100 oder mehr`,dbl:g===1?'Triff ein Doppel':`Triff ${g} Doppel`,trip:g===1?'Triff ein Triple':`Triff ${g} Triples`,bull:g===1?'Triff einmal das Bull':`Triff ${g}× das Bull`})[id];
-const QBOT=lv=>lv>=20?`Schlage ${BOTS[20]?.n||'einen Bot'} (Stufe 20)`:`Schlage einen Bot ab ${BOTS[lv]?.n||'Stufe '+lv} (Stufe ${lv})`;
+const QBOT=lv=>lv>=20?'Schlage den Bot der Stufe 20':`Schlage einen Bot ab Stufe ${lv}`;
 function qSkill(p){const a=(p.st?.avgs||[]).slice(-10).map(x=>x[1]);if(a.length>=3)return a.reduce((s,x)=>s+x,0)/a.length;const b=p.botMax||0;return b?25+(b-1)*80/19:0}
 function quests(p){const d=dayKey();if(p.q?.day!==d){const r=srand(hash(d+p.id)),av=qSkill(p),beg=av<40,pool=QPOOL.filter(q=>!(beg&&QHARD.includes(q.id))),l=[];
     while(l.length<3){const q=pool.splice(Math.floor(r()*pool.length),1)[0],e={id:q.id,v:0,done:false};
@@ -1240,7 +1251,19 @@ function pracBest(p,id,v){const k=id==='atc'?'atc_'+(v||'any'):id,b=p?.st.prac[k
 
 /* ---------- Spielablauf ---------- */
 let G=store.get('game',null),T=store.get('tour',null),HIST=[],sel=null,lastRes=null,botTimer=null;
-const saveG=()=>{store.set('game',G);store.set('tour',T)};
+/* Die letzten Schritte liegen mit im Speicher, damit „Rückgängig“ auch nach dem Neuladen geht. Klein gehalten: nur LETZTE Schritte,
+   und Listen, die im Spiel nur wachsen, stehen dort als Länge. Wird der Speicher knapp, fallen sie zuerst weg (store.set), nie der Spielstand. */
+const LETZTE=24,WAECHST=['log','visits','legLog'],kurzStand=new Map();
+function saveHist(){
+  try{if(!G||G.online||G.rec||!HIST.length){kurzStand.clear();return localStorage.removeItem('180.zurueck')}
+    const l=HIST.slice(-LETZTE),neu=l.map(t=>{let k=kurzStand.get(t);if(!k){const g=JSON.parse(t);for(const f of WAECHST)if(Array.isArray(g[f]))g[f]=g[f].length;k=JSON.stringify(g)}return k});
+    kurzStand.clear();l.forEach((t,i)=>kurzStand.set(t,neu[i]));localStorage.setItem('180.zurueck',JSON.stringify({t0:G.t0,n:G.log.length,l:neu}))}
+  catch{try{localStorage.removeItem('180.zurueck')}catch{}}}
+function loadHist(){
+  try{const h=store.get('zurueck',null);if(!h||!G||G.online||G.rec||h.t0!==G.t0||h.n!==G.log.length)return[];
+    return h.l.map(t=>{const g=JSON.parse(t);for(const f of WAECHST)if(typeof g[f]==='number')g[f]=G[f].slice(0,g[f]);return JSON.stringify(g)})}catch{return[]}}
+HIST=loadHist();
+const saveG=()=>{store.set('game',G);store.set('tour',T);saveHist()};
 const cur=()=>G&&G.ps[G.cur];
 const human=()=>G&&G.over===null&&cur().kind!=='bot';
 const judge=()=>MODES[G.mode].run(G,cur(),G.turn);
@@ -1272,6 +1295,11 @@ function throwDart(d,src){
   saveG();if(view==='game')updPlay();
 }
 function callScore(s){if(s===180){say('Hundert-achtzig!',.95,1.15);flash('180');confetti(160)}else{say(s>0?String(s):'No score');if(s>=140)flash(s,'goldc');else if(s>=100)flash(s,'goldc')}}
+// Knopf und Taste „Weiter“: Ein Doppeltipp darf dem nächsten Spieler keine drei Fehlwürfe geben. Gesperrt ist nur die leere Aufnahme kurz nach dem Wechsel
+let zugT=0;
+const zuFrueh=()=>!!G&&G.over===null&&!G.turn.length&&Date.now()-zugT<800;
+// Die Sperre zählt erst, wenn der neue Stand zu sehen ist: Ein langsames Handy braucht dafür selbst schon einen Moment
+function weiter(){if(zuFrueh())return;const v=zugT;next();if(zugT!==v){zugT=Date.now();requestAnimationFrame(()=>setTimeout(()=>{zugT=Date.now()}))}}
 function next(){
   if(!G)return;
   if(G.over!==null){return go('summary')}
@@ -1279,7 +1307,7 @@ function next(){
   while(!judge().done)G.turn.push({n:0,m:0,src:'auto'});
   const j=judge(),p=cur();
   G.turn.slice(0,j.used).forEach((d,k)=>G.log.push({p:G.cur,n:d.n,m:d.m,x:d.x,y:d.y,src:d.src,leg:G.leg}));
-  (G.zul=G.zul||{})[G.cur]={d:G.turn.slice(0,j.used).map(d=>d.src==='auto'?'–':lab(d)),s:j.bust?'überworfen':j.sum??''};G.zulP=G.cur;const nv=G.visits.length;MODES[G.mode].apply(G,p,j);G.turn=[];if(G.visits.length>nv)G.visits[G.visits.length-1].u=j.used;  // u: wirklich eingetragene Pfeile (n zählt bei Überworfen immer 3)
+  (G.zul=G.zul||{})[G.cur]={d:G.turn.slice(0,j.used).map(d=>d.src==='auto'?'–':lab(d)),s:j.bust?'überworfen':j.sum??''};G.zulP=G.cur;zugT=Date.now();const nv=G.visits.length;MODES[G.mode].apply(G,p,j);G.turn=[];if(G.visits.length>nv)G.visits[G.visits.length-1].u=j.used;  // u: wirklich eingetragene Pfeile (n zählt bei Überworfen immer 3)
   if(G.over!==null){finishGame();return}
   const q=cur();
   if(G.mode==='x01'){const f=q.rem<=170&&finish(q.rem,3,G.o.out);sayLater(`${q.name}${f?`, du brauchst ${q.rem}`:''}`,G.ps.length>1?500:0,true)}
@@ -1380,10 +1408,16 @@ function koRounds(ps){
 }
 function spread(r){for(let k=0;k<r.length-1;k++)r[k].forEach((m,i)=>{if(m.w)r[k+1][i>>1][i%2?'b':'a']=m.w})}
 function rrGames(ps){const a=[...ps];if(a.length%2)a.push(null);const n=a.length,g=[];for(let k=0;k<n-1;k++){for(let i=0;i<n/2;i++){const x=a[i],y=a[n-1-i];if(x&&y)g.push({a:k%2?y:x,b:k%2?x:y,w:null})}a.splice(1,0,a.pop())}return g}
-function rrTable(t){const R=t.players.map(n=>({n,g:0,w:0,d:0}));for(const m of t.games)if(m.w)for(const[p,f,a]of[[m.a,m.sa,m.sb],[m.b,m.sb,m.sa]]){const r=R.find(x=>x.n===p);r.g++;r.w+=m.w===p;r.d+=f-a}return R.sort((a,b)=>b.w-a.w||b.d-a.d)}
+/* Tabelle: Siege, Leg-Differenz, dann zu zweit der direkte Vergleich, bei mehreren der Schnitt. Das Endspiel zählt nicht mit */
+function rrTable(t){const R=t.players.map(n=>({n,g:0,w:0,d:0,s:0}));for(const m of t.games)if(m.w&&!m.fin)for(const[p,f,a,s]of[[m.a,m.sa,m.sb,m.av?.[0]],[m.b,m.sb,m.sa,m.av?.[1]]]){const r=R.find(x=>x.n===p);r.g++;r.w+=m.w===p;r.d+=f-a;r.s+=s||0}
+  R.forEach(r=>r.s=r.g?+(r.s/r.g).toFixed(2):0);const gl=r=>R.filter(x=>x.w===r.w&&x.d===r.d),zwei=new Map(R.map(r=>[r,gl(r).length===2]));
+  const direkt=(a,b)=>{const m=t.games.find(m=>m.w&&!m.fin&&[m.a,m.b].includes(a.n)&&[m.a,m.b].includes(b.n));return!m?0:m.w===a.n?-1:1};
+  return R.sort((a,b)=>b.w-a.w||b.d-a.d||(zwei.get(a)?direkt(a,b):b.s-a.s))}
 const tGame=t=>T.mode==='ko'?T.rounds[t[0]][t[1]]:T.games[t[0]];
 function tourResult(g0){const g=tGame(g0.tag);[g.sa,g.sb]=[g.a,g.b].map(n=>g0.ps.find(p=>p.name===n).legs);g.w=g0.ps[g0.over].name;if(T.mode==='ko')spread(T.rounds)}
-function tourUndo(g0){const g=tGame(g0.tag);g.w=null;delete g.sa;delete g.sb;if(T.mode==='ko'){const[k,i]=g0.tag;if(T.rounds[k+1])T.rounds[k+1][i>>1][i%2?'b':'a']=null}}
+function tourUndo(g0){const leer=g=>{g.w=null;delete g.sa;delete g.sb;delete g.av};leer(tGame(g0.tag));delete T.gefeiert;
+  // Auch Spiele danach zurücknehmen, falls die Bots schon weitergespielt haben
+  if(T.mode==='ko'){let[k,i]=g0.tag;for(;T.rounds[k+1];k++,i>>=1){const m=T.rounds[k+1][i>>1];m[i%2?'b':'a']=null;const war=m.w;leer(m);if(!war)break}}}
 
 /* ---------- Ton, Ansage, Effekte ---------- */
 let SET=store.get('settings',{voice:true,sfx:true,mini:true});const saveS=()=>store.set('settings',SET);
@@ -1449,8 +1483,8 @@ function go(v,arg){
   if(v!=='game')Leer.weg();
   if(!P.length&&v!=='camera'&&!window.Start?.zu(v)){view='onboard';EDIT=EDIT||{name:'',av:{skin:1,hair:'kurz',hc:0,beard:'ohne',eyes:'ohne'},shirt:'sh_black'}}
   document.body.classList.toggle('playing',['game','camera','onboard','einwerfen','bull'].includes(view));
-  $('app').innerHTML=({home:vHome,play:vPlay,train:vTrain,shop:vShop,profile:vProfile,game:vGame,summary:vSummary,camera:vCam,tour:vTour,onboard:vOnboard,einwerfen:()=>window.Einwerfen.html(),bull:()=>window.Bull.html()})[view](arg);
-  $('nav').innerHTML=TABS.map(([k,n])=>`<button data-act="tab" data-v="${k}" ${tab===k&&!['game','camera','tour','summary'].includes(view)?'aria-current="page"':''}>${icon(k)}${n}</button>`).join('');
+  $('app').innerHTML=({home:vHome,play:vPlay,train:vTrain,shop:vShop,profile:vProfile,game:vGame,summary:vSummary,camera:vCam,tour:vTour,turniere:()=>window.Turnier.vorlagen(),onboard:vOnboard,einwerfen:()=>window.Einwerfen.html(),bull:()=>window.Bull.html()})[view](arg);
+  $('nav').innerHTML=TABS.map(([k,n])=>`<button data-act="tab" data-v="${k}" ${tab===k&&!['game','camera','tour','turniere','summary'].includes(view)?'aria-current="page"':''}>${icon(k)}${n}</button>`).join('');
   drawTop();scrollTo(0,0);
   if(view==='game'){updPlay();botTick()}
   if(view==='camera')drawCam();
@@ -1464,6 +1498,7 @@ function closeModal(){$('modal').hidden=true;$('modal').innerHTML='';const b=mod
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
 
 /* Start */
+const gegen=a=>{const n=a.map(q=>q.name);return n.length>2?n.slice(0,-1).join(', ')+' und '+n.at(-1):n.join(' gegen ')};
 function vHome(){
   const p=me(),L=lvl(p.xp),ql=quests(p),fc=FEATURED[new Date().getMonth()],C=COLLS[fc],left=collLeft(fc),st=p.st;saveP();
   const su=SETUP&&SETUP.parts?.length?SETUP:null,solo=su&&su.parts.length===1,h=new Date().getHours(),run=G&&G.over===null&&MODES[G.mode];
@@ -1471,10 +1506,10 @@ function vHome(){
   const date=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
   const last=p.hist.find(x=>x.avg!=null),co=st.coA?Math.round(st.coH/st.coA*100):null,pct=Math.round(L.cur/L.need*100);
   const done=ql.filter(q=>q.done).length,fmt=n=>Number(n).toLocaleString('de-DE');
-  const qTitle=su?esc(setupName(su)):'501',qSub=su?(solo?'Allein an der Scheibe. Gegner wählst du unter Spielen.':esc(su.parts.map(q=>q.name).join(' gegen '))):'Spieler wählen und loswerfen';
+  const qTitle=su?esc(setupName(su)):'501',qSub=su?(solo?'Allein an der Scheibe. Gegner wählst du unter Spielen.':su.mode==='x01'&&su.fmt!=='single'?`${su.parts.length} Spieler`:esc(gegen(su.parts))):'Spieler wählen und loswerfen';
   const gl=run?String(MODES[G.mode].label(G)).split(' · '):[];
   const lead=run
-    ?`<button class="hub-lead" data-act="resume"><span class="hub-k">Läuft gerade</span><b class="hub-t">${esc(gl[0])}</b><span class="hub-s">${esc([...gl.slice(1),G.ps.map(q=>q.name).join(' gegen ')].join(' · '))}</span><span class="hub-go">Weiterspielen</span></button>`
+    ?`<button class="hub-lead" data-act="resume"><span class="hub-k">Läuft gerade</span><b class="hub-t">${esc(gl[0])}</b><span class="hub-s">${esc([...gl.slice(1),gegen(G.ps)].join(' · '))}</span><span class="hub-go">Weiterspielen</span></button>`
     :`<button class="hub-lead" data-act="quick"><span class="hub-k">${su&&p.hist.length?'Wie zuletzt':'Schnellstart'}</span><b class="hub-t">${qTitle}</b><span class="hub-s">${qSub}</span><span class="hub-go">Spielen</span></button>`;
   const row=(act,ico,t,sub,extra='',cls='')=>`<button class="hub-row ${cls}" data-act="${act}"${extra}><span class="hub-ix">${icon(ico)}</span><span class="hub-rt"><b>${t}</b><small>${sub}</small></span></button>`;
   const stat=(v,l,cls='')=>`<div class="${cls}"><b>${v}</b><small>${l}</small></div>`;
@@ -1484,11 +1519,11 @@ function vHome(){
   ${lead}
   ${run?row('quick','play',su?'Neues Spiel: '+qTitle:'Neues Spiel',qSub):''}
   <nav class="hub-rows" aria-label="Weitere Wege">
-    ${T?row('tour','trophy','Laufendes Turnier',`${T.mode==='ko'?'K.-o.-Turnier':'Jeder gegen jeden'} · ${T.players.length} Spieler`,' aria-current="true"','breit k-weiss'):''}
+    ${T?row('tour','trophy','Laufendes Turnier',`${T.name?esc(T.name):T.mode==='ko'?'K.-o.-Turnier':'Jeder gegen jeden'} · ${T.players.length} Spieler`,' aria-current="true"','breit k-weiss'):''}
     ${row('onOpen','board','Online','Jeder an seiner eigenen Scheibe','','k-gelb')}
     ${row('botmatch','bot','Gegen Bot','20 Stufen bis Weltklasse','','k-himmel')}
     ${row('tab','train','Training','Übungen mit Bestwerten und Tagesplan',' data-v="train"','breit k-mint')}
-    ${row('tab','trophy','Turnier','K.-o. oder Liga mit Freunden',' data-v="play"','k-flieder')}
+    ${row('turniere','trophy','Turnier','Vorlagen für K.-o. und Liga','','k-flieder')}
     ${row('camera','cam','Kamera',Cam.on?'Läuft und zählt mit':'Automatisch zählen','','k-weiss')}
   </nav>
   <section class="hub-card" aria-label="Deine Form">
@@ -1503,22 +1538,22 @@ function vHome(){
   ${p.hist.length?`<section class="hub-hist"><div class="hub-sh"><h2>Letzte Spiele</h2><small>${st.m?`${st.w} von ${st.m} gewonnen`:''}</small></div>${p.hist.slice(0,4).map(game).join('')}</section>`:''}
   </div>`}
 const histRow=h=>`<div class="li"><div class="grow"><b>${esc(h.label)}</b><small>${new Date(h.t).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}${h.vs?' · gegen '+esc(h.vs):''}${h.avg!=null?' · Ø '+dec(h.avg):''}</small></div><span class="chip ${h.res==='Sieg'?'acc':h.res==='Niederlage'?'':'gold'}">${esc(h.res??'')}</span></div>`;
-const setupName=s=>s.mode==='x01'?`${s.start} ${s.fmt==='ko'?'K.-o.-Turnier':s.fmt==='rr'?'Liga':'Match'}`:`Cricket`;
+const setupName=s=>s.mode==='x01'&&s.fmt!=='single'&&s.tn?s.tn:s.mode==='x01'?`${s.start} ${s.fmt==='ko'?'K.-o.-Turnier':s.fmt==='rr'?'Liga':'Match'}`:`Cricket`;
 
 /* Spielen */
-/* Namen im Spiel müssen eindeutig sein (Turnierplan, Ergebnis und Vorgabe finden Spieler über den Namen): Bots bekommen „(Bot)“, alle anderen eine Nummer */
-function uniqParts(parts){const used=new Set(parts.filter(q=>q.kind!=='bot').map(q=>q.name)),seen=new Set();
-  return parts.map(q=>{let n=q.name,k=2;if(q.kind==='bot'?used.has(n):seen.has(n)){const b=n;n=q.kind==='bot'?b+' (Bot)':`${b} ${k++}`;while(used.has(n)||seen.has(n))n=`${b} ${k++}`}seen.add(n);return n===q.name?q:{...q,name:n}})}
+/* Namen im Spiel müssen eindeutig sein (Turnierplan, Ergebnis und Vorgabe finden Spieler über den Namen): Gleiche Menschen bekommen eine Nummer, Bots einen anderen Namen (js/bots.js) */
+function uniqParts(parts){const seen=new Set(),all=new Set(parts.filter(q=>q.kind!=='bot').map(q=>q.name));
+  return botNamen(parts.map(q=>{if(q.kind==='bot')return q;let n=q.name,k=2;if(seen.has(n))while(seen.has(n)||all.has(n))n=`${q.name} ${k++}`;seen.add(n);return n===q.name?q:{...q,name:n}}))}
 function defSetup(){const p=me();return{mode:'x01',start:501,out:2,legs:1,rounds:20,fmt:'single',first:'list',parts:p?[{kind:'p',pid:p.id,name:p.name}]:[]}}
 function vPlay(){
-  SETUP=SETUP||defSetup();const S=SETUP;S.first=S.first||'list';S.parts=S.parts.filter(q=>q.kind!=='p'||prof(q.pid));S.parts.forEach(q=>{if(q.kind==='p')q.name=prof(q.pid).name});
+  SETUP=SETUP||defSetup();const S=SETUP;S.first=S.first||'list';S.din=S.din||0;S.parts=S.parts.filter(q=>q.kind!=='p'||prof(q.pid));S.parts.forEach(q=>{if(q.kind==='p')q.name=prof(q.pid).name});if(window.botNamen)S.parts=botNamen(S.parts);
   const opt=(k,vals,lbl)=>`<div class="col" style="gap:6px"><span class="label">${lbl}</span><div class="opts">${vals.map(([v,n])=>`<button data-act="setopt" data-k="${k}" data-v="${v}" aria-pressed="${S[k]==v}">${n}</button>`).join('')}</div></div>`;
   const free=P.filter(p=>!S.parts.some(q=>q.pid===p.id));
   return`<div class="wrap col">
   <h1 style="font-size:40px">Spielen</h1>
   <div class="seg">${[['x01','X01'],['cricket','Cricket']].map(([v,n])=>`<button data-act="setopt" data-k="mode" data-v="${v}" aria-pressed="${S.mode===v}">${n}</button>`).join('')}</div>
   <section class="card col">
-    ${S.mode==='x01'?opt('start',[[301,'301'],[501,'501'],[701,'701']],'Punkte')+opt('out',[[2,'Double Out'],[1,'Single Out'],[3,'Master Out']],'Checkout')+opt('legs',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5'],[7,'7']],'Legs zum Sieg')+opt('fmt',[['single','Einzelspiel'],['ko','K.-o.-Turnier'],['rr','Jeder gegen jeden']],'Format')
+    ${S.mode==='x01'?opt('start',[[301,'301'],[501,'501'],[701,'701']],'Punkte')+opt('out',[[2,'Double Out'],[1,'Single Out'],[3,'Master Out']],'Checkout')+opt('din',[[0,'Normal'],[1,'Double In']],'Einstieg')+opt('legs',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5'],[7,'7']],'Legs zum Sieg')+opt('fmt',[['single','Einzelspiel'],['ko','K.-o.-Turnier'],['rr','Jeder gegen jeden']],'Format')
       :opt('rounds',[[15,'15'],[20,'20'],[25,'25']],'Runden')}
   </section>
   <section class="card col">
@@ -1539,12 +1574,12 @@ function startSetup(){
   const fmt=S.mode==='x01'?S.fmt:'single';
   if(fmt!=='single'&&S.parts.length<3)return msg('Ein Turnier braucht mindestens drei Teilnehmer.');
   if(fmt==='single'&&S.parts.length>8)return msg('Höchstens acht Teilnehmer pro Spiel.');
-  if(G&&G.over===null&&!confirm('Das laufende Spiel wird ersetzt. Weiter?'))return;
-  store.set('setup',S);
+  const tw=fmt!=='single'&&Turnier.laeuft();if((tw||G&&G.over===null)&&!confirm(`Das laufende ${tw?'Turnier':'Spiel'} wird ersetzt. Weiter?`))return;
   const o=S.mode==='x01'?{start:S.start,out:S.out,legs:S.legs}:{rounds:S.rounds};
-  const parts=uniqParts(S.parts);if(fmt==='single'&&S.first==='bull'&&parts.length>1)o.bull=1;if(fmt==='single')return startGame(S.mode,o,parts);
-  T={mode:fmt,o,players:parts.map(q=>q.name),pp:Object.fromEntries(parts.map(q=>[q.name,q]))};
-  if(fmt==='ko')T.rounds=koRounds(shuffled(T.players));else T.games=rrGames(T.players);G=null;saveG();go('tour');
+  const parts=uniqParts(S.parts),S0={...S,parts};if(fmt==='single'&&S.first==='bull'&&parts.length>1)o.bull=1;
+  botGespielt(parts);S.parts=botNamen(S.parts,true);store.set('setup',S);  // beim nächsten Spiel heißen die Bots anders, das Setup zeigt schon die neuen Namen
+  if(fmt==='single')return startGame(S.mode,o,parts);
+  Turnier.los(S0);
 }
 
 /* Training */
@@ -1708,19 +1743,10 @@ function vSummary(){
 function animSummary(){requestAnimationFrame(()=>setTimeout(()=>document.querySelectorAll('.xpbar').forEach(b=>b.style.width=b.dataset.w+'%'),120));if(lastRes?.some(r=>r.lv1>r.lv0)){setTimeout(()=>{flash('LEVEL UP','');confetti(120)},700)}}
 function again(){const g=G;const ps=g.ps.map(p=>({kind:p.kind,pid:p.pid,bot:p.bot,name:p.name,hc:p.hc||0}));if(MODES[g.mode].multi)ps.push(ps.shift());startGame(g.mode,{start:g.o.start,out:g.o.out,legs:g.o.legs,rounds:g.o.rounds,v:g.o.v,n:g.o.n},ps)}
 
-/* Turnier */
-function card(g,tag){const live=G&&G.over===null&&G.tag&&String(G.tag)===String(tag);
-  const ln=(n,s)=>`<span class="${g.w?(g.w===n?'w':'l'):''}">${n?esc(n):g.bye?'Freilos':'noch offen'}</span><span class="num">${s??''}</span>`;
-  return`<div class="m">${ln(g.a,g.sa)}${ln(g.b,g.sb)}${!g.w&&g.a&&g.b?`<button data-act="tplay" data-tag="${tag}" class="${live?'btn-acc':''}">${live?'Fortsetzen':'Spielen'}</button>`:''}</div>`}
-function vTour(){if(!T)return vHome();let ch=null,body='';
-  if(T.mode==='ko'){const N=T.rounds.length,nm=k=>['Finale','Halbfinale','Viertelfinale','Achtelfinale'][N-1-k]||'Runde '+(k+1);body=`<div id="rounds">${T.rounds.map((r,k)=>`<div><span class="label">${nm(k)}</span>${r.map((g,i)=>card(g,[k,i])).join('')}</div>`).join('')}</div>`;ch=T.rounds[N-1][0].w}
-  else{const t=rrTable(T);body=`<section class="card"><table class="t"><tr><th>#</th><th>Name</th><th>Sp.</th><th>S</th><th>+/−</th></tr>${t.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td>${r.g}</td><td>${r.w}</td><td>${r.d>0?'+':''}${r.d}</td></tr>`).join('')}</table></section><div class="list">${T.games.map((g,i)=>card(g,[i])).join('')}</div>`;
-    if(T.games.every(g=>g.w)){const top=t.filter(r=>r.w===t[0].w&&r.d===t[0].d);ch=top.map(r=>r.n).join(' und ')}}
-  return`<div class="wrap col"><div class="row"><h1 class="grow" style="font-size:40px">${T.mode==='ko'?'K.-o.-Turnier':'Jeder gegen jeden'}</h1><button class="btn-sm" data-act="tend">Beenden</button></div>
-  <p class="soft">${T.o.start} · ${['','Single','Double','Master'][T.o.out]} Out · ${T.o.legs>1?'First to '+T.o.legs:'1 Leg'}</p>
-  ${ch?`<section class="hero" style="text-align:center"><span class="label">Turniersieg</span><h1 style="font-size:46px;max-width:none">${esc(ch)}</h1></section>`:''}${body}</div>`}
+/* Turnier: Ansicht, Vorlagen und Ablauf in js/turnier.js */
+function vTour(){return T&&window.Turnier?Turnier.html():vHome()}
 function tplay(t){const tag=t.split(',').map(Number),g=tGame(tag);if(G&&G.over===null&&String(G.tag)===t)return go('game');
-  if(G&&G.over===null&&!confirm('Das laufende Spiel wird abgebrochen. Weiter?'))return;startGame('x01',T.o,[T.pp[g.a],T.pp[g.b]],tag)}
+  if(G&&G.over===null&&!confirm('Das laufende Spiel wird abgebrochen. Weiter?'))return;startGame('x01',Turnier.optsVon(tag),[T.pp[g.a],T.pp[g.b]],tag)}
 
 /* ---------- Kamera ---------- */
 let camFrom='home';const video=$('video'),work=document.createElement('canvas'),wx=work.getContext('2d',{willReadFrequently:true});
@@ -1790,8 +1816,14 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
   // Gespeicherte Punkte für eine Bildgröße (Hoch- und Querformat getrennt)
   calFor(w,h){const c=store.get('cal',null);if(c&&c.w===w&&c.h===h)return c.pts;return store.get('calBy',{})[w+'x'+h]||null},
   // Kamera ist während eines Spiels weggebrochen (Spur beendet, z. B. App im Hintergrund): mit den alten Punkten neu starten
-  lostStream(){const was=this.on;this.stop();if(!was)return;this.lost=true;drawPill();if(view==='game')toast('Kamera unterbrochen. Tippe oben auf „Kamera neu starten“.',5000)},
-  async revive(){if(!this.lost||this.stream||this.reviving)return false;this.reviving=true;try{await this.start();this.arm();drawPill();toast('Kamera läuft wieder. Lass die Scheibe frei, bis „Bereit“ erscheint.');return true}catch{toast('Kamera ließ sich nicht starten');return false}finally{this.reviving=false}},
+  lostStream(){const was=this.on,w=this.w;this.stop();if(!was)return;this.lost=true;this.alt=w&&{w,t:Date.now(),k:Leer.key()};drawPill();if(view==='game'&&!window.CamLicht)toast('Kamera unterbrochen. Tippe oben auf „Kamera neu starten“.',5000)},
+  async revive(){if(!this.lost||this.stream||this.reviving)return false;this.reviving=true;try{const a=this.alt;await this.start();this.arm();this.w=this.fort(this.w,a);drawPill();toast(this.w===a?.w?'Kamera läuft wieder und zählt weiter.':'Kamera läuft wieder. Lass die Scheibe frei, bis „Bereit“ erscheint.');return true}catch{toast('Kamera ließ sich nicht starten');return false}finally{this.reviving=false}},
+  // Nach einem Ausfall mitten im Spiel: Der alte Wächter kennt die leere Scheibe und die Pfeile, die schon gezählt sind. Mit ihm geht es genau da weiter.
+  // Ein neuer hielte steckende Pfeile im schlechten Fall für die leere Scheibe und zählte sie beim Ziehen noch einmal. a: {w,t,k} vom Ausfall, k: welche Aufnahme es war
+  fort(neu,a,k=Leer.key(),n=G?.turn.length){const w=a?.w;if(!w||!neu||w===neu||!w.empty||Date.now()-a.t>300000||w.cal.w!==neu.cal.w||w.cal.h!==neu.cal.h)return neu;
+    if(Vision.ref.some(([x,y])=>{const p=Vision.map(w.cal.H,x,y),q=Vision.map(neu.cal.H,x,y);return Math.hypot(p[0]-q[0],p[1]-q[1])>8}))return neu;   // Handy steht jetzt anders
+    w.cb=neu.cb;w.sure=neu.sure;w.prev=w.prevR=null;w.hist=[];w.quiet=w.mvT=w.handT=w.handL=w.big=0;
+    if(a.k!==k){w.clear();w.refI=w.empty;w.softR=w.softE;w.ad=[];w.wait=w.voll=false;w.neu=0;w.alt=!n}return w},   // n: Pfeile, die für den Nächsten schon eingetragen sind
   stop(){this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.on=false;this.w=null;this.wasOn=false;this.lost=null;this.lock?.release?.().catch(()=>{});drawPill();if(view==='camera')drawCam()},
   loop(g=this.gen){
     if(!this.stream||g!==this.gen)return;const t0=performance.now(),D=this.dbg||(this.dbg={fr:0,fd:0,stall:0,err:'',ct:-1,kick:0});
@@ -1803,11 +1835,11 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
         const k=Math.min(1,WMAX/Math.max(video.videoWidth,video.videoHeight));
         // Bildformat geändert (Handy gedreht, andere Auflösung): passende gespeicherte Punkte nehmen und, falls die Kamera zählte, gleich wieder scharf schalten
         let re=false;
-        if(video.videoWidth&&video.videoHeight&&Math.round(video.videoWidth*k)!==work.width){const was=this.on||this.wasOn;this.size();const c=this.calFor(work.width,work.height);this.pts=c?c.map(p=>p.slice()):this.guess();this.on=false;this.w=null;
+        if(video.videoWidth&&video.videoHeight&&Math.round(video.videoWidth*k)!==work.width){const was=this.on||this.wasOn,w=this.on&&this.w;if(w)(this.fmt=this.fmt||{})[w.cal.w+'x'+w.cal.h]={w,t:Date.now(),k:Leer.key()};this.size();const c=this.calFor(work.width,work.height);this.pts=c?c.map(p=>p.slice()):this.guess();this.on=false;this.w=null;
           if(was&&c)re=true;else if(was){this.wasOn=true;if(view==='game')toast('Bildformat hat sich geändert (Handy gedreht?). Zurückdrehen oder die Kamera neu einrichten.',5000)}
           drawPill();if(view==='camera')drawCam()}
         wx.drawImage(video,0,0,work.width,work.height);D.fr++;
-        if(re){this.arm();drawPill();if(view==='game')toast('Bildformat erkannt. Die Kamera zählt weiter.')}
+        if(re){this.arm();this.w=this.fort(this.w,this.fmt?.[work.width+'x'+work.height]);drawPill();if(view==='game')toast('Bildformat erkannt. Die Kamera zählt weiter.')}
         if(view==='camera')overlay();
         else if(this.on&&(view==='game'||view==='einwerfen'||view==='bull')){if((view!=='game'||human())&&this.w){D.fd++;this.w.feed(wx.getImageData(...this.w.stab.box()).data,()=>wx.getImageData(0,0,work.width,work.height).data);
             if(this.st==='init'){this.inT=this.inT||Date.now();if(Date.now()-this.inT>6000&&!this.inWarn){this.inWarn=1;toast('Lass die Scheibe kurz frei und das Handy ruhig stehen. Sobald das Bild still ist, geht es los.',5000)}}else this.inT=0}if(SET.mini)drawMini()}
@@ -1860,18 +1892,20 @@ function vCam(){return`<div class="wrap col" style="max-width:900px">
   <button id="cOn" class="btn-acc" data-act="camOn">Kamera starten</button>
   <div id="camBox" hidden><canvas id="camView"></canvas></div>
   <div class="row" id="cTools" hidden><button data-act="camReset">Punkte zurücksetzen</button><button class="btn-acc grow" data-act="camOk">Leere Scheibe übernehmen</button></div>
-  <section class="card"><h3 style="margin-bottom:8px">So klappt die Erkennung am besten</h3><ol class="steps">
-    <li>Handy fest auf ein Stativ, etwa 1 m vor der Scheibe, 30 bis 45 Grad seitlich und außerhalb der Flugbahn. Leicht von oben ist gut.</li>
-    <li>Die Scheibe soll das Bild fast ausfüllen. Gleichmäßiges, helles Licht von vorn, am besten ein Lichtring. Harte Schatten stören.</li>
-    <li>180's sucht die Scheibe nach dem Start automatisch und legt das gelbe Netz darüber. Klappt das nicht, „Automatisch finden“ tippen oder die vier roten Punkte selbst auf die Außenkante des Double-Rings ziehen (Draht zwischen 20 und 1, 6 und 10, 3 und 19, 11 und 14). Für den letzten Feinschliff Punkt antippen und mit den Pfeilen schieben.</li>
-    <li>Das gelbe Netz muss überall auf den Drähten liegen. Danach das Handy nicht mehr bewegen.</li>
-    <li>Nach jeder Aufnahme die Pfeile ziehen. Ist die Scheibe leer, geht es automatisch weiter.</li>
-    <li>Falsch erkannt? Den Pfeil oben antippen und das richtige Feld auf der Scheibe wählen. Die Korrektur wird als Lernaufnahme gespeichert.</li></ol></section>
-  <section class="card col" style="gap:10px"><h3>Lernaufnahmen</h3><p class="soft">${REC.length} Pfeile aus dieser Sitzung, davon ${REC.filter(r=>r.fix).length} korrigiert. Damit lässt sich die Erkennung an deiner Scheibe verbessern. Am besten schickst du sie direkt an 180's.</p>
-    <div class="row" style="gap:8px"><button class="grow btn-acc" data-act="recUpload" ${REC.length?'':'disabled'}>An 180's senden</button><button class="grow" data-act="recExport" ${REC.length?'':'disabled'}>Als Datei</button></div></section></div>`}
+  <section class="card" id="camHilfe"><h3 style="margin-bottom:8px">So geht es</h3><ol class="steps">
+    <li>Handy fest hinstellen, etwa 1 m vor der Scheibe und schräg daneben, damit kein Pfeil es trifft.</li>
+    <li>Kamera starten. Die ganze Scheibe muss im Bild sein und hell genug.</li>
+    <li>Pfeile ziehen und „Leere Scheibe übernehmen“ tippen. Ab dann das Handy nicht mehr bewegen.</li></ol>
+    <details class="mehr"><summary>Tipps für beste Erkennung</summary><ul class="steps">
+    <li>Licht von vorn, am besten ein Lichtring. Harte Schatten stören.</li>
+    <li>30 bis 45 Grad seitlich und leicht von oben ist ideal. Die Scheibe soll das Bild fast ausfüllen.</li>
+    <li>Nach jeder Aufnahme die Pfeile ziehen, dann geht es von selbst weiter.</li>
+    <li>Falsch erkannt? Im Spiel den Pfeil oben antippen und das richtige Feld wählen.</li></ul></details></section>
+  ${REC.length?`<section class="card col" style="gap:10px"><h3>Lernaufnahmen</h3><p class="soft">${REC.length} ${REC.length===1?'Pfeil':'Pfeile'} gespeichert, davon ${REC.filter(r=>r.fix).length} korrigiert. Schick sie uns, dann lernt die Erkennung deine Scheibe besser kennen.</p>
+    <div class="row" style="gap:8px"><button class="grow btn-acc" data-act="recUpload">An 180's senden</button><button class="grow" data-act="recExport">Als Datei</button></div></section>`:''}</div>`}
 function drawCam(msg){
   const s=!!Cam.stream;$('cOn').hidden=s;$('camBox').hidden=$('cTools').hidden=$('cOff').hidden=!s;
-  $('camMsg').textContent=typeof msg==='string'?msg:s?(Cam.on?'Eingerichtet. Passt das Netz noch?':'Zieh die vier Punkte auf die Drähte.'):'Das Handy schaut auf die Scheibe und zählt automatisch mit.';
+  $('camMsg').textContent=typeof msg==='string'?msg:s?(Cam.on?'Eingerichtet. Passt das Netz noch?':'Zieh die vier roten Kreise auf den Rand der Scheibe. Unten siehst du, wohin.'):'Das Handy schaut auf die Scheibe und zählt automatisch mit.';
   if(s)overlay();bindCam()}
 let drag=-1,off=[0,0];
 function overlay(){
@@ -1902,8 +1936,8 @@ const ACT={
   resume:()=>go('game'),tour:()=>{closeModal();go('tour')},
   quick:()=>{if(SETUP?.parts?.length){SETUP=SETUP;startSetup()}else go('play')},
   botmatch:()=>botModal(),
-  pickbot:el=>{const l=+el.dataset.l;closeModal();if(view==='play'){if(SETUP.parts.some(q=>q.kind==='bot'&&q.bot===l))return toast('Dieser Bot ist schon dabei.');SETUP.parts.push(botPart(l));go('play')}
-    else{const p=me();SETUP={...defSetup(),parts:[{kind:'p',pid:p.id,name:p.name},botPart(l)]};store.set('setup',SETUP);startSetup()}},
+  pickbot:el=>{const l=+el.dataset.l;closeModal();if(view==='play'){if(SETUP.parts.some(q=>q.kind==='bot'&&q.bot===l))return toast('Dieser Bot ist schon dabei.');SETUP.parts.push(botPart(l,el.dataset.n));go('play')}
+    else{const p=me();SETUP={...defSetup(),parts:[{kind:'p',pid:p.id,name:p.name},botPart(l,el.dataset.n)]};store.set('setup',SETUP);startSetup()}},
   setopt:el=>{const k=el.dataset.k,v=el.dataset.v;SETUP[k]=isNaN(+v)?v:+v;go('play')},
   shuffle:()=>{SETUP.parts=shuffled(SETUP.parts);go('play')},
   rmpart:el=>{SETUP.parts.splice(+el.dataset.i,1);go('play')},
@@ -1931,7 +1965,7 @@ const ACT={
   toggle:el=>{SET[el.dataset.k]=!SET[el.dataset.k];saveS();if(el.dataset.k==='voice'&&!SET.voice)hush();settingsModal();if(view==='game')updPlay()},
   delprof:()=>{const p=me();if(!confirm(`${p.name} mit allen Statistiken löschen?`))return;P=P.filter(q=>q.id!==p.id);active=P[0]?.id??null;saveP();closeModal();go('home')},
   camera:()=>{if(view==='game'&&Cam.lost&&!Cam.stream){Cam.revive();return}if(view==='game'&&Cam.on&&Cam.st!=='ready')return camDiag();camFrom=view==='camera'?camFrom:view;go('camera')},
-  camRestart:async()=>{closeModal();const pts=Cam.pts;try{Cam.stop();await Cam.start();if(pts&&pts.length)Cam.pts=pts;Cam.arm();drawPill();toast('Kamera neu gestartet')}catch{toast('Kamera ließ sich nicht starten')}},
+  camRestart:async()=>{closeModal();if(Cam.lost&&!Cam.stream)return Cam.revive();const pts=Cam.pts;try{Cam.stop();await Cam.start();if(pts&&pts.length)Cam.pts=pts;Cam.arm();drawPill();toast('Kamera neu gestartet')}catch{toast('Kamera ließ sich nicht starten')}},
   camGo:()=>{closeModal();camFrom='game';go('camera')},
   camBack:()=>go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom),
   camOn:()=>camOn(),camOff:()=>Cam.stop(),
@@ -1951,14 +1985,14 @@ const ACT={
   sel:el=>{const i=+el.dataset.i;sel=sel===i?null:i;updPlay()},
   okDart:()=>{const d=sel!==null&&G?.turn[sel];if(d){d.conf=1;recMark(d.rec,d);saveG()}sel=null;updPlay()},
   altDart:()=>{const d=sel!==null&&G?.turn[sel];const a=d&&altHit(d.x,d.y);if(a)throwDart({...a,x:d.x,y:d.y},'tap');else{sel=null;updPlay()}},
-  undo:()=>undo(),miss:()=>throwDart({n:0,m:0},'tap'),next:()=>next(),
+  undo:()=>undo(),miss:()=>throwDart({n:0,m:0},'tap'),next:()=>weiter(),
   again:()=>again(),
   tplay:el=>tplay(el.dataset.tag),
   tend:()=>{if(!confirm('Turnier wirklich beenden?'))return;T=null;if(G?.tag)G=null;saveG();go('home')}};
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&!el.disabled){e.preventDefault();ACT[el.dataset.act]?.(el,e);return}
   if(e.target.closest('#board'))boardTap(e)});
 document.addEventListener('submit',e=>{const f=e.target;if(f.dataset.form==='guest'){e.preventDefault();const n=$('guest').value.trim();if(!n)return;
-  if(SETUP.parts.some(q=>q.name.toLowerCase()===n.toLowerCase()))return toast('Den Namen gibt es schon.');SETUP.parts.push({kind:'g',name:n});go('play')}});
+  if(SETUP.parts.some(q=>q.kind!=='bot'&&q.name.toLowerCase()===n.toLowerCase()))return toast('Den Namen gibt es schon.');SETUP.parts.push({kind:'g',name:n});go('play')}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').hidden)closeModal()});
 // Tab bleibt im offenen Dialog
 document.addEventListener('keydown',e=>{if(e.key!=='Tab'||$('modal').hidden)return;const f=[...$('modal').querySelectorAll('button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;
@@ -1979,45 +2013,47 @@ window.Start?.einbau();go(P.length?'home':'onboard');
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/three.min.js"></script>
 <script>/* Welche Figur? 'rund' = runde Figur (js/rund.js), 'mensch' = bisherige Figur (js/human.js mit den Daten aus avatar/). Nur dieser eine Wert schaltet um. */window.FIGUR='rund'</script>
-<script src="js/avatar3d.js?v=261224181756"></script>
-<script src="js/human.js?v=261224181756"></script>
-<script src="js/rund.js?v=261224181756"></script>
-<script src="js/look.js?v=261224181756"></script>
-<script src="js/game.js?v=261224181756"></script>
-<script src="js/pro.js?v=261224181756"></script>
-<script src="js/stil.js?v=261224181756"></script>
-<script src="js/coach.js?v=261224181756"></script>
-<script src="js/bots.js?v=261224181756"></script>
-<script src="js/camcheck.js?v=261224181756"></script>
-<script src="js/camzoom.js?v=261224181756"></script>
-<script src="js/camauto.js?v=261224181756"></script>
-<script src="js/match.js?v=261224181756"></script>
-<script src="js/zahlen.js?v=261224181756"></script>
-<script src="js/cheer.js?v=261224181756"></script>
-<script src="js/cloud.js?v=261224181756"></script>
-<script src="js/caller.js?v=261224181756"></script>
-<script src="js/shotclock.js?v=261224181756"></script>
-<script src="js/play.js?v=261224181756"></script>
-<script src="js/playercard.js?v=261224181756"></script>
-<script src="js/werkstatt.js?v=261224181756"></script>
-<script src="js/weg.js?v=261224181756"></script>
-<script src="js/online.js?v=261224181756"></script>
-<script src="js/camlink.js?v=261224181756"></script>
-<script src="js/bull.js?v=261224181756"></script>
-<script src="js/ki-netz.js?v=261224181756"></script>
-<script src="js/ki.js?v=261224181756"></script>
-<script src="js/camlog.js?v=261224181756"></script>
-<script src="js/pruefen.js?v=261224181756"></script>
-<script src="js/dienst.js?v=261224181756"></script>
-<script src="js/sammel.js?v=261224181756"></script>
-<script src="js/einwerfen.js?v=261224181756"></script>
-<script src="js/ton.js?v=261224181756"></script>
-<script src="js/nah.js?v=261224181756"></script>
-<script src="js/quote.js?v=261224181756"></script>
-<script src="js/runter.js?v=261224181756"></script>
-<script src="js/camlicht.js?v=261224181756"></script>
-<script src="js/legbild.js?v=261224181756"></script>
-<script src="js/nav.js?v=261224181756"></script>
-<script src="js/bedienung.js?v=261224181756"></script>
+<script src="js/avatar3d.js?v=261224223051"></script>
+<script src="js/human.js?v=261224223051"></script>
+<script src="js/rund.js?v=261224223051"></script>
+<script src="js/look.js?v=261224223051"></script>
+<script src="js/game.js?v=261224223051"></script>
+<script src="js/pro.js?v=261224223051"></script>
+<script src="js/stil.js?v=261224223051"></script>
+<script src="js/coach.js?v=261224223051"></script>
+<script src="js/bots.js?v=261224223051"></script>
+<script src="js/camcheck.js?v=261224223051"></script>
+<script src="js/camzoom.js?v=261224223051"></script>
+<script src="js/camauto.js?v=261224223051"></script>
+<script src="js/match.js?v=261224223051"></script>
+<script src="js/zahlen.js?v=261224223051"></script>
+<script src="js/jubel.js?v=261224223051"></script>
+<script src="js/cheer.js?v=261224223051"></script>
+<script src="js/cloud.js?v=261224223051"></script>
+<script src="js/caller.js?v=261224223051"></script>
+<script src="js/shotclock.js?v=261224223051"></script>
+<script src="js/play.js?v=261224223051"></script>
+<script src="js/playercard.js?v=261224223051"></script>
+<script src="js/werkstatt.js?v=261224223051"></script>
+<script src="js/weg.js?v=261224223051"></script>
+<script src="js/turnier.js?v=261224223051"></script>
+<script src="js/online.js?v=261224223051"></script>
+<script src="js/camlink.js?v=261224223051"></script>
+<script src="js/bull.js?v=261224223051"></script>
+<script src="js/ki-netz.js?v=261224223051"></script>
+<script src="js/ki.js?v=261224223051"></script>
+<script src="js/camlog.js?v=261224223051"></script>
+<script src="js/pruefen.js?v=261224223051"></script>
+<script src="js/dienst.js?v=261224223051"></script>
+<script src="js/sammel.js?v=261224223051"></script>
+<script src="js/einwerfen.js?v=261224223051"></script>
+<script src="js/ton.js?v=261224223051"></script>
+<script src="js/nah.js?v=261224223051"></script>
+<script src="js/quote.js?v=261224223051"></script>
+<script src="js/runter.js?v=261224223051"></script>
+<script src="js/camlicht.js?v=261224223051"></script>
+<script src="js/legbild.js?v=261224223051"></script>
+<script src="js/nav.js?v=261224223051"></script>
+<script src="js/bedienung.js?v=261224223051"></script>
 </body>
 </html>

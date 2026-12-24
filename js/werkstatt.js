@@ -3,13 +3,15 @@
 (function(){
 if(!window.Trikot||!window.A3D)return;
 const T=Trikot,$q=(s,w=document)=>w.querySelector(s),ruhig=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-const TABS=[['farben','Farben'],['muster','Muster'],['wappen','Wappen'],['ruecken','Rücken']];
+// Fünf Schritte, jeder mit eigener Kachelfarbe und eigenem Ausschnitt der Figur: y Mitte, h halbe Höhe, b halbe Breite
+const TABS=[['farben','Farben','gelb'],['muster','Muster','mint'],['schnitt','Schnitt','himmel'],['wappen','Wappen','flieder'],['ruecken','Rücken','weiss']];
+const GANZ={y:2.86,h:3.12,b:1.95},NAH={y:1.62,h:1.42,b:1.42};
 let S=null;// {p,i Platz,L Entwürfe,alt Rückgängig,tab,f gewählte Farbe,live}
 const gut=o=>T.lesen(T.text(o));
 /* ---------- Speichern und Anlegen ---------- */
 function ablegen(p){p.trOffen=!!p.cloud;saveP();senden(p)}
 function senden(p){if(!window.figurSenden||!p.cloud)return;const j=JSON.stringify(p.av);Promise.resolve(figurSenden(p)).then(ok=>{if(ok&&JSON.stringify(p.av)===j){p.trOffen=false;saveP()}}).catch(()=>{})}
-window.trikotSenden=p=>{if(p?.trOffen)senden(p)};
+window.figurAblegen=ablegen;window.trikotSenden=p=>{if(p?.trOffen)senden(p)};
 /* Getragener Platz. Bei zwei gleichen Trikots zählt der zuletzt gewählte, nach dem Neuladen der erste */
 const platz=new WeakMap(),angelegt=p=>{const t=p.av?.tr,l=p.av?.ts||[],i=platz.get(p);return!t?-1:l[i]===t?i:l.indexOf(t)};
 window.TrikotAnlegen=i=>{const p=me(),t=p.av?.ts?.[i];if(!t)return;if(angelegt(p)===i)delete p.av.tr;else{p.av.tr=t;platz.set(p,i)}ablegen(p);go(view)};
@@ -38,12 +40,24 @@ const D=()=>S.L[S.i];
 function auf(){const p=me();if(!p)return;closeModal();const ts=p.av?.ts||[],i=Math.max(0,angelegt(p));
   S={p,i,L:[0,1,2].map(k=>({...(T.lesen(ts[k])||T.paar([0,5,2][k],p.name,180))})),alt:[],tab:'farben',f:'c1',dreh:0};S.neu=[0,1,2].map(k=>!T.lesen(ts[k]));stand();
   const d=document.createElement('div');d.id='tw';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Trikot-Werkstatt');
-  d.innerHTML=`<header><button class="tw-i" data-tw="zu" aria-label="Schließen">${ic('M6 6L18 18M18 6L6 18')}</button><h2>Trikot-Werkstatt</h2><button class="tw-i" data-tw="undo" aria-label="Rückgängig">${ic('M9 7L4 12L9 17M4 12H15A5 5 0 0 1 15 21H12')}</button><button class="tw-i" data-tw="wuerfel" aria-label="Zufall">${ic('M5 5H19V19H5ZM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01')}</button></header>
-  <div class="tw-b"><canvas></canvas><div class="tw-pl" role="group" aria-label="Gespeicherte Trikots"></div></div><div class="tw-tabs" role="tablist"></div><div class="tw-p"></div><footer><button class="btn-acc" data-tw="save">Speichern und anlegen</button></footer>`;
+  d.innerHTML=`<header><button class="tw-i" data-tw="zu" aria-label="Schließen">${ic('M6 6L18 18M18 6L6 18')}</button><h2>Trikot-Werkstatt</h2><button class="tw-i" data-tw="undo" aria-label="Rückgängig">${ic('M9 7L4 12L9 17M4 12H15A5 5 0 0 1 15 21H12')}</button><button class="tw-zu" data-tw="wuerfel">${ic('M5 5H19V19H5ZM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01')}Zufall</button></header>
+  <div class="tw-b"><div class="tw-licht"></div><canvas></canvas><div class="tw-pl" role="group" aria-label="Gespeicherte Trikots"></div><button class="tw-um" data-tw="um">${ic('M4 9A8 4 0 0 1 20 9M20 5V9H16M20 15A8 4 0 0 1 4 15M4 19V15H8')}<span>Rücken</span></button><p class="tw-tipp">Tippe aufs Trikot, um den Teil zu ändern</p></div><div class="tw-tabs" role="tablist"></div><div class="tw-p"></div><footer><button class="tw-weiter" data-tw="weiter">Weiter</button><button class="btn-acc" data-tw="save">Speichern und anlegen</button></footer>`;
   document.body.append(d);document.body.classList.add('tw-an');$q('.tw-i',d).focus({preventScroll:true});
   d.addEventListener('click',klick);d.addEventListener('input',tippen);d.addEventListener('keydown',taste);
-  try{S.live=A3D.mount($q('canvas',d),{av:fig(),eq:p.eq,anim:'idle',orbit:true,mode:'full'})}catch(e){console.warn(e)}
-  malen()}
+  try{S.live=A3D.mount($q('canvas',d),{av:fig(),eq:p.eq,anim:'idle',orbit:true,mode:'full',ruhig:ruhig(),tipp:getippt,vorBild:blickSeite});if(A3D_H?.rund){S.live.nah={...GANZ};d.classList.add('tippbar')}}catch(e){console.warn(e)}
+  hinten();malen()}
+/* ---------- Antippen und Blick ---------- */
+const um=a=>Math.atan2(Math.sin(a),Math.cos(a)),istRuecken=()=>!!S?.live&&Math.abs(um(S.live.rot))>1.7;
+function blickSeite(){if(!S?.live)return;const r=istRuecken();if(r!==S.seite){S.seite=r;const b=$q('#tw .tw-um span');if(b)b.textContent=r?'Vorne':'Rücken'}}
+/* Teil der Figur zu Schritt und Abschnitt. d ist die Stelle am Rumpf, z nach vorn */
+function getippt(t){if(!S||!t?.teil)return;const o=D();let z={kragen:['schnitt','k'],aermel:['muster','ae'],hose:['farben','farbe','h'],bein:['farben','farbe','u']}[t.teil];
+  if(t.teil==='rumpf'){const{x,y,z:v}=t.d;z=v<0?['ruecken',y>.72?'n':'z']:o.f!=='ohne'&&(o.wp?Math.abs(x)<.45:x>.12)&&y>.25?['wappen','f']:['muster','m']}
+  if(!z)return;$q('#tw').classList.add('gelernt');try{navigator.vibrate?.(8)}catch{}schritt(z[0],t.teil!=='rumpf');if(z[2]){S.f=z[2]}malen();const f=$q(`#tw [data-s="${z[1]}"]`),P=$q('#tw .tw-p');if(f){P.scrollTop+=f.getBoundingClientRect().top-P.getBoundingClientRect().top-8;f.classList.add('blink')}}
+function schritt(k,bleib){S.tab=k;$q('#tw .tw-p').scrollTop=0;const n=k==='wappen'||k==='ruecken';if(S.live?.nah)S.live.nah=n?{...NAH}:{...GANZ};else if(S.live){const m=n?'nah':'full';if(S.live.o.mode!==m){S.live.o.mode=m;zeig()}}if(!bleib)drehen(k==='ruecken'?Math.PI:0)}
+/* Hintergrund: die Markenfarbe, von der sich das Trikot am besten abhebt. Wechselt nur, wenn eine andere klar besser ist */
+const GRUND=['#ffc44d','#4fd6a0','#7cc0ff','#c0a4ff','#f3f6ff'];
+function hinten(){const b=$q('#tw .tw-b');if(!b)return;const o=D(),v=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),ab=(a,c)=>{const[x,y]=[v(a),v('#'+c)];return Math.hypot((x[0]-y[0])*.6,(x[1]-y[1])*.8,(x[2]-y[2])*.6)},w=g=>Math.min(ab(g,o.c1),ab(g,o.m==='uni'||o.m==='aermel'?o.c1:o.c2)*1.3,ab(g,o.h||'888888')*1.5),l=GRUND.map(g=>[w(g),g]).sort((a,c)=>c[0]-a[0]);
+  if(!S.grund||w(S.grund)<l[0][0]*.7)S.grund=l[0][1];b.style.setProperty('--bg',S.grund)}
 const ic=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const fig=()=>({...T.ohne(S.p.av),tr:T.text(D())});
 /* Ungespeicherte Änderungen: Es geht immer nur um den offenen Platz, denn auch der Wechsel des Platzes fragt nach */
@@ -58,29 +72,36 @@ function weg(){const d=document.getElementById('tw');if(!d)return false;cancelAn
 window.Werkstatt={auf,zu,offen:()=>!!document.getElementById('tw')};
 function taste(e){if(e.key==='Escape'){e.stopPropagation();zu()}if(e.key!=='Tab')return;const l=[...document.querySelectorAll('#tw button:not(:disabled),#tw input')].filter(b=>b.offsetParent),a=l[0],z=l.at(-1);if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}
 /* Figur höchstens alle 110 ms neu bauen, damit das Ziehen am Farbwähler flüssig bleibt */
-function zeig(){if(!S.live||S.zt)return;const los=()=>{S.zt=0;S.za=Date.now();S.live.update(fig(),S.p.eq)};const w=110-(Date.now()-(S.za||0));if(w<=0)los();else S.zt=setTimeout(los,w)}
-function drehen(z){if(!S.live)return;cancelAnimationFrame(S.raf);if(ruhig()){S.live.rot=z;return}const a=S.live.rot,t0=performance.now(),st=S;const f=()=>{if(S!==st||S.live.drag)return;const u=Math.min(1,(performance.now()-t0)/520),e=u*u*(3-2*u);S.live.rot=a+(z-a)*e;if(u<1)S.raf=requestAnimationFrame(f)};f()}
+function zeig(){if(!S.live||S.zt)return;const los=()=>{S.zt=0;S.za=Date.now();hinten();S.live.update(fig(),S.p.eq)};const w=110-(Date.now()-(S.za||0));if(w<=0)los();else S.zt=setTimeout(los,w)}
+function drehen(z){if(!S.live)return;cancelAnimationFrame(S.raf);S.live.schwung=0;if(Math.abs(z)<4)S.live.rot=um(S.live.rot);if(ruhig()){S.live.rot=z;return}const a=S.live.rot,t0=performance.now(),st=S;const f=()=>{if(S!==st||S.live.drag)return;const u=Math.min(1,(performance.now()-t0)/520),e=u*u*(3-2*u);S.live.rot=a+(z-a)*e;if(u<1)S.raf=requestAnimationFrame(f)};f()}
 function setz(o,merk=true){if(merk){S.alt.push([S.i,T.text(D())]);if(S.alt.length>60)S.alt.shift()}S.L[S.i]={...D(),...o};S.neu[S.i]=false;zeig()}
-const feld=(l,c)=>`<div class="tw-f"><span>${l}</span>${c}</div>`;
+const feld=(l,c,s='')=>`<div class="tw-f"${s?` data-s="${s}"`:''}><span>${l}</span>${c}</div>`;
 const wahl=(k,l,cls='')=>`<div class="tw-w ${cls}">${l.map(([v,n,b])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(D()[k])===String(v)}"${b?` aria-label="${n}"`:''}>${b||''}<small>${n}</small></button>`).join('')}</div>`;
+const FREI={h:'Eigene',u:'Ohne',nf:'Auto'};
 function farbwahl(l){const f=S.f,v=D()[f];return`<div class="tw-cs">${l.map(([k,n])=>`<button data-f="${k}" aria-pressed="${k===f}"><i style="${D()[k]?`background:#${D()[k]}`:''}"></i>${n}</button>`).join('')}</div>
-  <div class="tw-sw">${f==='h'||f==='u'?`<button class="tw-leer" data-c="" aria-pressed="${!v}">${f==='h'?'Eigene':'Ohne'}</button>`:''}${T.FARBEN.map(c=>`<button style="background:${c}" data-c="${c.slice(1)}" aria-pressed="${v===c.slice(1)}" aria-label="Farbe ${c}"></button>`).join('')}<label aria-label="Freie Farbe"><input type="color" data-frei value="#${v||'888888'}"></label></div>`}
+  <div class="tw-sw">${FREI[f]?`<button class="tw-leer" data-c="" aria-pressed="${!v}">${FREI[f]}</button>`:''}${T.FARBEN.map(c=>`<button style="background:${c}" data-c="${c.slice(1)}" aria-pressed="${v===c.slice(1)}" aria-label="Farbe ${c}"></button>`).join('')}<label aria-label="Freie Farbe"><input type="color" data-frei value="#${v||'888888'}"></label></div>`}
 function malen(){const d=document.getElementById('tw');if(!d||!S)return;const o=D(),P=$q('.tw-p',d),y=P.scrollTop,x=[...P.querySelectorAll('.tw-w')].map(e=>e.scrollLeft);
   $q('.tw-pl',d).innerHTML=[0,1,2].map(i=>`<button data-pl="${i}" aria-pressed="${i===S.i}" aria-label="Trikot ${i+1}${S.neu[i]?', noch leer':''}"><i style="background:linear-gradient(90deg,#${S.L[i].c1} 50%,#${S.L[i].c2} 50%);opacity:${S.neu[i]?.35:1}"></i>${i+1}</button>`).join('');
-  $q('.tw-tabs',d).innerHTML=TABS.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${k===S.tab}">${n}</button>`).join('');$q('[data-tw=undo]',d).disabled=!S.alt.length;let h='';
-  if(S.tab==='farben'){if(!['c1','c2','c3','h','u'].includes(S.f))S.f='c1';h=feld('Schnellstart',`<div class="tw-w tw-paare">${T.PAARE.map((q,i)=>`<button data-paar="${i}"><i style="background:linear-gradient(90deg,#${q[1]} 50%,#${q[2]} 50%)"></i><small>${q[0]}</small></button>`).join('')}</div>`)+feld('Farben',farbwahl([['c1','Haupt'],['c2','Zweit'],['c3','Akzent'],['h','Hose'],['u','Stutzen']]))}
-  if(S.tab==='muster')h=feld('Muster',wahl('m',T.LISTE.M.map(([v,n])=>[v,n,`<img src="${T.probe({...o,m:v})}" alt="">`]),'tw-mu'))+feld('Kragen',wahl('k',T.LISTE.K,'tw-t'))+feld('Bündchen',wahl('b',[[true,'Akzentfarbe'],[false,'Ohne']],'tw-t'))+feld('Fanschal',wahl('x',[[false,'Ohne'],[true,'Umlegen']],'tw-t'));
-  if(S.tab==='wappen'){if(!['w1','w2'].includes(S.f))S.f='w1';h=feld('Form',wahl('f',T.LISTE.F.map(([v,n])=>[v,n,T.symSvg(v,true)]),'tw-sy'))+(o.f==='ohne'?'':feld('Zeichen',wahl('s',T.LISTE.S.map(([v,n])=>[v,n,T.symSvg(v)]),'tw-sy'))+feld('Farben',farbwahl([['w1','Fläche'],['w2','Zeichen']])))}
-  if(S.tab==='ruecken')h=feld('Name',`<input class="tw-in" data-n maxlength="12" value="${esc(o.n)}" autocomplete="off" autocapitalize="characters" enterkeyhint="done" placeholder="Bis 12 Zeichen">`)+feld('Nummer',`<div class="tw-nr"><button data-z="-1" aria-label="Kleiner">−</button><input class="tw-in" data-nr inputmode="numeric" maxlength="3" value="${o.z??''}" placeholder="0 bis 180" aria-label="Nummer 0 bis 180"><button data-z="1" aria-label="Größer">+</button></div><div class="tw-w tw-t">${[1,7,20,26,140,180].map(n=>`<button data-zz="${n}" aria-pressed="${o.z===n}"><small>${n}</small></button>`).join('')}<button data-zz="" aria-pressed="${o.z==null}"><small>Ohne</small></button></div>`);
+  $q('.tw-tabs',d).innerHTML=TABS.map(([k,n,f],i)=>`<button role="tab" data-tab="${k}" aria-selected="${k===S.tab}" style="--t:${f==='weiss'?'#fff':`var(--k-${f})`}"><i>${i+1}</i>${n}</button>`).join('');$q('[data-tw=undo]',d).disabled=!S.alt.length;$q('[data-tw=weiter]',d).textContent=S.tab==='ruecken'?'Von vorn':'Weiter';let h='';
+  if(S.tab==='farben'){if(!['c1','c2','c3','h','u'].includes(S.f))S.f='c1';h=feld('Schnellstart',`<div class="tw-w tw-paare">${T.PAARE.map((q,i)=>`<button data-paar="${i}"><i style="background:linear-gradient(90deg,#${q[1]} 50%,#${q[2]} 50%)"></i><small>${q[0]}</small></button>`).join('')}</div>`)+feld('Farben',farbwahl([['c1','Haupt'],['c2','Zweit'],['c3','Akzent'],['h','Hose'],['u','Stutzen']]),'farbe')}
+  if(S.tab==='muster')h=feld('Muster',wahl('m',T.LISTE.M.map(([v,n])=>[v,n,`<img src="${T.probe({...o,m:v,sn:'',wp:'',nv:false})}" alt="">`]),'tw-mu'),'m')+feld('Ärmel',wahl('ae',T.LISTE.AE,'tw-t'),'ae')+feld('Einsätze',wahl('sn',T.LISTE.SN,'tw-t'),'sn');
+  if(S.tab==='schnitt')h=feld('Kragen',wahl('k',T.LISTE.K.map(([v,n])=>[v,n,kragen(v,o)]),'tw-kr'),'k')+feld('Bündchen am Ärmel',wahl('b',[[true,'Akzentfarbe'],[false,'Wie der Ärmel']],'tw-t')+(o.b?wahl('e',T.LISTE.E,'tw-t'):''),'b')+feld('Fanschal',wahl('x',[[false,'Ohne'],[true,'Umlegen']],'tw-t'),'x');
+  if(S.tab==='wappen'){if(!['w1','w2'].includes(S.f))S.f='w1';h=feld('Form',wahl('f',T.LISTE.F.map(([v,n])=>[v,n,T.symSvg(v,true)]),'tw-sy'),'f')+(o.f==='ohne'?'':feld('Zeichen',wahl('s',T.LISTE.S.map(([v,n])=>[v,n,T.symSvg(v,false,o.n)]),'tw-sy'),'s')+feld('Platz',wahl('wp',T.LISTE.WP,'tw-t'),'wp')+feld('Farben',farbwahl([['w1','Fläche'],['w2','Zeichen']])+(T.kontrast(o.w1,o.w2)<2.2?'<button class="tw-warn" data-tw="lesbar">Schwer zu erkennen. Farbe anpassen</button>':''),'farbe'))}
+  if(S.tab==='ruecken'){S.f='nf';h=feld('Name',`<input class="tw-in" data-n maxlength="12" value="${esc(o.n)}" autocomplete="off" autocapitalize="characters" enterkeyhint="done" placeholder="Bis 12 Zeichen">`,'n')+feld('Nummer',`<div class="tw-nr"><button data-z="-1" aria-label="Kleiner">−</button><input class="tw-in" data-nr inputmode="numeric" maxlength="3" value="${o.z??''}" placeholder="0 bis 180" aria-label="Nummer 0 bis 180"><button data-z="1" aria-label="Größer">+</button></div><div class="tw-w tw-t">${[1,7,20,26,140,180].map(n=>`<button data-zz="${n}" aria-pressed="${o.z===n}"><small>${n}</small></button>`).join('')}<button data-zz="" aria-pressed="${o.z==null}"><small>Ohne</small></button></div>`,'z')+feld('Schrift',wahl('sf',T.LISTE.SF.map(([v,n])=>[v,n,`<b class="sf-${v||'schmal'}">${o.z??'180'}</b>`]),'tw-sf'),'sf')+feld('Stil',wahl('so',T.LISTE.SO,'tw-t'),'so')+feld('Schriftfarbe',farbwahl([]),'farbe')+(o.z==null?'':feld('Nummer auch vorn',wahl('nv',[[false,'Nein'],[true,'Ja']],'tw-t')+(o.nv&&o.wp==='gross'?'<p class="tw-hin">Das große Wappen verdeckt sie gerade.</p>':''),'nv'))}
   P.innerHTML=h;P.scrollTop=y;P.querySelectorAll('.tw-w').forEach((e,i)=>{e.scrollLeft=x[i]||0})}
-const wert=(k,v)=>k==='b'||k==='x'?v==='true':v;
+/* Kleine Kragenbilder in den eigenen Farben */
+const kragen=(k,o)=>{const a='#'+o.c1,b='#'+o.c3;return`<svg viewBox="0 0 60 44" aria-hidden="true"><path d="M4 44V20Q6 12 20 9H40Q54 12 56 20V44Z" fill="${a}" stroke="rgba(255,255,255,.35)"/>${{rund:`<path d="M20 9Q30 24 40 9" fill="#efc19e" stroke="${b}" stroke-width="4"/>`,v:`<path d="M20 9L30 27L40 9" fill="#efc19e" stroke="${b}" stroke-width="4" stroke-linejoin="round"/>`,polo:`<path d="M22 8L30 20L38 8Z" fill="#efc19e"/><path d="M20 6L15 17L25 23L30 17L35 23L45 17L40 6L30 17Z" fill="${b}"/>`,knopf:`<path d="M21 8Q30 18 39 8" fill="#efc19e" stroke="${b}" stroke-width="4"/><path d="M27 14H33V37H27Z" fill="${b}"/><path d="M30 20h.01M30 26h.01M30 32h.01" stroke="${a}" stroke-width="3" stroke-linecap="round"/>`,steh:`<path d="M20 3H40V13Q30 18 20 13Z" fill="${b}"/><path d="M30 13V32" stroke="#c4c9d2" stroke-width="2.5"/>`}[k]||''}</svg>`};
+const wert=(k,v)=>k==='b'||k==='x'||k==='nv'?v==='true':v;
 function klick(e){const b=e.target.closest('button');if(!b||!S)return;const a=b.dataset;
   if(a.tw==='zu')return zu();if(a.tw==='save')return sichern();
-  if(a.tw==='wuerfel')setz(T.zufall(D()));
+  if(a.tw==='wuerfel'){setz(T.zufall(D()));if(S.live&&!ruhig()){const z=istRuecken()?Math.PI:0;S.live.rot=um(S.live.rot)-Math.PI*2;drehen(z===0?0:-Math.PI)}}
+  else if(a.tw==='um'){drehen(istRuecken()?0:Math.PI);return}
+  else if(a.tw==='weiter'){const i=TABS.findIndex(t=>t[0]===S.tab);schritt(TABS[(i+1)%TABS.length][0])}
+  else if(a.tw==='lesbar'){const o=D(),c=[o.c1,o.c2,o.c3,'0f0f0e','f7f4ec'].find(c=>T.kontrast(c,o.w1)>=4)||'0f0f0e';setz({w2:c})}
   else if(a.tw==='undo'){const u=S.alt.pop();if(u){S.i=u[0];S.L[S.i]={...T.lesen(u[1])};zeig()}}
-  else if(a.tab){S.tab=a.tab;$q('#tw .tw-p').scrollTop=0;if(S.live){const m=a.tab==='wappen'||a.tab==='ruecken'?'nah':'full';if(S.live.o.mode!==m){S.live.o.mode=m;zeig()}}drehen(a.tab==='ruecken'?Math.PI:0)}
+  else if(a.tab)schritt(a.tab);
   else if(a.pl)return wechsel(+a.pl);else if(a.f){S.f=a.f}else if('c'in a)setz({[S.f]:a.c});
-  else if(a.paar){const o=D();setz({...T.paar(+a.paar),n:o.n,z:o.z,x:o.x})}else if(a.k)setz({[a.k]:wert(a.k,a.v)});
+  else if(a.paar){const o=D();setz({...T.paar(+a.paar),n:o.n,z:o.z,x:o.x,sf:o.sf,so:o.so})}else if(a.k)setz({[a.k]:wert(a.k,a.v)});
   else if('zz'in a)setz({z:a.zz===''?null:+a.zz});else if(a.z){const z=D().z;setz({z:z==null?(a.z>0?0:180):(z+ +a.z+181)%181})}else return;
   malen()}
 function tippen(e){const t=e.target;if(!S)return;

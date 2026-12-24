@@ -30,14 +30,40 @@ const L=[
 // Körper je Stufe: Statur, Größe, Augen, Kinn (0 bis 1). Damit sind die Bots am Umriss zu unterscheiden
 const K=[[1,.3,.4,1],[.6,.2,.6,.6],[.75,.45,.3,.7],[.2,.9,.6,.2],[.5,.55,.5,.5],[.3,.75,.4,.6],[.85,.35,.4,.9],[.35,.6,.8,.3],[.1,1,.5,.2],[.45,.35,.6,.5],[.4,.8,.7,.5],[.7,.5,.6,.7],[.55,.1,.8,.8],[.15,.7,.5,.4],[.25,1,.7,.3],[.8,.6,.5,.6],[.3,.2,1,.4],[.4,.05,.9,.6],[.95,1,.3,1],[.2,.85,.4,.1]];
 const N=L.length;
+/* Namensvorrat je Stufe. Figur, Stärke und Eigenart gehören zur Stufe und bleiben gleich, nur der Name wechselt von Spiel zu Spiel.
+   Alle Namen sind frei gewählt und passen zur Figur der Stufe. Kein Name kommt bei zwei Stufen vor, der erste ist der Ersatzname für alte Stände. */
+const NAMEN=['Manni Kalle Hotte Ede Atze Bodo Wolle Uwe Addi Hannes','Gabi Moni Uschi Conny Heike Biggi Renate Elke Marion Petra',
+ 'Rolf Günter Horst Werner Dieter Herbert Eckhard Siegfried Gerd Helmut','Silke Anke Birte Maren Tanja Wiebke Ute Dörte Sonja Imke',
+ 'Kerstin Antje Meike Simone Britta Carola Frauke Nicole Astrid Doreen','Marco Sandro Enzo Fabio Dario Matteo Renzo Claudio Gino Nino',
+ 'Murat Cem Emre Kaan Tarik Serkan Baris Levent Volkan Orhan','Nadia Samira Selma Yasmin Imani Farida Zahra Naima Soraya Dalila',
+ 'Jens Torben Olaf Carsten Holger Thorsten Frank Lars Hauke Arne','Katja Anja Sandra Miriam Verena Judith Franzi Ronja Tina Carina',
+ 'Malik Idris Kofi Jamal Moussa Amadou Kwame Ismael Yaya Omar','Elena Sofia Chiara Valeria Paola Lucia Marta Bianca Daria Carmen',
+ 'Basti Tobi Jonas Moritz Felix Timo Julian Malte Benno Jannik','Jerome Desmond Marvin Isaac Dion Cedric Emeka Femi Terence Jamil',
+ 'Svenja Freya Merle Annika Lotta Frieda Jette Finja Greta Ida','Amara Zuri Nia Abena Makena Thandi Ayana Safiya Adaeze Kemi',
+ 'Luca Davide Emilio Rafael Milo Noel Valentin Silvio Lorenzo Tiago','Leyla Aylin Derya Esra Defne Melek Nilay Ceren Shirin Samia',
+ 'Henrik Magnus Leif Sören Anders Björn Eskil Torge Gunnar Ole','Viktor Roman Maxim Konstantin Juri Leonid Nikita Damian Artur Kasimir'].map(s=>s.split(' '));
 // Grund-Persönlichkeit wandert mit der Stufe: Anfänger wechselhafter. Aufs Doppel wird ruhiger gezielt (nv unter 1):
 // sonst punkten sie weit über ihrer Stufe und hängen dann endlos am Finish
 const base=t=>({nv:.72+.14*t,hs:.22-.1*t,sl:.06-.05*t});
 const list=L.map(([n,g,skin,hair,hc,beard,glasses,sh,d,adj],i)=>{const l=i+1,t=i/(N-1),avg=Math.round(25+t*80),b=base(t);
   const pr={nv:Math.max(.62,b.nv+(adj.nv||0)),hs:Math.max(.06,b.hs+(adj.hs||0)),sl:Math.max(.004,b.sl+(adj.sl||0)),tp:adj.tp||1};
-  return{n,l,s:SIG[i],a:'~'+avg,d,pr,sh,av:{g,skin,hair,hc,beard,glasses,ec:'#3a2a1e',w:K[i][0],h:K[i][1],eye:K[i][2],jaw:K[i][3]}}});
+  return{n,namen:NAMEN[i],l,s:SIG[i],a:'~'+avg,d,pr,sh,av:{g,skin,hair,hc,beard,glasses,ec:'#3a2a1e',w:K[i][0],h:K[i][1],eye:K[i][2],jaw:K[i][3]}}});
 BOTS.length=1;BOTS.push(...list);
 window.botPers=lv=>BOTS[lv]?.pr;
+/* ---------- Namen ----------
+   Der Name steht immer am Teilnehmer selbst (Setup, G.ps, T.pp) und wird mit ihm gespeichert. Alles andere hängt an der Stufe. */
+const nk=n=>String(n??'').trim().toLowerCase();
+// Zuletzt gespielte Namen je Stufe: die kommen so schnell nicht wieder dran
+let war=store.get('botNamen',null);if(!war||typeof war!=='object'||Array.isArray(war))war={};
+const zuletzt=l=>Array.isArray(war[l])?war[l]:[];
+window.botName=(l,tabu=[])=>{const t=new Set([...tabu,...P.map(p=>p.name)].map(nk)),frei=NAMEN[l-1].filter(n=>!t.has(nk(n))),neu=frei.filter(n=>!zuletzt(l).includes(n)),a=neu.length?neu:frei;
+  if(a.length)return a[Math.random()*a.length|0];
+  for(let k=2;;k++){const n=NAMEN[l-1][0]+' '+k;if(!t.has(nk(n)))return n}};
+const istBot=q=>q?.kind==='bot'&&!!BOTS[q.bot];
+/* Teilnehmer mit eindeutigen Bot-Namen. neu=true: alle Bots bekommen einen frischen Namen, sonst nur, wer wie ein anderer heißt */
+window.botNamen=(parts,neu)=>{const da=parts.filter(q=>!istBot(q)).map(q=>q.name);
+  return parts.map(q=>{if(!istBot(q))return q;let n=q.name;if(neu||!n||da.some(x=>nk(x)===nk(n)))n=botName(q.bot,neu?[...da,q.name]:da);da.push(n);return n===q.name?q:{...q,name:n}})};
+window.botGespielt=parts=>{let ch=false;for(const q of parts)if(istBot(q)&&NAMEN[q.bot-1].includes(q.name)){war[q.bot]=[q.name,...zuletzt(q.bot).filter(n=>n!==q.name)].slice(0,5);ch=true}if(ch)store.set('botNamen',war)};
 /* ---------- Zielwahl ----------
    X01: Für jede Stufe wird aus der eigenen Streuung gerechnet, wie viele Aufnahmen ein Rest noch kostet.
    Gespielt werden die üblichen Wege. Davon weicht der Bot nur ab, wenn etwas anderes für ihn klar besser ist
@@ -114,5 +140,5 @@ const MAP=[0,1,5,9,13,16,20];
 try{let ch=false;for(const p of P){if(!p.bm20){p.botMax=MAP[Math.min(6,p.botMax||0)];p.bm20=1;ch=true}}if(ch)saveP()}catch(e){}
 // Gegner-Auswahl: alle 20 mit Eigenart, Stufen gruppiert
 const GR=[[1,4,'Kneipe'],[5,8,'Verein'],[9,12,'Liga'],[13,16,'Tour'],[17,20,'Weltklasse']];
-botModal=function(){const bm=me()?.botMax||0;openModal(`<h2>Gegner wählen</h2><p class="soft" style="margin:6px 0 14px">20 Stufen mit echter Streuung und eigenem Charakter. Wer einen schlägt, bekommt Extra-Münzen.</p>${GR.map(([a,b,t])=>`<h3 style="margin:16px 0 8px">${t}</h3><div class="list">${BOTS.slice(a,b+1).map(B=>`<button class="li" data-act="pickbot" data-l="${B.l}"><span style="width:48px;height:48px;flex:none">${avatarSvg(B.av,{shirt:B.sh})}</span><div class="grow"><b>${B.n}${bm>=B.l?' <span style="color:var(--acc)">'+ICON('check',20)+'</span>':''}</b><small>Stufe ${B.l} · Ø ${B.a} · ${B.d}</small></div></button>`).join('')}</div>`).join('')}`)};
+botModal=function(){const bm=me()?.botMax||0,da=view==='play'?SETUP.parts.map(q=>q.name):[],nm=BOTS.map(B=>B&&botName(B.l,da));openModal(`<h2>Gegner wählen</h2><p class="soft" style="margin:6px 0 14px">20 Stufen mit echter Streuung und eigenem Charakter. Wer einen schlägt, bekommt Extra-Münzen.</p>${GR.map(([a,b,t])=>`<h3 style="margin:16px 0 8px">${t}</h3><div class="list">${BOTS.slice(a,b+1).map(B=>`<button class="li" data-act="pickbot" data-l="${B.l}" data-n="${esc(nm[B.l])}"><span style="width:48px;height:48px;flex:none">${avatarSvg(B.av,{shirt:B.sh})}</span><div class="grow"><b>${esc(nm[B.l])}${bm>=B.l?' <span style="color:var(--acc)">'+ICON('check',20)+'</span>':''}</b><small>Stufe ${B.l} · Ø ${B.a} · ${B.d}</small></div></button>`).join('')}</div>`).join('')}`)};
 })();

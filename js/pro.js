@@ -118,14 +118,15 @@ statsHtml=function(p){let h=_stats(p);const db=p.st.dbl||{};const keys=[...DRANK
 
 /* ---------- Zahleneingabe (Aufnahme-Summe) ---------- */
 const NOPE=new Set([163,166,169,172,173,175,176,178,179]);
-let pad='';
+let pad='',letzteQ=null;
 const LIST=[...ALL.filter(d=>d.m===1&&d.n<25).sort((a,b)=>b.n-a.n),{n:25,m:1},...ALL.filter(d=>d.m===3),...ALL.filter(d=>d.m===2),{n:0,m:0}];
 const tier=d=>!d.m?.2:d.m===1?(d.n===25?.5:0):d.m===3?1:d.n===25?1.5:1.2;
 function split(S){let best=null;
   for(let a=0;a<LIST.length;a++)for(let b=a;b<LIST.length;b++){const r=S-val(LIST[a])-val(LIST[b]);if(r<0)continue;
     for(let c=b;c<LIST.length;c++){if(val(LIST[c])!==r)continue;const ds=[LIST[a],LIST[b],LIST[c]],cost=ds.reduce((s,d)=>s+tier(d)+(d.n===20||!d.m?0:.01),0);if(!best||cost<best.c)best={ds,c:cost}}}
   return best?.ds.sort((x,y)=>val(y)-val(x))||null}
-const padOn=()=>SET.pad&&G&&G.mode==='x01'&&G.over===null;
+// Vor dem ersten Doppel (Double In) zählt man auf der Scheibe, dann nimmt auch die Tastatur keine Summe an
+const padOn=()=>SET.pad&&G&&G.mode==='x01'&&G.over===null&&!(G.o.in===2&&!cur().drin);
 function enter(S,darts){
   if(!G||G.turn.length||cur().kind==='bot')return;
   const j=judge(),rem=j.rem,out=G.o.out;let ds,bust=false;
@@ -148,6 +149,8 @@ undo=function(){_undo.apply(this,arguments);while(padOn()&&!G.online&&HIST.lengt
 function checkModal(rem){const opts=[1,2,3].filter(n=>finish(rem,n,G.o.out));
   if(opts.length===1)return enter(rem,opts[0]);
   openModal(`<h2>Gecheckt! ${ICON('dart',24)}</h2><p class="soft" style="margin:6px 0 14px">Mit wie vielen Pfeilen hast du ${rem} gecheckt?</p><div class="grid3">${opts.map(n=>`<button class="btn-acc" data-act="padco" data-n="${n}">${n}</button>`).join('')}</div>`)}
+// Zweimal OK getippt: Die leere Eingabe wäre sonst eine 0 für den nächsten Spieler
+const padOk=()=>{if(pad||!zuFrueh())enter(+pad||0)};
 function drawPad(){
   let el=document.getElementById('pad');const brd=$('board');
   if(!padOn()){if(el)el.remove();if(brd)brd.style.display='';return}
@@ -163,10 +166,11 @@ function drawPad(){
 Object.assign(ACT,{
   padk:el=>{if(pad.length<3)pad=(pad==='0'?'':pad)+el.dataset.v;drawPad()},
   padx:()=>{pad=pad.slice(0,-1);drawPad()},
-  padq:el=>enter(+el.dataset.v),
-  padok:()=>enter(+pad||0),
+  // Dieselbe Schnelltaste gleich nach dem Wechsel nochmal ist ein Doppeltipp, keine Aufnahme des Nächsten
+  padq:el=>{const v=+el.dataset.v;if(!G||zuFrueh()&&letzteQ===v+'|'+(G.visits.length-1))return;letzteQ=v+'|'+G.visits.length;enter(v)},
+  padok:()=>padOk(),
   // Steht schon eine Zahl im Feld, zählt „Weiter“ wie OK. Sonst wären es drei Pfeile daneben und die Zahl bliebe für den Nächsten stehen
-  next:()=>padOn()&&pad&&!G.turn.length&&cur().kind!=='bot'?enter(+pad):next(),
+  next:()=>padOn()&&pad&&!G.turn.length&&cur().kind!=='bot'?enter(+pad):weiter(),
   padcheck:()=>checkModal(judge().rem),
   padco:el=>{closeModal();enter(0,+el.dataset.n)},
   padtog:()=>{SET.pad=!SET.pad;saveS();pad='';updPlay();const b=document.getElementById('padTog');if(b)b.textContent=SET.pad?'Scheibe':'Zahlen';if(SET.pad)tip('pad')}
@@ -177,7 +181,7 @@ vGame=function(){let h=_vGame();if(!G||G.mode!=='x01')return h;
   return h.replace('<button class="btn-sm" data-act="voice" id="vBtn"></button>','<button class="btn-sm" data-act="padtog" id="padTog">'+(SET.pad?'Scheibe':'Zahlen')+'</button><button class="btn-sm" data-act="voice" id="vBtn"></button>')};
 /* Tastatur am Tablet/PC */
 document.addEventListener('keydown',e=>{if(!padOn()||view!=='game'||!document.getElementById('modal')?.hidden||/INPUT|TEXTAREA/.test(e.target.tagName))return;
-  if(/^\d$/.test(e.key)){if(pad.length<3)pad+=e.key;drawPad()}else if(e.key==='Backspace'){pad=pad.slice(0,-1);drawPad()}else if(e.key==='Enter'){e.preventDefault();enter(+pad||0)}});   // sonst löst Enter auch den zuletzt geklickten Knopf aus (Zahlen/Scheibe)
+  if(/^\d$/.test(e.key)){if(pad.length<3)pad+=e.key;drawPad()}else if(e.key==='Backspace'){pad=pad.slice(0,-1);drawPad()}else if(e.key==='Enter'){e.preventDefault();padOk()}});   // sonst löst Enter auch den zuletzt geklickten Knopf aus (Zahlen/Scheibe)
 
 /* ---------- Erklär-Tipps beim ersten Mal ---------- */
 const TIPS={

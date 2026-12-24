@@ -73,6 +73,14 @@ body.playing:has(#play) #me{display:none}
   #play[data-mode="cricket"]:has(#scores.many) #hint{min-height:40px;font-size:18px}
   #play[data-mode="cricket"] .ctl{position:sticky;bottom:0;z-index:2;background:var(--b-night)}
   #play[data-mode="cricket"]:has(#scores.many) .ctl button{min-height:56px}
+  /* Ab sechs Spielern stehen Name und Punkte nur noch in der Tabelle, sonst rutschen die Pfeil-Felder unter die Knöpfe */
+  #play[data-mode="cricket"]:has(#scores:is([data-n="6"],[data-n="7"],[data-n="8"])){--reihe:clamp(38px,calc((100svh - 275px) / (var(--n,8) + 1)),62px)}
+  #play[data-mode="cricket"]:has(#scores:is([data-n="6"],[data-n="7"],[data-n="8"])) #scores{display:none}
+  #play[data-mode="cricket"]:has(#scores:is([data-n="6"],[data-n="7"],[data-n="8"])) #extra .crk{grid-template-columns:minmax(90px,2fr) repeat(7,minmax(0,1fr)) minmax(56px,1.3fr)}
+  #play[data-mode="cricket"]:has(#scores:is([data-n="6"],[data-n="7"],[data-n="8"])) #extra .crk>.p{display:flex;font:800 26px/1 var(--f-disp);font-variant-numeric:tabular-nums;color:var(--b-sisal)}
+  #play[data-mode="cricket"]:has(#scores:is([data-n="6"],[data-n="7"],[data-n="8"])) #extra .crk>.h.p{font-size:16px;color:var(--b-sisal-2)}
+  #play[data-mode="cricket"]:has(#scores:is([data-n="6"],[data-n="7"],[data-n="8"])) #extra .crk>span{min-height:var(--reihe)}
+  #play[data-mode="cricket"]:has(#scores:is([data-n="6"],[data-n="7"],[data-n="8"])) #extra .crk .who{font-size:22px;line-height:var(--reihe)}
 }
 @media (min-width:700px) and (min-height:560px) and (orientation:portrait){
   #play{--tafel:26vh}
