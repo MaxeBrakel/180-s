@@ -618,7 +618,7 @@ class Stab{
 class Watcher{
   constructor(cal,cb){this.cal=cal;this.cb=cb;this.reset()}
   reset(){this.voll=false;this.frei=0;this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.tips=[];this.darts=0;this.seen=0;this.pull=false;this.big=0;
-    this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0;this.refO=this.known=this.cand=null;this.ad=[];this.neu=this.odd=0;this.wait=false}
+    this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0;this.refO=this.known=this.cand=null;this.ad=[];this.neu=this.odd=0;this.wait=this.alt=false}
   note(k,x){this.info={...x,k,disp:+this.stab.disp.toFixed(2),darts:this.darts};(this.cb.note||Watcher.note)?.(this.info,this)}
   // Mittelwert der ruhigen Bilder im Scheibenbereich (halbiert Sensorrauschen, dünne Spitzen heben sich besser ab). fr: Bilder oder Ausschnitte (box), d: volles letztes Bild.
   // Nur Bilder, die dem letzten gleichen: ein Pfeil, der ohne erkannte Bewegung dazukam, darf nicht halb eingeblendet werden
@@ -698,7 +698,11 @@ class Watcher{
     // Starker örtlicher Lichtwechsel (Schatten, Hand): erst noch einmal ruhige Bilder abwarten, bleibt er, wird ausgewertet
     if(!Vision.flat(e.M,.15,.1)&&!this.lw){this.lw=1;this.quiet=0;this.cb.state('move');return}this.lw=0;
     // Leer? Maßstab sind die Pfeile dieser Aufnahme: verstreute Reste (Licht, Einstichlöcher, Kantenrauschen) dürfen „Pfeile ziehen“ nicht festhalten
-    const eb=e.n<min?0:Vision.blob(e),lim=this.sz&&this.pull?Math.max(min,this.sz*.35):min;
+    const eb=e.n<min?0:Vision.blob(e);
+    // Nach einem Kameraausfall ist schon der Nächste dran (alt): Was jetzt noch steckt, gehört zur alten Aufnahme. Warten, bis es gezogen ist, und nichts davon zählen
+    if(this.alt&&e.n<=cal.area*.14){if(!this.sure&&eb>=min&&(eb>=this.alt*.35||Vision.stuck(cal,A.c).hit)){if(!this.voll){this.voll=true;this.note('voll',{})}this.cb.state('voll');return}
+      this.alt=this.voll=false;if(e.n>=min){this.empty=this.refI=this.keep(A);this.softE=this.softR=!A.raw;this.clear();this.cb.state('ready');return}}
+    const lim=this.sz&&this.pull?Math.max(min,this.sz*.35):min;
     if(this.pull&&e.n>=min){if(Math.abs(e.n-this.rest)<Math.max(min,this.rest*.15))this.restN++;else{this.rest=e.n;this.restN=0}}
     // Hängt „Pfeile ziehen“, obwohl nichts mehr passiert: unabhängig vom Leerbild nachsehen, ob überhaupt noch etwas in den Feldern steckt
     const frei=this.pull&&e.n>=min&&this.restN>0&&!Vision.stuck(cal,A.c).hit&&(Vision.verify(cal,A.c)??0)>=.75;
@@ -1811,10 +1815,10 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
   async revive(){if(!this.lost||this.stream||this.reviving)return false;this.reviving=true;try{const a=this.alt;await this.start();this.arm();this.w=this.fort(this.w,a);drawPill();toast(this.w===a?.w?'Kamera läuft wieder und zählt weiter.':'Kamera läuft wieder. Lass die Scheibe frei, bis „Bereit“ erscheint.');return true}catch{toast('Kamera ließ sich nicht starten');return false}finally{this.reviving=false}},
   // Nach einem Ausfall mitten im Spiel: Der alte Wächter kennt die leere Scheibe und die Pfeile, die schon gezählt sind. Mit ihm geht es genau da weiter.
   // Ein neuer hielte steckende Pfeile im schlechten Fall für die leere Scheibe und zählte sie beim Ziehen noch einmal. a: {w,t,k} vom Ausfall, k: welche Aufnahme es war
-  fort(neu,a,k=Leer.key()){const w=a?.w;if(!w||!neu||w===neu||!w.empty||Date.now()-a.t>300000||w.cal.w!==neu.cal.w||w.cal.h!==neu.cal.h)return neu;
+  fort(neu,a,k=Leer.key(),n=G?.turn.length){const w=a?.w;if(!w||!neu||w===neu||!w.empty||Date.now()-a.t>300000||w.cal.w!==neu.cal.w||w.cal.h!==neu.cal.h)return neu;
     if(Vision.ref.some(([x,y])=>{const p=Vision.map(w.cal.H,x,y),q=Vision.map(neu.cal.H,x,y);return Math.hypot(p[0]-q[0],p[1]-q[1])>8}))return neu;   // Handy steht jetzt anders
     w.cb=neu.cb;w.sure=neu.sure;w.prev=w.prevR=null;w.hist=[];w.quiet=w.mvT=w.handT=w.handL=w.big=0;
-    if(a.k!==k){w.clear();w.refI=w.empty;w.softR=w.softE;w.ad=[];w.wait=false}return w},
+    if(a.k!==k){const g=[...w.szs||[]].sort((x,y)=>x-y);w.clear();w.refI=w.empty;w.softR=w.softE;w.ad=[];w.wait=w.voll=false;w.alt=n?false:g[g.length>>1]||w.cal.area*.0036}return w},   // n: Pfeile, die für den Nächsten schon eingetragen sind
   stop(){this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.on=false;this.w=null;this.wasOn=false;this.lost=null;this.lock?.release?.().catch(()=>{});drawPill();if(view==='camera')drawCam()},
   loop(g=this.gen){
     if(!this.stream||g!==this.gen)return;const t0=performance.now(),D=this.dbg||(this.dbg={fr:0,fd:0,stall:0,err:'',ct:-1,kick:0});

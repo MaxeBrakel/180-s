@@ -192,7 +192,7 @@ function watch(){D.w=new Watcher(Cam.cal,{state:s=>{if(s==='ready')D.voll=false;
 function rearm(remote){if(!Cam.stream||!Cam.pts)return;Cam.sure=!!(D.voll||D.w?.voll);Cam.arm();D.voll=!Cam.sure&&Cam.voll();
   toastDev(D.voll?'Es stecken noch Pfeile. Zieh sie, dann übernehme ich die leere Scheibe von selbst.':remote?'Leere Scheibe wird neu übernommen. Scheibe frei lassen.':'Leere Scheibe übernommen. Scheibe frei lassen.')}
 // Nach einem Ausfall mit dem alten Wächter weiterzählen (Cam.fort). Läuft die Kamera noch und jemand startet sie neu, fängt sie frisch an
-const fort=()=>{if(D.w)D.w=Cam.fort(D.w,D.alt,D.auf)};
+const fort=()=>{if(D.w)D.w=Cam.fort(D.w,D.alt,D.auf,D.tu&&D.tu.g===D.auf?D.tu.l.length:0)};
 async function restart(remote){const pts=Cam.pts,aus=Cam.lost||steht();try{Cam.stop();await Cam.start();if(pts&&pts.length)Cam.pts=pts;Cam.arm();if(aus)fort();if(remote)toastDev('Kamera neu gestartet.')}catch{toastDev('Kamera ließ sich nicht starten.')}devUi()}
 const toastDev=t=>toast(t,3000);
 async function wake(){try{D.lock=await navigator.wakeLock?.request('screen')}catch{}}

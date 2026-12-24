@@ -83,6 +83,12 @@ const NETZ=`(()=>{__netzNeu();const f=()=>({createClient:()=>({auth:{getSession:
       else if(R()<.6){const d=ziel(),q=frei(d);log(`trägt ${lab(d)} für den Nächsten ein`);await klick(d);m.turn.push(d);await zeig([q]);if(!await soll('von Hand, Nächster'))return false}
       log('startet die Kamera neu');if(ZWEI)await k.evaluate(()=>ACT.clDRestart());else await p.evaluate(()=>Cam.revive());if(!await until(k,()=>Cam.on,15000)){await melde('Kamera startet nicht');return false}
       await sleep(4000);if(m.over)return false;await schild('langem Ausfall');return soll('nach langem Ausfall')},
+    // Wie eben, aber die alten Pfeile stecken noch, wenn die Kamera wieder läuft. Sie gehören nicht dem Nächsten
+    async kameraSteckt(){if(m.bot||run(m.rem[m.cur],m.turn).done)return true;log('Kamera fällt aus, Pfeile bleiben stecken');await k.evaluate(()=>Cam.stream.getVideoTracks()[0].dispatchEvent(new Event('ended')));if(!await until(p,()=>$('camPill').dataset.f==='rot'&&!!document.getElementById('camAlarm'),9000)){await melde('Ausfall wird nicht gemeldet');return false}
+      while(!run(m.rem[m.cur],m.turn).done){const d=ziel();log(`trägt ${lab(d)} von Hand ein`);await klick(d);m.turn.push(d);await zeig([...brett,frei(d)]);if(!await soll('von Hand'))return false}
+      if(run(m.rem[m.cur],m.turn).win)await sleep(6000);await p.click('#bNext');wechsel();log('Weiter von Hand, Pfeile stecken noch');if(m.over)return false;await sleep(1500);
+      log('startet die Kamera neu');if(ZWEI)await k.evaluate(()=>ACT.clDRestart());else await p.evaluate(()=>Cam.revive());if(!await until(k,()=>Cam.on,15000)){await melde('Kamera startet nicht');return false}
+      await sleep(5000);if(!await soll('alte Pfeile stecken noch'))return false;log('zieht die alten Pfeile');await zeig([]);await sleep(4000);if(!await soll('alte Pfeile gezogen'))return false;await schild('Ziehen der alten Pfeile');return wurf(ziel(),'erster Pfeil danach')},
     // Knapp am Draht: Die Kamera fragt nach, der Spieler zieht aber einfach
     async knapp(){if(run(m.rem[m.cur],m.turn).done)return true;const d={n:1+ri(20),m:1},q=at(d.n,1,R()<.5?8.5:-8.5);if(brett.some(b=>Math.hypot(b[0]-q[0],b[1]-q[1])<14))return true;log(`wirft ${lab(d)} knapp am Draht`);const v=m.turn.length;await zeig([...brett,q]);
       if(!await until(p,v=>G.turn.length>v||G.over!==null,14000,v)){await melde('Pfeil am Draht kam nicht an');return false}m.turn.push(await p.evaluate(i=>({n:G.turn[i].n,m:G.turn[i].m}),v));knapp++;return true},
