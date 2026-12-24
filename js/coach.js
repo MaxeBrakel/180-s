@@ -130,7 +130,7 @@ const CACH=[
   {id:'fix45',n:'Tschüss, 45!',d:'10 Prozentpunkte weniger Pfeile in 1 und 5 beim Zielen auf T20.',c:400,ok:s=>!!s.coach?.fixed?.nb20},
   {id:'fixco',n:'Eiskalt',d:'Checkout-Quote um 10 Prozentpunkte verbessert.',c:400,ok:s=>!!s.coach?.fixed?.co},
   {id:'fixtr',n:'Triple-Jäger',d:'Triple-Quote auf T20 um 5 Prozentpunkte verbessert.',c:400,ok:s=>!!s.coach?.fixed?.tr20},
-  {id:'form5',n:'Formkurve',d:'Average der letzten zehn Matches 5 Punkte über deinem Start.',c:400,ok:s=>!!s.coach?.fixed?.form},
+  {id:'form5',n:'Formkurve',d:'Dein Schnitt aus den letzten zehn Matches liegt 5 Punkte über deinem Start.',c:400,ok:s=>!!s.coach?.fixed?.form},
   {id:'quiz10',n:'Rechenkünstler',d:'Checkout-Quiz mit 10 von 10.',c:250,ok:s=>(s.prac.quiz||0)>=10},
   {id:'seg60',n:'Zwanziger-König',d:'Segment-Training 20 mit 40 Punkten.',c:300,ok:s=>(s.prac.seg20||0)>=40}];
 for(const a of CACH)if(!ACH.some(x=>x.id===a.id))ACH.push(a);

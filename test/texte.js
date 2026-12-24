@@ -15,6 +15,7 @@ const AUSNAHMEN=[
   {sel:'.dgrid small,.dgrid span',min:12,warum:'Zahlen in den kleinen Kacheln der Doppelquote'},
   {sel:'svg.chart text',min:9,warum:'Achsenzahlen im Diagramm, die Werte stehen groß darüber'},
   {sel:'svg.scat text',min:9,warum:'Feldnummern im Streubild'},
+  {sel:'#camFine svg *',nurBild:1,warum:'kleine Zeichnung der Scheibe, erklärt der Text daneben'},
   {sel:'#legBild .neu i',nurBild:1,warum:'alte Zahl, rollt gerade aus dem Zählwerk'},
   {sel:'.pv,.pv *,svg.avatar *,.hub-av *,.kit-fig *,#board *,#buB *,#loupe *,.st-b *,.ew-b *',nurBild:1,warum:'Zeichnung, kein Text zum Lesen'},
   {sel:'#pad .quick button',tippB:26,warum:'Neun Schnelltasten nebeneinander, dafür 44 px hoch'},
@@ -54,7 +55,9 @@ const PRUEFE=(AUS)=>{
       // Wirkliche Höhe der Buchstaben statt der Zeilenhöhe
       const f=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`,key=f+'|'+t;let q=tk.get(key);if(!q){cv.font=f;const z=cv.measureText(t);q=[z.fontBoundingBoxAscent,z.fontBoundingBoxDescent,z.actualBoundingBoxAscent,z.actualBoundingBoxDescent];tk.set(key,q)}
       const tinte=rs.map(b=>{const s=b.height/(q[0]+q[1])||1,g=b.top+q[0]*s;return{l:b.left,r:b.right,t:g-q[2]*s,b:g+q[3]*s}});
-      T.push({e,t,tinte,s:schicht(e)});
+      // Für die Überlappung zählt nur, was nicht in einem Rollbereich weggescrollt ist
+      const sicht=tinte.map(b=>({...b}));for(let x=e.parentElement;x&&x!==document.body;x=x.parentElement){const s=getComputedStyle(x);if(!/auto|scroll|hidden|clip/.test(s.overflowY+s.overflowX))continue;const b=x.getBoundingClientRect();for(const q of sicht){q.l=Math.max(q.l,b.left);q.r=Math.min(q.r,b.right);q.t=Math.max(q.t,b.top);q.b=Math.min(q.b,b.bottom)}}
+      T.push({e,t,tinte:sicht.filter(q=>q.r>q.l&&q.b>q.t),s:schicht(e)});
       // Abgeschnitten: der Text ragt aus einem Kasten, der nicht scrollt
       const I={l:Math.min(...tinte.map(b=>b.l)),r:Math.max(...tinte.map(b=>b.r)),t:Math.min(...tinte.map(b=>b.t)),b:Math.max(...tinte.map(b=>b.b))};let weg=false;
       for(let x=e;x&&x!==document.documentElement;x=x.parentElement){const s=getComputedStyle(x);if(s.display==='inline')continue;const b=x.getBoundingClientRect();
@@ -143,7 +146,9 @@ const CAM=()=>{const c=document.createElement('canvas'),x=c.getContext('2d');
       await szene(p,'Neuer Spieler Outfit',()=>{closeModal();ACT.newprof();ACT.edtab({dataset:{v:'fit'}})});
       await szene(p,'Ansagestimme',()=>{closeModal();ACT.callerPick()});await szene(p,'Caller-Studio',()=>{closeModal();ACT.cStudio?.()});await szene(p,'Installieren',()=>{closeModal();window.installModal?.()});
       await szene(p,'Spielerkarte',()=>{closeModal();ACT.pcShow({dataset:{id:me().id}})},null,300);await p.E(()=>PlayerCard.close());await sleep(260);
-      await szene(p,'Werkstatt',()=>ACT.werkstatt?.(),null,300);await p.E(()=>{closeModal();document.getElementById('tw')?.remove();go('home')});
+      await szene(p,'Shop Jubel',()=>itemModal(ITEMS.find(i=>i.t==='cel').id),null,300);await szene(p,'Jubel wählen',()=>{closeModal();ACT.celWahl({dataset:{i:1}})},null,300);await p.E(()=>closeModal());
+      await szene(p,'Werkstatt',()=>ACT.werkstatt?.(),null,300);
+      for(const k of[1,2,3,4])await szene(p,'Werkstatt Teil '+(k+1),k=>document.querySelectorAll('#tw .tw-tabs button')[k]?.click(),k,200);await p.E(()=>{closeModal();document.getElementById('tw')?.remove();go('home')});
       await szene(p,'Kurzer Hinweis',()=>toast('<b>Erfolg: Trainingsweltmeister</b> +2000 Münzen',900));await sleep(900);
       await p.ctx.close()}
 
@@ -167,6 +172,8 @@ const CAM=()=>{const c=document.createElement('canvas'),x=c.getContext('2d');
       await start('cricket',{rounds:20},4);await szene(p,'Ergebnis Cricket',()=>{G.ps.forEach(q=>{q.rounds=9;q.marks=20;q.sc=300});CR.forEach(n=>G.ps[0].mk[n]=3);G.ps[0].mk[25]=2;G.ps[0].sc=900;throwDart(D('Bull'),'tap');next();if(view!=='summary')go('summary')},null,300);
       await szene(p,'Einlauf',()=>{SET.intro=true;G=null;startGame('x01',{start:501,out:2,legs:3,sets:3},[{kind:'p',pid:me().id,name:me().name},{kind:'bot',bot:20,name:BOTS[20].n}])},null,350);await p.E(()=>{SET.intro=false;PlayerCard.close();clearTimeout(botTimer)});await sleep(260);
       for(const f of['ko','rr'])await szene(p,'Turnier '+f,([f,N])=>{G=null;T=null;SETUP={...defSetup(),lm:'ft',ln:3,sets:0,fmt:f,parts:[{kind:'p',pid:me().id,name:me().name},...N.slice(0,f==='ko'?6:4).map(name=>({kind:'g',name}))]};startSetup();const g=f==='ko'?T.rounds[0].find(g=>g.a&&g.b&&!g.w):T.games[0];if(g){g.w=g.a;g.sa=3;g.sb=2}go('tour')},[f,GAST]);
+      await szene(p,'Turnier einstellen',()=>ACT.tuEin());await p.E(()=>closeModal());await szene(p,'Turniere',()=>{T=null;G=null;go('turniere')});
+      await szene(p,'Turnier anpassen',()=>ACT.tuEdit(document.querySelector('[data-act=tuEdit]')||{dataset:{}}));
       await szene(p,'Ausbullen',([N])=>{T=null;G=null;SETUP={...defSetup(),first:'bull',fmt:'single',parts:[{kind:'p',pid:me().id,name:me().name},...N.slice(0,3).map(name=>({kind:'g',name}))]};startSetup()},[GAST],200);
       await p.ctx.close()}
 

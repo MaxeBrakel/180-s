@@ -194,3 +194,15 @@ table.ms th[scope=col]{white-space:normal;overflow-wrap:anywhere;text-overflow:c
   .li>[data-act=hcp]{min-width:42px}
   .grid3:has(>[data-act=settings]){grid-template-columns:1fr 1fr 1.25fr;gap:6px}.grid3>[data-act]{font-size:13px;padding:0 2px}
 }
+
+/* ---------- Turnier, Werkstatt, Zahlenfeld ---------- */
+.tu .m.frei{opacity:1}
+#tw .tw-tabs :not([aria-selected=true])>i{color:color-mix(in srgb,var(--t) 70%,#fff)}
+@media (max-width:360px){.tw-sw{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}}
+@media (orientation:portrait) and (max-width:699px) and (min-height:601px){#play:has(#pad) #pad .quick button{min-height:40px}}
+#camSteps span,#camFine .soft{font-size:13px!important}
+@media (min-width:700px) and (min-height:560px) and (orientation:portrait){#play #onBar{margin-right:140px}}
+#camSteps span{padding-inline:3px}
+#tw .tw-mu small{font-size:13px;line-height:1.15}
+@media (max-width:420px){#tw .tw-mu{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#modal .ju-wahl button:not([aria-pressed=true]){background:color-mix(in srgb,var(--c) 22%,#2a3f8a)}

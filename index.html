@@ -1236,7 +1236,7 @@ const PRAC=[
   {id:'bobs',d:'Doppel von 1 bis Bull. Treffer bringen Punkte, leere Runden kosten.'},
   {id:'co121',d:'Zehn Versuche mit je neun Pfeilen. Jeder Checkout erhöht das Ziel.'},
   {id:'cotrain',d:'Zehn zufällige Finishes von 41 bis 170, je zwei Aufnahmen.'},
-  {id:'scoring',d:'30 Pfeile auf Punkte. Am Ende zählt dein Average.'},
+  {id:'scoring',d:'30 Pfeile auf Punkte. Am Ende zählt dein Schnitt.'},
   {id:'halve',d:'Start mit 40 Punkten, acht Ziele. Ohne Treffer wird deine Punktzahl halbiert und abgerundet.'},
   {id:'bull',d:'Zehn Aufnahmen nur auf das Bull.'}];
 function pracBest(p,id,v){const k=id==='atc'?'atc_'+(v||'any'):id,b=p?.st.prac[k];return b==null?null:id==='atc'?b+' Pfeile':id==='scoring'?'Ø '+dec(b):id==='cotrain'?b+'/10':id==='co121'?'bis '+b:b+' P.'}
