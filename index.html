@@ -822,7 +822,7 @@ function edgeDist(x,y){
 
 /* ---------- Grundlagen ---------- */
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const store={get(k,d){try{return JSON.parse(localStorage.getItem('180.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('180.'+k,JSON.stringify(v))}catch{if(!store.full){store.full=true;setTimeout(()=>toast('Der Speicher auf diesem Gerät ist voll. Neue Spielstände gehen beim Schließen verloren.',7000),0)}}}};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('180.'+k))??d}catch{return d}},set(k,v){try{const t=JSON.stringify(v);try{localStorage.setItem('180.'+k,t)}catch(e){if(localStorage.getItem('180.zurueck')==null)throw e;localStorage.removeItem('180.zurueck');localStorage.setItem('180.'+k,t)}}catch{if(!store.full){store.full=true;setTimeout(()=>toast('Der Speicher auf diesem Gerät ist voll. Neue Spielstände gehen beim Schließen verloren.',7000),0)}}}};
 const dec=(v,n=1)=>Number(v).toFixed(n).replace('.',',');
 const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const yday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dayKey(d)};
@@ -1242,7 +1242,19 @@ function pracBest(p,id,v){const k=id==='atc'?'atc_'+(v||'any'):id,b=p?.st.prac[k
 
 /* ---------- Spielablauf ---------- */
 let G=store.get('game',null),T=store.get('tour',null),HIST=[],sel=null,lastRes=null,botTimer=null;
-const saveG=()=>{store.set('game',G);store.set('tour',T)};
+/* Die letzten Schritte liegen mit im Speicher, damit „Rückgängig“ auch nach dem Neuladen geht. Klein gehalten: nur LETZTE Schritte,
+   und Listen, die im Spiel nur wachsen, stehen dort als Länge. Wird der Speicher knapp, fallen sie zuerst weg (store.set), nie der Spielstand. */
+const LETZTE=24,WAECHST=['log','visits','legLog'],kurzStand=new Map();
+function saveHist(){
+  try{if(!G||G.online||G.rec||!HIST.length){kurzStand.clear();return localStorage.removeItem('180.zurueck')}
+    const l=HIST.slice(-LETZTE),neu=l.map(t=>{let k=kurzStand.get(t);if(!k){const g=JSON.parse(t);for(const f of WAECHST)if(Array.isArray(g[f]))g[f]=g[f].length;k=JSON.stringify(g)}return k});
+    kurzStand.clear();l.forEach((t,i)=>kurzStand.set(t,neu[i]));localStorage.setItem('180.zurueck',JSON.stringify({t0:G.t0,n:G.log.length,l:neu}))}
+  catch{try{localStorage.removeItem('180.zurueck')}catch{}}}
+function loadHist(){
+  try{const h=store.get('zurueck',null);if(!h||!G||G.online||G.rec||h.t0!==G.t0||h.n!==G.log.length)return[];
+    return h.l.map(t=>{const g=JSON.parse(t);for(const f of WAECHST)if(typeof g[f]==='number')g[f]=G[f].slice(0,g[f]);return JSON.stringify(g)})}catch{return[]}}
+HIST=loadHist();
+const saveG=()=>{store.set('game',G);store.set('tour',T);saveHist()};
 const cur=()=>G&&G.ps[G.cur];
 const human=()=>G&&G.over===null&&cur().kind!=='bot';
 const judge=()=>MODES[G.mode].run(G,cur(),G.turn);
@@ -1274,6 +1286,10 @@ function throwDart(d,src){
   saveG();if(view==='game')updPlay();
 }
 function callScore(s){if(s===180){say('Hundert-achtzig!',.95,1.15);flash('180');confetti(160)}else{say(s>0?String(s):'No score');if(s>=140)flash(s,'goldc');else if(s>=100)flash(s,'goldc')}}
+// Knopf und Taste „Weiter“: Ein Doppeltipp darf dem nächsten Spieler keine drei Fehlwürfe geben. Gesperrt ist nur die leere Aufnahme kurz nach dem Wechsel
+let zugT=0;
+const zuFrueh=()=>!!G&&G.over===null&&!G.turn.length&&Date.now()-zugT<800;
+function weiter(){if(!zuFrueh())next()}
 function next(){
   if(!G)return;
   if(G.over!==null){return go('summary')}
@@ -1281,7 +1297,7 @@ function next(){
   while(!judge().done)G.turn.push({n:0,m:0,src:'auto'});
   const j=judge(),p=cur();
   G.turn.slice(0,j.used).forEach((d,k)=>G.log.push({p:G.cur,n:d.n,m:d.m,x:d.x,y:d.y,src:d.src,leg:G.leg}));
-  (G.zul=G.zul||{})[G.cur]={d:G.turn.slice(0,j.used).map(d=>d.src==='auto'?'–':lab(d)),s:j.bust?'überworfen':j.sum??''};G.zulP=G.cur;const nv=G.visits.length;MODES[G.mode].apply(G,p,j);G.turn=[];if(G.visits.length>nv)G.visits[G.visits.length-1].u=j.used;  // u: wirklich eingetragene Pfeile (n zählt bei Überworfen immer 3)
+  (G.zul=G.zul||{})[G.cur]={d:G.turn.slice(0,j.used).map(d=>d.src==='auto'?'–':lab(d)),s:j.bust?'überworfen':j.sum??''};G.zulP=G.cur;zugT=Date.now();const nv=G.visits.length;MODES[G.mode].apply(G,p,j);G.turn=[];if(G.visits.length>nv)G.visits[G.visits.length-1].u=j.used;  // u: wirklich eingetragene Pfeile (n zählt bei Überworfen immer 3)
   if(G.over!==null){finishGame();return}
   const q=cur();
   if(G.mode==='x01'){const f=q.rem<=170&&finish(q.rem,3,G.o.out);sayLater(`${q.name}${f?`, du brauchst ${q.rem}`:''}`,G.ps.length>1?500:0,true)}
@@ -1790,8 +1806,14 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
   // Gespeicherte Punkte für eine Bildgröße (Hoch- und Querformat getrennt)
   calFor(w,h){const c=store.get('cal',null);if(c&&c.w===w&&c.h===h)return c.pts;return store.get('calBy',{})[w+'x'+h]||null},
   // Kamera ist während eines Spiels weggebrochen (Spur beendet, z. B. App im Hintergrund): mit den alten Punkten neu starten
-  lostStream(){const was=this.on;this.stop();if(!was)return;this.lost=true;drawPill();if(view==='game')toast('Kamera unterbrochen. Tippe oben auf „Kamera neu starten“.',5000)},
-  async revive(){if(!this.lost||this.stream||this.reviving)return false;this.reviving=true;try{await this.start();this.arm();drawPill();toast('Kamera läuft wieder. Lass die Scheibe frei, bis „Bereit“ erscheint.');return true}catch{toast('Kamera ließ sich nicht starten');return false}finally{this.reviving=false}},
+  lostStream(){const was=this.on,w=this.w;this.stop();if(!was)return;this.lost=true;this.alt=w&&{w,t:Date.now(),k:Leer.key()};drawPill();if(view==='game'&&!window.CamLicht)toast('Kamera unterbrochen. Tippe oben auf „Kamera neu starten“.',5000)},
+  async revive(){if(!this.lost||this.stream||this.reviving)return false;this.reviving=true;try{const a=this.alt;await this.start();this.arm();this.w=this.fort(this.w,a);drawPill();toast(this.w===a?.w?'Kamera läuft wieder und zählt weiter.':'Kamera läuft wieder. Lass die Scheibe frei, bis „Bereit“ erscheint.');return true}catch{toast('Kamera ließ sich nicht starten');return false}finally{this.reviving=false}},
+  // Nach einem Ausfall mitten im Spiel: Der alte Wächter kennt die leere Scheibe und die Pfeile, die schon gezählt sind. Mit ihm geht es genau da weiter.
+  // Ein neuer hielte steckende Pfeile im schlechten Fall für die leere Scheibe und zählte sie beim Ziehen noch einmal. a: {w,t,k} vom Ausfall, k: welche Aufnahme es war
+  fort(neu,a,k=Leer.key()){const w=a?.w;if(!w||!neu||w===neu||!w.empty||Date.now()-a.t>300000||w.cal.w!==neu.cal.w||w.cal.h!==neu.cal.h)return neu;
+    if(Vision.ref.some(([x,y])=>{const p=Vision.map(w.cal.H,x,y),q=Vision.map(neu.cal.H,x,y);return Math.hypot(p[0]-q[0],p[1]-q[1])>8}))return neu;   // Handy steht jetzt anders
+    w.cb=neu.cb;w.sure=neu.sure;w.prev=w.prevR=null;w.hist=[];w.quiet=w.mvT=w.handT=w.handL=w.big=0;
+    if(a.k!==k){w.clear();w.refI=w.empty;w.softR=w.softE;w.ad=[];w.wait=false}return w},
   stop(){this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.on=false;this.w=null;this.wasOn=false;this.lost=null;this.lock?.release?.().catch(()=>{});drawPill();if(view==='camera')drawCam()},
   loop(g=this.gen){
     if(!this.stream||g!==this.gen)return;const t0=performance.now(),D=this.dbg||(this.dbg={fr:0,fd:0,stall:0,err:'',ct:-1,kick:0});
@@ -1933,7 +1955,7 @@ const ACT={
   toggle:el=>{SET[el.dataset.k]=!SET[el.dataset.k];saveS();if(el.dataset.k==='voice'&&!SET.voice)hush();settingsModal();if(view==='game')updPlay()},
   delprof:()=>{const p=me();if(!confirm(`${p.name} mit allen Statistiken löschen?`))return;P=P.filter(q=>q.id!==p.id);active=P[0]?.id??null;saveP();closeModal();go('home')},
   camera:()=>{if(view==='game'&&Cam.lost&&!Cam.stream){Cam.revive();return}if(view==='game'&&Cam.on&&Cam.st!=='ready')return camDiag();camFrom=view==='camera'?camFrom:view;go('camera')},
-  camRestart:async()=>{closeModal();const pts=Cam.pts;try{Cam.stop();await Cam.start();if(pts&&pts.length)Cam.pts=pts;Cam.arm();drawPill();toast('Kamera neu gestartet')}catch{toast('Kamera ließ sich nicht starten')}},
+  camRestart:async()=>{closeModal();if(Cam.lost&&!Cam.stream)return Cam.revive();const pts=Cam.pts;try{Cam.stop();await Cam.start();if(pts&&pts.length)Cam.pts=pts;Cam.arm();drawPill();toast('Kamera neu gestartet')}catch{toast('Kamera ließ sich nicht starten')}},
   camGo:()=>{closeModal();camFrom='game';go('camera')},
   camBack:()=>go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom),
   camOn:()=>camOn(),camOff:()=>Cam.stop(),
@@ -1953,7 +1975,7 @@ const ACT={
   sel:el=>{const i=+el.dataset.i;sel=sel===i?null:i;updPlay()},
   okDart:()=>{const d=sel!==null&&G?.turn[sel];if(d){d.conf=1;recMark(d.rec,d);saveG()}sel=null;updPlay()},
   altDart:()=>{const d=sel!==null&&G?.turn[sel];const a=d&&altHit(d.x,d.y);if(a)throwDart({...a,x:d.x,y:d.y},'tap');else{sel=null;updPlay()}},
-  undo:()=>undo(),miss:()=>throwDart({n:0,m:0},'tap'),next:()=>next(),
+  undo:()=>undo(),miss:()=>throwDart({n:0,m:0},'tap'),next:()=>weiter(),
   again:()=>again(),
   tplay:el=>tplay(el.dataset.tag),
   tend:()=>{if(!confirm('Turnier wirklich beenden?'))return;T=null;if(G?.tag)G=null;saveG();go('home')}};
