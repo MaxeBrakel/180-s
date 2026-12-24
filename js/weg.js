@@ -6,12 +6,12 @@ let vor=[];   // zuletzt gezeigte Felder: nur was sich ändert, klappt um
 const names=r=>r.map(lab).join(' · ');
 /* Was zeigt die Leiste? {art:'fin'|'stell'|'fern', felder:[{t,k}], kopf, fuss, voll} */
 function weg(j){
-  const n=G.turn.length,left=3-n,out=G.o.out,alt=[];
+  const n=G.turn.length,left=3-n,out=G.o.out,hoch=out===2?170:180,alt=[];   // hoch: größtes Finish, ohne Double Out gehen auch 171, 174, 177 und 180
   // geworfene Pfeile: war das der Plan?
-  const r0=j.rem+G.turn.reduce((s,x)=>s+val(x),0),erst=n&&r0<=170?finish(r0,3,out)||[]:[];
-  G.turn.forEach((d,i)=>{const r=j.rem+G.turn.slice(i).reduce((s,x)=>s+val(x),0),f=r<=170&&finish(r,3-i,out),s=!f&&out===2&&r<=230&&window.stellTipp?.(r,3-i),z=f?f[0]:s?s.d:null;
+  const r0=j.rem+G.turn.reduce((s,x)=>s+val(x),0),erst=n&&r0<=hoch?finish(r0,3,out)||[]:[];
+  G.turn.forEach((d,i)=>{const r=j.rem+G.turn.slice(i).reduce((s,x)=>s+val(x),0),f=r<=hoch&&finish(r,3-i,out),s=!f&&out===2&&r<=230&&window.stellTipp?.(r,3-i),z=f?f[0]:s?s.d:null;
     alt.push({t:lab(d),k:[z,erst[i]].some(q=>q&&q.n===d.n&&q.m===d.m)?'ja':'weg'})});
-  const f=j.rem<=170&&finish(j.rem,left,out);
+  const f=j.rem<=hoch&&finish(j.rem,left,out);
   if(f){const felder=[...alt,...f.map((d,i)=>({t:lab(d),k:'ziel'+(i===f.length-1?' dop':'')+(i?'':' jetzt')}))];while(felder.length<3)felder.push({t:'',k:'frei'});
     let fuss='';const d1=f[0];
     if(f.length>1&&d1.m===3){const l=j.rem-d1.n,r=l>1&&finish(l,left-1,out);if(r)fuss=`Bei einfacher ${d1.n}: <b>${names(r)}</b>`}
@@ -21,8 +21,8 @@ function weg(j){
   const s=out===2&&j.rem<=230&&j.rem>1&&window.stellTipp?.(j.rem,left);
   if(s){const felder=[...alt,{t:lab(s.d),k:'ziel jetzt'}];while(felder.length<3)felder.push({t:'',k:'frei'});
     return{art:'stell',felder,kopf:'Dann Rest',zahl:s.l,fuss:s.r?`Danach: <b>${names(s.r.r)}</b>`:'Finish vorbereiten'}}
-  if(j.rem>170){const p=G.ps[G.cur],start=p.hc?Math.max(101,G.o.start-p.hc):G.o.start;
-    return{art:'fern',rest:j.rem-170,voll:Math.max(0,Math.min(1,(start-j.rem)/Math.max(1,start-170)))}}
+  if(j.rem>hoch){const p=G.ps[G.cur],start=p.hc?Math.max(101,G.o.start-p.hc):G.o.start;
+    return{art:'fern',rest:j.rem-hoch,voll:Math.max(0,Math.min(1,(start-j.rem)/Math.max(1,start-hoch)))}}
   return null}
 const _upd=updPlay;
 updPlay=function(){_upd.apply(this,arguments);

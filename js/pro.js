@@ -79,7 +79,10 @@ MODES.x01.hint=function(G,j){const h=_xh.call(this,G,j);if(j.win||j.bust||j.done
   return h};
 /* updPlay: html-Tipps anzeigen */
 const _upd=updPlay;
-updPlay=function(){_upd();if(!G||view!=='game')return;const j=judge();if(G.over!==null||cur().kind==='bot'||sel!==null)return;
+updPlay=function(){_upd();if(!G||view!=='game')return;const j=judge();
+  // Pfeil korrigieren geht nur auf der Scheibe, auch wenn sonst Zahlen eingegeben werden. Wirft der Bot, bleiben die Zahlen stehen, aber gesperrt
+  if(sel!==null&&G.over===null){document.getElementById('pad')?.remove();const b=$('board');if(b)b.style.display='';return}
+  if(G.over!==null)return;if(cur().kind==='bot')return drawPad();
   if(G.mode==='x01'){const h=MODES.x01.hint(G,j);if(h.html){$('hint').className='setup';$('hint').innerHTML=h.html}}
   const a=$('hint').querySelector('small.alt');if(a)$('hint').appendChild(a);
   drawPad()};
@@ -136,6 +139,9 @@ function enter(S,darts){
   try{for(const d of ds)throwDart({...d},'key')}finally{say=s}
   const k=judge();if(k.win)say(`Game shot! ${cur().name}`);else if(k.bust||bust)say('Überworfen');else callScore(k.sum);
   pad='';const g0=G;setTimeout(()=>{if(G!==g0)return;if(G&&G.turn.length&&judge().done&&G.over===null)next();else if(G&&G.over!==null)updPlay()},450)}
+/* Eine Summe ist eine Eingabe: „Rückgängig“ nimmt sie ganz zurück, nicht jeden der angenommenen Pfeile einzeln */
+const _undo=undo;
+undo=function(){_undo.apply(this,arguments);while(padOn()&&!G.online&&HIST.length&&G.turn.length&&G.turn.every(d=>d.src==='key'))_undo.apply(this,arguments)};
 function checkModal(rem){const opts=[1,2,3].filter(n=>finish(rem,n,G.o.out));
   if(opts.length===1)return enter(rem,opts[0]);
   openModal(`<h2>Gecheckt! ${ICON('dart',24)}</h2><p class="soft" style="margin:6px 0 14px">Mit wie vielen Pfeilen hast du ${rem} gecheckt?</p><div class="grid3">${opts.map(n=>`<button class="btn-acc" data-act="padco" data-n="${n}">${n}</button>`).join('')}</div>`)}
@@ -144,9 +150,9 @@ function drawPad(){
   if(!padOn()){if(el)el.remove();if(brd)brd.style.display='';return}
   if(brd)brd.style.display='none';
   if(!el){el=document.createElement('div');el.id='pad';$('pRight').prepend(el)}
-  const j=judge(),rem=j.rem,can=!G.turn.length&&cur().kind!=='bot';const fin=rem<=170&&finish(rem,3,G.o.out);
+  const j=judge(),rem=j.rem,can=!G.turn.length&&cur().kind!=='bot';const bot=cur().kind==='bot',fin=!bot&&rem<=180&&finish(rem,3,G.o.out);   // ohne Double Out gehen auch 171, 174, 177 und 180
   const n=+pad||0,bad=pad&&(n>180||NOPE.has(n));
-  el.innerHTML=`<div class="pdisp ${bad?'bad':''}"><span class="label">${can?'Aufnahme eingeben':'Erst die Pfeile oben fertig'}</span><b class="num">${pad||'0'}</b>${pad&&!bad&&n<=rem?`<small>Rest ${rem-n}</small>`:''}</div>
+  el.innerHTML=`<div class="pdisp ${bad?'bad':''}"><span class="label">${can?'Aufnahme eingeben':bot?esc(cur().name)+' wirft':'Erst die Pfeile oben fertig'}</span><b class="num">${pad||'0'}</b>${pad&&!bad&&n<=rem?`<small>Rest ${rem-n}</small>`:''}</div>
   <div class="quick">${[26,41,45,60,81,85,100,140,180].map(v=>`<button data-act="padq" data-v="${v}" ${can&&v<=rem?'':'disabled'}>${v}</button>`).join('')}</div>
   <div class="keys">${[1,2,3,4,5,6,7,8,9].map(v=>`<button data-act="padk" data-v="${v}" ${can?'':'disabled'}>${v}</button>`).join('')}
   <button data-act="padx" ${can?'':'disabled'} aria-label="Löschen">${ICON('backspace',24)}</button><button data-act="padk" data-v="0" ${can?'':'disabled'}>0</button><button class="btn-acc" data-act="padok" ${can?'':'disabled'}>OK</button></div>
@@ -166,7 +172,7 @@ vGame=function(){let h=_vGame();if(!G||G.mode!=='x01')return h;
   return h.replace('<button class="btn-sm" data-act="voice" id="vBtn"></button>','<button class="btn-sm" data-act="padtog" id="padTog">'+(SET.pad?'Scheibe':'Zahlen')+'</button><button class="btn-sm" data-act="voice" id="vBtn"></button>')};
 /* Tastatur am Tablet/PC */
 document.addEventListener('keydown',e=>{if(!padOn()||view!=='game'||!document.getElementById('modal')?.hidden||/INPUT|TEXTAREA/.test(e.target.tagName))return;
-  if(/^\d$/.test(e.key)){if(pad.length<3)pad+=e.key;drawPad()}else if(e.key==='Backspace'){pad=pad.slice(0,-1);drawPad()}else if(e.key==='Enter'){enter(+pad||0)}});
+  if(/^\d$/.test(e.key)){if(pad.length<3)pad+=e.key;drawPad()}else if(e.key==='Backspace'){pad=pad.slice(0,-1);drawPad()}else if(e.key==='Enter'){e.preventDefault();enter(+pad||0)}});   // sonst löst Enter auch den zuletzt geklickten Knopf aus (Zahlen/Scheibe)
 
 /* ---------- Erklär-Tipps beim ersten Mal ---------- */
 const TIPS={
