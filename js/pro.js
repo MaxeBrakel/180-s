@@ -120,6 +120,9 @@ function enter(S,darts){
 function checkModal(rem){const opts=[1,2,3].filter(n=>finish(rem,n,G.o.out));
   if(opts.length===1)return enter(rem,opts[0]);
   openModal(`<h2>Gecheckt! ${ICON('dart',24)}</h2><p class="soft" style="margin:6px 0 14px">Mit wie vielen Pfeilen hast du ${rem} gecheckt?</p><div class="grid3">${opts.map(n=>`<button class="btn-acc" data-act="padco" data-n="${n}">${n}</button>`).join('')}</div>`)}
+/* Eine Summe ist eine Eingabe: „Rückgängig“ nimmt sie ganz zurück, nicht jeden der angenommenen Pfeile einzeln */
+const _undo=undo;
+undo=function(){_undo.apply(this,arguments);while(padOn()&&!G.online&&HIST.length&&G.turn.length&&G.turn.every(d=>d.src==='key'))_undo.apply(this,arguments)};
 function drawPad(){
   let el=document.getElementById('pad');const brd=$('board');
   if(!padOn()){if(el)el.remove();if(brd)brd.style.display='';return}
