@@ -38,8 +38,8 @@ await neuS(p,121);await wurf(p,20,3);await wurf(p,11,3);await schief(p,166*Math.
 // Double In: Der Pfeil vor dem Doppel zählt nicht, die laufende Summe geht nie über das Ergebnis
 await p.evaluate(()=>{jubelAus();document.getElementById('nah')?.click()});await neuS(p,301);await p.evaluate(()=>{G.o.in=2;G.ps[0].drin=false});await wurf(p,20,3);await wurf(p,20,2);await wurf(p,20,3,8);await p.waitForSelector('#nah');
 ok(await p.evaluate(()=>[...document.querySelectorAll('#nah .np small')].map(e=>e.textContent).join())==='0,40,60','Double In: 0, 40, 60 gleich 100');await p.evaluate(()=>{G.o.in=0;G.ps[0].drin=true});await p.click('#nah');
-// Zweiter Pfeil von Hand getippt: Der erste Schritt zeigt das erste Foto, nicht schon das mit allen
-await neuS(p,501);await wurf(p,20,3);await p.evaluate(()=>{const[x,y]=aimPoint({n:19,m:3});throwDart({n:19,m:3,x,y},'tap')});await wurf(p,20,3,8);await p.waitForSelector('#nah');
+// Zweiter Pfeil von Hand getippt: Der erste Schritt zeigt das erste Foto, nicht schon das mit allen (eigener Rest, sonst gälten noch Zeiten von oben)
+await neuS(p,461);await wurf(p,20,3);await p.evaluate(()=>{const[x,y]=aimPoint({n:19,m:3});throwDart({n:19,m:3,x,y},'tap')});await wurf(p,20,3,8);await p.waitForSelector('#nah');
 ok(await p.evaluate(()=>document.querySelectorAll('#nah .nb img').length)===2,'Pfeil von Hand dazwischen: erstes Foto bleibt eigenes Bild');await p.click('#nah');
 // Der Bot wartet, bis die Wiederholung vorbei ist
 await p.evaluate(()=>{jubelAus();SET.cheer=false;SET.intro=false;startGame('x01',{start:501,out:2,legs:1},[{kind:'p',pid:me().id,name:'Maxi'},{kind:'bot',bot:5,name:'Bo'}]);G.cur=0;window.__darts=[]});await p.evaluate(()=>document.querySelector('#pcStage')?.remove());
