@@ -402,7 +402,7 @@ function share(){
   const url=location.origin+location.pathname+'?join='+ON.code,text=`Spiel mit mir Darts in 180's. Raum ${ON.code}`;
   if(navigator.share)navigator.share({title:"180's",text,url}).catch(()=>{});
   else copy(url,'Link kopiert. Schick ihn per Nachricht.')}
-function copy(t,ok){const fb=()=>{openModal(`<h2>Zum Kopieren</h2><p class="soft" style="margin:6px 0 12px">Text antippen, markieren und kopieren.</p><input readonly value="${esc(t)}" style="width:100%" onfocus="this.select()"><div class="list" style="margin-top:12px"><button data-act="closeM">Fertig</button></div>`)};
+function copy(t,ok){const fb=()=>{openModal(`<h2>Zum Kopieren</h2><p class="soft" style="margin:6px 0 12px">Text antippen, markieren und kopieren.</p><input readonly value="${esc(t)}" style="width:100%" data-alles><div class="list" style="margin-top:12px"><button data-act="closeM">Fertig</button></div>`);const e=document.querySelector('#modal [data-alles]');if(e)e.onfocus=()=>e.select()};
   try{navigator.clipboard.writeText(t).then(()=>toast(ok),fb)}catch{fb()}}
 /* ---------- Ausbullen: Der Schiedsrichter sammelt die Würfe und führt Buch, js/bull.js zeigt es ---------- */
 let bT=0,bK='',bFort={},bMein=null;
