@@ -13,14 +13,15 @@ function weg(j){
     alt.push({t:lab(d),k:[z,erst[i]].some(q=>q&&q.n===d.n&&q.m===d.m)?'ja':'weg'})});
   const f=j.rem<=hoch&&finish(j.rem,left,out);
   if(f){const felder=[...alt,...f.map((d,i)=>({t:lab(d),k:'ziel'+(i===f.length-1?' dop':'')+(i?'':' jetzt')}))];while(felder.length<3)felder.push({t:'',k:'frei'});
-    let fuss='';const d1=f[0];
-    if(f.length>1&&d1.m===3){const l=j.rem-d1.n,r=l>1&&finish(l,left-1,out);if(r)fuss=`Bei einfacher ${d1.n}: <b>${names(r)}</b>`}
+    let fuss='';const d1=f[0],mein=out===2&&window.Stil?.grund(j.rem,left);
+    if(mein)fuss=`Dein Weg: ${mein.t}. Oder: <b>${names(mein.u)}</b>`;
+    if(!fuss&&f.length>1&&d1.m===3){const l=j.rem-d1.n,r=l>1&&finish(l,left-1,out);if(r)fuss=`Bei einfacher ${d1.n}: <b>${names(r)}</b>`}
     if(!fuss&&out===2){const a=window.altRoute?.(j.rem,left);if(a)fuss=`Oder: <b>${names(a)}</b>`}
     if(!fuss)fuss=f.length===1?`${lab(d1)} zum Sieg`:`${f.length} Pfeile zum Finish`;
     return{art:'fin',felder,kopf:'Finish',zahl:j.rem,fuss}}
   const s=out===2&&j.rem<=230&&j.rem>1&&window.stellTipp?.(j.rem,left);
-  if(s){const felder=[...alt,{t:lab(s.d),k:'ziel jetzt'}];while(felder.length<3)felder.push({t:'',k:'frei'});
-    return{art:'stell',felder,kopf:'Dann Rest',zahl:s.l,fuss:s.r?`Danach: <b>${names(s.r.r)}</b>`:'Finish vorbereiten'}}
+  if(s){const st=window.Stil?.statt(j.rem,left),felder=[...alt,{t:lab(s.d),k:'ziel jetzt'}];while(felder.length<3)felder.push({t:'',k:'frei'});
+    return{art:'stell',felder,kopf:'Dann Rest',zahl:s.l,fuss:st?`Dein Weg, üblich ist <b>${lab(st)}</b>`:s.r?`Danach: <b>${names(s.r.r)}</b>`:'Finish vorbereiten'}}
   if(j.rem>hoch){const p=G.ps[G.cur],start=p.hc?Math.max(101,G.o.start-p.hc):G.o.start;
     return{art:'fern',rest:j.rem-hoch,voll:Math.max(0,Math.min(1,(start-j.rem)/Math.max(1,start-hoch)))}}
   return null}
