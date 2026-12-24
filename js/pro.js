@@ -168,7 +168,7 @@ Object.assign(ACT,{
   padq:el=>enter(+el.dataset.v),
   padok:()=>padOk(),
   // Steht schon eine Zahl im Feld, zählt „Weiter“ wie OK. Sonst wären es drei Pfeile daneben und die Zahl bliebe für den Nächsten stehen
-  next:()=>padOn()&&pad&&!G.turn.length&&cur().kind!=='bot'?enter(+pad):next(),
+  next:()=>padOn()&&pad&&!G.turn.length&&cur().kind!=='bot'?enter(+pad):weiter(),
   padcheck:()=>checkModal(judge().rem),
   padco:el=>{closeModal();enter(0,+el.dataset.n)},
   padtog:()=>{SET.pad=!SET.pad;saveS();pad='';updPlay();const b=document.getElementById('padTog');if(b)b.textContent=SET.pad?'Scheibe':'Zahlen';if(SET.pad)tip('pad')}
