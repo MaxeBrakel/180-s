@@ -9,6 +9,14 @@ const saveQ=()=>store.set('cq',CL.queue);
 const rpc=async(fn,args)=>{if(!sb)throw new Error('Keine Verbindung');const{data,error}=await sb.rpc(fn,args||{});if(error)throw new Error(error.message);return data};
 const msg=e=>{const m=String(e?.message||e);return /Failed to fetch|NetworkError|Load failed/i.test(m)?'Keine Verbindung zum Server':m.replace(/^.*?: /,'')};
 
+// Meldungen der Anmeldung kommen auf Englisch. Nur für Formulare: flush() prüft den Wortlaut des Servers selbst
+const KLAR=[[/only request this after (\d+)/i,(_,s)=>`Du hast das gerade erst gemacht. Warte noch ${s} Sekunden und versuch es dann nochmal.`],
+  [/rate limit/i,'Das waren zu viele Versuche. Warte ein paar Minuten und versuch es dann nochmal.'],
+  [/different from the old password/i,'Das ist schon dein Passwort. Nimm ein anderes.'],[/password (should|is known)|weak.?password/i,'Dieses Passwort ist zu einfach. Nimm ein längeres mit Buchstaben und Zahlen.'],
+  [/already (been )?registered/i,'Diese E-Mail gehört schon zu einem anderen Konto.'],[/email not confirmed/i,'Diese E-Mail ist noch nicht bestätigt. Tippe zuerst auf den Link in der Mail.'],
+  [/validate email|email address .*invalid/i,'Diese E-Mail stimmt so nicht. Schau nochmal genau hin.'],[/session.*(missing|not.found|expired)|JWT/i,'Deine Anmeldung ist abgelaufen. Melde dich neu an.']];
+const klar=e=>{const m=String(e?.message||e);for(const[r,t]of KLAR){const g=m.match(r);if(g)return typeof t==='string'?t:t(...g)}return msg(e)};
+
 /* ---------- Spiegel: Online-Profil als Spieler auf diesem Gerät ---------- */
 const known=id=>!!item(id);
 function mirror(cp,self){
@@ -250,7 +258,7 @@ document.addEventListener('submit',async e=>{
   try{
     if(k==='login'){
       const email=await loginEmail($('lName').value),{error}=await sb.auth.signInWithPassword({email,password:$('lPw').value});
-      if(error)throw new Error(/Invalid login/i.test(error.message)?'Name oder Passwort falsch':error.message);
+      if(error)throw new Error(/Invalid login/i.test(error.message)?'E-Mail oder Passwort falsch':error.message);
       await refresh();if(tor){if(CL.me){go('home');toast(`Willkommen zurück, <b>${esc(CL.me.username)}</b>.`)}else if(!CL.fehlt)throw new Error('Keine Verbindung zum Server');return}
       if(CL.me)accountModal('Angemeldet. Willkommen zurück!');else accountModal();
     }
@@ -263,7 +271,7 @@ document.addEventListener('submit',async e=>{
       try{CL.me=await rpc('get_me')}catch{}
       CL.fehlt=false;const mp=mirror(CL.me,true);eigen(mp);saveP();if(tor)return Start.figur(mp);accountModal('Konto erstellt. Viel Spaß!');go(['game','camera'].includes(view)?view:view);
     }
-    if(k==='reset'){const{error}=await sb.auth.resetPasswordForEmail($('rMail').value.trim(),{redirectTo:location.origin+location.pathname});if(error)throw new Error(/not authorized|sending|rate limit/i.test(error.message)?'Die Mail konnte gerade nicht verschickt werden. Versuch es später nochmal.':error.message);out('Falls die E-Mail hinterlegt ist, kommt gleich ein Link.')}
+    if(k==='reset'){const{error}=await sb.auth.resetPasswordForEmail($('rMail').value.trim(),{redirectTo:location.origin+location.pathname});if(error)throw new Error(/not authorized|sending|rate limit/i.test(error.message)?'Die Mail konnte gerade nicht verschickt werden. Versuch es später nochmal.':error.message);out('Falls es ein Konto mit dieser E-Mail gibt, kommt gleich ein Link. Schau auch im Spam nach.')}
     if(k==='cmail'){const{error}=await sb.auth.updateUser({email:$('nMail').value.trim()});if(error)throw new Error(error.message);accountModal('Bestätigungs-Link ist unterwegs. Erst nach dem Klick gilt die neue E-Mail.')}
     if(k==='cpw'){const pw=$('nPw').value;if(pw.length<6)throw new Error('Mindestens 6 Zeichen.');const{error}=await sb.auth.updateUser({password:pw});if(error)throw new Error(error.message);CL.neuPw=false;accountModal('Passwort geändert.')}
     if(k==='snew'){
@@ -293,7 +301,7 @@ document.addEventListener('submit',async e=>{
       stationModal('pin');go(view==='game'?'game':view);
     }
     if(k==='ccode'){const code=$('cCode').value.trim().toUpperCase();store.set('pendingCheckin',code);closeModal();await pendingCheckin()}
-  }catch(er){out(msg(er))}
+  }catch(er){out(klar(er))}
   finally{if(tor){Start.arbeit(false);Start.neu()}f.querySelectorAll('button').forEach(b=>b.disabled=false)}
 },true);
 
