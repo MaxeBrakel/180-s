@@ -1,4 +1,4 @@
-import os,json,io,base64,math,numpy as np
+import os,re,glob,json,io,base64,math,numpy as np
 from PIL import Image
 S=os.environ.get('KI_DIR','./')
 B=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5]
@@ -14,7 +14,7 @@ def fid(l):
     k='TD'.find(l[0])+1;n=int(l[1:] if k else l);return 3+20*k+B.index(n)
 def lade():
     D=[];ids=set()
-    for n in(3,4,5,6,7):
+    for n in sorted(int(m[1]) for f in glob.glob(S+'d*.json') if(m:=re.search(r'/d(\d+)\.json$',f))):
         for d in sorted(json.load(open(S+f'd{n}.json')),key=lambda d:(d['t'],d['k'])):
             if(d['id'],d['k'])in ids:continue
             ids.add((d['id'],d['k']))
