@@ -40,7 +40,7 @@ let pass=0,fail=0;const ok=(c,m,x)=>{if(c)pass++;else{fail++;console.log('  FAIL
       if(await pg.evaluate(()=>!!Turnier.sieger()))break;
       await pg.click('.tu-next [data-act=tplay]');await warte(pg,()=>view==='game'&&G?.over===null);
       if(k===(id==='liga'?2:0)){
-        await pg.evaluate(()=>spieleBis(0,2));
+        await pg.evaluate(()=>spieleBis(0,2));  // nach zwei Aufnahmen kann auch 301 noch nicht aus sein
         const f=()=>({n:G.ps.map(p=>[p.name,p.bot]),s:stand().n,g:G.visits.length,txt:document.getElementById('scores')?.textContent});const v=await pg.evaluate(f);
         await pg.reload({waitUntil:'load'});await helfer(pg);await pg.evaluate(()=>{if(view!=='game')ACT.resume()});const n=await pg.evaluate(f);
         ok(J([v.n,v.s])===J([n.n,n.s])&&n.g>=v.g&&n.n.every(x=>n.txt.includes(x[0])),was+': Neuladen mitten im Spiel behält Stand und Namen',[v,n])}
@@ -145,7 +145,38 @@ let pass=0,fail=0;const ok=(c,m,x)=>{if(c)pass++;else{fail++;console.log('  FAIL
   a=await pg.evaluate(()=>{go('tour');return document.getElementById('app').textContent});ok(/First to 2 Sätze/.test(a)&&!/Endspiel/.test(a),'Alte Liga mit Sätzen, ohne Endspiel',a);
   const o3=await spiel();ok(o3.sets===2&&await pg.evaluate(()=>Turnier.sieger()?.length>=1),'Alte Liga: Sätze gelten, am Ende steht ein Sieger',o3);await pg.context().close();
 
-  console.log('6) Aussehen');
+  console.log('6) Niemand bleibt hängen, Startseite, schmales Handy');
+  pg=await neu({},{width:320,height:640});
+  const start3=()=>pg.evaluate(()=>{T=null;G=null;Turnier.los({...defSetup(),start:301,out:1,fmt:'ko',parts:['Anna','Ben','Cem'].map(name=>({kind:'g',name}))})});
+  await start3();await pg.click('.tu-next [data-act=tplay]');await pg.evaluate(()=>spieleBis(0));
+  ok(await pg.evaluate(()=>view==='game'&&G.over===0),'Spiel ist aus, das Ergebnis kommt erst gleich');
+  await pg.reload({waitUntil:'load'});await helfer(pg);ok(await warte(pg,()=>view==='summary'),'Neuladen direkt nach dem Sieg: Ergebnis');
+  ok(await pg.evaluate(()=>T.rounds.flat().filter(g=>g.w&&!g.bye).length===1),'Das Spiel zählt genau einmal');
+  await pg.evaluate(()=>go('game'));ok(await warte(pg,()=>view==='summary'),'Ein beendetes Spiel führt immer zum Ergebnis');
+  await start3();await pg.click('.tu-next [data-act=tplay]');const n0=errs.length;
+  await pg.evaluate(()=>{const r=recordGame;recordGame=()=>{recordGame=r;throw new Error('Probe')};try{spieleBis(0)}catch{}});
+  ok(await warte(pg,()=>view==='summary'),'Auch nach einem Fehler beim Werten geht es weiter',errs.slice(n0));
+  // Neues Turnier, während die Bots des alten noch spielen. Der Mensch hat Freilos und wartet auf die Bots
+  await pg.evaluate(()=>{const m=me(),mk=l=>({...defSetup(),start:501,out:2,legs:3,fmt:'ko',parts:[{kind:'p',pid:m.id,name:m.name},...l.map(b=>({kind:'bot',bot:b,name:'Bot'+b}))]});G=null;
+    Turnier.los(mk([1,2,3,4,5,6,7]));const sh=shuffled;shuffled=l=>[...l].sort((a,b)=>(b.name||b)==='Manni'?1:-1);try{for(let i=0;i<60;i++){Turnier.los(mk([8,9]));if(T.rounds[0].some(g=>g.bye&&[g.a,g.b].includes(m.name)))break}}finally{shuffled=sh}});
+  ok(await pg.evaluate(()=>T.players.length===3&&T.rounds[0].some(g=>g.bye&&[g.a,g.b].includes(me().name))),'Mensch hat Freilos');
+  ok(await pg.waitForFunction(()=>T.rounds[0].every(g=>g.w),null,{timeout:60000}).then(()=>true,()=>false),'Neues Turnier: Bots spielen los, obwohl die alten noch dran waren');
+  // Startseite: läuft, beendet, nichts geht verloren
+  const kachel=()=>pg.evaluate(()=>{go('home');return document.querySelector('.hub-row[data-act=tour]')?.textContent});
+  await start3();ok(/Laufendes Turnier/.test(await kachel()),'Startseite: Turnier läuft');await pg.evaluate(()=>go('tour'));
+  for(let i=0;i<2;i++)await spiel();const k=await kachel();ok(/Turnier beendet/.test(k)&&/Sieg für/.test(k)&&!/Laufend/.test(k),'Startseite: beendet mit Sieger',k);
+  await pg.evaluate(()=>{G=null;saveG()});await pg.reload({waitUntil:'load'});await helfer(pg);ok(/Turnier beendet/.test(await pg.textContent('.hub-row[data-act=tour]')),'Startseite nach Neuladen: beendet');
+  if(BILD)await pg.screenshot({path:BILD+'/schmal-Start.png'});
+  await pg.click('.hub-row[data-act=tour]');ok(await pg.evaluate(()=>view==='tour'&&!!document.querySelector('.tu-sieg')&&T.rounds.flat().every(g=>g.w)),'Ergebnisse sind noch da');
+  // Schmales Handy: alle Runden sichtbar benannt, ein Tipp führt zum Finale
+  await pg.evaluate(()=>{T=null;G=null;Turnier.los({...defSetup(),fmt:'ko',parts:[...'ABCDEFGH'].map(name=>({kind:'g',name}))});document.getElementById('rounds').scrollIntoView({block:'center'})});
+  const sp=()=>pg.evaluate(()=>{const b=document.getElementById('rounds').getBoundingClientRect(),f=document.getElementById('rounds').lastElementChild.getBoundingClientRect(),c=[...document.querySelectorAll('.tu-sprung button')].map(e=>{const r=e.getBoundingClientRect();return[e.textContent,e.getAttribute('aria-pressed'),r.right<=innerWidth&&r.height>=44]});return{c,fin:f.left>=b.left-1&&f.right<=b.right+1,breit:document.documentElement.scrollWidth}});
+  let q=await sp();ok(q.c.length===3&&q.c.every(x=>x[2])&&q.c[0][1]==='true'&&q.c[2][1]==='false'&&q.breit<=320,'320 px: Runden stehen über dem Plan',q);
+  if(BILD)await pg.screenshot({path:BILD+'/schmal-Plan1.png'});await pg.click('.tu-sprung button:last-child');await pg.waitForTimeout(1200);
+  q=await sp();ok(q.fin&&q.c[2][1]==='true','320 px: Finale ganz zu sehen',q);await pg.evaluate(()=>go('tour'));q=await sp();ok(q.fin&&q.c[2][1]==='true','320 px: Neuzeichnen springt nicht zurück',q);if(BILD)await pg.screenshot({path:BILD+'/schmal-Plan2.png'});
+  await pg.setViewportSize({width:1024,height:768});await pg.waitForTimeout(300);ok(await pg.evaluate(()=>document.querySelector('.tu-sprung').hidden),'Tablet: alles passt, keine Leiste');await pg.context().close();
+
+  console.log('7) Aussehen');
   for(const[n,vp]of[['handy',{width:390,height:844}],['klein',{width:360,height:640}],['tablet',{width:1024,height:768}]]){
     pg=await neu({turnLeute:[ich,...G8.slice(0,4).map(name=>({kind:'g',name}))]},vp);
     const mess=async was=>{await pg.waitForTimeout(250);const r=await pg.evaluate(()=>({b:document.documentElement.scrollWidth-innerWidth,

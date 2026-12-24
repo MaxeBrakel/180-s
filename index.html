@@ -1315,11 +1315,13 @@ function unpay(g){if(!PAY||PAY.t0!==g.t0)return;
     for(const k of['xp','st','ach','q','streak','botMax','hist','cday'])p[k]=b[k];
     p.coins+=b.coins-a.coins;p.own=p.own.filter(x=>!got.includes(x));for(const t in p.eq)if(got.includes(p.eq[t]))p.eq[t]=b.eq?.[t]??null}
   PAY=null;lastRes=null;saveP();drawTop()}
+// Ein beendetes Spiel bleibt nie in der Spielansicht stehen, auch wenn die Uhr aus finishGame durch Neuladen verloren ging
+function zumErgebnis(g){setTimeout(()=>{if(G===g&&g.over!==null&&view==='game')go('summary')},1200)}
 function finishGame(){
-  if(G.rec)return;G.rec=true;const w=G.ps[G.over],multi=MODES[G.mode].multi;
+  if(G.rec)return;G.rec=true;lastRes=null;const w=G.ps[G.over],multi=MODES[G.mode].multi,g=G;zumErgebnis(g);  // zuerst: gilt auch, wenn beim Werten etwas schiefgeht
   const ids=[...new Set(G.ps.filter(q=>q.kind==='p'&&prof(q.pid)).map(q=>q.pid))],before=Object.fromEntries(ids.map(id=>[id,JSON.stringify(prof(id))]));
   lastRes=recordGame(G);
-  PAY={t0:G.t0,before,after:Object.fromEntries(ids.map(id=>[id,{coins:prof(id).coins,own:[...prof(id).own]}]))};if(G.tag&&T)tourResult(G);saveG();const g=G;
+  PAY={t0:G.t0,before,after:Object.fromEntries(ids.map(id=>[id,{coins:prof(id).coins,own:[...prof(id).own]}]))};if(G.tag&&T)tourResult(G);saveG();
   setTimeout(()=>{if(G!==g||!['game','camera','summary'].includes(view))return;   // wer das Ergebnis schon verlassen hat, wird nicht zurückgeholt
     if(multi){say(`Spiel gewonnen, ${w.name}`,undefined,undefined,true);flash('SIEG','goldc')}else say('Training beendet',undefined,undefined,true);confetti(multi?220:120);if(view!=='summary')go('summary')},900);
 }
@@ -1477,7 +1479,7 @@ function go(v,arg){
   $('app').innerHTML=({home:vHome,play:vPlay,train:vTrain,shop:vShop,profile:vProfile,game:vGame,summary:vSummary,camera:vCam,tour:vTour,turniere:()=>window.Turnier.vorlagen(),onboard:vOnboard,einwerfen:()=>window.Einwerfen.html(),bull:()=>window.Bull.html()})[view](arg);
   $('nav').innerHTML=TABS.map(([k,n])=>`<button data-act="tab" data-v="${k}" ${tab===k&&!['game','camera','tour','turniere','summary'].includes(view)?'aria-current="page"':''}>${icon(k)}${n}</button>`).join('');
   drawTop();scrollTo(0,0);
-  if(view==='game'){updPlay();botTick()}
+  if(view==='game'){if(G&&G.over!==null&&G.rec&&!G.online)zumErgebnis(G);updPlay();botTick()}
   if(view==='camera')drawCam();
   if(view==='summary')animSummary();
 }
@@ -1492,6 +1494,7 @@ $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
 const gegen=a=>{const n=a.map(q=>q.name);return n.length>2?n.slice(0,-1).join(', ')+' und '+n.at(-1):n.join(' gegen ')};
 function vHome(){
   const p=me(),L=lvl(p.xp),ql=quests(p),fc=FEATURED[new Date().getMonth()],C=COLLS[fc],left=collLeft(fc),st=p.st;saveP();
+  const tSieg=T&&window.Turnier?.sieger()||null;
   const su=SETUP&&SETUP.parts?.length?SETUP:null,solo=su&&su.parts.length===1,h=new Date().getHours(),run=G&&G.over===null&&MODES[G.mode];
   const greet=h<5?'Späte Runde':h<11?'Guten Morgen':h<17?'Hallo':h<22?'Guten Abend':'Späte Runde';
   const date=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
@@ -1510,7 +1513,7 @@ function vHome(){
   ${lead}
   ${run?row('quick','play',su?'Neues Spiel: '+qTitle:'Neues Spiel',qSub):''}
   <nav class="hub-rows" aria-label="Weitere Wege">
-    ${T?row('tour','trophy','Laufendes Turnier',`${T.name?esc(T.name):T.mode==='ko'?'K.-o.-Turnier':'Jeder gegen jeden'} · ${T.players.length} Spieler`,' aria-current="true"','breit k-weiss'):''}
+    ${T?row('tour','trophy',tSieg?'Turnier beendet':window.Turnier?'Laufendes Turnier':'Turnier',`${tSieg?`${tSieg.length>1?'Sieger':'Sieg für'} ${esc(tSieg.join(' und '))} · `:''}${T.name?esc(T.name):T.mode==='ko'?'K.-o.-Turnier':'Jeder gegen jeden'}${tSieg?'':` · ${T.players.length} Spieler`}`,tSieg?'':' aria-current="true"','breit k-weiss'):''}
     ${row('onOpen','board','Online','Jeder an seiner eigenen Scheibe','','k-gelb')}
     ${row('botmatch','bot','Gegen Bot','20 Stufen bis Weltklasse','','k-himmel')}
     ${row('tab','train','Training','Übungen mit Bestwerten und Tagesplan',' data-v="train"','breit k-mint')}
@@ -1995,7 +1998,7 @@ if(G&&G.over!==null&&!G.rec)G=null;
 if(G&&!(isObj(G)&&isObj(G.o)&&Array.isArray(G.ps)&&G.ps.length&&G.ps.every(isObj)&&Number.isInteger(G.cur)&&G.ps[G.cur]&&(G.over===null||G.ps[G.over])))G=null;
 if(G)for(const k of['turn','log','visits','legLog'])if(!Array.isArray(G[k]))G[k]=[];
 if(T&&!(isObj(T)&&Array.isArray(T.players)&&(T.mode==='ko'?Array.isArray(T.rounds)&&T.rounds.every(Array.isArray):Array.isArray(T.games))))T=null;
-addEventListener('DOMContentLoaded',()=>{if(!G)return;  // erst jetzt sind alle Spielmodi (auch aus js/*.js) geladen
+addEventListener('DOMContentLoaded',()=>{if(!G){if(T&&view==='home')go('home');return}  // erst jetzt sind alle Spielmodi (auch aus js/*.js) geladen
   let ok=!!MODES[G.mode];try{if(ok){const j=judge();ok=G.ps.every((p,i)=>!/NaN|undefined/.test(JSON.stringify(MODES[G.mode].tile(G,p,i,j))))}}catch(e){ok=false}
   if(!ok){console.warn('Gespeichertes Spiel beschädigt – verworfen');G=null;saveG()}if(view==='home')go('home')});
 window.Start?.einbau();go(P.length?'home':'onboard');

@@ -50,6 +50,10 @@
 .tu .m .l{color:var(--b-sisal-2);font-weight:500}
 .tu-tut{grid-column:1/-1;min-height:46px;display:grid;place-items:center;font-size:15px;color:var(--b-sisal-2)}
 .tu #rounds{gap:12px;padding-bottom:10px;margin:0 -16px;padding-inline:16px;scroll-padding:16px;scroll-snap-type:x proximity}
+.tu #rounds[data-mehr=r]{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}
+.tu #rounds[data-mehr=l]{-webkit-mask:linear-gradient(270deg,#000 calc(100% - 44px),transparent);mask:linear-gradient(270deg,#000 calc(100% - 44px),transparent)}
+.tu #rounds[data-mehr=lr]{-webkit-mask:linear-gradient(90deg,transparent,#000 44px calc(100% - 44px),transparent);mask:linear-gradient(90deg,transparent,#000 44px calc(100% - 44px),transparent)}
+.tu-sprung[hidden]{display:none}
 .tu #rounds>div{flex:1 0 min(250px,74vw);scroll-snap-align:start;justify-content:flex-start}
 .tu #rounds .label{font:800 21px/1.1 var(--f-disp);text-transform:uppercase;color:#fff}.tu #rounds .label small{font:500 15px/1.4 var(--f-body);text-transform:none;color:var(--b-sisal-2)}
 .tu-tab .soft{margin-top:10px;font-size:14px}.tu-tab table.t{font-size:16px}
