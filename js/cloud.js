@@ -9,6 +9,14 @@ const saveQ=()=>store.set('cq',CL.queue);
 const rpc=async(fn,args)=>{if(!sb)throw new Error('Keine Verbindung');const{data,error}=await sb.rpc(fn,args||{});if(error)throw new Error(error.message);return data};
 const msg=e=>{const m=String(e?.message||e);return /Failed to fetch|NetworkError|Load failed/i.test(m)?'Keine Verbindung zum Server':m.replace(/^.*?: /,'')};
 
+// Meldungen der Anmeldung kommen auf Englisch. Nur für Formulare: flush() prüft den Wortlaut des Servers selbst
+const KLAR=[[/only request this after (\d+)/i,(_,s)=>`Du hast das gerade erst gemacht. Warte noch ${s} Sekunden und versuch es dann nochmal.`],
+  [/rate limit/i,'Das waren zu viele Versuche. Warte ein paar Minuten und versuch es dann nochmal.'],
+  [/different from the old password/i,'Das ist schon dein Passwort. Nimm ein anderes.'],[/password (should|is known)|weak.?password/i,'Dieses Passwort ist zu einfach. Nimm ein längeres mit Buchstaben und Zahlen.'],
+  [/already (been )?registered/i,'Diese E-Mail gehört schon zu einem anderen Konto.'],[/email not confirmed/i,'Diese E-Mail ist noch nicht bestätigt. Tippe zuerst auf den Link in der Mail.'],
+  [/validate email|email address .*invalid/i,'Diese E-Mail stimmt so nicht. Schau nochmal genau hin.'],[/session.*(missing|not.found|expired)|JWT/i,'Deine Anmeldung ist abgelaufen. Melde dich neu an.']];
+const klar=e=>{const m=String(e?.message||e);for(const[r,t]of KLAR){const g=m.match(r);if(g)return typeof t==='string'?t:t(...g)}return msg(e)};
+
 /* ---------- Spiegel: Online-Profil als Spieler auf diesem Gerät ---------- */
 const known=id=>!!item(id);
 function mirror(cp,self){
@@ -50,6 +58,8 @@ async function refresh(){
   if(!CL.prices){try{const{data}=await sb.from('items').select('id,price,min_level');(data||[]).forEach(r=>{const i=item(r.id);if(i){i.p=r.price;if(r.min_level)i.lv=r.min_level}});CL.prices=true}catch{}}
   CL.ready=true;await flush();if(CL.me)trefferbild(CL.me.id);await pendingCheckin();
   // Beim Einstieg nicht neu zeichnen: Eingabe, Fokus und Tastatur blieben sonst nicht erhalten
+  // Läuft gerade Anmelden oder Registrieren, bestimmt das Formular, wie es weitergeht. Sonst blitzt die Startseite auf und eine Einladung überspringt die Figur
+  if(view==='onboard'&&window.Start?.laeuft())return drawTop();
   if(view==='onboard'&&window.Start?.zu())return Start.neu();if(view==='onboard'&&window.Start?.haelt())return;
   if(view==='onboard'){if(P.length&&!$('eName')?.value)go('home');return}
   const f=document.activeElement;if(f?.value&&f.matches('#app input'))return drawTop();  // z. B. Raumcode oder Gastname
@@ -176,7 +186,7 @@ function authModal(note){
     <input id="uPw" type="password" minlength="6" placeholder="Passwort (mind. 6 Zeichen)" autocomplete="new-password" required aria-label="Passwort">${pinF()}
     <input id="uMail" type="email" placeholder="E-Mail" autocomplete="email" required aria-label="E-Mail">
     ${imp?`<label class="soft" style="display:flex;align-items:center;gap:10px;font-size:14px"><input type="checkbox" id="uImp" checked style="width:20px;height:20px;min-height:0;flex:none;margin:0"><span>Fortschritt von „${esc(p.name)}“ übernehmen (bis 3.000 Münzen)</span></label>`:''}
-    <button class="btn-acc">Konto erstellen</button></form><p class="soft" style="font-size:13px;margin-top:8px">Das Konto ist dauerhaft: Du meldest dich auf jedem Handy mit Name und Passwort an. Mit E-Mail kannst du ein vergessenes Passwort zurücksetzen.</p>`;
+    <button class="btn-acc">Konto erstellen</button></form><p class="soft" style="font-size:13px;margin-top:8px">Das Konto ist dauerhaft: Du meldest dich auf jedem Handy mit E-Mail und Passwort an. Mit der E-Mail kannst du auch ein vergessenes Passwort zurücksetzen.</p>`;
   if(authTab==='reset')body=`<form class="col" data-form="reset" style="gap:10px"><input id="rMail" type="email" placeholder="Hinterlegte E-Mail" required aria-label="E-Mail"><button class="btn-acc">Link schicken</button></form><p class="soft" style="font-size:13px;margin-top:8px">Klappt nur, wenn beim Konto eine E-Mail hinterlegt ist. Sonst hilft der Besitzer der App weiter.</p><button class="btn-ghost btn-sm" data-act="cAuth" data-v="in" style="margin-top:6px">Zurück</button>`;
   openModal(`<h2>Dein Konto</h2><p class="soft" style="margin:6px 0 12px">Münzen, Level, Outfits und Statistiken liegen auf dem Server und sind auf jedem Gerät da.</p>${authTab==='reset'?'':tabs}<div style="margin-top:12px">${body}</div><p id="aMsg" class="hot" role="status" style="margin-top:10px">${esc(note||'')}</p>`);
 }
@@ -221,7 +231,7 @@ function stationModal(tab){
   const here=P.filter(p=>p.cloud&&!p.self&&p.checked&&p.checked>Date.now());
   openModal(`<h2>Spielstation</h2><p class="soft" style="margin:4px 0 12px">${esc(CL.station.name)} · eingecheckte Spieler spielen 12 Stunden mit ihrem Konto.</p>
     <div class="seg"><button data-act="cTab" data-v="pin" aria-pressed="${tab==='pin'||!tab}">Mit PIN</button><button data-act="cTab" data-v="qr" aria-pressed="${tab==='qr'}">QR-Code</button><button data-act="cTab" data-v="new" aria-pressed="${tab==='new'}">Neues Konto</button></div>
-    <div id="stBody" style="margin-top:12px">${tab==='qr'?'<p class="soft">Code wird erstellt…</p>':tab==='new'?`<form class="col" data-form="snew" style="gap:10px"><input id="nName" maxlength="16" placeholder="Spielername" autocomplete="off" required aria-label="Spielername"><input id="nPw2" type="password" minlength="6" placeholder="Passwort (mind. 6 Zeichen)" autocomplete="new-password" required aria-label="Passwort">${pinF('nPin2')}<input id="nMail2" type="email" placeholder="E-Mail (optional)" aria-label="E-Mail optional"><button class="btn-acc">Konto erstellen &amp; einchecken</button></form><p id="sMsg" class="hot" role="status" style="margin-top:8px"></p><p class="soft" style="font-size:13px;margin-top:6px">Das Konto gehört dem Spieler dauerhaft. Aussehen ändern und einkaufen geht später auf dem eigenen Handy.</p>`:`<form class="col" data-form="cpin" style="gap:10px"><input id="sName" placeholder="Spielername" maxlength="16" autocomplete="off" required aria-label="Spielername"><input id="sPin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" required aria-label="PIN"><button class="btn-acc">Einchecken</button></form><p id="sMsg" class="hot" role="status" style="margin-top:8px"></p>`}</div>
+    <div id="stBody" style="margin-top:12px">${tab==='qr'?'<p class="soft">Code wird erstellt…</p>':tab==='new'?`<form class="col" data-form="snew" style="gap:10px"><input id="nName" maxlength="16" placeholder="Spielername" autocomplete="off" required aria-label="Spielername"><input id="nPw2" type="password" minlength="6" placeholder="Passwort (mind. 6 Zeichen)" autocomplete="new-password" required aria-label="Passwort">${pinF('nPin2')}<input id="nMail2" type="email" placeholder="E-Mail (optional)" aria-label="E-Mail optional"><button class="btn-acc">Konto erstellen &amp; einchecken</button></form><p id="sMsg" class="hot" role="status" style="margin-top:8px"></p><p class="soft" style="font-size:13px;margin-top:6px">Das Konto gehört dem Spieler dauerhaft. Aussehen ändern und einkaufen geht später auf dem eigenen Handy.</p>`:`<form class="col" data-form="cpin" style="gap:10px"><input id="sName" placeholder="Spielername" maxlength="16" autocomplete="off" required aria-label="Spielername"><input id="sPin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" required aria-label="PIN"><button class="btn-acc">Einchecken</button></form><p id="sMsg" class="hot" role="status" style="margin-top:8px"></p><p class="soft" style="font-size:13px;margin-top:6px">Noch keine PIN? Die legst du auf deinem eigenen Handy fest: Profil, Konto, PIN festlegen. Ohne PIN geht es mit dem QR-Code.</p>`}</div>
     <h3 style="margin-top:16px">Eingecheckt</h3><div class="list" id="stList">${stList(here)}</div>`);
   if(tab==='qr')qrToken();
 }
@@ -233,7 +243,7 @@ async function qrToken(){
     const link=location.origin+location.pathname+'?checkin='+code;
     let svg='';try{const q=qrcode(0,'M');q.addData(link);q.make();svg=q.createSvgTag({cellSize:6,margin:2,scalable:true})}catch{}
     const b=document.getElementById('stBody');if(!b)return;
-    b.innerHTML=`<div class="col" style="align-items:center;gap:10px"><div class="qr">${svg}</div><b class="cond" style="font-size:34px;letter-spacing:.12em">${esc(code)}</b><small class="soft" style="text-align:center">Mit dem eigenen Handy scannen und anmelden. Oder in der App unter Konto ${ICON('chevron-right',16)} „Code eingeben“. Gültig 10 Minuten.</small></div>`;
+    b.innerHTML=`<div class="col" style="align-items:center;gap:10px"><div class="qr">${svg}</div><b class="cond" style="font-size:34px;letter-spacing:.12em">${esc(code)}</b><small class="soft" style="text-align:center">Mit dem eigenen Handy scannen und anmelden. Oder in der App im Profil auf „Code“ tippen und ihn dort eingeben. Gültig 10 Minuten.</small></div>`;
     const before=new Set(P.filter(p=>p.checked>Date.now()).map(p=>p.cloud));
     CL.poll=setInterval(async()=>{if($('modal').hidden)return stopPoll();try{const l=await rpc('station_players',{p_station:CL.station.id});
       for(const cp of l||[]){if(CL.user&&cp.id===CL.user.id)continue;const p=mirror(cp);p.checked=Date.parse(cp.expires)||Date.now()+432e5;if(!before.has(cp.id)){before.add(cp.id);toast(`<b>${esc(cp.username)}</b> ist eingecheckt.`);sfx('hit')}}
@@ -250,7 +260,7 @@ document.addEventListener('submit',async e=>{
   try{
     if(k==='login'){
       const email=await loginEmail($('lName').value),{error}=await sb.auth.signInWithPassword({email,password:$('lPw').value});
-      if(error)throw new Error(/Invalid login/i.test(error.message)?'Name oder Passwort falsch':error.message);
+      if(error)throw new Error(/Invalid login/i.test(error.message)?'E-Mail oder Passwort falsch':error.message);
       await refresh();if(tor){if(CL.me){go('home');toast(`Willkommen zurück, <b>${esc(CL.me.username)}</b>.`)}else if(!CL.fehlt)throw new Error('Keine Verbindung zum Server');return}
       if(CL.me)accountModal('Angemeldet. Willkommen zurück!');else accountModal();
     }
@@ -263,7 +273,7 @@ document.addEventListener('submit',async e=>{
       try{CL.me=await rpc('get_me')}catch{}
       CL.fehlt=false;const mp=mirror(CL.me,true);eigen(mp);saveP();if(tor)return Start.figur(mp);accountModal('Konto erstellt. Viel Spaß!');go(['game','camera'].includes(view)?view:view);
     }
-    if(k==='reset'){const{error}=await sb.auth.resetPasswordForEmail($('rMail').value.trim(),{redirectTo:location.origin+location.pathname});if(error)throw new Error(/not authorized|sending|rate limit/i.test(error.message)?'Die Mail konnte gerade nicht verschickt werden. Versuch es später nochmal.':error.message);out('Falls die E-Mail hinterlegt ist, kommt gleich ein Link.')}
+    if(k==='reset'){const{error}=await sb.auth.resetPasswordForEmail($('rMail').value.trim(),{redirectTo:location.origin+location.pathname});if(error)throw new Error(/not authorized|sending|rate limit/i.test(error.message)?'Die Mail konnte gerade nicht verschickt werden. Versuch es später nochmal.':error.message);out('Falls es ein Konto mit dieser E-Mail gibt, kommt gleich ein Link. Schau auch im Spam nach.')}
     if(k==='cmail'){const{error}=await sb.auth.updateUser({email:$('nMail').value.trim()});if(error)throw new Error(error.message);accountModal('Bestätigungs-Link ist unterwegs. Erst nach dem Klick gilt die neue E-Mail.')}
     if(k==='cpw'){const pw=$('nPw').value;if(pw.length<6)throw new Error('Mindestens 6 Zeichen.');const{error}=await sb.auth.updateUser({password:pw});if(error)throw new Error(error.message);CL.neuPw=false;accountModal('Passwort geändert.')}
     if(k==='snew'){
@@ -293,7 +303,7 @@ document.addEventListener('submit',async e=>{
       stationModal('pin');go(view==='game'?'game':view);
     }
     if(k==='ccode'){const code=$('cCode').value.trim().toUpperCase();store.set('pendingCheckin',code);closeModal();await pendingCheckin()}
-  }catch(er){out(msg(er))}
+  }catch(er){out(klar(er))}
   finally{if(tor){Start.arbeit(false);Start.neu()}f.querySelectorAll('button').forEach(b=>b.disabled=false)}
 },true);
 
@@ -307,7 +317,7 @@ Object.assign(ACT,{
   cOut:async()=>{await sb.auth.signOut();store.set('kontoAktiv',null);CL.user=null;CL.me=null;closeModal();toast('Abgemeldet.');go(view)},
   cSync:async()=>{await flush();await syncPlayers();accountModal(CL.queue.length?'Server nicht erreichbar. Versuch es später nochmal.':'Abgeglichen.')},
   cPin:()=>openModal(`<h2>PIN</h2><form class="col" data-form="cpinset" style="gap:10px;margin-top:12px"><input id="nPin" type="password" inputmode="numeric" maxlength="4" placeholder="Neue PIN (4 Ziffern)" required aria-label="Neue PIN"><button class="btn-acc">Speichern</button></form><p id="aMsg" class="hot" role="status"></p>`),
-  cCode:()=>openModal(`<h2>An Station einchecken</h2><p class="soft" style="margin:6px 0 12px">Code von der Spielstation eingeben.</p><form class="col" data-form="ccode" style="gap:10px"><input id="cCode" maxlength="8" placeholder="CODE" autocapitalize="characters" required aria-label="Code" style="text-transform:uppercase;letter-spacing:.15em"><button class="btn-acc">Einchecken</button></form>`),
+  cCode:()=>openModal(`<h2>An Station einchecken</h2><p class="soft" style="margin:6px 0 12px">Code von der Spielstation eingeben. Den Raumcode für ein Online-Spiel gibst du auf der Startseite unter Online ein.</p><form class="col" data-form="ccode" style="gap:10px"><input id="cCode" maxlength="8" placeholder="CODE" autocapitalize="characters" required aria-label="Code" style="text-transform:uppercase;letter-spacing:.15em"><button class="btn-acc">Einchecken</button></form>`),
   cLedger:()=>{const l=CL.me?.ledger||[];openModal(`<h2>Münz-Verlauf</h2><div class="list" style="margin-top:12px">${l.map(x=>`<div class="li"><div class="grow"><b>${esc(x.r)}</b><small>${new Date(x.t).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}</small></div><b class="${x.a<0?'hot':'gold'}">${x.a>0?'+':''}${x.a}</b></div>`).join('')||'<p class="soft">Noch nichts.</p>'}</div>`)},
   cStation:async el=>{
     if(!CL.station){try{const name=(CL.me?.username||'Meine')+'s Scheibe';const id=await rpc('register_station',{p_name:name});CL.station={id,name};store.set('station',CL.station)}catch(e){return toast(esc(msg(e)))}}

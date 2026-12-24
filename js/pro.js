@@ -162,6 +162,8 @@ Object.assign(ACT,{
   padx:()=>{pad=pad.slice(0,-1);drawPad()},
   padq:el=>enter(+el.dataset.v),
   padok:()=>enter(+pad||0),
+  // Steht schon eine Zahl im Feld, zählt „Weiter“ wie OK. Sonst wären es drei Pfeile daneben und die Zahl bliebe für den Nächsten stehen
+  next:()=>padOn()&&pad&&!G.turn.length&&cur().kind!=='bot'?enter(+pad):next(),
   padcheck:()=>checkModal(judge().rem),
   padco:el=>{closeModal();enter(0,+el.dataset.n)},
   padtog:()=>{SET.pad=!SET.pad;saveS();pad='';updPlay();const b=document.getElementById('padTog');if(b)b.textContent=SET.pad?'Scheibe':'Zahlen';if(SET.pad)tip('pad')}
@@ -176,7 +178,7 @@ document.addEventListener('keydown',e=>{if(!padOn()||view!=='game'||!document.ge
 
 /* ---------- Erklär-Tipps beim ersten Mal ---------- */
 const TIPS={
-  home:['Willkommen bei 180’s','Die große Karte startet sofort ein 501. Einen Gegner suchst du dir unter <b>Gegen Bot</b> oder <b>Spielen</b> aus. Mit der <b>Kamera</b> zählt 180’s deine Pfeile selbst. Gute Aufnahmen, Finishes und Siege bringen Münzen für den Shop.'],
+  home:['Willkommen bei 180’s','Über die große Karte richtest du dein erstes Spiel ein. Später startet sie sofort dein letztes Spiel nochmal. Allein da? Such dir unter <b>Gegen Bot</b> einen Gegner. Mit der <b>Kamera</b> zählt 180’s deine Pfeile selbst. Gute Aufnahmen, Finishes und Siege bringen Münzen für den Shop.'],
   game:['So zählst du',()=>'Tippe auf die Scheibe, <b>wo dein Pfeil steckt</b>. Falsch getippt? Den Pfeil oben antippen und neu tippen.'+(G?.mode==='x01'?' Lieber nur die Summe eingeben? Oben auf <b>Zahlen</b>.':'')+' Mit der <b>Kamera</b> zählt 180’s von selbst.'],
   pad:['Zahleneingabe','Summe der drei Pfeile eintippen und OK oder eine Schnelltaste. Beim Finish auf <b>Gecheckt</b>. Die Doppelquote zählt nur, wenn du auf der Scheibe tippst.'],
   play:['Spiel einrichten','Modus und Länge wählen, dann Mitspieler dazu: Gäste, Bots oder Freunde mit Konto über <b>Einchecken</b>. Ungleich stark? Mit <b>Vorgabe</b> startet der Schwächere mit weniger Punkten.'],
