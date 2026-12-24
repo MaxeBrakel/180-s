@@ -35,7 +35,10 @@ function plane(d,k){weg(true);fuer=k;if(stumm||window.__still)return;const g=G,t
 // Aufruf beim Weiterschalten (js/play.js): nur nötig, wenn der Balken nicht schon nach dem Siegpfeil kam
 window.LegBild={zeig(d){const k=nr(1);if(fuer!==k)plane({...d,an:G.cur},k)},weg};
 const _upd=updPlay;updPlay=function(){const r=_upd.apply(this,arguments);
-  if(!G||G.mode!=='x01'||view!=='game')return r;const d=sieg();
+  if(!G||G.mode!=='x01'||view!=='game')return r;
+  // Pfeil angetippt zum Korrigieren: Der Balken läge genau über der Auswahl. War er noch nicht zu sehen, kommt er danach
+  if(sel!==null){if(warte)fuer=null;if(el||warte)weg(true);return r}
+  const d=sieg();
   if(d){const k=nr();if(fuer!==k)plane(d,k)}else if(G.turn.length){if(el||warte)weg();if(fuer===nr())fuer=null}
   return r};
 const _undo=undo;undo=function(){weg(true);stumm=true;try{return _undo.apply(this,arguments)}finally{stumm=false}};

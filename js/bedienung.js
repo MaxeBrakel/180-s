@@ -26,7 +26,7 @@ go=function(){
   if(view!=='game'&&document.body.classList.contains('intro'))window.PlayerCard?.close?.();
   zeigZurueck();return r};
 
-const UNTER=['online','tour','summary'],zk=document.createElement('button');
+const UNTER=['online','tour','turniere','summary'],zk=document.createElement('button');
 zk.id='zurueck';zk.dataset.act='zurueck';zk.hidden=true;zk.setAttribute('aria-label','Zurück');zk.innerHTML=ICON('chevron-right',24);$('top').prepend(zk);
 const zeigZurueck=()=>{zk.hidden=!UNTER.includes(view)};
 ACT.zurueck=()=>{if(window.Nav?.state().I>1)Nav.back();else go('home')};

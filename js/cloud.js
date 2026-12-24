@@ -29,6 +29,7 @@ function mirror(cp,self){
   p.xp=+(cp.xp??p.xp)||0;if(cp.coins!=null)p.coins=+cp.coins||0;
   if(Array.isArray(cp.inventory))p.own=[...new Set([...cp.inventory.filter(known)])];
   const lo=cp.loadout||{};for(const t of['shirt','flight','board','title','cel','pants','shoes','head','acc'])if(lo[t]!==undefined)p.eq[t]=lo[t]&&known(lo[t])?lo[t]:t==='title'?null:p.eq[t];
+  window.celNach?.(p);
   if(cp.achievements)for(const k of Object.keys(cp.achievements)){const a=ACH_SRV[k]||k;p.ach[a]=p.ach[a]||cp.achievements[k]}
   const s=cp.stats;if(s){const st=p.st;Object.assign(st,{darts:s.darts??st.darts,xd:s.xd??st.xd,pts:s.pts??st.pts,f9p:s.f9p??st.f9p,f9d:s.f9d??st.f9d,v100:s.v100??st.v100,v140:s.v140??st.v140,v180:s.v180??st.v180,hiV:s.hiV??st.hiV,coA:s.coA??st.coA,coH:s.coH??st.coH,hiCo:s.hiCo??st.hiCo,legs:s.legs??st.legs,legsW:s.legsW??st.legsW,m:s.m??st.m,w:s.w??st.w,best:s.best||st.best,prN:s.prN??st.prN});
     if(Array.isArray(s.vb)&&s.vb.length===7)st.vb=s.vb;if(Array.isArray(s.avgs)&&s.avgs.length)st.avgs=s.avgs;if(s.prac)st.prac={...st.prac,...s.prac};if(s.botMax)p.botMax=Math.max(p.botMax||0,Math.min(20,+s.botMax||0));p.st=cleanStats(st)}
@@ -160,7 +161,7 @@ vSummary=function(){
   if(queued||r?.pending)box=`<section class="card row" style="gap:10px"><span class="chip">Online</span><span class="soft grow">${CL.user?'Wird übertragen':'Gespeichert. Wird übertragen, sobald du angemeldet bist.'}</span></section>`;
   else if(r?.err)box=`<section class="card"><b class="hot">Nicht übertragen</b><p class="soft">${esc(r.err)}</p></section>`;
   else if(r?.players){
-    box=`<section class="card col" style="gap:12px"><div class="row"><h3 class="grow">Abrechnung</h3>${r.verified?'<span class="chip acc">Von der Kamera gezählt</span>':`<span class="chip">Kamera ${Math.round((r.cam_ratio||0)*100)} %</span>`}</div>`+
+    box=`<section class="card col" style="gap:12px"><div class="row"><h3 class="grow">Abrechnung</h3>${r.verified?'<span class="chip acc">Mit Kamera gezählt</span>':r.cam_ratio>=.005?`<span class="chip">${Math.round(r.cam_ratio*100)} % mit Kamera gezählt</span>`:''}</div>`+
     r.players.map(pr=>{const p=P.find(q=>q.cloud===pr.player);const b=pr.breakdown||{};
       return`<div class="col" style="gap:6px"><div class="row"><b class="grow">${esc(p?.name||'Spieler')}</b><span class="chip gold">+${pr.coins}</span></div>
       <div class="brk">${Object.entries(b).map(([k,v])=>`<div class="row"><span class="grow soft">${esc(k)}</span><b class="${v<0?'hot':''}">${v>0?'+':''}${v}</b></div>`).join('')||'<small class="soft">Keine Münzen in diesem Spiel.</small>'}
@@ -231,7 +232,7 @@ function stationModal(tab){
   const here=P.filter(p=>p.cloud&&!p.self&&p.checked&&p.checked>Date.now());
   openModal(`<h2>Spielstation</h2><p class="soft" style="margin:4px 0 12px">${esc(CL.station.name)} · eingecheckte Spieler spielen 12 Stunden mit ihrem Konto.</p>
     <div class="seg"><button data-act="cTab" data-v="pin" aria-pressed="${tab==='pin'||!tab}">Mit PIN</button><button data-act="cTab" data-v="qr" aria-pressed="${tab==='qr'}">QR-Code</button><button data-act="cTab" data-v="new" aria-pressed="${tab==='new'}">Neues Konto</button></div>
-    <div id="stBody" style="margin-top:12px">${tab==='qr'?'<p class="soft">Code wird erstellt</p>':tab==='new'?`<form class="col" data-form="snew" style="gap:10px"><input id="nName" maxlength="16" placeholder="Spielername" autocomplete="off" required aria-label="Spielername"><input id="nPw2" type="password" minlength="6" placeholder="Passwort (mind. 6 Zeichen)" autocomplete="new-password" required aria-label="Passwort">${pinF('nPin2')}<input id="nMail2" type="email" placeholder="E-Mail (optional)" aria-label="E-Mail optional"><button class="btn-acc">Konto erstellen &amp; einchecken</button></form><p id="sMsg" class="hot" role="status" style="margin-top:8px"></p><p class="soft" style="font-size:13px;margin-top:6px">Das Konto gehört dem Spieler dauerhaft. Aussehen ändern und einkaufen geht später auf dem eigenen Handy.</p>`:`<form class="col" data-form="cpin" style="gap:10px"><input id="sName" placeholder="Spielername" maxlength="16" autocomplete="off" required aria-label="Spielername"><input id="sPin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" required aria-label="PIN"><button class="btn-acc">Einchecken</button></form><p id="sMsg" class="hot" role="status" style="margin-top:8px"></p><p class="soft" style="font-size:13px;margin-top:6px">Noch keine PIN? Die legst du auf deinem eigenen Handy fest: Profil, Konto, PIN festlegen. Ohne PIN geht es mit dem QR-Code.</p>`}</div>
+    <div id="stBody" style="margin-top:12px">${tab==='qr'?'<p class="soft">Code wird erstellt</p>':tab==='new'?`<form class="col" data-form="snew" style="gap:10px"><input id="nName" maxlength="16" placeholder="Spielername" autocomplete="off" required aria-label="Spielername"><input id="nPw2" type="password" minlength="6" placeholder="Passwort (mind. 6 Zeichen)" autocomplete="new-password" required aria-label="Passwort">${pinF('nPin2')}<input id="nMail2" type="email" placeholder="E-Mail" autocomplete="off" required aria-label="E-Mail"><button class="btn-acc">Konto erstellen &amp; einchecken</button></form><p id="sMsg" class="hot" role="status" style="margin-top:8px"></p><p class="soft" style="font-size:13px;margin-top:6px">Mit E-Mail und Passwort meldet sich der Spieler später auf seinem eigenen Handy an. Das Konto gehört ihm dauerhaft. Aussehen ändern und einkaufen geht später auf dem eigenen Handy.</p>`:`<form class="col" data-form="cpin" style="gap:10px"><input id="sName" placeholder="Spielername" maxlength="16" autocomplete="off" required aria-label="Spielername"><input id="sPin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" required aria-label="PIN"><button class="btn-acc">Einchecken</button></form><p id="sMsg" class="hot" role="status" style="margin-top:8px"></p><p class="soft" style="font-size:13px;margin-top:6px">Noch keine PIN? Die legst du auf deinem eigenen Handy fest: Profil, Konto, PIN festlegen. Ohne PIN geht es mit dem QR-Code.</p>`}</div>
     <h3 style="margin-top:16px">Eingecheckt</h3><div class="list" id="stList">${stList(here)}</div>`);
   if(tab==='qr')qrToken();
 }
@@ -278,7 +279,7 @@ document.addEventListener('submit',async e=>{
     if(k==='cpw'){const pw=$('nPw').value;if(pw.length<6)throw new Error('Mindestens 6 Zeichen.');const{error}=await sb.auth.updateUser({password:pw});if(error)throw new Error(error.message);CL.neuPw=false;accountModal('Passwort geändert.')}
     if(k==='snew'){
       const tmp=window.supabase.createClient(URL_,KEY,{auth:{persistSession:false,autoRefreshToken:false,storageKey:'180.tmp',detectSessionInUrl:false}});
-      const name=$('nName').value.trim(),pin=$('nPin2').value.trim();
+      const name=$('nName').value.trim(),pin=$('nPin2').value.trim();if(!$('nMail2').value.trim())throw new Error('Bitte gib die E-Mail des Spielers an.');
       await createAccount(tmp,{name,pw:$('nPw2').value,pin,email:$('nMail2').value.trim(),av:{skin:Math.random()*6|0,hair:['kurz','locken','seite','buzz','lang'][Math.random()*5|0],hc:Math.random()*5|0,beard:'ohne'},shirt:['sh_black','sh_white','sh_red'][Math.random()*3|0]});
       try{await tmp.auth.signOut()}catch{}
       const r=await rpc('checkin_pin',{p_station:CL.station.id,p_username:name,p_pin:pin});if(r?.error)throw new Error(r.error);
@@ -340,7 +341,7 @@ ACT.buy=async el=>{const p=me();if(!p?.cloud)return _buy(el);
   const i=item(el.dataset.id);try{CL.me=await rpc('buy_item',{p_item:i.id});await rpc('set_loadout',{p:{[i.t]:i.id}}).catch(()=>{});CL.me=await rpc('get_me');mirror(CL.me,true);closeModal();sfx('hit');confetti(60);toast(`<b>${esc(i.n)}</b> gekauft und angelegt.`);go(view)}
   catch(e){toast(esc(msg(e)))}};
 const _equip=ACT.equip;
-ACT.equip=async el=>{const p=me();_equip(el);if(isOwn(p)){const i=item(el.dataset.id);try{await rpc('set_loadout',{p:{[i.t]:p.eq[i.t]}})}catch(e){console.warn(e)}}};
+ACT.equip=async el=>{const p=me();_equip(el);if(isOwn(p)){const i=item(el.dataset.id);if(i?.nurHier)return;try{await rpc('set_loadout',{p:{[i.t]:p.eq[i.t]}})}catch(e){console.warn(e)}}};
 window.figurSenden=async p=>{if(!isOwn(p))return false;CL.me=await rpc('create_profile',{p_username:p.name,p_avatar:p.av,p_pin:null,p_shirt:p.eq.shirt});return true};
 const _save=saveEditor;
 saveEditor=function(){const e=EDIT,r=_save.apply(this,arguments);if(EDIT&&EDIT===e)return r;   // Fenster noch offen: nichts gespeichert, also auch nichts senden

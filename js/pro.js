@@ -148,6 +148,8 @@ undo=function(){_undo.apply(this,arguments);while(padOn()&&!G.online&&HIST.lengt
 function checkModal(rem){const opts=[1,2,3].filter(n=>finish(rem,n,G.o.out));
   if(opts.length===1)return enter(rem,opts[0]);
   openModal(`<h2>Gecheckt! ${ICON('dart',24)}</h2><p class="soft" style="margin:6px 0 14px">Mit wie vielen Pfeilen hast du ${rem} gecheckt?</p><div class="grid3">${opts.map(n=>`<button class="btn-acc" data-act="padco" data-n="${n}">${n}</button>`).join('')}</div>`)}
+// Zweimal OK getippt: Die leere Eingabe wäre sonst eine 0 für den nächsten Spieler
+const padOk=()=>{if(pad||!zuFrueh())enter(+pad||0)};
 function drawPad(){
   let el=document.getElementById('pad');const brd=$('board');
   if(!padOn()){if(el)el.remove();if(brd)brd.style.display='';return}
@@ -164,9 +166,9 @@ Object.assign(ACT,{
   padk:el=>{if(pad.length<3)pad=(pad==='0'?'':pad)+el.dataset.v;drawPad()},
   padx:()=>{pad=pad.slice(0,-1);drawPad()},
   padq:el=>enter(+el.dataset.v),
-  padok:()=>enter(+pad||0),
+  padok:()=>padOk(),
   // Steht schon eine Zahl im Feld, zählt „Weiter“ wie OK. Sonst wären es drei Pfeile daneben und die Zahl bliebe für den Nächsten stehen
-  next:()=>padOn()&&pad&&!G.turn.length&&cur().kind!=='bot'?enter(+pad):next(),
+  next:()=>padOn()&&pad&&!G.turn.length&&cur().kind!=='bot'?enter(+pad):weiter(),
   padcheck:()=>checkModal(judge().rem),
   padco:el=>{closeModal();enter(0,+el.dataset.n)},
   padtog:()=>{SET.pad=!SET.pad;saveS();pad='';updPlay();const b=document.getElementById('padTog');if(b)b.textContent=SET.pad?'Scheibe':'Zahlen';if(SET.pad)tip('pad')}
@@ -177,7 +179,7 @@ vGame=function(){let h=_vGame();if(!G||G.mode!=='x01')return h;
   return h.replace('<button class="btn-sm" data-act="voice" id="vBtn"></button>','<button class="btn-sm" data-act="padtog" id="padTog">'+(SET.pad?'Scheibe':'Zahlen')+'</button><button class="btn-sm" data-act="voice" id="vBtn"></button>')};
 /* Tastatur am Tablet/PC */
 document.addEventListener('keydown',e=>{if(!padOn()||view!=='game'||!document.getElementById('modal')?.hidden||/INPUT|TEXTAREA/.test(e.target.tagName))return;
-  if(/^\d$/.test(e.key)){if(pad.length<3)pad+=e.key;drawPad()}else if(e.key==='Backspace'){pad=pad.slice(0,-1);drawPad()}else if(e.key==='Enter'){e.preventDefault();enter(+pad||0)}});   // sonst löst Enter auch den zuletzt geklickten Knopf aus (Zahlen/Scheibe)
+  if(/^\d$/.test(e.key)){if(pad.length<3)pad+=e.key;drawPad()}else if(e.key==='Backspace'){pad=pad.slice(0,-1);drawPad()}else if(e.key==='Enter'){e.preventDefault();padOk()}});   // sonst löst Enter auch den zuletzt geklickten Knopf aus (Zahlen/Scheibe)
 
 /* ---------- Erklär-Tipps beim ersten Mal ---------- */
 const TIPS={

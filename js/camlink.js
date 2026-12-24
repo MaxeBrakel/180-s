@@ -165,7 +165,7 @@ function devMsg(p){
   if(p.k==='cmd'){if(p.c==='rearm')rearm(true);else if(p.c==='restart')restart(true);return}
   if(p.k==='bye'){D.bye=true;devUi()}}
 // Leer und dieselbe Aufnahme: zurückgenommen. Leer und schon die nächste: die alte bleibt stehen, bis die Pfeile gezogen sind
-function devTu(p){if(!('tu'in p)||p.ew)D.tu=null;else if(p.tu?.l?.length)D.tu=p.tu.g===D.weg&&Date.now()-D.wegT<3000?null:p.tu;else if(p.tu&&D.tu&&p.tu.g===D.tu.g)D.tu={g:p.tu.g,l:[]};
+function devTu(p){if('tu'in p)D.auf=p.tu?.g||null;if(!('tu'in p)||p.ew)D.tu=null;else if(p.tu?.l?.length)D.tu=p.tu.g===D.weg&&Date.now()-D.wegT<3000?null:p.tu;else if(p.tu&&D.tu&&p.tu.g===D.tu.g)D.tu={g:p.tu.g,l:[]};
   D.mit='tu'in p&&!p.ew&&p.gate==='play';const k=devDarts().join();if(k!==D.tk){D.tk=k;devUi()}}
 function devDarts(){return D.main&&D.tu?D.tu.l.map(String):D.main&&D.mit?[]:D.darts.slice().reverse()}
 function push(e){e.at=Date.now();D.seq++;const m={seq:D.seq,e,sent:0};D.out.push(m);devSave();send(m)}
@@ -191,7 +191,9 @@ function watch(){D.w=new Watcher(Cam.cal,{state:s=>{if(s==='ready')D.voll=false;
 // Stecken noch Pfeile, wartet der Wächter, bis sie gezogen sind. Zweites Mal übernehmen heißt: die Scheibe ist leer
 function rearm(remote){if(!Cam.stream||!Cam.pts)return;Cam.sure=!!(D.voll||D.w?.voll);Cam.arm();D.voll=!Cam.sure&&Cam.voll();
   toastDev(D.voll?'Es stecken noch Pfeile. Zieh sie, dann übernehme ich die leere Scheibe von selbst.':remote?'Leere Scheibe wird neu übernommen. Scheibe frei lassen.':'Leere Scheibe übernommen. Scheibe frei lassen.')}
-async function restart(remote){const pts=Cam.pts;try{Cam.stop();await Cam.start();if(pts&&pts.length)Cam.pts=pts;Cam.arm();if(remote)toastDev('Kamera neu gestartet.')}catch{toastDev('Kamera ließ sich nicht starten.')}devUi()}
+// Nach einem Ausfall mit dem alten Wächter weiterzählen (Cam.fort). Läuft die Kamera noch und jemand startet sie neu, fängt sie frisch an
+const fort=()=>{if(D.w)D.w=Cam.fort(D.w,D.alt,D.auf)};
+async function restart(remote){const pts=Cam.pts,aus=Cam.lost||steht();try{Cam.stop();await Cam.start();if(pts&&pts.length)Cam.pts=pts;Cam.arm();if(aus)fort();if(remote)toastDev('Kamera neu gestartet.')}catch{toastDev('Kamera ließ sich nicht starten.')}devUi()}
 const toastDev=t=>toast(t,3000);
 async function wake(){try{D.lock=await navigator.wakeLock?.request('screen')}catch{}}
 function full(){try{const e=document.documentElement;if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch{}}
@@ -242,7 +244,7 @@ go=function(v,arg){
 const _arm=Cam.arm.bind(Cam);
 Cam.arm=function(){const r=_arm.apply(this,arguments);if(DEV){watch();D.darts=[];D.locked=true;status(true)}return r};
 const _stop=Cam.stop.bind(Cam);
-Cam.stop=function(){const r=_stop.apply(this,arguments);if(DEV){D.w=null;status(true);if(view==='camlink')devUi()}return r};
+Cam.stop=function(){const r=_stop.apply(this,arguments);if(DEV){if(D.w)D.alt={w:D.w,t:Date.now(),k:D.auf};D.w=null;status(true);if(view==='camlink')devUi()}return r};
 const _loop=Cam.loop;
 Cam.loop=function(g){const r=_loop.apply(this,arguments);
   // Kamera-Gerät: in der ruhigen Ansicht auswerten, solange auf dem Hauptgerät ein Mensch am Zug ist
@@ -272,7 +274,7 @@ Object.assign(ACT,{
   clDStart:async()=>{full();wake();camFrom='camlink';try{await Cam.start();go('camera')}catch(e){Cam.stream=null;const el=$('clDErr');if(el)el.textContent=!isSecureContext||!navigator.mediaDevices?'Die Kamera läuft nur über eine https-Adresse.':e?.name==='NotAllowedError'?'Kein Zugriff auf die Kamera. Erlaube sie in den Browser-Einstellungen und versuch es erneut.':'Es wurde keine nutzbare Kamera gefunden.'}},
   clDSetup:async()=>{camFrom='camlink';if(!Cam.stream){try{await Cam.start()}catch{return toastDev('Kamera ließ sich nicht starten.')}}go('camera')},clDRearm:()=>rearm(false),clDRestart:()=>restart(false),clDLock:()=>lock()});
 // Kamera-Gerät: Bild nach Rückkehr in den Vordergrund wieder anstoßen, verlorene Kamera neu starten, Verbindung prüfen
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(DEV){D.link?.wake();if(Cam.lost&&!Cam.stream)Cam.revive().then(()=>devUi());wake()}else M.link?.wake()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(DEV){D.link?.wake();if(Cam.lost&&!Cam.stream)Cam.revive().then(ok=>{if(ok)fort();devUi()});wake()}else M.link?.wake()});
 setInterval(()=>{if(!DEV&&M.link)hb(false)},300);
 
 CL.fixBlind=fixBlind;CL.inject=e=>apply(e,0);CL.main=M;CL.devState=D;CL.open=c=>mainOpen(c||newCode());CL.close=mainClose;CL.pair=pairModal;

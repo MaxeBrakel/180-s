@@ -62,11 +62,19 @@ function snapIn(){const r=Cam.fine();if(r){located=true;if(Cam.on){Cam.on=false;
 function panel(){const box=$('camBox');if(!box)return;let el=$('camFine');
   if(!el){el=document.createElement('section');el.id='camFine';el.className='card camfine';($('camZoom')||box).after(el)}
   el.hidden=!Cam.stream;if(!Cam.stream)return;
-  el.innerHTML=`<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0;white-space:nowrap;flex:1 0 auto">Einrichten</h3>${prev?'<button class="btn-sm" data-cf="back" title="Punkte von vorher wiederherstellen">'+ICON('undo',20)+'Vorher</button>':''}<button class="btn-acc btn-sm" data-cf="auto">Automatisch finden</button></div>
-    <p class="soft" style="font-size:13px;margin:6px 0 10px">Punkt antippen (im Bild oder hier) und mit den Pfeilen pixelgenau schieben. Gedrückt halten schiebt weiter. „Einrasten“ legt das Netz exakt auf die Drähte.</p>
+  // Feineinstellung bleibt offen, wenn sie offen war, und geht auf, sobald ein Punkt gewählt ist
+  const auf=sel>=0||!!el.querySelector('details')?.open;
+  el.innerHTML=`<h3>Passt das gelbe Netz?</h3>
+    <div class="cf-ziel"><svg viewBox="-226 -226 452 452" role="img" aria-label="Scheibe mit den vier richtigen Stellen">${boardSvg()}${Vision.ref.map(([x,y])=>`<circle cx="${x.toFixed(1)}" cy="${(-y).toFixed(1)}" r="25" fill="none" stroke="#000" stroke-width="17"/><circle cx="${x.toFixed(1)}" cy="${(-y).toFixed(1)}" r="25" fill="none" stroke="#ff3d5e" stroke-width="10"/>`).join('')}</svg>
+      <p><b>So muss es sein.</b> Jeder Kreis am äußeren Rand, zwischen diesen Zahlen:<span>oben 20 und 1</span><span>rechts 6 und 10</span><span>unten 3 und 19</span><span>links 11 und 14</span></p></div>
+    <p class="soft cf-tu">Sitzt einer falsch? Zieh ihn oben im Bild mit dem Finger an seine Stelle. Oder lass die App neu suchen.</p>
+    <div class="row" style="gap:8px"><button class="btn-acc btn-sm grow" data-cf="auto">Automatisch finden</button>${prev?'<button class="btn-sm" data-cf="back" title="Punkte von vorher wiederherstellen">'+ICON('undo',20)+'Vorher</button>':''}</div>
+    <div class="row cf-dreh"><span class="grow">Steht die 20 nicht oben? Netz drehen</span><button class="btn-sm" data-cf="rot" data-d="-1" aria-label="Zahlen nach links drehen">${ICON('rotate-left',20)}</button><button class="btn-sm" data-cf="rot" data-d="1" aria-label="Zahlen nach rechts drehen">${ICON('rotate-right',20)}</button></div>
+    <details class="mehr"${auf?' open':''}><summary>Ganz genau einstellen</summary>
+    <p class="soft">Kreis wählen und mit den Pfeilen Stück für Stück schieben. „Einrasten“ zieht das Netz auf die Drähte.</p>
     <div class="cf-pts">${NAMES.map((n,i)=>`<button class="btn-sm${sel===i?' on':''}" data-cf="sel" data-i="${i}">${n}</button>`).join('')}</div>
     <div class="cf-row"><div class="cf-pad">${[['','u',''],['l','','r'],['','d','']].map(r=>r.map(k=>k?`<button class="btn-sm" data-cf="mv" data-k="${k}" ${sel<0?'disabled':''} aria-label="${{l:'links',r:'rechts',u:'hoch',d:'runter'}[k]}">${ICON({l:'chevron-left',r:'chevron-right',u:'chevron-up',d:'chevron-down'}[k],20)}</button>`:'<span></span>').join('')).join('')}</div>
-      <div class="col" style="gap:6px;flex:1"><button class="btn-sm" data-cf="snap">Einrasten</button><span class="soft" style="font-size:12px;text-align:center">20 nicht oben? Zahlen drehen:</span><div class="row" style="gap:6px"><button class="btn-sm grow" data-cf="rot" data-d="-1" aria-label="Zahlen nach links drehen">${ICON('rotate-left',20)}</button><button class="btn-sm grow" data-cf="rot" data-d="1" aria-label="Zahlen nach rechts drehen">${ICON('rotate-right',20)}</button></div></div></div>`;
+      <button class="btn-sm grow" data-cf="snap">Einrasten</button></div></details>`;
   el.querySelectorAll('[data-cf]').forEach(b=>{const k=b.dataset.cf;
     if(k==='mv'){const go=s=>move({l:-s,r:s,u:0,d:0}[b.dataset.k],{u:-s,d:s,l:0,r:0}[b.dataset.k]);
       // Gedrückt halten: nach kurzer Pause wiederholen, nach 1,5 s schneller

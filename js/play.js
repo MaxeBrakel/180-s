@@ -90,7 +90,7 @@ const _go=go;go=function(){endLoupe();return _go.apply(this,arguments)};
 document.addEventListener('keydown',e=>{
   if(view!=='game'||!G||!$('modal').hidden||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
   const pad=SET.pad&&G.mode==='x01'&&G.over===null;
-  if(e.key==='Enter'&&!pad&&e.target.tagName!=='BUTTON'){const b=$('bNext');if(b&&!b.disabled){e.preventDefault();next()}}
+  if(e.key==='Enter'&&!pad&&e.target.tagName!=='BUTTON'){const b=$('bNext');if(b&&!b.disabled){e.preventDefault();weiter()}}
   else if((e.key==='Backspace'&&!pad)||(e.key==='z'||e.key==='Z')){const b=$('bUndo');if(b&&!b.disabled){e.preventDefault();undo()}}
   else if(e.key==='Escape'&&sel!==null){sel=null;updPlay()}});
 })();

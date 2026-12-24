@@ -1,0 +1,81 @@
+/* Turniere (js/turnier.js): Vorlagen als farbige Kacheln, nächstes Spiel, Spielplan, Legs je Runde */
+.tu{gap:16px}
+.tu h1{font:800 clamp(38px,11vw,60px)/.95 var(--f-disp);text-transform:uppercase;overflow-wrap:break-word;hyphens:manual}
+.tu h3{font:800 22px/1.1 var(--f-disp);text-transform:uppercase}
+.tu-kopf .soft{margin-top:8px;font-size:16px}
+.tu-lauf{width:100%;display:flex;align-items:center;gap:14px;flex-direction:row-reverse;text-align:left;padding:14px 18px;min-height:92px;border:0;border-radius:22px;background:#fff!important;color:var(--k-tinte)}
+.tu-lauf .hub-rt{flex:1;min-width:0}.tu-lauf .hub-rt b{display:block;font:800 26px/1 var(--f-disp);text-transform:uppercase;color:inherit}.tu-lauf .hub-rt small{display:block;margin-top:4px;font-size:15px;line-height:1.3;color:inherit}
+.tu-lauf .hub-ix{flex:none;width:52px;height:52px}.tu-lauf svg{width:52px;height:52px}.tu-lauf::after{display:none}
+.tu-leute .opts button svg{margin:0 -4px 0 6px;vertical-align:-5px}.tu-leute .opts button[data-act=tuRein] svg{margin:0 6px 0 -4px}
+
+/* Vorlagen */
+.tu-vs{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.tu-v{--kt:var(--k-tinte);display:flex;flex-direction:column;gap:12px;padding:20px 18px 18px;border-radius:22px;color:var(--kt);background:repeating-conic-gradient(from 270deg at 100% 100%,rgba(18,27,64,.08) 0 18deg,transparent 18deg 36deg),var(--kf)}
+.k-rot{--kf:var(--b-red);--kt:#fff}
+.tu-v h2{font:800 34px/.95 var(--f-disp);color:inherit;text-transform:uppercase}
+.tu-v>p{font-size:16px;line-height:1.4;max-width:44ch}
+.tu-v dl{display:grid;gap:6px;margin:0;padding-top:12px;border-top:2px solid color-mix(in srgb,var(--kt) 22%,transparent)}
+.tu-v dl div{display:grid;grid-template-columns:58px minmax(0,1fr);gap:8px;font-size:15px;line-height:1.35}
+.tu-v dt{font-weight:500}.tu-v dd{margin:0;font-weight:700}
+.tu-k{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-top:auto;padding-top:4px}
+.tu-k button,.tu-next button{min-height:54px;border:0;border-radius:14px;background:var(--k-tinte);color:#fff;font:800 22px/1 var(--f-disp);text-transform:uppercase;padding:0 12px}
+.tu-k .zart{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.k-rot .tu-k button:not(.zart){background:#fff;color:var(--k-tinte)}
+
+/* Nächstes Spiel und Turniersieg */
+.tu-next{display:grid;gap:12px;justify-items:center;text-align:center;padding:20px 18px 18px;border-radius:22px;color:#fff;background:repeating-conic-gradient(from 270deg at 100% 100%,rgba(18,27,64,.13) 0 18deg,transparent 18deg 36deg),var(--b-red)}
+.tu-next .hub-k{color:#fff}.tu-next p{font-size:17px;font-weight:600}
+.tu-gg,.tu-next h2{font:800 34px/1 var(--f-disp);text-transform:uppercase;color:#fff;overflow-wrap:anywhere}
+.tu-next h2{font-size:clamp(40px,12vw,64px)}
+.tu-duo{display:flex;justify-content:center;align-items:center;gap:14px;width:100%}
+.tu-duo>div{flex:0 1 220px;min-width:0;display:grid;justify-items:center;gap:8px}
+.tu-duo b{font:800 28px/1 var(--f-disp);max-width:100%;overflow-wrap:anywhere}
+.tu-duo i{font:600 16px/1 var(--f-body);font-style:normal}
+.tu-duo .tu-av{width:92px;height:92px}
+.tu-next button{width:100%;max-width:420px;min-height:58px;background:#fff;color:var(--k-tinte);font-size:25px}
+.tu-next .zart{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7);min-height:48px;font:600 16px/1.2 var(--f-body);text-transform:none}
+.tu-sieg{background:repeating-conic-gradient(from 270deg at 100% 100%,rgba(18,27,64,.1) 0 18deg,transparent 18deg 36deg),var(--k-gelb);color:var(--k-tinte)}
+.tu-sieg :is(.hub-k,h2){color:var(--k-tinte)}.tu-sieg .tu-av{width:128px;height:128px}
+.tu-sieg button{background:var(--k-tinte);color:#fff}.tu-sieg .zart{color:var(--k-tinte);box-shadow:inset 0 0 0 2px var(--k-tinte)}
+.tu-av{display:block;flex:none;width:34px;height:34px;border-radius:50%;overflow:hidden;background:rgba(255,255,255,.18)}
+.tu-av>*{display:block;width:100%;height:100%}
+
+/* Spielplan und Tabelle */
+.tu .m{align-items:center;border-radius:16px;gap:8px 10px}
+.tu .m .num{font:800 24px/1 var(--f-disp);min-width:1ch;text-align:right}
+.tu .m button{min-height:46px;margin-top:4px}
+.tu .m.frei{opacity:.75}
+.tu-p{display:flex;align-items:center;gap:10px;min-width:0;min-height:34px;font-weight:600;overflow-wrap:anywhere}
+.tu-p>span:last-child{min-width:0}.tu-p small{display:block;font-size:13px;font-weight:500;color:var(--b-sisal-2)}
+.tu .m .l{color:var(--b-sisal-2);font-weight:500}
+.tu-tut{grid-column:1/-1;min-height:46px;display:grid;place-items:center;font-size:15px;color:var(--b-sisal-2)}
+.tu #rounds{gap:12px;padding-bottom:10px;margin:0 -16px;padding-inline:16px;scroll-padding:16px;scroll-snap-type:x proximity}
+.tu #rounds>div{flex:1 0 min(250px,74vw);scroll-snap-align:start;justify-content:flex-start}
+.tu #rounds .label{font:800 21px/1.1 var(--f-disp);text-transform:uppercase;color:#fff}.tu #rounds .label small{font:500 15px/1.4 var(--f-body);text-transform:none;color:var(--b-sisal-2)}
+.tu-tab .soft{margin-top:10px;font-size:14px}.tu-tab table.t{font-size:16px}
+.tu-tab table.t :is(th,td):first-child{text-align:left;width:28px}.tu-tab tr.strich td{border-bottom:3px solid var(--k-gelb)}
+.tu-liga{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
+/* Liga: Namen links, Ergebnis oder Knopf rechts, damit mehr Spiele auf einen Blick passen */
+.tu-liga .m:has(button){grid-template-columns:minmax(0,1fr) 0 auto}.tu-liga .m:has(button) .tu-p{grid-column:1}.tu-liga .m:has(button) .num{display:none}
+.tu-liga .m button{grid-column:3;grid-row:1/3;margin:0;padding:0 18px;font-size:16px}
+.tu-fuss{gap:10px}
+
+/* Legs und Sätze je Runde */
+.tu-step{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:12px 0;border-top:1px solid var(--b-wire)}
+.tu-step>b{font:800 20px/1.1 var(--f-disp);text-transform:uppercase}.tu-step>small{text-align:right;color:var(--b-sisal-2);font-size:14px;line-height:1.3}
+.tu-zahl{display:grid;grid-template-columns:44px minmax(24px,1fr) 44px;align-items:center;gap:4px;text-align:center}
+.tu-zahl span{grid-column:1/-1;text-align:left;font-size:14px;color:var(--b-sisal-2)}
+.tu-zahl button{width:44px;min-height:44px;padding:0;font-size:24px;line-height:1}
+.tu-zahl b{font:800 24px/1 var(--f-disp)}
+.mitplan .fmtbox{display:none!important}
+
+/* Double In: Solange das Doppel fehlt, steht der Punktestand blass da */
+#play #scores .ps.tu-zu .sc{opacity:.55}
+
+@media (min-width:700px){
+  .tu-vs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tu #rounds{margin:0;padding-inline:0}.tu #rounds>div{flex-basis:210px}
+  .tu-duo .tu-av{width:120px;height:120px}.tu-step{grid-template-columns:1fr 1fr 1fr 1fr;align-items:end}.tu-step>small{text-align:left}
+  #modal .tu-step{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (min-width:1000px){.tu-vs{grid-template-columns:repeat(3,minmax(0,1fr))}}

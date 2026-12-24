@@ -1,4 +1,4 @@
-// Online-Spiel: drei Spieler in getrennten Browsern, echt über Supabase Realtime.
+// Online-Spiel: drei Spieler in getrennten Browsern, über den nachgebildeten Kanal aus test/online-nachbildung.js.
 // Raum erstellen, Beitritt per Link und per Code, Einstellungen, Anwurf, Zug für Zug, Live-Pfeile,
 // Neuladen mitten im Spiel, Revanche mit gedrehter Reihenfolge, Verbindungsabbruch mit Überspringen,
 // Wiedereinstieg, Schiedsrichterwechsel, Aufgeben bis zum Sieger.
@@ -6,8 +6,8 @@
 let pw;try{pw=require('playwright')}catch{pw=require('/opt/node22/lib/node_modules/playwright')}
 const URL=process.argv[2]||'http://localhost:8140/';
 const SHOTS=process.argv[3]||null;
-// NACHBILDUNG=1: Kanal aus test/online-nachbildung.js, nichts geht an den echten Server
-const netz=process.env.NACHBILDUNG?require('./online-nachbildung.js')():null;
+// Nichts geht an den echten Server. Nur mit ECHT=1 läuft der Test wirklich über Supabase Realtime.
+const netz=process.env.ECHT==='1'?null:require('./online-nachbildung.js')();
 let fails=0,passes=0;
 const ok=(c,msg)=>{if(c){passes++}else{fails++;console.log('  FEHLER:',msg)}};
 const eq=(a,b,msg)=>ok(JSON.stringify(a)===JSON.stringify(b),`${msg}: erwartet ${JSON.stringify(b)}, bekommen ${JSON.stringify(a)}`);

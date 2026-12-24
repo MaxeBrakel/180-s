@@ -94,7 +94,9 @@ const ITEMS=[
   {id:'cel_flex',t:'cel',n:'Muskelprotz',c:'basis',p:2000,r:1},{id:'cel_crowd',t:'cel',n:'Publikum anheizen',c:'premier',p:2500,r:1},
   {id:'cel_slide',t:'cel',n:'Kniefall',c:'matchplay',p:5000,r:2},{id:'cel_fire',t:'cel',n:'Feuerwerk',c:'masters',p:7000,r:2},
   {id:'cel_ice',t:'cel',n:'Eiskalt',c:'nordic',p:5500,r:2},{id:'cel_snow',t:'cel',n:'Schneegestöber',c:'gala',p:1800,r:1},
-  {id:'cel_crown',t:'cel',n:'Krönung',c:'masters',p:16000,r:3,lv:10}];
+  {id:'cel_crown',t:'cel',n:'Krönung',c:'masters',p:16000,r:3,lv:10},
+  {id:'cel_tanz',t:'cel',n:'Siegertanz',c:'basis',p:0,r:0},{id:'cel_prost',t:'cel',n:'Prost',c:'basis',p:0,r:0},{id:'cel_trikot',t:'cel',n:'Rückennummer',c:'basis',p:0,r:1},
+  {id:'cel_mikro',t:'cel',n:'Letzter Ton',c:'premier',p:0,r:1},{id:'cel_ritt',t:'cel',n:'Pfeilritt',c:'basis',p:0,r:2},{id:'cel_pokal',t:'cel',n:'Pokalkuss',c:'masters',p:0,r:2}];
 const item=id=>ITEMS.find(i=>i.id===id);
 
 /* Erfolge (metric = Feld aus player_stats, op = ge/le) */
