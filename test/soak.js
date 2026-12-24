@@ -29,6 +29,6 @@ const sets=fs.readdirSync(dir).filter(f=>f.endsWith('.json')).map(f=>{const j=JS
      out.push({ev:ev.join(' '),st:nach+'>'+st})}
    return{out,W,H}},{set,seed,mode,N,LS:+process.env.LS||1920});await pg.close();
   if(r.err){console.log(set.id,mode,r.err);bad++;continue}
-  const soll=set.soll.join(' ')+' zieh',ok=r.out.filter(o=>o.ev===soll).length,hang=r.out.filter(o=>!/zieh/.test(o.ev)||!/>ready$/.test(o.st)).length;if(ok<N||hang)bad++;
+  const soll=set.soll.map(f=>({50:'D25',25:'25'}[f]||f)).join(' ')+' zieh',ok=r.out.filter(o=>o.ev===soll).length,hang=r.out.filter(o=>!/zieh/.test(o.ev)||!/>ready$/.test(o.st)).length;if(ok<N||hang)bad++;
   console.log(`${set.id} Seed ${seed} ${mode.padEnd(9)} ${ok}/${N} Aufnahmen richtig, hängt ${hang}`+(ok<N?'   z. B. '+r.out.map(o=>o.ev+' ['+o.st+']').filter(o=>!o.startsWith(soll+' [')).slice(0,3).join(' | '):''))}
  await br.close();process.exit(bad?1:0)})();
