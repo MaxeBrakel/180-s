@@ -173,19 +173,52 @@ body.playing:has(#play) #me{display:none}
 @media (orientation:landscape) and (max-height:500px) and (min-width:560px),(orientation:portrait) and (max-height:600px){#play{--weg:32px}#play #hint.wm small{display:none}#play #hint.wm.fern{min-height:38px;gap:4px;padding:4px var(--s2)}}
 @media (prefers-reduced-motion:reduce){#play #hint.wm .um{animation:none}}
 
-/* ---------- Nahaufnahme (js/nah.js) ---------- */
-#nah{position:fixed;inset:0;z-index:58;background:var(--b-night);display:grid;place-content:center;justify-items:center;gap:var(--s3);animation:nahDa .18s ease both}
-#nah .nf{position:relative;width:min(94vw,76svh);aspect-ratio:1;overflow:hidden;border-radius:var(--b-r-btn);background:#000}
-#nah .nb{position:absolute;inset:0;transform-origin:0 0;transform:translate(var(--x),var(--y)) scale(var(--z));animation:nahFahrt 1.15s cubic-bezier(.3,0,.15,1) .15s both}
-#nah .nb img{display:block;width:100%;height:100%}
-#nah .nf i{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border:3px solid var(--b-brass);border-radius:50%;box-shadow:0 0 0 2px rgb(0 0 0/.45);animation:nahRing .32s ease-out calc(1.3s + var(--i) * .16s) both}
-#nah .nt{display:flex;flex-direction:column;align-items:center;gap:6px;animation:nahDa .3s ease 1.3s both}
-#nah .nt b{font:800 clamp(44px,9svh,84px)/.9 var(--f-disp);color:var(--b-chalk);font-variant-numeric:tabular-nums}
-#nah .nt span{font:700 clamp(20px,3.6svh,32px)/1 var(--f-disp);color:var(--b-brass);white-space:pre}
-#nah.ruhig .nb,#nah.ruhig .nf i,#nah.ruhig .nt{animation:none}
+/* ---------- Wiederholung (js/nah.js) ---------- */
+#nah{--gr:min(calc(100vw - 56px),54svh);position:fixed;inset:0;z-index:58;overflow:hidden;color:#fff;font-family:var(--f-body);background:repeating-conic-gradient(from -9deg at 50% 42%,#1f2f73 0 9deg,var(--b-night) 9deg 18deg);display:grid;grid-template-columns:var(--gr);place-content:center;gap:clamp(12px,2.4svh,24px);animation:nahDa .12s ease .14s both}
+#nah .nw{position:absolute;inset:-20% -60%;pointer-events:none;z-index:4}
+#nah .nw s{position:absolute;top:0;bottom:0;left:0;width:130vmax;background:var(--b-red);transform:translateX(-190vmax) skewX(-16deg);animation:nahWisch .7s cubic-bezier(.45,0,.4,1) both}
+#nah .nw s+s{width:26vmax;background:var(--k-gelb);animation-delay:.07s}
+#nah .nk{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+#nah .nk b{flex:none;display:flex;align-items:center;gap:9px;padding:7px 15px 8px;border-radius:99px;background:var(--b-red);font:700 clamp(15px,2.1svh,20px)/1.1 var(--f-body)}
+#nah .nk b::before{content:"";width:10px;height:10px;border-radius:50%;background:#fff;animation:nahPuls .8s ease-in-out 8 alternate}
+#nah .nk span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 clamp(24px,3.6svh,38px)/1.2 var(--f-disp)}
+#nah .nr{position:relative;width:var(--gr);height:var(--gr)}
+#nah .nf{position:absolute;inset:0;overflow:hidden;border-radius:26px;background:#0b1130;box-shadow:0 0 0 5px #fff,0 26px 60px rgba(9,16,48,.5)}
+#nah .nb{position:absolute;inset:0;transform-origin:0 0}
+#nah .nb img{position:absolute;inset:0;display:block;width:100%;height:100%}
+#nah .nb i{--d:calc(62px/var(--z));position:absolute;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);border:calc(4px/var(--z)) solid var(--k-gelb);border-radius:50%;box-shadow:0 0 0 calc(2px/var(--z)) rgba(18,27,64,.6);animation:nahRing .34s cubic-bezier(.2,1.5,.4,1) var(--t) both}
+/* Sucher-Ecken in Gelb, rasten zum Schluss ein */
+#nah .nr em{position:absolute;width:54px;height:54px;border:6px solid var(--k-gelb);animation:nahEcke .4s cubic-bezier(.2,1.5,.4,1) .4s both}
+#nah .nr em:nth-of-type(1){left:-16px;top:-16px;border-right:0;border-bottom:0;border-top-left-radius:34px;--w:-22px,-22px}
+#nah .nr em:nth-of-type(2){right:-16px;top:-16px;border-left:0;border-bottom:0;border-top-right-radius:34px;--w:22px,-22px}
+#nah .nr em:nth-of-type(3){left:-16px;bottom:-16px;border-right:0;border-top:0;border-bottom-left-radius:34px;--w:-22px,22px}
+#nah .nr em:nth-of-type(4){right:-16px;bottom:-16px;border-left:0;border-top:0;border-bottom-right-radius:34px;--w:22px,22px}
+#nah .nt{display:grid;gap:clamp(10px,1.8svh,18px);margin-top:6px}
+#nah .np{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#nah .np>span{display:grid;border-radius:18px;background:rgba(10,18,56,.32)}
+#nah .np div{display:flex;align-items:center;justify-content:center;gap:9px;min-height:clamp(54px,8svh,84px);border-radius:18px;background:#fff;color:var(--k-tinte);animation:nahKarte .4s cubic-bezier(.2,1.4,.4,1) var(--t) both}
+#nah .np b{font:400 clamp(28px,4.4svh,46px)/1 var(--f-disp)}
+#nah .np small{font:700 clamp(15px,2svh,20px)/1 var(--f-body);color:#46538a}
+#nah .ns{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:clamp(84px,12.5svh,140px);padding:4px 24px 8px;border-radius:24px;background:#304798;transition:background .2s,color .2s}
+#nah .ns small{font:700 clamp(18px,2.6svh,26px)/1.1 var(--f-body)}
+#nah .ns strong{font:400 clamp(60px,10svh,116px)/1.05 var(--f-disp);font-variant-numeric:tabular-nums;transform-origin:100% 50%}
+#nah.fertig .ns{background:var(--k-gelb);color:var(--k-tinte);animation:nahStempel .5s cubic-bezier(.2,1.5,.4,1) both}
+#nah.sieg.fertig .ns{background:var(--b-red);color:#fff}
+#nah.fertig .nr em{animation:nahFest .45s ease-out both}
+@media (orientation:landscape){#nah{--gr:min(calc(100svh - 72px),50vw);grid-template-columns:var(--gr) minmax(0,min(36vw,440px));grid-template-rows:auto auto;column-gap:clamp(34px,5vw,72px);row-gap:clamp(14px,3svh,30px)}
+  #nah .nr{grid-column:1;grid-row:1/3}#nah .nk{grid-column:2;grid-row:1;align-self:end;flex-direction:column;align-items:flex-start}#nah .nk span{max-width:100%;font-size:clamp(28px,7svh,56px)}
+  #nah .nt{grid-column:2;grid-row:2;align-self:start;margin:0}#nah .nk b{font-size:clamp(15px,3.2svh,28px);padding:.42em .95em .5em}#nah .np b{font-size:clamp(28px,7svh,64px)}#nah .np small{font-size:clamp(15px,3.2svh,28px)}#nah .ns small{font-size:clamp(17px,4svh,34px)}
+  #nah .ns{min-height:clamp(76px,20svh,176px)}#nah .ns strong{font-size:clamp(54px,17svh,140px)}#nah .np div{flex-direction:column;gap:3px;min-height:clamp(58px,15svh,130px)}}
+@media (orientation:landscape) and (max-height:500px){#nah .np div{flex-direction:row;gap:7px}#nah .nr em{width:40px;height:40px;border-width:5px}}
+#nah.ruhig,#nah.ruhig *{animation:none!important;transition:none!important}#nah.ruhig .nw{display:none}
 @keyframes nahDa{from{opacity:0}}
-@keyframes nahFahrt{from{transform:none}}
-@keyframes nahRing{from{opacity:0;transform:scale(2.2)}}
+@keyframes nahWisch{to{transform:translateX(260vmax) skewX(-16deg)}}
+@keyframes nahPuls{to{opacity:.25}}
+@keyframes nahRing{from{opacity:0;transform:scale(2.6)}}
+@keyframes nahEcke{from{opacity:0;transform:translate(var(--w))}}
+@keyframes nahFest{40%{transform:translate(0) scale(1.18)}}
+@keyframes nahKarte{from{opacity:0;transform:translateY(34px) rotate(-5deg) scale(.8)}}
+@keyframes nahStempel{0%{transform:scale(1.14)}55%{transform:scale(.98)}}
 /* Scheibe des Gegners im Online-Spiel */
 #play #pRight.fremd #board{display:none!important}
 #gegner{position:relative;margin:0;width:min(100%,64svh);aspect-ratio:1;justify-self:center;border-radius:var(--b-r-btn);overflow:hidden;background:#000}
