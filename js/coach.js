@@ -152,11 +152,11 @@ recordGame=function(G){
 
 /* ---------- Checkout-Quiz ---------- */
 let Q=null;
-function qNew(){const r=Math.random;let rem;do{rem=r()<.15?2+Math.floor(r()*39):41+Math.floor(r()*130)}while(BOGEY.includes(rem)||!finish(rem,3,2));
-  const ok=finish(rem,3,2).map(lab).join(' · '),opts=new Set([ok]);let g=0;
-  while(opts.size<4&&g++<60){const d=[-8,-6,-4,-2,2,4,6,8,10,-10][Math.floor(r()*10)],f=finish(rem+d,3,2);if(f&&rem+d>1)opts.add(f.map(lab).join(' · '))}
+function qNew(){const r=Math.random;let rem;do{rem=r()<.15?2+Math.floor(r()*39):41+Math.floor(r()*130)}while(BOGEY.includes(rem)||!Ueblich.weg(rem,3));
+  const ok=Ueblich.weg(rem,3).map(lab).join(' · '),opts=new Set([ok]);let g=0;
+  while(opts.size<4&&g++<60){const d=[-8,-6,-4,-2,2,4,6,8,10,-10][Math.floor(r()*10)],f=Ueblich.weg(rem+d,3);if(f&&rem+d>1)opts.add(f.map(lab).join(' · '))}
   // Bei 170 oder 167 gibt es kaum Nachbarn mit Finish: weiter weg suchen (vorher Endlosschleife)
-  for(let d=1;opts.size<4&&d<170;d++)for(const r of[rem-d,rem+d]){const f=opts.size<4&&r>1&&r<=170&&finish(r,3,2);if(f)opts.add(f.map(lab).join(' · '))}
+  for(let d=1;opts.size<4&&d<170;d++)for(const r of[rem-d,rem+d]){const f=opts.size<4&&r>1&&r<=170&&Ueblich.weg(r,3);if(f)opts.add(f.map(lab).join(' · '))}
   return{rem,ok,opts:[...opts].sort(()=>r()-.5)}}
 function qShow(){const q=Q.q;openModal(`<div class="row"><h2 class="grow">Checkout-Quiz</h2><span class="chip">${Q.k+1}/10</span><span class="chip acc">${Q.ok} richtig</span></div>
   <p class="soft" style="margin:6px 0 10px">Welcher Weg checkt diesen Rest mit Double Out?</p><div class="qrem num">${q.rem}</div>

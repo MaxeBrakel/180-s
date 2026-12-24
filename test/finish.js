@@ -13,8 +13,8 @@ const BOGEY=[159,162,163,165,166,168,169],w=t=>t==='Bull'?50:t==='25'?25:t[0]===
 const soll=(r,k)=>r===50&&k===1?'Bull':r<=40&&r%2===0?'D'+r/2:k<2?null:EIN[r]||k>2&&DREI[r]||ZWEI[r]||null;
 (async()=>{const b=await chromium.launch(),p=await(await b.newContext({serviceWorkers:'block'})).newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto(process.argv[2]||'http://localhost:8099/');await p.waitForSelector('#eName');await p.evaluate(()=>{$('eName').value='Test';ACT.esave();closeModal();startGame('x01',{start:501,out:2,legs:1},[{kind:'p',pid:me().id,name:'Test'},{kind:'g',name:'Gast'}])});
-// alles auf einmal holen, ohne und mit Lieblingsdoppel bzw. verhasstem Doppel
-const hol=dbl=>p.evaluate(dbl=>{prof(G.ps[0].pid).st.dbl=dbl;const n=x=>x?x.map(lab):null,o=[];for(let r=2;r<=230;r++){o[r]=[null];for(let k=1;k<4;k++){const f=r<=170?finish(r,k,2):null,s=f?null:stellTipp(r,k);o[r][k]={f:n(f),a:f?n(altRoute(r,k)):null,s:s&&{d:lab(s.d),l:s.l,r:n(s.r.r)}}}}return o},dbl);
+// alles auf einmal holen, je nach eigener Doppelquote und Average
+const hol=(dbl,avg=55)=>p.evaluate(([dbl,avg])=>{const st=prof(G.ps[0].pid).st;st.dbl=dbl;delete st.dblR;st.co={};st.avgs=[1,2,3,4,5].map(i=>[i,avg]);Stil.neu();const n=x=>x?x.map(lab):null,o=[];for(let r=2;r<=230;r++){o[r]=[null];for(let k=1;k<4;k++){const f=r<=170?finish(r,k,2):null,s=f?null:stellTipp(r,k);o[r][k]={f:n(f),a:f?n(altRoute(r,k)):null,s:s&&{d:lab(s.d),l:s.l,r:n(s.r.r)}}}}return o},[dbl,avg]);
 const T=await hol({}),F={t:[],r:[],w:[],a:[],e:[],s:[]};
 for(let r=2;r<=170;r++)for(let k=1;k<4;k++){const{f,a}=T[r][k],s=soll(r,k);
   if(s?!f||!s.split('|').includes(f.join(' ')):f)F.t.push([r,k,f?.join(' '),s]);
@@ -37,19 +37,43 @@ for(let r=2;r<=230;r++)for(let k=1;k<4;k++){const{f,s}=T[r][k];if(f)continue;con
   if(nurZahl&&!(/^\d+$/.test(s.d)&&s.l<=40&&s.l%2===0))F.s.push([r,k,s]);
   if(k===1&&r>60&&r<=190&&s.d[0]==='T'&&BOGEY.includes(r-s.d.slice(1)))F.s.push([r,k,s,'einfache lässt Rest ohne Finish'])}
 ok(!F.s.length,'Stellen 2 bis 230: gutes Doppel oder checkbarer Rest',F.s.slice(0,12));
-// Eigenes Lieblingsdoppel
-const G1=[],wirkt=[];for(let n=1;n<=20;n++)for(const q of[[20,18],[20,0]]){const L=await hol({[n]:q,25:[20,18]});for(let r=2;r<=170;r++)for(let k=1;k<4;k++){const{f,a}=L[r][k],g=T[r][k].f;
-  if(!f!==!g){G1.push([n,q,r,k,f]);continue}if(!f)continue;
-  for(const x of[f,a])if(x&&(sum(x)!==r||!dop(x.at(-1))||x.length>k||x.length!==g.length))G1.push([n,q,r,k,x]);
-  if(k>1&&r===50&&f.includes('Bull'))G1.push([n,q,r,k,f]);
-  if(r<=60&&f.length===2&&!/^\d+$/.test(f[0]))G1.push([n,q,r,k,f]);
-  if(r>60&&f[0]!==g[0])G1.push([n,q,r,k,f]);
-  if(q[1]&&f.at(-1)==='D'+n&&g.at(-1)!=='D'+n)wirkt[n]=1}}
-ok(!G1.length,'Lieblingsdoppel: keine schrägen Wege, 50 bleibt Zahl und Doppel',G1.slice(0,12));
-ok([20,18,16,10,12].every(n=>wirkt[n]),'Lieblingsdoppel wirkt weiter, wo es die Wahl gibt',Object.keys(wirkt));
+// Eigener Weg (js/stil.js): starkes oder schwaches Doppel, verschieden gute Spieler
+const G1=[],G2=[],wirkt={};for(const n of[20,18,16,12,10,8])for(const q of[.6,.02])for(const avg of[40,60,95]){const db={};for(const d of[20,16,18,8,10,12])db[d]=[80,Math.round(80*(d===n?q:.25))];const L=await hol(db,avg),wo=[n,q,avg];
+  for(let r=2;r<=170;r++)for(let k=1;k<4;k++){const{f,a,s}=L[r][k],g=T[r][k].f;
+    if(!f!==!g){G1.push([...wo,r,k,f]);continue}
+    if(!f){if(s&&(s.l<2||BOGEY.includes(s.l)||s.l!==r-w(s.d)))G1.push([...wo,r,k,s]);continue}
+    for(const x of[f,a])if(x&&(sum(x)!==r||!dop(x.at(-1))||x.length>k))G1.push([...wo,r,k,x]);
+    if(f.join()!==g.join()&&a?.join()!==g.join())G1.push([...wo,r,k,f,'üblicher Weg fehlt als Oder',a]);
+    if(k>1&&r===50&&f.includes('Bull'))G1.push([...wo,r,k,f]);
+    if(r<=60&&f.length===2&&!/^\d+$/.test(f[0]))G1.push([...wo,r,k,f]);
+    if(f.length>1){const n=L[r-w(f[0])][k-1].f;if(n?.join()!==f.slice(1).join()&&r!==121)G2.push([...wo,r,k,f,n])}
+    if(r<=60&&r>40&&k===3){const x=L[r][2].f;if(x.join()!==f.join())G2.push([...wo,r,f,x,'Fehlwurf'])}
+    if(q>.5&&f.at(-1)==='D'+n&&g.at(-1)!=='D'+n)wirkt[n]=1}}
+ok(!G1.length,'eigener Weg: geht immer auf, nichts Schräges, 50 ohne Bull, der übliche steht als Oder',G1.slice(0,8));
+ok(!G2.length,'eigener Weg: nach Treffer oder Fehlwurf springt der Tipp nicht',G2.slice(0,8));
+ok(wirkt[20]&&wirkt[16]&&wirkt[18],'ein starkes Doppel wird wirklich öfter empfohlen',Object.keys(wirkt));
+const gleichT=L=>{for(let r=2;r<=170;r++)for(let k=1;k<4;k++)if(L[r][k].f?.join()!==T[r][k].f?.join()||L[r][k].s?.d!==T[r][k].s?.d)return false;return true};
+const D20={20:[80,48],16:[80,8],8:[40,8]};
+ok(gleichT(await hol({20:[12,9],16:[12,0]})),'wenige Würfe: überall der übliche Weg');
+ok(!gleichT(await hol(D20)),'viele Würfe: der eigene Weg greift');
+const U=await p.evaluate(()=>{const o={},alt=G.ps[0],weg=()=>{Stil.neu();let n=0;for(let r=2;r<=170;r++)for(let k=1;k<4;k++)if(Stil.weg(r,k)||Stil.stell(r,k))n++;return n};o.ich=weg();
+  SET.wege=false;o.aus=weg();delete SET.wege;for(const kind of['g','b','net']){G.ps[0]={...alt,kind};o[kind]=weg()}G.ps[0]=alt;G.o.out=3;o.master=weg();G.o.out=2;
+  const st=prof(alt.pid).st;weg();const v=finish(48,3,2).map(lab).join();st.dbl={20:[80,1],8:[80,60],16:[80,60]};o.steht=v===finish(48,3,2).map(lab).join();
+  st.dbl={20:['x',NaN],16:null,7:[5,9]};st.dblR={16:'?',20:[1,5]};st.co={T20:{pts:null},Bull:{pts:[[1,1]]},'?':{}};try{o.kaputt=weg()}catch(e){o.kaputt=e.message}delete st.dblR;st.co={};
+  st.dbl={20:[100,40]};let r=Stil.merke(st,{20:[10,0]});o.merke=r[20][2]===110&&r[20][1]/r[20][0]<40/110+.001;st.dblR=r;st.dbl={20:[300,200]};o.ersetzt=Stil.modell(st).pd[20]>.4;delete st.dblR;return o});
+ok(U.ich>0&&!U.aus&&!U.g&&!U.b&&!U.net&&!U.master,'Schalter aus, Gast, Bot, Online-Gegner und Master Out: üblicher Weg',U);
+ok(U.steht,'der Plan bleibt im laufenden Spiel stehen');ok(U.kaputt===0,'kaputte Statistik stört nicht',U.kaputt);ok(U.merke&&U.ersetzt,'neuere Würfe zählen mehr, ein ersetzter Stand aus der Cloud gilt',U);
 const m=await p.evaluate(()=>[1,2,3].map(k=>finish(50,k,3).map(lab).join(' ')));ok(m.join()==='Bull,10 D20,10 D20','Master Out: 50 nur mit dem letzten Pfeil auf Bull',m);
 // so steht es im Spiel
-const z=await p.evaluate(()=>{prof(G.ps[0].pid).st.dbl={};const o=[],g=()=>o.push([...$('hint').querySelectorAll('.wf')].map(x=>x.textContent).join(' ').trim()+' / '+$('hint').querySelector('small').textContent);
+const z=await p.evaluate(()=>{prof(G.ps[0].pid).st.dbl={};Stil.neu();const o=[],g=()=>o.push([...$('hint').querySelectorAll('.wf')].map(x=>x.textContent).join(' ').trim()+' / '+$('hint').querySelector('small').textContent);
   for(const t of[[],[D0()],[D0(),D0()]]){G.ps[0].rem=50;G.cur=0;G.turn=t;updPlay();g()}function D0(){return{n:0,m:0,x:null,y:null,src:'tap'}}return o});
 ok(/^10 D20 \/ Oder: 18 · D16/.test(z[0])&&/10 D20/.test(z[1])&&/Bull \/ Bull zum Sieg/.test(z[2]),'Anzeige bei Rest 50: '+z.join(' | '));
+await hol(D20);
+const y=await p.evaluate(()=>{G.ps[0].rem=48;G.turn=[];G.cur=0;updPlay();const h=$('hint'),t=h.querySelector('small'),o={t:t.textContent};
+  closeModal();SET.wege=true;ACT.wegeArt();o.aus=$('modal').querySelector('[data-act=wegeArt]').textContent;o.t2=$('hint').querySelector('small').textContent;ACT.wegeArt();o.an=$('modal').querySelector('[data-act=wegeArt]').textContent;closeModal();o.b=Stil.block(prof(G.ps[0].pid));
+  const zeit=()=>{Stil.neu();const a=performance.now();finish(48,3,2);return performance.now()-a};zeit();o.ms=Math.min(zeit(),zeit(),zeit());const a=performance.now();for(let i=0;i<200;i++){finish(20+i%150,3,2);altRoute(20+i%150,3)}o.tipp=(performance.now()-a)/200;return o});
+ok(/^Dein Weg: Doppel 20 triffst du öfter\. Oder: 16 · D16$/.test(y.t),'Anzeige Rest 48: '+y.t);
+ok(/Wie üblich/.test(y.aus)&&/angepasst/.test(y.an)&&!/Dein Weg/.test(y.t2),'Schalter in den Einstellungen wirkt sofort',y);
+ok(y.b.l[0].n===20&&y.b.n>0&&y.b.w.length,'Profil: beste Doppel mit Beispielen',y.b);
+ok(y.ms<60&&y.tipp<1,`Rechenzeit: ${y.ms.toFixed(1)} ms einmal je Spiel, ${y.tipp.toFixed(3)} ms je Tipp`);
 ok(!errs.length,'keine Seitenfehler '+errs.slice(0,2));await b.close();process.exit(fails?1:0)})();

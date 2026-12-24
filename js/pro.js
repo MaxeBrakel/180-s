@@ -7,10 +7,6 @@ const DRANK=[20,16,18,8,12,10,14,19,17,4,6,15,13,11,9,7,5,3,2,1];
 const DC={20:0,16:0,18:.5,8:.7,12:.9,10:1,14:1.4,4:1.6,6:1.8,19:2,17:2.2,15:2.4,13:2.6,11:2.8,9:3,7:3.2,5:3.4,3:3.6,2:3,1:3.5,25:3};
 const TC={20:1,19:1.3,18:1.5,17:1.6,16:1.8,15:2};
 const SETUPS=ALL.filter(d=>d.m);   // alles außer Miss
-const favOf=()=>{try{const pt=G?.ps?.[G.cur];const p=pt?.kind==='p'?prof(pt.pid):null;return p?.st?.dbl||null}catch{return null}};
-// Eigene Quote auf ein Doppel (ab 8 Versuchen): macht es bis 3 Punkte attraktiver oder bis 2 Punkte unattraktiver
-const favD=(n,fav)=>{const f=fav?.[n];return f&&f[0]>=8?-Math.max(-2,Math.min(3,(f[1]/f[0]-.3)*8)):0};
-const dblCost=(d,fav)=>DC[d.n]+favD(d.n,fav);
 const setCost=d=>d.m===1?(d.n===25?2:.3):d.m===3?(TC[d.n]??2.6):d.n===25?3.5:4;
 /* Übliche Wege (Double Out), je nachdem wie viele Pfeile noch in der Hand sind.
    Grundsätze: Bull nur mit dem letzten Pfeil (50 mit zwei oder drei Pfeilen ist 10, D20, darum auch 110 zu dritt T20, 10, D20).
@@ -32,39 +28,43 @@ const ALT3=Object.assign(tab({157:'T19 T20 D20',155:'T19 T20 D19',142:'T19 T15 D
   {158:0,120:0,100:0,98:0,95:0,60:0,59:0,58:0});
 const PREF={46:'6',50:'10'};   // gleich gute Doppel, aber dieser Weg ist der übliche
 const cache=new Map();
-function routes(rem,left,fav){
-  const key=rem+'|'+left+'|'+JSON.stringify(fav||0);if(cache.has(key))return cache.get(key);
+const standard=(rem,left)=>{const s=(left>=3&&STD3[rem])||(left>=2&&STD2[rem]);return s?s.length<2?[s[0],...routes(rem-val(s[0]),left-1)[0].r]:s:null};
+/* Der übliche Weg, für alle gleich */
+const ueblich=(rem,left)=>rem<2||rem>170||left<1?null:standard(rem,left)||(rem<=60?routes(rem,left)[0]?.r:null)||null;
+function routes(rem,left){
+  const key=rem+'|'+left;if(cache.has(key))return cache.get(key);
   const out=[];const ends=FIN;
-  for(const e of ends)if(val(e)===rem)out.push({r:[e],c:(rem===50&&left>1?26:10)+dblCost(e,fav)});
+  for(const e of ends)if(val(e)===rem)out.push({r:[e],c:(rem===50&&left>1?26:10)+DC[e.n]});
   // bis 60 reicht eine einfache Zahl, darüber braucht es ein Triple oder das Bull
-  if(left>=2)for(const a of SETUPS){const r=rem-val(a);if(r<2||rem<=60&&a.m!==1)continue;for(const e of ends)if(val(e)===r)out.push({r:[a,e],c:20+setCost(a)+dblCost(e,fav)-(lab(a)===PREF[rem]?.1:0)})}
+  if(left>=2)for(const a of SETUPS){const r=rem-val(a);if(r<2||rem<=60&&a.m!==1)continue;for(const e of ends)if(val(e)===r)out.push({r:[a,e],c:20+setCost(a)+DC[e.n]-(lab(a)===PREF[rem]?.1:0)})}
   if(left>=3&&rem>98)for(let i=0;i<SETUPS.length;i++)for(let k=i;k<SETUPS.length;k++){const a=SETUPS[i],b=SETUPS[k],r=rem-val(a)-val(b);if(r<2||r>50)continue;
-    for(const e of ends)if(val(e)===r)out.push({r:[a,b,e],c:30+setCost(a)+setCost(b)+dblCost(e,fav)})}
-  let std=(left>=3&&STD3[rem])||(left>=2&&STD2[rem]);
-  if(std){if(std.length<2)std=[std[0],...routes(rem-val(std[0]),left-1,fav)[0].r];
-    const k=std.map(lab).join();const i=out.findIndex(x=>x.r.map(lab).join()===k);if(i>=0)out.splice(i,1);out.push({r:std,c:5})}
-  out.sort((x,y)=>x.c-y.c);if(cache.size>4000)cache.clear();cache.set(key,out);return out}
+    for(const e of ends)if(val(e)===r)out.push({r:[a,b,e],c:30+setCost(a)+setCost(b)+DC[e.n]})}
+  const std=standard(rem,left);
+  if(std){const k=std.map(lab).join();const i=out.findIndex(x=>x.r.map(lab).join()===k);if(i>=0)out.splice(i,1);out.push({r:std,c:5})}
+  out.sort((x,y)=>x.c-y.c);cache.set(key,out);return out}
 const _finish=finish;
 finish=function(rem,left,out){
   if(out===3&&rem===50&&left>1)return pd('10 D20');   // auch bei Master Out: Bull nur mit dem letzten Pfeil
-  if(out!==2)return _finish(rem,left,out);const r=routes(rem,left,favOf());return r.length?r[0].r:null};
-window.altRoute=(rem,left)=>{const fav=favOf(),r=routes(rem,left,fav);if(r.length<2)return null;const b=r[0].r,f=lab(b[0]);
-  const l=r.filter(x=>lab(x.r[0])!==f&&x.r.length===b.length);
-  // ein Doppel, das dieser Spieler besonders gut trifft, geht vor
-  if(rem>60&&b.length===2){const a=l.find(x=>(x.r[0].m===3&&x.r[0].n>=10||x.r[0].n===25&&x.r[0].m===1)&&x.r[1].n!==b[1].n&&favD(x.r[1].n,fav)<=-1);if(a)return a.r}
-  const t=left<3&&ALT2[rem]||ALT3[rem];if(t===0)return null;
+  if(out!==2)return _finish(rem,left,out);
+  return window.Stil?.weg(rem,left)||ueblich(rem,left)};
+/* Zweite Möglichkeit zum üblichen Weg */
+function zweite(rem,left){const b=ueblich(rem,left);if(!b)return null;const f=lab(b[0]),t=left<3&&ALT2[rem]||ALT3[rem];if(t===0)return null;
   if(t&&t.length===b.length&&lab(t[0])!==f)return t;
-  return l[0]?.r||null};
+  return routes(rem,left).find(x=>lab(x.r[0])!==f&&x.r.length===b.length)?.r||null}
+// Spielt jemand seinen eigenen Weg, ist der übliche die zweite Möglichkeit
+window.altRoute=(rem,left)=>window.Stil?.grund(rem,left)?.u||zweite(rem,left);
 /* Wohin, wenn mit den Pfeilen in der Hand kein Finish geht: derselbe erste Pfeil wie beim üblichen Weg.
    Bis 60 stellt er ein Doppel, darüber lässt auch die einfache Zahl einen guten Rest. */
-function stellTipp(rem,left){
-  const fav=favOf(),gut=l=>routes(l,3,fav).length>0;let d={n:20,m:3};
-  if(rem<=118){const r=routes(rem,rem<=60?2:3,fav)[0];if(!r)return null;d=r.r[0]}
+function stellUeblich(rem,left){
+  let d={n:20,m:3};
+  if(rem<=118){const r=ueblich(rem,rem<=60?2:3);if(!r)return null;d=r[0]}
   // letzter Pfeil: Lässt die einfache 20 eine Zahl ohne Finish stehen, auf die 19 oder 18 wechseln
-  else if(left===1&&!gut(rem-20)&&rem-20<=170){const n=[19,18].find(n=>gut(rem-n)&&gut(rem-3*n));if(n)d={n,m:3}}
-  const l=rem-val(d);if(!gut(l))return null;
-  const r=left>1&&routes(l,left-1,fav)[0]||routes(l,3,fav)[0];
-  return{d,l,sc:r.c,r}}
+  else if(left===1&&!ueblich(rem-20,3)&&rem-20<=170){const n=[19,18].find(n=>ueblich(rem-n,3)&&ueblich(rem-3*n,3));if(n)d={n,m:3}}
+  const l=rem-val(d);return ueblich(l,3)?{d,l}:null}
+function stellTipp(rem,left){const u=stellUeblich(rem,left);if(!u)return null;const e=window.Stil?.stell(rem,left),d=e||u.d,l=rem-val(d);
+  return{d,l,r:{r:left>1&&finish(l,left-1,2)||finish(l,3,2)}}}
+// bull: Rest, bei dem auch der Anfang aufs Bull oder die 25 üblich ist
+window.Ueblich={weg:ueblich,alt:zweite,stell:stellUeblich,bull:(rem,left)=>{const t=left<3&&ALT2[rem]||ALT3[rem];return t&&t[0].n===25?t[0]:null}};
 window.stellTipp=stellTipp;
 function setupTip(rem,left){const best=stellTipp(rem,left);if(!best)return null;
   return`Kein Finish. ${lab(best.d)} spielen, dann bleibt <b>${best.l}</b>${best.r?` (${best.r.r.map(lab).join(' · ')})`:''}`}
@@ -102,16 +102,19 @@ throwDart=function(d,src){
     for(const e of Object.values(m)){e[0]=Math.max(0,e[0]);e[1]=Math.max(0,Math.min(e[0],e[1]))}saveG()}};
 const _rec=recordGame;
 recordGame=function(G){const r=_rec.apply(this,arguments);
-  try{if(G.dbl)G.ps.forEach((pt,i)=>{const p=pt.kind==='p'&&prof(pt.pid);const m=G.dbl[i];if(!p||!m)return;const st=p.st;st.dbl=st.dbl||{};for(const[n,[a,h]]of Object.entries(m)){const e=st.dbl[n]=st.dbl[n]||[0,0];e[0]+=a;e[1]+=h}});saveP()}catch(e){console.warn(e)}
+  try{if(G.dbl)G.ps.forEach((pt,i)=>{const p=pt.kind==='p'&&prof(pt.pid);const m=G.dbl[i];if(!p||!m)return;const st=p.st;st.dbl=st.dbl||{};if(window.Stil)st.dblR=Stil.merke(st,m);for(const[n,[a,h]]of Object.entries(m)){const e=st.dbl[n]=st.dbl[n]||[0,0];e[0]+=a;e[1]+=h}});saveP()}catch(e){console.warn(e)}
   return r};
 const _stats=statsHtml;
 statsHtml=function(p){let h=_stats(p);const db=p.st.dbl||{};const keys=[...DRANK.slice().sort((a,b)=>b-a),25];const any=Object.values(db).some(e=>e[0]);
   const fav=Object.entries(db).filter(([,e])=>e[0]>=5).sort((a,b)=>b[1][1]/b[1][0]-a[1][1]/a[1][0])[0];
   const box=`<section class="card col" style="gap:10px"><div class="row"><h3 class="grow">Doppelquote</h3>${fav?`<span class="chip acc">Lieblingsdoppel ${fav[0]==='25'?'Bull':'D'+fav[0]} · ${Math.round(fav[1][1]/fav[1][0]*100)}%</span>`:''}</div>
     ${any?`<div class="dgrid">${keys.map(n=>{const e=db[n]||[0,0],r=e[0]?e[1]/e[0]:null;return`<div style="--q:${r??0}" class="${r==null?'na':''}"><b>${n===25?'Bull':'D'+n}</b><span>${r==null?'–':Math.round(r*100)+'%'}</span><small>${e[1]}/${e[0]}</small></div>`}).join('')}</div>
-    <p class="soft" style="font-size:13px">Gezählt wird jeder Pfeil, wenn ein Doppel zum Checken übrig war. Der Finish-Assistent bevorzugt deine starken Doppel.</p>`
+    <p class="soft" style="font-size:13px">Gezählt wird jeder Pfeil, wenn ein Doppel zum Checken übrig war.</p>`
     :'<p class="soft">Spiel ein X01 mit Double Out. Dann siehst du hier, welche Doppel dir liegen, und der Finish-Assistent rechnet damit.</p>'}</section>`;
-  return h+box};
+  const S=any&&window.Stil?.block(p),wg=r=>r.map(lab).join(' · ');
+  return h+box+(S?`<section class="card col" id="besteD" style="gap:10px"><h3>Deine besten Doppel</h3>
+    ${S.l.length?`<div class="dgrid beste">${S.l.map(d=>`<div style="--q:${d.h/d.a}"><b>D${d.n}</b><span>${Math.round(d.h/d.a*100)}%</span><small>${d.h} von ${d.a}</small></div>`).join('')}</div>`:''}
+    <p class="soft">${S.t}</p>${S.w.length?`<ul class="meinweg">${S.w.map(w=>`<li><b>Rest ${w.r}: ${wg(w.weg)}</b><small>Statt ${wg(w.u)} mit ${w.k===2?'zwei':'drei'} Pfeilen. ${w.t}.</small></li>`).join('')}</ul>`:''}</section>`:'')};
 
 /* ---------- Zahleneingabe (Aufnahme-Summe) ---------- */
 const NOPE=new Set([163,166,169,172,173,175,176,178,179]);
@@ -217,8 +220,9 @@ vShop=function(){return _vShop()+`<div class="wrap" style="padding-top:0"><butto
 const _set=settingsModal;
 settingsModal=function(){_set.apply(this,arguments);const m=document.querySelector('#modal [role=dialog]');if(!m)return;
   const box=document.createElement('div');box.className='list';box.style.marginTop='12px';
-  box.innerHTML=`<button class="li${SET.pad?' on':''}" data-act="padtogS"><div class="grow"><b>Zahleneingabe im X01</b><small>Summe statt Scheibe eintippen</small></div><b>${SET.pad?'An':'Aus'}</b></button><button class="li" data-act="tipreset"><div class="grow"><b>Erklär-Tipps wieder zeigen</b></div></button>`;
+  box.innerHTML=`<button class="li${SET.pad?' on':''}" data-act="padtogS"><div class="grow"><b>Zahleneingabe im X01</b><small>Summe statt Scheibe eintippen</small></div><b>${SET.pad?'An':'Aus'}</b></button><button class="li${SET.wege!==false?' on':''}" data-act="wegeArt"><div class="grow"><b>Finish-Wege</b><small>Aus deinen eigenen Würfen oder für alle gleich</small></div><span class="chip${SET.wege!==false?' acc':''}">${SET.wege!==false?'An mich angepasst':'Wie üblich'}</span></button><button class="li" data-act="tipreset"><div class="grow"><b>Erklär-Tipps wieder zeigen</b></div></button>`;
   m.appendChild(box)};
+ACT.wegeArt=()=>{SET.wege=SET.wege===false;saveS();settingsModal();if(view==='game')updPlay();else if(view==='profile')go('profile')};
 ACT.padtogS=()=>{SET.pad=!SET.pad;saveS();settingsModal()};
 if(['home','play','shop','train'].includes(view))setTimeout(()=>tip(view),900);
 })();
