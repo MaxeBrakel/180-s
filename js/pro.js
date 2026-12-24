@@ -183,24 +183,41 @@ vGame=function(){let h=_vGame();if(!G||G.mode!=='x01')return h;
 document.addEventListener('keydown',e=>{if(!padOn()||view!=='game'||!document.getElementById('modal')?.hidden||/INPUT|TEXTAREA/.test(e.target.tagName))return;
   if(/^\d$/.test(e.key)){if(pad.length<3)pad+=e.key;drawPad()}else if(e.key==='Backspace'){pad=pad.slice(0,-1);drawPad()}else if(e.key==='Enter'){e.preventDefault();padOk()}});   // sonst löst Enter auch den zuletzt geklickten Knopf aus (Zahlen/Scheibe)
 
-/* ---------- Erklär-Tipps beim ersten Mal ---------- */
-const TIPS={
-  home:['Willkommen bei 180’s','Mit der großen Karte legst du los. Allein da? Unter <b>Gegen Bot</b> findest du einen Gegner. Mit der <b>Kamera</b> zählt 180’s deine Pfeile von selbst. Fürs Spielen bekommst du Münzen für den Shop.'],
-  game:['So zählst du',()=>'Tippe auf die Scheibe, <b>wo dein Pfeil steckt</b>. Falsch getippt? Den Pfeil oben antippen und neu tippen.'+(G?.mode==='x01'?' Lieber nur die Summe eingeben? Oben auf <b>Zahlen</b>.':'')+' Mit der <b>Kamera</b> zählt 180’s von selbst.'],
-  pad:['Zahleneingabe','Tippe die Summe deiner drei Pfeile ein und dann auf <b>OK</b>. Hast du das Leg beendet, tippe auf <b>Gecheckt</b>. Deine Doppelquote zählt nur, wenn du auf der Scheibe tippst.'],
-  play:['Spiel einrichten','Wähle Spiel und Länge, dann deine Mitspieler: Gäste, Bots oder Freunde mit eigenem Konto. Ungleich stark? Mit <b>Vorgabe</b> startet der Schwächere mit weniger Punkten.'],
-  shop:['Der Shop','Tippe ein Teil an, dann siehst du es an deiner Figur. Bezahlt wird mit Münzen, die du beim Spielen verdienst.'],
-  train:['Training','Jede Übung hat einen Bestwert. Ein neuer Bestwert bringt Münzen extra.']};
-const seen=()=>store.get('tips')||{};
-function tip(k){const s=seen();if(s[k]||document.getElementById('coach')?.dataset.k===k||!TIPS[k]||!document.getElementById('modal')?.hidden)return;
-  document.getElementById('coach')?.remove();
-  const el=document.createElement('div');el.id='coach';el.dataset.k=k;el.setAttribute('role','dialog');el.innerHTML=`<b>${TIPS[k][0]}</b><p>${typeof TIPS[k][1]==='function'?TIPS[k][1]():TIPS[k][1]}</p><button class="btn-acc btn-sm" data-act="tipok" data-k="${k}">Verstanden</button>`;
-  document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add('on'))}
+/* ---------- Erklär-Tipps beim ersten Mal ----------
+   Kurzer Satz genau an der Stelle, um die es geht. Er steht im Seitenfluss und verdeckt nichts, es gibt immer nur einen.
+   Weg geht er mit „Verstanden“, im Spiel auch, sobald man es einfach macht. kette: Wer den ersten Tipp gelesen hat, bekommt danach die kleinen Folgetipps. */
+const TIPS={   // Text, Stelle, davor oder danach
+  home:['Hier legst du los. Allein da? Unter <b>Gegen Bot</b> wartet ein Gegner.','.hub-start,.hub-lead','afterend'],
+  play:['Trag hier ein, wer mitspielt: Gäste, Bots oder Freunde mit Konto.','.wer .list','beforebegin'],
+  vorgabe:['Ungleich stark? Mit <b>Vorgabe</b> startet der Schwächere mit weniger Punkten.','.wer .list','afterend'],
+  shop:['Tippe ein Teil an, dann siehst du es an deiner Figur. Münzen gibt es fürs Spielen.','#app .shop','beforebegin'],
+  train:['Jede Übung hat einen Bestwert. Ein neuer Bestwert bringt Münzen extra.','#app .grid2','beforebegin'],
+  game:['Tippe auf die Scheibe, <b>wo dein Pfeil steckt</b>.','#hint','beforebegin'],
+  pfeil:['Falsch getippt? Tippe den Pfeil an und dann das richtige Feld.','#hint','beforebegin'],
+  zahlen:['Lieber nur die Summe eingeben? Oben auf <b>Zahlen</b>.','#hint','beforebegin'],
+  pad:['Summe eintippen, dann <b>OK</b>. Leg beendet? Dann <b>Gecheckt</b>.','#hint','beforebegin']};
+const seen=()=>store.get('tips')||{},da=()=>document.getElementById('coach');
+const gesehen=k=>{const s=seen();s[k]=1;if(k==='game'||k==='play')s.kette=1;store.set('tips',s)};
+function tip(k){if(seen()[k]||!TIPS[k])return;const[t,wo,wie]=TIPS[k],ziel=document.querySelector(wo);if(da()?.dataset.k===k||!ziel)return;da()?.remove();
+  ziel.insertAdjacentHTML(wie,`<div id="coach" role="note" data-k="${k}" class="${wie==='afterend'?'hoch':''}"><p>${t}</p><button data-act="tipok" data-k="${k}">Verstanden</button></div>`)}
 window.tip=tip;
-document.addEventListener('pointerdown',e=>{const c=document.getElementById('coach');if(c&&!c.contains(e.target))ACT.tipok({dataset:{k:c.dataset.k}})},true);
-ACT.tipok=el=>{const s=seen();s[el.dataset.k]=1;store.set('tips',s);const c=document.getElementById('coach');if(c){c.classList.remove('on');setTimeout(()=>c.remove(),250)}};
-ACT.tipreset=()=>{store.set('tips',{});toast('Tipps werden wieder angezeigt.')};
-const _go=go;go=function(v,a){_go(v,a);const c=document.getElementById('coach');if(c&&c.dataset.k!==view&&!(c.dataset.k==='pad'&&view==='game'))c.remove();if(['home','game','play','shop','train'].includes(view))setTimeout(()=>{if(['home','game','play','shop','train'].includes(view))tip(view)},700)};
+/* Im Spiel: erst der Weg zum ersten Pfeil, dann Korrigieren, bei der nächsten eigenen Aufnahme die Zahleneingabe. Nie über einem Finish oder dem Hinweis auf „Weiter“ */
+function spielTipp(){
+  if(!G||view!=='game')return;const s=seen(),c=da(),n=G.turn.length,j=G.over===null?judge():null,ich=j&&cur().kind!=='bot'&&(!G.online||human()),pad=!!document.getElementById('pad');
+  if(c&&((c.dataset.k==='game'||c.dataset.k==='zahlen')&&n||c.dataset.k==='pad'&&!pad||c.dataset.k==='pfeil'&&(j?.done||!n)))gesehen(c.dataset.k);
+  const s2=seen(),fin=document.getElementById('hint')?.classList.contains('fin');let k='';
+  if(ich&&sel===null&&!j.done&&!fin&&!Cam.on&&G.ps.length<5&&['x01','cricket'].includes(G.mode)){
+    if(pad)k=!s2.pad&&!n?'pad':'';
+    else if(!n)k=!s2.game?'game':s2.kette&&!s2.zahlen&&s2.pfeil&&G.mode==='x01'&&G.log.length>=G.ps.length?'zahlen':'';
+    else if(s2.kette&&!s2.pfeil)k='pfeil'}
+  if(k)tip(k);else da()?.remove()}
+function seitenTipp(){const s=seen();if(view==='game')return spielTipp();
+  if(['home','play','shop','train'].includes(view)&&!s[view])return tip(view);
+  if(view==='play'&&s.kette&&!s.vorgabe&&document.querySelector('.wer [data-act=hcp]'))tip('vorgabe')}
+ACT.tipok=el=>{gesehen(el.dataset.k);const c=da(),f=c?.contains(document.activeElement);c?.remove();if(f)$('app').focus?.({preventScroll:true});seitenTipp()};
+ACT.tipreset=()=>{store.set('tips',{});toast('Tipps werden wieder angezeigt.');seitenTipp()};
+const _go=go;go=function(v,a){_go(v,a);seitenTipp()};
+const _updT=updPlay;updPlay=function(){_updT.apply(this,arguments);spielTipp()};
 
 /* ---------- Münz-Hilfe ---------- */
 /* Mit Online-Konto rechnet der Server ab, ohne Konto recordGame mit denselben Beträgen aus js/coins.js.
@@ -226,9 +243,9 @@ vShop=function(){return _vShop()+`<div class="wrap" style="padding-top:0"><butto
 const _set=settingsModal;
 settingsModal=function(){_set.apply(this,arguments);const m=document.querySelector('#modal [role=dialog]');if(!m)return;
   const box=document.createElement('div');box.className='list';box.style.marginTop='12px';
-  box.innerHTML=`<button class="li${SET.pad?' on':''}" data-act="padtogS"><div class="grow"><b>Zahleneingabe im X01</b><small>Summe eintippen statt auf die Scheibe tippen</small></div><span class="chip${SET.pad?' acc':''}">${SET.pad?'An':'Aus'}</span></button><button class="li${SET.wege!==false?' on':''}" data-act="wegeArt"><div class="grow"><b>Finish-Wege</b><small>Aus deinen eigenen Würfen oder für alle gleich</small></div><span class="chip${SET.wege!==false?' acc':''}">${SET.wege!==false?'An mich angepasst':'Wie üblich'}</span></button><button class="li" data-act="tipreset"><div class="grow"><b>Erklär-Tipps wieder zeigen</b></div></button>`;
+  box.innerHTML=`<button class="li${SET.pad?' on':''}" data-act="padtogS"><div class="grow"><b>Zahleneingabe im X01</b><small>Summe eintippen statt auf die Scheibe tippen. Zählt nicht für deine Doppelquote</small></div><span class="chip${SET.pad?' acc':''}">${SET.pad?'An':'Aus'}</span></button><button class="li${SET.wege!==false?' on':''}" data-act="wegeArt"><div class="grow"><b>Finish-Wege</b><small>Aus deinen eigenen Würfen oder für alle gleich</small></div><span class="chip${SET.wege!==false?' acc':''}">${SET.wege!==false?'An mich angepasst':'Wie üblich'}</span></button><button class="li" data-act="tipreset"><div class="grow"><b>Tipps noch einmal zeigen</b></div></button>`;
   m.appendChild(box)};
 ACT.wegeArt=()=>{SET.wege=SET.wege===false;saveS();settingsModal();if(view==='game')updPlay();else if(view==='profile')go('profile')};
 ACT.padtogS=()=>{SET.pad=!SET.pad;saveS();settingsModal()};
-if(['home','play','shop','train'].includes(view))setTimeout(()=>tip(view),900);
+setTimeout(seitenTipp,900);
 })();

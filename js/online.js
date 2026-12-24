@@ -516,9 +516,9 @@ document.addEventListener('input',e=>{if(e.target.id==='onCode'){const v=cleanCo
 
 /* Einstieg auf der Spielen-Seite und auf der Startseite */
 const _vPlay=vPlay;
-vPlay=function(){const h=_vPlay.apply(this,arguments),i=h.indexOf('</h1>');if(i<0)return h;
+vPlay=function(){const h=_vPlay.apply(this,arguments),W='<div class="sp-wege">',i=ON.code?h.indexOf('</h1>')+5:h.indexOf(W)+W.length;if(i<W.length&&!ON.code)return h;   // im Raum steht er oben, sonst bei den anderen Wegen unten
   const box=`<section class="card row on-entry"><div class="grow"><b>Online spielen</b><small class="soft">${ON.code?`Du bist im Raum ${esc(ON.code)}.`:'Gegen Freunde an ihrer eigenen Scheibe, auch zu dritt oder mehr.'}</small></div><button class="btn-sm" data-act="onOpen">${ON.code?'Zum Raum':'Öffnen'}</button></section>`;
-  return h.slice(0,i+5)+box+h.slice(i+5)};
+  return h.slice(0,i)+box+h.slice(i)};
 const _vHome=vHome;
 vHome=function(){const h=_vHome.apply(this,arguments);if(!ON.code)return h;const i=h.indexOf('</h1>');if(i<0)return h;
   return h.slice(0,i+5)+`<section class="card row on-entry"><span class="cdot ${ON.conn==='on'?'ok':'wait'}"></span><div class="grow"><b>Online-Raum ${esc(ON.code)}</b><small class="soft">${live()&&G.over===null?'Das Spiel läuft.':'Warteraum'}</small></div><button class="btn-sm" data-act="${live()&&G.over===null?'onToGame':'onOpen'}">Öffnen</button></section>`+h.slice(i+5)};

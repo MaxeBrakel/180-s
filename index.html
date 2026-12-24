@@ -38,6 +38,7 @@
 <link rel="stylesheet" href="css/farbe.css?v=261224225201">
 <link rel="stylesheet" href="css/jubel.css?v=261224225201">
 <link rel="stylesheet" href="css/lesbar.css?v=261224225201">
+<link rel="stylesheet" href="css/schnell.css?v=261224225201">
 </head>
 <body>
 <header id="top">
@@ -1505,16 +1506,17 @@ const gegen=a=>{const n=a.map(q=>q.name);return n.length>2?n.slice(0,-1).join(',
 function vHome(){
   const p=me(),L=lvl(p.xp),ql=quests(p),fc=FEATURED[new Date().getMonth()],C=COLLS[fc],left=collLeft(fc),st=p.st;saveP();
   const tSieg=T&&window.Turnier?.sieger()||null;
-  const su=SETUP&&SETUP.parts?.length?SETUP:null,solo=su&&su.parts.length===1,h=new Date().getHours(),run=G&&G.over===null&&MODES[G.mode];
+  const nm=letztesSpiel(),su=nm||(SETUP&&SETUP.parts?.length&&vollzaehlig(SETUP)?SETUP:null),solo=su&&su.parts.length===1,h=new Date().getHours(),run=G&&G.over===null&&MODES[G.mode];
   const greet=h<5?'Späte Runde':h<11?'Guten Morgen':h<17?'Hallo':h<22?'Guten Abend':'Späte Runde';
   const date=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
   const last=p.hist.find(x=>x.avg!=null),co=st.coA?Math.round(st.coH/st.coA*100):null,pct=Math.round(L.cur/L.need*100);
   const done=ql.filter(q=>q.done).length,fmt=n=>Number(n).toLocaleString('de-DE');
-  const qTitle=su?esc(setupName(su)):'501',qSub=su?(solo?'Allein an der Scheibe. Gegner wählst du unter Spielen.':su.mode==='x01'&&su.fmt!=='single'?`${su.parts.length} Spieler`:esc(gegen(su.parts))):'Spieler wählen und loswerfen';
+  const qTitle=su?esc(setupName(su)):'501',qSub=su?(solo?'Allein an der Scheibe. Gegner wählst du unter Spielen.':su.mode==='x01'&&su.fmt!=='single'?`${su.parts.length} Spieler`:esc(nm?gegenWen(su.parts):gegen(su.parts))):'Spieler wählen und loswerfen';
   const gl=run?String(MODES[G.mode].label(G)).split(' · '):[];
   const lead=run
     ?`<button class="hub-lead" data-act="resume"><span class="hub-k">Läuft gerade</span><b class="hub-t">${esc(gl[0])}</b><span class="hub-s">${esc([...gl.slice(1),gegen(G.ps)].join(' · '))}</span><span class="hub-go">Weiterspielen</span></button>`
-    :`<button class="hub-lead" data-act="quick"><span class="hub-k">${su&&p.hist.length?'Wie zuletzt':'Schnellstart'}</span><b class="hub-t">${qTitle}</b><span class="hub-s">${qSub}</span><span class="hub-go">Spielen</span></button>`;
+    :nm?`<section class="hub-start"><button class="hub-lead nochmal" data-act="quick"><span class="hub-k">Nochmal</span><span class="hub-tz"><b class="hub-t">${qTitle}</b><span class="hub-fig" aria-hidden="true">${nm.parts.slice(0,nm.parts.length>4?3:4).map(q=>`<i>${partAv(q)}</i>`).join('')}${nm.parts.length>4?`<i>+${nm.parts.length-3}</i>`:''}</span></span><span class="hub-s"><b>${solo?'Allein an der Scheibe':qSub}</b><small>${esc(spielRegeln(nm))}</small></span><span class="hub-go">Spielen</span></button><button class="hub-anp" data-act="anpassen">Anpassen</button></section>`
+    :`<button class="hub-lead" data-act="quick"><span class="hub-k">Schnellstart</span><b class="hub-t">${qTitle}</b><span class="hub-s">${qSub}</span><span class="hub-go">Spielen</span></button>`;
   const row=(act,ico,t,sub,extra='',cls='')=>`<button class="hub-row ${cls}" data-act="${act}"${extra}><span class="hub-ix">${icon(ico)}</span><span class="hub-rt"><b>${t}</b><small>${sub}</small></span></button>`;
   const stat=(v,l,cls='')=>`<div class="${cls}"><b>${v}</b><small>${l}</small></div>`;
   const game=x=>`<div class="hub-game"><span class="hub-rt"><b>${esc(x.label)}</b><small>${new Date(x.t).toLocaleDateString('de-DE',{day:'numeric',month:'short'})}${x.vs?' · gegen '+esc(x.vs):''}${x.avg!=null?' · Schnitt '+dec(x.avg):''}</small></span><span class="hub-res${x.res==='Sieg'?' win':''}">${esc(x.res??'')}</span></div>`;
@@ -1542,7 +1544,21 @@ function vHome(){
   ${p.hist.length?`<section class="hub-hist"><div class="hub-sh"><h2>Letzte Spiele</h2><small>${st.m?`${st.w} von ${st.m} gewonnen`:''}</small></div>${p.hist.slice(0,4).map(game).join('')}</section>`:''}
   </div>`}
 const histRow=h=>`<div class="li"><div class="grow"><b>${esc(h.label)}</b><small>${new Date(h.t).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}${h.vs?' · gegen '+esc(h.vs):''}${h.avg!=null?' · Ø '+dec(h.avg):''}</small></div><span class="chip ${h.res==='Sieg'?'acc':h.res==='Niederlage'?'':'gold'}">${esc(h.res??'')}</span></div>`;
-const setupName=s=>s.mode==='x01'&&s.fmt!=='single'&&s.tn?s.tn:s.mode==='x01'?`${s.start} ${s.fmt==='ko'?'K.-o.-Turnier':s.fmt==='rr'?'Liga':'Match'}`:`Cricket`;
+const setupName=s=>s.mode==='x01'&&s.fmt!=='single'&&s.tn?s.tn:s.mode==='x01'?`${s.start} ${s.fmt==='ko'?'K.-o.-Turnier':s.fmt==='rr'?'Liga':''}`.trim():`Cricket`;
+
+/* Schnellstart: das zuletzt gestartete Spiel. „setup“ im Speicher wird nur beim Start geschrieben, Umstellen auf der Seite Spielen ändert es nicht.
+   Fehlt ein Profil inzwischen, gibt es kein Nochmal: sonst stünde da ein anderes Spiel als das letzte */
+const vollzaehlig=S=>S.parts.every(q=>q.kind!=='p'||prof(q.pid));
+function letztesSpiel(){const S=store.get('setup',null);if(!S||!Array.isArray(S.parts)||!S.parts.length||!['x01','cricket'].includes(S.mode)||!vollzaehlig(S))return null;
+  if(S.parts.some(q=>q.kind==='bot'&&!BOTS[q.bot])||S.parts.length<(S.mode==='cricket'?2:(S.fmt||'single')!=='single'?3:1))return null;
+  S.parts.forEach(q=>{if(q.kind==='p')q.name=prof(q.pid).name});if(window.botNamen)S.parts=botNamen(S.parts);return S}
+const gegenWen=a=>{const i=a.findIndex(q=>q.kind==='p'&&q.pid===active);if(i<0||a.length<2)return gegen(a);const n=a.filter((q,k)=>k!==i).map(q=>q.name);return'gegen '+(n.length>1?n.slice(0,-1).join(', ')+' und ':'')+n.at(-1)};
+const spielLaenge=S=>{if(S.mode!=='x01')return`${S.rounds||20} Runden`;const n=+S.ln||S.legs||1,bo=S.lm==='bo'&&(S.fmt!=='single'||S.parts.length<3);if(S.fmt==='ko'&&S.lj==='plan')return'Länge je Runde';return window.fmtLabel?.({legs:S.lm==='bo'?Math.ceil(n/2):n,bo:bo?n:0,sets:S.sets||0})||''};   // js/match.js, beim allerersten Zeichnen noch nicht da
+const OUTN={1:'Single Out',2:'Double Out',3:'Master Out'};
+const spielRegeln=S=>{const b=S.parts.filter(q=>q.kind==='bot');return[b.length===1?`Bot Stufe ${BOTS[b[0].bot].l}`:'',spielLaenge(S),...(S.mode==='x01'?[OUTN[S.out],S.din?'Double In':'']:[]),
+  S.first==='bull'&&S.parts.length>1&&(S.mode!=='x01'||S.fmt==='single')?'Ausbullen':'',S.mode==='x01'&&S.parts.some(q=>q.hc)?'mit Vorgabe':''].filter(Boolean).join(' · ')};
+/* Ein Tipp startet genau einmal: Der zweite Tipp eines Doppeltipps darf weder neu starten noch als Pfeil auf der Scheibe landen */
+let ruhe=0;for(const t of['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click'])addEventListener(t,e=>{if(Date.now()<ruhe){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()}},{capture:true,passive:false});
 
 /* Spielen */
 /* Namen im Spiel müssen eindeutig sein (Turnierplan, Ergebnis und Vorgabe finden Spieler über den Namen): Gleiche Menschen bekommen eine Nummer, Bots einen anderen Namen (js/bots.js) */
@@ -1557,20 +1573,28 @@ function vPlay(){
   <h1 style="font-size:40px">Spielen</h1>
   <div class="seg">${[['x01','X01'],['cricket','Cricket']].map(([v,n])=>`<button data-act="setopt" data-k="mode" data-v="${v}" aria-pressed="${S.mode===v}">${n}</button>`).join('')}</div>
   <section class="card col">
-    ${S.mode==='x01'?opt('start',[[301,'301'],[501,'501'],[701,'701']],'Punkte')+opt('out',[[2,'Double Out'],[1,'Single Out'],[3,'Master Out']],'Checkout')+opt('din',[[0,'Normal'],[1,'Double In']],'Einstieg')+opt('legs',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5'],[7,'7']],'Legs zum Sieg')+opt('fmt',[['single','Einzelspiel'],['ko','K.-o.-Turnier'],['rr','Jeder gegen jeden']],'Format')
+    ${S.mode==='x01'?opt('start',[[301,'301'],[501,'501'],[701,'701']],'Punkte')+`<div class="klapps">`+klapp('laenge','Länge',spielLaenge(S),opt('legs',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5'],[7,'7']],'Legs zum Sieg'))
+        +klapp('regeln','Regeln',OUTN[S.out]+(S.din?', Double In':''),opt('out',[[2,'Double Out'],[1,'Single Out'],[3,'Master Out']],'Checkout')+opt('din',[[0,'Normal'],[1,'Double In']],'Einstieg'))
+        +klapp('format','Format',{ko:'K.-o.-Turnier',rr:'Jeder gegen jeden'}[S.fmt]||'Einzelspiel',opt('fmt',[['single','Einzelspiel'],['ko','K.-o.-Turnier'],['rr','Jeder gegen jeden']],'Format'))+'</div>'
       :opt('rounds',[[15,'15'],[20,'20'],[25,'25']],'Runden')}
   </section>
-  <section class="card col">
+  <section class="card col wer">
     <div class="row"><h3 class="grow">Wer spielt mit?</h3><button class="btn-sm" data-act="shuffle">Auslosen</button></div>
     <div class="list">${S.parts.map((q,i)=>`<div class="li"><span style="width:44px;height:44px;flex:none">${partAv(q)}</span><div class="grow"><b>${esc(q.name)}</b><small>${q.kind==='bot'?'Bot · Schnitt '+String(BOTS[q.bot].a).replace('~','etwa '):q.kind==='p'?'Level '+lvl(prof(q.pid).xp).l+' · '+lvl(prof(q.pid).xp).rank:'Gast'}${S.mode==='x01'&&q.hc?` · <b style="color:var(--k-gelb)">startet bei ${Math.max(101,S.start-q.hc)}</b>`:''}</small></div>${S.mode==='x01'&&(S.parts.length>1||q.hc)?`<button class="btn-sm btn-ghost" data-act="hcp" data-i="${i}" title="Vorgabe: schwächere Spieler starten mit weniger Punkten" style="padding:0 10px;white-space:nowrap">${q.hc?'−'+q.hc:'Vorgabe'}</button>`:''}<button class="btn-sm btn-ghost" data-act="rmpart" data-i="${i}" aria-label="${esc(q.name)} entfernen" style="width:44px;padding:0">${ICON('close',20)}</button></div>`).join('')||'<p class="soft">Noch niemand dabei.</p>'}</div>
     ${free.length?`<div class="opts">${free.map(p=>`<button data-act="addprof" data-id="${p.id}">${ICON('add',20)}${esc(p.name)}</button>`).join('')}</div>`:''}
-    <div class="row"><button class="grow" data-act="addbot">${ICON('add',20)}Bot</button><button class="grow" data-act="newprof">${ICON('add',20)}Neuer Spieler</button></div>
-    <form class="row" data-form="guest"><input id="guest" class="grow" placeholder="Gast ohne Profil" maxlength="16" autocomplete="off" aria-label="Gastname" style="width:auto"><button>Hinzufügen</button></form>
-    ${S.parts.length>1&&(S.mode!=='x01'||S.fmt==='single')?opt('first',[['list','Erster der Liste'],['bull','Ausbullen']],'Wer fängt an'):''}
+    <form class="row" data-form="guest"><input id="guest" class="grow" placeholder="Name Gast" maxlength="16" autocomplete="off" aria-label="Gastname" style="width:auto"><button>Hinzufügen</button></form>
+    <div class="klapps"><button class="kl-zeile" data-act="addbot"><span>Gegen einen Bot</span><b>Stufe wählen</b></button>
+    ${klapp('mehr','Freunde','Mit Konto oder neu',`<div class="col"><button data-act="newprof">${ICON('add',20)}Neuer Spieler</button></div>`)}
+    ${S.parts.length>1&&(S.mode!=='x01'||S.fmt==='single')?klapp('first','Wer fängt an',S.first==='bull'?'Ausbullen':'Erster der Liste',opt('first',[['list','Erster der Liste'],['bull','Ausbullen']],'Wer fängt an')):''}</div>
   </section>
-  <p id="setMsg" class="hot" role="status"></p>
-  <button class="btn-acc" data-act="start">Anwerfen</button>
+  <div class="sp-wege"></div>
+  <div class="sp-los"><p id="setMsg" class="hot" role="status"></p><p class="sp-was"><b>${esc(setupName(S))}</b> · <span>${esc(S.parts.length>4?S.parts.length+' Spieler':S.parts.length?gegen(S.parts):'Noch niemand dabei')}</span><small>${esc(spielRegeln(S))}</small></p><button class="btn-acc" data-act="start">Anwerfen</button></div>
   </div>`}
+/* Selten Gebrauchtes klappt zu, die Zeile sagt immer, was eingestellt ist. Offen bleibt offen, auch wenn die Seite neu gezeichnet wird */
+const AUF=new Set();
+const klapp=(k,l,v,h)=>`<details class="klapp" data-k="${k}"${AUF.has(k)?' open':''}><summary><span>${l}</span><b>${v}</b></summary><div class="col">${h}</div></details>`;
+addEventListener('toggle',e=>{const k=e.target.matches?.('.klapp')&&e.target.isConnected&&e.target.dataset.k;if(k)AUF[e.target.open?'add':'delete'](k)},true);
+
 function startSetup(){
   const S=SETUP,msg=t=>{const m=$('setMsg');if(m)m.textContent=t;else toast(t)};
   if(!S.parts.length)return msg('Füge mindestens einen Spieler hinzu.');
@@ -1938,7 +1962,8 @@ function recExport(){const b=new Blob([JSON.stringify({app:"180's",v:1,cal:store
 const ACT={
   tab:el=>{closeModal();go(el.dataset.v)},
   resume:()=>go('game'),tour:()=>{closeModal();go('tour')},
-  quick:()=>{if(SETUP?.parts?.length){SETUP=SETUP;startSetup()}else go('play')},
+  quick:()=>{const S=letztesSpiel();if(S)SETUP=S;if(!SETUP?.parts?.length||!vollzaehlig(SETUP))return go('play');startSetup();if(view!=='home')ruhe=Date.now()+450},
+  anpassen:()=>{const S=letztesSpiel();if(S)SETUP=S;go('play')},
   botmatch:()=>botModal(),
   pickbot:el=>{const l=+el.dataset.l;closeModal();if(view==='play'){if(SETUP.parts.some(q=>q.kind==='bot'&&q.bot===l))return toast('Dieser Bot ist schon dabei.');SETUP.parts.push(botPart(l,el.dataset.n));go('play')}
     else{const p=me();SETUP={...defSetup(),parts:[{kind:'p',pid:p.id,name:p.name},botPart(l,el.dataset.n)]};store.set('setup',SETUP);startSetup()}},
@@ -2008,7 +2033,7 @@ if(G&&G.over!==null&&!G.rec)G=null;
 if(G&&!(isObj(G)&&isObj(G.o)&&Array.isArray(G.ps)&&G.ps.length&&G.ps.every(isObj)&&Number.isInteger(G.cur)&&G.ps[G.cur]&&(G.over===null||G.ps[G.over])))G=null;
 if(G)for(const k of['turn','log','visits','legLog'])if(!Array.isArray(G[k]))G[k]=[];
 if(T&&!(isObj(T)&&Array.isArray(T.players)&&(T.mode==='ko'?Array.isArray(T.rounds)&&T.rounds.every(Array.isArray):Array.isArray(T.games))))T=null;
-addEventListener('DOMContentLoaded',()=>{if(!G){if(T&&view==='home')go('home');return}  // erst jetzt sind alle Spielmodi (auch aus js/*.js) geladen
+addEventListener('DOMContentLoaded',()=>{if(!G){if(view==='home')go('home');return}  // erst jetzt sind alle Spielmodi (auch aus js/*.js) geladen
   let ok=!!MODES[G.mode];try{if(ok){const j=judge();ok=G.ps.every((p,i)=>!/NaN|undefined/.test(JSON.stringify(MODES[G.mode].tile(G,p,i,j))))}}catch(e){ok=false}
   if(!ok){console.warn('Gespeichertes Spiel beschädigt – verworfen');G=null;saveG()}if(view==='home')go('home')});
 window.Start?.einbau();go(P.length?'home':'onboard');
