@@ -160,7 +160,7 @@ vSummary=function(){
   if(queued||r?.pending)box=`<section class="card row" style="gap:10px"><span class="chip">Online</span><span class="soft grow">${CL.user?'Wird übertragen…':'Gespeichert. Wird übertragen, sobald du angemeldet bist.'}</span></section>`;
   else if(r?.err)box=`<section class="card"><b class="hot">Nicht übertragen</b><p class="soft">${esc(r.err)}</p></section>`;
   else if(r?.players){
-    box=`<section class="card col" style="gap:12px"><div class="row"><h3 class="grow">Abrechnung</h3>${r.verified?'<span class="chip acc">Kamera-bestätigt</span>':`<span class="chip">Kamera ${Math.round((r.cam_ratio||0)*100)} %</span>`}</div>`+
+    box=`<section class="card col" style="gap:12px"><div class="row"><h3 class="grow">Abrechnung</h3>${r.verified?'<span class="chip acc">Mit Kamera gezählt</span>':r.cam_ratio>=.005?`<span class="chip">${Math.round(r.cam_ratio*100)} % mit Kamera gezählt</span>`:''}</div>`+
     r.players.map(pr=>{const p=P.find(q=>q.cloud===pr.player);const b=pr.breakdown||{};
       return`<div class="col" style="gap:6px"><div class="row"><b class="grow">${esc(p?.name||'Spieler')}</b><span class="chip gold">+${pr.coins}</span></div>
       <div class="brk">${Object.entries(b).map(([k,v])=>`<div class="row"><span class="grow soft">${esc(k)}</span><b class="${v<0?'hot':''}">${v>0?'+':''}${v}</b></div>`).join('')||'<small class="soft">Keine Münzen in diesem Spiel.</small>'}
