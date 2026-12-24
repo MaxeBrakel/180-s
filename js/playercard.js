@@ -115,7 +115,7 @@ function showCard(id){const p=prof(id);if(!p)return;closeModal();stage(`<div cla
 function intro(g,ms=3200){
   if(!SET.intro||!g||g.mode!=='x01'||g.ps.length!==2)return;
   if(!g.ps.some(q=>q.kind==='p'||q.kind==='g'))return;
-  const meta=g.o.sets?MODES.x01.label(g):`${g.o.start||501} · ${g.o.legs>1?'Best of '+(g.o.legs*2-1)+' Legs':'1 Leg'}`;
+  const meta=g.o.sets?MODES.x01.label(g):`${g.o.start||501} · ${fmtLabel(g.o)}${g.o.legs>1?' Legs':''}`;
   // Eigene Trikots: große Figuren, die kurz den Rücken mit Name und Nummer zeigen
   const E=window.TrikotEinlauf,fig=!!E?.noetig(g),derby=fig&&E.derby(g);if(fig)ms=Math.max(ms,4300);
   stage(`<div class="pc-duel${fig?' mit-figur':''}"><p class="pc-meta">${esc(meta)}${derby?'<b class="pc-derby">Derby</b>':''}</p>

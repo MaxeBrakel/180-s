@@ -1,9 +1,9 @@
 /* 180's – kleine eigene KI für die Pfeilspitze. Läuft nur auf dem Gerät mit der Kamera, ohne Internet.
    Die bisherige Erkennung findet den Pfeil, die KI sieht sich den Ausschnitt um die vermutete Spitze vorher und nachher an
-   (von vorn gerechnet, 48 x 48 mm) und sagt für jeden Punkt, wie wahrscheinlich dort die Spitze steckt.
+   (von vorn gerechnet, 72 x 72 mm) und sagt für jeden Punkt, wie wahrscheinlich dort die Spitze steckt.
    Gelernt aus geprüften Würfen mit tools/ki. Die Gewichte stehen in js/ki-netz.js. */
 (function(){
-const N=96,MM=.5,K=window.KI={an:true,AENDERN:.5,ms:0,n:0};
+const N=96,MM=window.KINETZ_MM||.5,K=window.KI={an:true,AENDERN:.3,EINIG:.55,ANDERS:.9,ms:0,n:0};
 let P=null;
 function laden(){if(P||!window.KINETZ)return P;P={};for(const[k,q]of Object.entries(window.KINETZ)){const b=atob(q.w),i=new Int8Array(b.length);for(let j=0;j<i.length;j++)i[j]=b.charCodeAt(j);
   const[h,,ci,co]=q.s,w=new Float32Array(i.length);for(let j=0;j<w.length;j++)w[j]=i[j]*q.m[j%co];P[k]={h,ci,co,w,b:Float32Array.from(q.b)}}return P}
@@ -20,7 +20,8 @@ K.netz=function(x){const p=laden(),ch=[p.a0.co,p.d1.co,p.d2.co,p.d3.co];x=conv(p
   for(let l=1;l<4;l++){x=conv(p['d'+l],x,W,ch[l-1],2);W>>=1;x=plus(conv(p['e'+l],x,W,ch[l]),x);S.push(x)}
   x=plus(conv(p.m1,x,W,ch[3],1,2),x);x=plus(conv(p.m2,x,W,ch[3],1,3),x);
   for(let l=3;l>0;l--){x=hoch(x,W,ch[l],S[l-1],ch[l-1]);W*=2;x=conv(p['u'+l],x,W,ch[l]+ch[l-1]);x=plus(conv(p['v'+l],x,W,ch[l-1]),x)}
-  x=conv(p.o,x,W,ch[0],1,1,false);let m=-1e9,z=0;for(const v of x)if(v>m)m=v;for(let i=0;i<x.length;i++)z+=x[i]=Math.exp(x[i]-m);for(let i=0;i<x.length;i++)x[i]/=z;return x};
+  x=conv(p.o,x,W,ch[0],1,1,false);// Die 0 ist die Antwort „hier steckt keine Spitze“: ihr Anteil fehlt dann in der Summe
+  let m=0;for(const v of x)if(v>m)m=v;let z=Math.exp(-m);for(let i=0;i<x.length;i++)z+=x[i]=Math.exp(x[i]-m);for(let i=0;i<x.length;i++)x[i]/=z;return x};
 // Zwei leicht verschobene, gedrehte Blicke auf dieselbe Stelle, gemittelt: ruhiger als einer
 K.BLICKE=[[0,1,0,0],[.25,-1,2,-1]];
 // IA vorher, IB nachher (RGBA, ganzes Bild), x und y vermutete Spitze in mm
@@ -35,12 +36,14 @@ K.lies=function(cal,IA,IB,x,y,M){const w=cal.w,h=cal.h,F=new Map,L=K.BLICKE,gl=[
   let b=null,bl='';for(const[l,q]of F)if(!b||q[0]>b[0]){b=q;bl=l}
   let mx=b[1]/b[0],my=b[2]/b[0];if(lab(hitAt(mx,my))!==bl){mx=b[4];my=b[5]}
   return{l:bl,p:b[0],x:mx,y:my,neu:neu/Math.max(1,nn)}};
-/* Ergebnis der bisherigen Erkennung prüfen. Einig: bleibt so. Uneinig: am Draht oder bei unsicherer Lesung entscheidet die KI ab AENDERN.
-   Lag die Spitze klar im Feld, muss sie sich sehr sicher sein. Uneinige Pfeile gelten als unsicher, die App fragt nach.
-   Ändert sich im Ausschnitt fast nichts, ist die Spitze verdeckt: dann weiß es die KI auch nicht */
+/* Ergebnis der bisherigen Erkennung prüfen. Die KI entscheidet, außer sie weiß es selbst nicht und die bisherige war sich sicher.
+   Nachgefragt wird, wenn sie bei gleicher Meinung unter EINIG oder bei anderer Meinung unter ANDERS liegt (Werte an 270 fremden Würfen gemessen).
+   Ändert sich im Ausschnitt fast nichts, ist die Spitze verdeckt: dann fragt die App bei anderer Meinung immer */
 K.pruef=function(t,cal,IA,IB,M){if(!K.an||!t||!IA||!IB||!laden()||!Number.isFinite(t.x))return t;const t0=performance.now();
   try{const r=K.lies(cal,IA,IB,t.x,t.y,M),alt=lab(hitAt(t.x,t.y));t.ki={l:r.l,p:+r.p.toFixed(2),alt,n:+r.neu.toFixed(3)};
-    if(r.neu>=.03&&r.l!==alt){const klar=(t.conf||0)>.9&&edgeDist(t.x,t.y)>2.5;if(r.p>=(klar?.9:K.AENDERN)){t.x=r.x;t.y=r.y;t.ki.neu=1;if(Vision.map&&cal.H)t.img=Vision.map(cal.H,r.x,r.y)}t.conf=Math.min(t.conf||0,r.p>=.9?.8:.5)}}
+    const eins=r.l===alt,leer=r.neu<.03,war=t.conf||0;
+    if(!eins&&(leer?r.p>=.5:r.p>=K.AENDERN||war<.65)){t.x=r.x;t.y=r.y;t.ki.neu=1;if(Vision.map&&cal.H)t.img=Vision.map(cal.H,r.x,r.y)}
+    t.conf=(eins?r.p>=K.EINIG:!leer&&r.p>=K.ANDERS)?Math.max(.8,eins?war:0):.5}
   catch(e){K.err=String(e)}
   K.ms=performance.now()-t0;K.n++;return t};
 })();

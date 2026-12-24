@@ -10,6 +10,7 @@ const noBo=S=>{if(S.lm==='bo'&&!duel(S)){S.ln=legsOf(S);S.lm='ft'}};
 const _def=defSetup;
 defSetup=function(){return{..._def(),lm:'ft',ln:1,sets:0}};
 const fmtLabel=o=>{const lg=o.bo?`Best of ${o.bo}`:o.legs>1?`First to ${o.legs}`:'1 Leg';return o.sets?`Sätze: First to ${o.sets} · Legs je Satz: ${o.bo?'Best of '+o.bo:'First to '+o.legs}`:lg};
+window.fmtLabel=fmtLabel;
 const _vPlay=vPlay;
 vPlay=function(){const S=SETUP||(SETUP=defSetup());if(S.lm==null){S.lm='ft';S.ln=S.legs||1;S.sets=0}
   noBo(S);const two=duel(S);

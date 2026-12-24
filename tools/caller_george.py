@@ -51,7 +51,7 @@ def hoere(a,r):
 import sys,re,json,subprocess
 T,A={}, {}
 def z(k,t,a='ruhig',s=None):T.setdefault(k,[]).append((t,a,s))
-z('start','Game on!','gross');z('start','Best of order, please. Game on!','hoch');z('first','Game on!','hoch')
+z('start','Game on!','gross');z('first','Game on!','hoch')
 z('noscore','No score.');z('bust','Bust. No score.');z('bull','Bullseye!','hoch')
 ORD='first second third fourth fifth sixth seventh eighth ninth tenth'.split()
 z('leg','Game shot! And the leg!','gross')
