@@ -60,7 +60,7 @@
   #play #extra .crk .who{font-size:22px;line-height:44px}
   #play #extra .crk svg{width:32px;height:32px}
 }
-@media (min-width:700px) and (min-height:560px) and (orientation:landscape){#play[data-mode="cricket"] #scores.many:not([data-n="1"],[data-n="2"]) .ps:is(.now,.win) .sc{font-size:min(76cqh,240px)!important}}
+@media (min-width:700px) and (min-height:560px) and (orientation:landscape){#play[data-mode="cricket"] #scores.many:not([data-n="1"],[data-n="2"]) .ps:is(.now,.win) .sc{font-size:min(76cqh,150px)!important}}
 /* iPad hochkant: Tafel etwas flacher, dafür ist die Scheibe groß genug zum Tippen und liegt nie hinter den Knöpfen */
 @media (min-width:700px) and (min-height:560px) and (orientation:portrait){
   #play{--tafel:19vh}
@@ -134,8 +134,8 @@ table.ms th[scope=col]{white-space:normal;overflow-wrap:anywhere;text-overflow:c
 .kit-plate{max-width:calc(100% - 32px)}
 #modal .mo-x:has(~.kit-sheet){margin-bottom:-52px}
 /* Outfit und Figur: lange Bezeichnungen brechen um */
-.editor .opts:not(.segmented){grid-template-columns:repeat(auto-fill,minmax(106px,1fr))}
-.editor .opts:not(.segmented) button{white-space:normal;text-overflow:clip;line-height:1.2;padding-block:6px;overflow-wrap:anywhere}
+.editor .opts:not(.segmented){grid-template-columns:repeat(auto-fill,minmax(106px,1fr));gap:6px}
+.editor .opts:not(.segmented) button{white-space:normal;text-overflow:clip;line-height:1.2;padding:6px 3px;overflow-wrap:anywhere}
 
 /* ---------- Einlauf ---------- */
 .pc-stage{justify-content:safe center}
@@ -146,4 +146,51 @@ table.ms th[scope=col]{white-space:normal;overflow-wrap:anywhere;text-overflow:c
 #play #scores .on-tag{background:var(--b-night);color:#fff}
 /* Kamera-Schild: Lange Meldungen brechen um statt aus dem Rahmen zu laufen */
 #camPill{white-space:normal;text-align:left;line-height:1.15;text-overflow:clip}
-.editor .segmented button{white-space:normal;text-overflow:clip;line-height:1.15;padding-inline:4px}
+.editor .segmented button{white-space:normal;text-overflow:clip;line-height:1.15;padding-inline:4px;flex:1 1 auto}
+
+/* ---------- Viele Spieler: Pfeilfelder und Scheibe müssen im Bild bleiben ---------- */
+@media (max-width:699px) and (orientation:portrait){
+  #play #scores:is([data-n="6"],[data-n="7"],[data-n="8"]) .ps:not(.now){--sb-row:32px;min-height:32px}
+  #play #scores:is([data-n="6"],[data-n="7"],[data-n="8"]) .ps:not(.now) :is(.strip,.lg small){display:none}
+  #play #scores:is([data-n="6"],[data-n="7"],[data-n="8"]) .ps:not(.now) .pl{grid-row:1/3;align-self:center;padding-block:0}
+  #play #scores:is([data-n="6"],[data-n="7"],[data-n="8"]) .ps:not(.now) .sc{font-size:26px!important}
+  #play:has(#scores:is([data-n="6"],[data-n="7"],[data-n="8"])) #hint:is(.fern,:not(.wm):not(.won)){display:none}
+}
+@media (max-width:360px) and (orientation:portrait){
+  #play #scores:is([data-n="6"],[data-n="7"],[data-n="8"]) .ps:not(.now){--sb-row:22px;min-height:22px}
+  #play #scores:is([data-n="6"],[data-n="7"],[data-n="8"]) .ps:not(.now) .sc{font-size:20px!important}
+  #play #scores:is([data-n="6"],[data-n="7"],[data-n="8"]) .ps:not(.now) .pl>:is(svg,img){display:none}
+  #play #scores:is([data-n="6"],[data-n="7"],[data-n="8"]) .ps.now .strip{display:none}
+  #play #scores:is([data-n="6"],[data-n="7"],[data-n="8"]) .ps.now .sc{font-size:46px!important}
+  #play #scores:is([data-n="6"],[data-n="7"],[data-n="8"]) .ps:not(.now) .who>b{font-size:16px}
+  #play:has(#scores:is([data-n="6"],[data-n="7"],[data-n="8"])) #extra .crk>span{min-height:23px;line-height:23px}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:560px){
+  #play #scores:is([data-n="7"],[data-n="8"]) .ps:not(.now){--sb-row:21px;min-height:21px}
+  #play #scores:is([data-n="7"],[data-n="8"]) .ps:not(.now) .sc{font-size:18px!important}
+  #play #scores:is([data-n="7"],[data-n="8"]) .ps:not(.now) .who>b{font-size:15px}
+  #play #scores:is([data-n="7"],[data-n="8"]) .ps.now :is(.strip,.lg small){display:none}
+  #play #scores:is([data-n="7"],[data-n="8"]) .ps.now :is(.pl,.lg){grid-row:1/3;align-self:center;padding-block:0}
+  #play #scores:is([data-n="7"],[data-n="8"]) .ps.now{min-height:48px;--sb-row:48px}
+  #play #scores:is([data-n="7"],[data-n="8"]) .ps.now .sc{font-size:40px!important}
+  #play:has(#scores:is([data-n="7"],[data-n="8"])) #hint:is(.fern,:not(.wm):not(.won)){display:none}
+  #play:has(#scores:is([data-n="7"],[data-n="8"])) #extra .crk>span{min-height:23px;line-height:23px}
+  #play #turn .sum{gap:0;padding-block:0 3px}#play #turn .sum .num{font-size:26px}
+  #play[data-mode="cricket"] #scores[data-n="2"] .ps .pl{padding-right:62px;min-width:0}
+  #play[data-mode="cricket"] #scores[data-n="2"] .ps .who{min-width:0;max-width:100%}
+}
+#play[data-mode="cricket"] #turn .sum{gap:0}
+@media (max-width:500px){#play[data-mode="cricket"] #turn .sum .num{font-size:28px}}
+@media (min-width:700px) and (min-height:560px) and (orientation:landscape){#play[data-mode="cricket"]:has(#scores.many) #turn .sum .num{font-size:30px}#play[data-mode="cricket"]:has(#scores.many) #turn .sum small{font-size:17px}}
+@media (min-width:700px) and (min-height:560px) and (orientation:portrait){
+  #play #scores:is([data-n="6"],[data-n="7"],[data-n="8"]) .ps:not(.now){--sb-row:40px;min-height:40px}
+  #play #scores:is([data-n="6"],[data-n="7"],[data-n="8"]) .ps:not(.now) .sc{font-size:36px!important}
+  #play:has(#scores:is([data-n="7"],[data-n="8"])) #letzte{display:none}
+  #play:has(#pad) #pad .keys button{min-height:52px}#play:has(#pad) #pad :is(.bustbtn,.checkbtn){min-height:52px}#play:has(#pad) #pad .quick button{min-height:48px}
+}
+/* Kleines Handy */
+@media (max-width:360px){
+  #scores .on-tag{display:none}
+  .li>[data-act=hcp]{min-width:42px}
+  .grid3:has(>[data-act=settings]){grid-template-columns:1fr 1fr 1.25fr;gap:6px}.grid3>[data-act]{font-size:13px;padding:0 2px}
+}

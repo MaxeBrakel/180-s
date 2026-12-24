@@ -15,6 +15,7 @@ const AUSNAHMEN=[
   {sel:'.dgrid small,.dgrid span',min:12,warum:'Zahlen in den kleinen Kacheln der Doppelquote'},
   {sel:'svg.chart text',min:9,warum:'Achsenzahlen im Diagramm, die Werte stehen groß darüber'},
   {sel:'svg.scat text',min:9,warum:'Feldnummern im Streubild'},
+  {sel:'#legBild .neu i',nurBild:1,warum:'alte Zahl, rollt gerade aus dem Zählwerk'},
   {sel:'.pv,.pv *,svg.avatar *,.hub-av *,.kit-fig *,#board *,#buB *,#loupe *,.st-b *,.ew-b *',nurBild:1,warum:'Zeichnung, kein Text zum Lesen'},
   {sel:'#pad .quick button',tippB:26,warum:'Neun Schnelltasten nebeneinander, dafür 44 px hoch'},
   {sel:'.camdiag',min:11,warum:'Technische Angaben nur für die Fehlersuche'}];

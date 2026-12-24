@@ -129,7 +129,7 @@ const close=pg=>pg.ctx.close();
       o.texts=[...o.texts];__setNow(Date.UTC(2026,11,21,12));
       p.st.avgs=[];p.botMax=0;delete p.q;quests(p);go('home');o.home=[...document.querySelectorAll('.quest b, .hub-task b')].map(e=>e.textContent);o.qt=quests(p).map(q=>q.t);return o});
     ok(['t140','t20','co60'].every(id=>!r.beg[id]),'Einsteiger: keine 140+, kein 10× T20, kein Finish über 60',Object.keys(r.beg));
-    ok(r.beg.ton.g===1&&r.beg.ton.t==='Wirf eine 100+'&&r.beg.dbl.g===8&&r.beg.trip.g===10&&r.beg.bull.g===3,'Einsteiger: kleinere Ziele mit passendem Text',r.beg);
+    ok(r.beg.ton.g===1&&r.beg.ton.t==='Wirf 100 oder mehr'&&r.beg.dbl.g===8&&r.beg.trip.g===10&&r.beg.bull.g===3,'Einsteiger: kleinere Ziele mit passendem Text',r.beg);
     ok(r.beg.bot3.lv===1,'Einsteiger: Bot-Aufgabe ab Stufe 1',r.beg.bot3);
     ok(Object.keys(r.pro).length===12&&r.pro.t140.g===1&&r.pro.dbl.g===15&&r.pro.bot3.lv===14,'Starker Spieler: voller Pool, Bot ab Bestwert 14',r.pro);
     ok(Object.values(r.beg).every(x=>x.n>20)&&Object.values(r.pro).every(x=>x.n>20),'Jede Aufgabe kommt regelmäßig vor');

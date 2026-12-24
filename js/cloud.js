@@ -363,7 +363,7 @@ vPlay=function(){const h=_vPlay();return h.replace('<div class="row"><button cla
 const _set=settingsModal;
 settingsModal=function(){_set();const l=document.querySelector('#modal .list');
   // Das eigene Konto löscht man nicht aus Versehen vom Gerät: dafür gibt es Abmelden
-  if(isOwn(me()))l?.querySelector('[data-act=delprof]')?.remove();if(l)l.insertAdjacentHTML('beforeend',`<button class="li" data-act="backup"><div class="grow"><b>Sicherung speichern</b><small>Alle Spieler, Statistiken und Einstellungen als Datei</small></div></button><button class="li" data-act="restore"><div class="grow"><b>Backup einspielen</b><small>Daten aus einer Backup-Datei wiederherstellen</small></div></button>`)};
+  if(isOwn(me()))l?.querySelector('[data-act=delprof]')?.remove();if(l)l.insertAdjacentHTML('beforeend',`<button class="li" data-act="backup"><div class="grow"><b>Sicherung speichern</b><small>Alle Spieler, Statistiken und Einstellungen als Datei</small></div></button><button class="li" data-act="restore"><div class="grow"><b>Sicherung einspielen</b><small>Daten aus einer gespeicherten Datei zurückholen</small></div></button>`)};
 /* Abgelaufene Gäste aufräumen */
 P=P.filter(p=>!p.cloud||p.self||!p.checked||p.checked>Date.now());saveP();
 

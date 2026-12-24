@@ -72,7 +72,7 @@ function analyse(p){const m=metrics(p),out=[];
     `Dein schwächstes Doppel ist D${worstDouble(p)}. Profi-Tipp: Zum Doppel nicht schneller werden, gleicher Rhythmus wie beim Scoren.`,DR('dfocus','dfocus',{n:worstDouble(p)},'Doppel-Fokus D'+worstDouble(p)),'db',true);
   if(m.coA>=12&&m.co<.3)add('co',Math.min(1,(.35-m.co)*3),'Finishes liegen lassen',`Checkout-Quote ${pct(m.co)}.`,
     'Lerne die Wege auswendig, dann denkst du am Board nicht nach. Das Checkout-Quiz hilft dabei.',DR('cotrain','cotrain',{},'Finish-Training'),'co',true);
-  if(m.f9>0&&m.avgAll>0&&m.f9-m.avgAll>14&&(p.st.xd||0)>=150)add('stam',.4,'Nach dem Start lässt du nach',`First 9 Ø ${dec(m.f9)}, Gesamt Ø ${dec(m.avgAll)}.`,
+  if(m.f9>0&&m.avgAll>0&&m.f9-m.avgAll>14&&(p.st.xd||0)>=150)add('stam',.4,'Nach dem Start lässt du nach',`Erste 9 Pfeile: Ø ${dec(m.f9)}, insgesamt: Ø ${dec(m.avgAll)}.`,
     'Im Mittelteil verlierst du Punkte. Bleib im Rhythmus: gleiche Routine bei jeder Aufnahme, kurz durchatmen.',DR('scoring','scoring',{},'Scoring 30'),null,null);
   if(m.bullN>=15&&m.bull<.25)add('bull',.3,'Bull ausbaufähig',`${pct(m.bull)} Treffer ins Bull.`,'Bull ist für 170, 167, 164 und 161 Pflicht. Ziel tief und ruhig.',DR('bull','bull',{},'Bull-Training'),'bull',true);
   out.sort((a,b)=>b.sev-a.sev);
