@@ -62,7 +62,7 @@ const NETZ=`(()=>{__netzNeu();const f=()=>({createClient:()=>({auth:{getSession:
   // Ein Pfeil, die Kamera muss ihn melden
   const wurf=async(d,t='Pfeil')=>{const v=m.turn.length;log(`wirft ${lab(d)}`);await steck(d);const ok=await until(p,v=>G.turn.length>v||G.over!==null,14000,v);if(!ok){await melde(`${t} ${lab(d)} kam nicht an`);return false}
     m.turn.push(d);await sleep(250);const s=await st();if(s.turn[v]!==lab(d)&&s.turn.length===v+1){log(`Kamera las ${s.turn[v]} statt ${lab(d)}`);lese++;m.turn[v]=await p.evaluate(i=>({n:G.turn[i].n,m:G.turn[i].m}),v)}n++;return soll('nach dem Wurf')};
-  let lese=0;
+  let lese=0,knapp=0;
   const zieh=async(ms=9000)=>{log('zieht');const g=await p.evaluate(()=>G.log.length+'|'+G.leg);await zeig([]);return until(p,g=>G.over!==null||G.log.length+'|'+G.leg!==g,ms,g)};
   const schild=async(was)=>{const ok=await until(p,()=>['gruen'].includes($('camPill').dataset.f)&&!document.querySelector('#camAlarm:not(.gut)'),12000);if(!ok)await melde('Kamera-Schild nach '+was+' nicht grün')};
   /* ---------- Zwischenfälle ---------- */
@@ -76,6 +76,16 @@ const NETZ=`(()=>{__netzNeu();const f=()=>({createClient:()=>({auth:{getSession:
       const tipp=!run(m.rem[m.cur],m.turn).done&&R()<.5;if(tipp){const d=ziel();log(`trägt ${lab(d)} von Hand ein`);await klick(d);m.turn.push(d);brett=[...brett,frei(d)];await zeig(brett);if(!await soll('von Hand'))return false}
       log('startet die Kamera neu');await p.click('#camAlarm button[data-act]:not(.x)');if(!await until(k,()=>Cam.on,15000)){await melde('Kamera startet nicht');return false}
       await sleep(1500);await schild('Neustart');return soll('nach dem Neustart')},
+    // Kamera weg, die Aufnahme wird von Hand zu Ende gebracht, der Nächste ist schon dran, erst dann läuft sie wieder
+    async kameraLange(){if(m.bot||run(m.rem[m.cur],m.turn).done)return true;log('Kamera fällt länger aus');await k.evaluate(()=>Cam.stream.getVideoTracks()[0].dispatchEvent(new Event('ended')));if(!await until(p,()=>$('camPill').dataset.f==='rot'&&!!document.getElementById('camAlarm'),9000)){await melde('Ausfall wird nicht gemeldet');return false}
+      while(!run(m.rem[m.cur],m.turn).done){const d=ziel();log(`trägt ${lab(d)} von Hand ein`);await klick(d);m.turn.push(d);if(!await soll('von Hand'))return false}
+      if(run(m.rem[m.cur],m.turn).win)await sleep(6000);await p.click('#bNext');wechsel();log('Weiter von Hand');await zeig([]);if(m.over){await k.evaluate(()=>0);await p.evaluate(()=>0)}
+      else if(R()<.6){const d=ziel(),q=frei(d);log(`trägt ${lab(d)} für den Nächsten ein`);await klick(d);m.turn.push(d);await zeig([q]);if(!await soll('von Hand, Nächster'))return false}
+      log('startet die Kamera neu');if(ZWEI)await k.evaluate(()=>ACT.clDRestart());else await p.evaluate(()=>Cam.revive());if(!await until(k,()=>Cam.on,15000)){await melde('Kamera startet nicht');return false}
+      await sleep(4000);if(m.over)return false;await schild('langem Ausfall');return soll('nach langem Ausfall')},
+    // Knapp am Draht: Die Kamera fragt nach, der Spieler zieht aber einfach
+    async knapp(){if(run(m.rem[m.cur],m.turn).done)return true;const d={n:1+ri(20),m:1},q=at(d.n,1,R()<.5?8.5:-8.5);if(brett.some(b=>Math.hypot(b[0]-q[0],b[1]-q[1])<14))return true;log(`wirft ${lab(d)} knapp am Draht`);const v=m.turn.length;await zeig([...brett,q]);
+      if(!await until(p,v=>G.turn.length>v||G.over!==null,14000,v)){await melde('Pfeil am Draht kam nicht an');return false}m.turn.push(await p.evaluate(i=>({n:G.turn[i].n,m:G.turn[i].m}),v));knapp++;return true},
     async funkloch(){if(!ZWEI)return true;const ms=1500+ri(9000);log(`Funkloch ${ms} ms`);await k.evaluate(()=>CamLink.devState.link.drop(true));setTimeout(()=>k.evaluate(()=>CamLink.devState.link.drop(false)).catch(()=>{}),ms);
       if(!run(m.rem[m.cur],m.turn).done){const d=ziel();log(`wirft ${lab(d)} im Funkloch`);const v=m.turn.length;await steck(d);if(!await until(p,v=>G.turn.length>v||G.over!==null,ms+14000,v)){await melde('Pfeil aus dem Funkloch fehlt');return false}m.turn.push(d);return soll('nach dem Funkloch')}await sleep(ms+500);return true},
     async kameraNeu(){if(!ZWEI)return true;log('lädt das Kamera-Handy neu');await k.reload();await zeig(brett);const h=brett.length>0;await einrichten();await bereit(20000);if(h)m.gezogen=true;return true},
@@ -107,4 +117,4 @@ const NETZ=`(()=>{__netzNeu();const f=()=>({createClient:()=>({auth:{getSession:
     else{if(!await zieh()){await melde('Ziehen schaltet nicht weiter');await neuesSpiel();continue}wechsel()}
     if(!m.over&&!m.bot)if(!await soll('nach dem Wechsel'))await neuesSpiel()
     }catch(e){if(e)await melde('Abbruch '+String(e.message||e).slice(0,160));await neuesSpiel()}}
-  console.log(`${spiele} Spiele, ${n} Kamera-Pfeile, ${lese} anders gelesen, ${fehl} Fehler, ${err.length} Seitenfehler`);await br.close();process.exit(fehl||err.length?1:0)})().catch(e=>{console.error(e);process.exit(2)});
+  console.log(`${spiele} Spiele, ${n} Kamera-Pfeile, ${lese} anders gelesen, ${knapp} am Draht, ${fehl} Fehler, ${err.length} Seitenfehler`);await br.close();process.exit(fehl||err.length?1:0)})().catch(e=>{console.error(e);process.exit(2)});
