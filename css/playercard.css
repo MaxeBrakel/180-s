@@ -7,7 +7,7 @@
 .pc-av{flex:none;width:72px;height:72px;background:var(--b-raise);border-radius:var(--b-r);overflow:hidden;display:block}
 .pc-av>*{width:100%;height:100%;display:block}
 .pc-id{display:flex;flex-direction:column;gap:var(--s1);min-width:0}
-.pc-nick{font:800 var(--t-h2)/1 var(--f-disp);color:var(--b-red);overflow-wrap:anywhere}
+.pc-nick{font:800 var(--t-h2)/1 var(--f-disp);color:var(--b-rot-t);overflow-wrap:anywhere}
 .pc-nick::before{content:"\201E"}.pc-nick::after{content:"\201C"}
 .pc-name{margin:0;font:800 var(--t-h1)/.9 var(--f-disp);color:var(--b-sisal);overflow-wrap:anywhere;letter-spacing:0;text-transform:none}
 .pc-kit{display:flex;flex-direction:column;gap:2px;font-size:var(--t-body);line-height:1.35;min-width:0}

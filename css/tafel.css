@@ -25,7 +25,7 @@ body.playing:has(#play) #me{display:none}
 #play #scores:is([data-n="1"],[data-n="2"]) .ps.now :is(.sc,.who>b,.lg b,.lg small,.strip b,.strip i){color:var(--b-chalk)}
 #play #scores:is([data-n="1"],[data-n="2"]) .ps.now .sc{background:none}
 #play #scores:is([data-n="1"],[data-n="2"]) .ps.now.bust{background:var(--b-raise)}
-#play #scores:is([data-n="1"],[data-n="2"]) .ps.now.bust .sc{color:var(--b-red)}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps.now.bust .sc{color:var(--b-rot-t)}
 #play #scores:is([data-n="1"],[data-n="2"]) .ps.now.out{background:var(--b-green)}
 #play #scores:is([data-n="1"],[data-n="2"]) .ps.win{background:var(--b-brass)}
 #play #scores:is([data-n="1"],[data-n="2"]) .ps.win :is(.sc,.who>b,.lg b,.lg small,.strip b,.strip i){color:var(--b-night)}

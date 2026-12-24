@@ -1,0 +1,17 @@
+// Herunterzählen: der Text stimmt immer sofort, die Bewegung räumt hinter sich auf. Aufruf: node test/runter.js http://localhost:8099/
+const{chromium}=require('playwright');const U=process.argv[2]||'http://localhost:8099/';let f=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FEHLER ')+t);if(!c)f++};
+(async()=>{const b=await chromium.launch(),err=[];const neu=async o=>{const c=await b.newContext({viewport:{width:393,height:852},serviceWorkers:'block',...o}),p=await c.newPage();p.on('pageerror',e=>err.push(e.message));p.on('console',m=>{if(m.type()==='warning'&&!/WebGL|GL Driver/.test(m.text()))err.push(m.text())});await c.route(/supabase/,r=>r.abort());await p.addInitScript(()=>localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,pad:1})));await p.goto(U);await p.fill('#eName','Tom');await p.click('[data-act=esave]');await p.waitForFunction(()=>me()?.name==='Tom');
+ await p.evaluate(()=>{window.w=(n,m)=>throwDart({n,m},'tap');window.sc=i=>document.querySelectorAll('#scores .sc')[i].textContent.trim();window.st=()=>{startGame('x01',{start:501,out:2,legs:2},[{kind:'p',pid:me().id,name:'Tom'},{kind:'g',name:'Kim'}])};st()});await p.waitForTimeout(3800);return p};
+const p=await neu({});
+let r=await p.evaluate(()=>{w(20,3);return[sc(0),document.querySelectorAll('.rz').length,document.querySelectorAll('.rz-f').length,document.querySelector('.rz-f')?.textContent]});ok(r[0]==='441'&&r[1]===1&&r[2]===1&&r[3]==='−60','T20: Text sofort 441, −60 fliegt '+r);
+await p.waitForTimeout(300);r=await p.evaluate(()=>{updPlay();return[sc(0),document.querySelectorAll('.rz').length,document.querySelectorAll('.rz-f').length]});ok(r[0]==='441'&&r[1]===1&&r[2]===1,'neu gezeichnet mitten in der Bewegung: läuft weiter, fliegt nicht doppelt');
+await p.waitForTimeout(1500);r=await p.evaluate(()=>[document.querySelector('#scores .sc').innerHTML,document.querySelectorAll('.rz,.rz-f').length]);ok(r[0]==='441'&&r[1]===0,'danach aufgeräumt');
+r=await p.evaluate(()=>{w(1,1);w(5,1);w(20,1);return sc(0)});ok(r==='435','drei schnelle Pfeile: Text stimmt '+r);
+r=await p.evaluate(()=>{sel=1;w(20,3);return[sc(0)]});ok(r[0]==='376','Korrektur '+r);
+r=await p.evaluate(()=>{undo();undo();return sc(0)});ok(r==='440','Rückgängig '+r);
+r=await p.evaluate(()=>{while(G.turn.length<3)w(0,0);next();return[sc(0),sc(1),document.querySelectorAll('.rz-b').length]});ok(r[1]==='501'&&r[2]===2,'nächster Spieler, beide Balken da '+r);
+await p.waitForTimeout(1600);ok(await p.evaluate(()=>!document.querySelector('.rz,.rz-f')&&[...document.querySelectorAll('#scores .sc')].every(e=>e.innerHTML===e.textContent)),'am Ende steht nur Text im Feld');
+r=await p.evaluate(()=>{st();G.ps[0].rem=170;updPlay();w(20,3);w(20,3);w(25,2);next();return[G.ps[0].legs,sc(0),sc(1)]});ok(r[0]===1&&r[1]==='501','Leg gewonnen: beide wieder auf 501 '+r);
+r=await p.evaluate(()=>{startGame('cricket',{rounds:20},[{kind:'p',pid:me().id,name:'Tom'},{kind:'g',name:'Kim'}]);w(20,3);w(20,3);return[sc(0),document.querySelectorAll('.rz-b,.rz-f').length]});ok(r[0]==='60','Cricket zählt hoch, ohne Balken '+r);
+const q=await neu({reducedMotion:'reduce'});r=await q.evaluate(()=>{w(20,3);return[sc(0),document.querySelectorAll('.rz,.rz-f').length]});ok(r[0]==='441'&&r[1]===0,'Bewegung reduziert: keine Animation');
+ok(!err.length,'keine Fehler '+err.slice(0,3).join(' | '));await b.close();process.exit(f?1:0)})().catch(e=>{console.log('  FEHLER Abbruch',e.message.slice(0,400));process.exit(1)});

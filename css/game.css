@@ -43,7 +43,7 @@
 #play #scores .ps .strip span{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap}
 #play #scores .ps .strip i{font:600 var(--t-small)/1 var(--f-body);font-style:normal;color:var(--b-sisal-3)}
 #play #scores .ps .strip b{font:700 18px/1 var(--f-disp);color:var(--b-sisal-2);font-variant-numeric:tabular-nums}
-#play #scores .ps .strip .bx b{color:var(--b-red)}
+#play #scores .ps .strip .bx b{color:var(--b-rot-t)}
 #play #scores .ps .lg{grid-column:3;grid-row:1/3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   min-width:44px;padding:0 var(--s2);align-self:stretch;background:none;border:0}
 #play #scores .ps .lg b{font:800 30px/1 var(--f-disp);color:var(--b-sisal);font-variant-numeric:tabular-nums}
@@ -73,7 +73,7 @@
   #play .ctl button{min-height:50px}
 }
 /* Überworfen: Rest springt zurück, Feld wird stumpf */
-#play #scores .ps.now.bust .sc{background:var(--b-raise);color:var(--b-red)}
+#play #scores .ps.now.bust .sc{background:var(--b-raise);color:var(--b-rot-t)}
 /* Leg gecheckt */
 #play #scores .ps.now.out .sc,#play #scores .ps.now.out .stripe{background:var(--b-green)}
 /* Match gewonnen */
@@ -122,7 +122,7 @@
 #play #hint.fin small.alt{flex-basis:100%;font:600 var(--t-small)/1.3 var(--f-body);color:var(--b-chalk);opacity:.85;letter-spacing:0}
 #play #hint.setup{display:block;background:var(--b-surface);color:var(--b-sisal-2);font-size:15px;line-height:1.45}
 #play #hint.setup b{font:800 22px/1 var(--f-disp);color:var(--b-sisal)}
-#play #hint.bust{color:var(--b-red);font:800 26px/1 var(--f-disp);box-shadow:inset 0 4px 0 var(--b-red)}
+#play #hint.bust{color:var(--b-rot-t);font:800 26px/1 var(--f-disp);box-shadow:inset 0 4px 0 var(--b-red)}
 #play #hint.bust .soft{font:400 var(--t-small)/1.3 var(--f-body);text-transform:none;color:var(--b-sisal-2)}
 #play #hint.won{background:var(--b-green);color:var(--b-chalk);font:800 26px/1 var(--f-disp)}
 #play #hint.won .soft{font:400 var(--t-small)/1.3 var(--f-body);text-transform:none;color:var(--b-chalk);opacity:.85}
@@ -133,7 +133,7 @@
 #play #clock .clock-bar i{display:block;height:100%;background:var(--b-sisal-2);transition:width .2s linear}
 #play #clock b{font:800 22px/1 var(--f-disp);min-width:48px;text-align:right;color:var(--b-sisal);font-variant-numeric:tabular-nums}
 #play #clock.warn i,#play #clock.out i{background:var(--b-red)}
-#play #clock.warn b,#play #clock.out b{color:var(--b-red)}
+#play #clock.warn b,#play #clock.out b{color:var(--b-rot-t)}
 #play #clock.done b{color:var(--b-sisal-3)}
 
 /* ---------- Drei Pfeile und Summe ---------- */
@@ -184,7 +184,7 @@ body.playing:has(#play) #toast{top:calc(var(--s2) + env(safe-area-inset-top,0px)
 #play #pad .pdisp .label{flex:1;font:600 var(--t-small)/1.2 var(--f-body);letter-spacing:0;text-transform:none;color:var(--b-sisal-2)}
 #play #pad .pdisp b{font:800 60px/1 var(--f-disp);color:var(--b-sisal);font-variant-numeric:tabular-nums}
 #play #pad .pdisp small{font:700 18px/1 var(--f-disp);color:var(--b-sisal-2)}
-#play #pad .pdisp.bad b{color:var(--b-red)}
+#play #pad .pdisp.bad b{color:var(--b-rot-t)}
 #play #pad .quick{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:1px;background:var(--b-wire);border-radius:var(--b-r);overflow:hidden}
 #play #pad .quick button{min-height:44px;padding:0;border:0;border-radius:0;background:var(--b-surface);color:var(--b-sisal);font:800 18px/1 var(--f-disp);font-variant-numeric:tabular-nums}
 #play #pad .keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s1)}

@@ -57,7 +57,7 @@
 .item .price.st-short{color:var(--b-sisal-3)}
 .item .price.st-own,.item .price.st-eq,.item .price.st-off{font:600 var(--t-small)/22px var(--f-body);color:var(--b-sisal-2)}
 .item .price.st-eq{color:var(--b-sisal)}
-.item .price .ick{font-size:16px;color:var(--b-green)}
+.item .price .ick{font-size:16px;color:var(--b-gruen-t)}
 .item.own .price{color:var(--b-sisal-2)}
 .it-tag{position:absolute;z-index:2;left:var(--s2);top:var(--s2);padding:2px 8px;border-radius:99px;background:var(--b-night);color:var(--b-sisal-2);font:600 var(--t-small)/1.3 var(--f-body)}
 .it-tag.new{background:var(--b-red);color:var(--b-chalk)}

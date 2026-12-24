@@ -15,7 +15,7 @@ const svg=(d,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="n
 const IC={phone:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',share:'<path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/>',
   redo:'<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/>',board:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4"/>'};
-const ico=(k,s)=>window.ICON?window.ICON(k,s):svg(IC[k],s);
+const ico=(k,s)=>(window.ICON&&window.ICON(k,s))||svg(IC[k],s);
 
 /* ---------- Transport-Kapsel: ein Realtime-Kanal mit Broadcast und Presence, baut sich selbst wieder auf ---------- */
 function Link(code,role,me,on){

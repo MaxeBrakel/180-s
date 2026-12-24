@@ -1,0 +1,98 @@
+/* 180's Farbwelt: kräftiges Blau als Grund, bunte Kacheln, runde Ecken. Überschreibt die Grundwerte aus brand.css */
+:root{--b-night:#22337a;--b-surface:#304798;--b-raise:#3d56ad;--b-wire:#5269bd;--b-sisal:#f5f7ff;--b-sisal-2:#d3dbfa;--b-sisal-3:#bcc7f2;
+  --b-red:#dc343c;--b-green:#12855a;--b-brass:#ffc44d;--b-chalk:#fff;--b-titel:#fff;--b-r:16px;--b-r-btn:14px;--b-shadow:0 14px 36px rgba(9,16,48,.45);
+  --b-rot-t:#ffa19c;--b-gruen-t:#7fe8bd;--k-gelb:#ffc44d;--k-mint:#4fd6a0;--k-himmel:#7cc0ff;--k-flieder:#c0a4ff;--k-tinte:#121b40}
+#nav{background:#1a2862;backdrop-filter:none;-webkit-backdrop-filter:none}
+#cTools:not([hidden]){background:var(--b-surface)}
+#toast div{color:var(--k-tinte)}
+.item .pv,#modal .pv,.stage3d{background:radial-gradient(circle at 50% 35%,#5f7ad6,#304798 75%)}
+.btn-hot,.btn-acc{--b-r-btn:14px}
+
+/* ---------- Kacheln auf der Startseite ---------- */
+.hub-lead{position:relative;overflow:hidden;border-top:0;border-radius:22px;background:var(--b-red);color:#fff;padding:20px}
+.hub-lead:hover,.hub-lead:active{background:#c72b33}
+.hub-lead :is(.hub-k,.hub-t,.hub-s){color:#fff}
+.hub-lead .hub-t{font-size:clamp(60px,19vw,104px);margin:6px 0 10px}
+.hub-lead .hub-go{background:#fff;color:var(--k-tinte);border-radius:14px;min-height:56px;font-size:24px}
+.hub-lead::before{content:"";position:absolute;right:-64px;top:-64px;width:230px;height:230px;border-radius:50%;background:repeating-radial-gradient(circle,rgba(255,255,255,.16) 0 17px,transparent 17px 36px)}
+.hub-lead>*{position:relative}
+.hub-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.hub-rows .hub-row,.hub-rows .hub-row:last-child{position:relative;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;min-height:148px;padding:16px;border:0;border-radius:22px;background:var(--kf,var(--b-surface));color:var(--kt,var(--k-tinte));overflow:hidden}
+.hub-rows .hub-row:is(:hover,:active){background:var(--kf,var(--b-surface));filter:brightness(.95)}
+.hub-rows .hub-row::after{display:none}
+.hub-rows .hub-ix{width:44px;height:44px;color:inherit;margin-bottom:auto}
+.hub-rows .hub-ix svg{width:44px;height:44px;stroke-width:1.6}
+.hub-rows .hub-rt{flex:none;width:100%}
+.hub-rows .hub-rt b{font:800 27px/.95 var(--f-disp);color:inherit}
+.hub-rows .hub-rt small{font-size:14px;line-height:1.25;color:inherit;margin-top:4px;display:block}
+.hub-rows .breit{grid-column:1/-1;min-height:112px!important;flex-direction:row-reverse!important;align-items:center!important}
+.hub-rows .breit .hub-rt{flex:1}.hub-rows .breit .hub-ix{margin:0;width:64px;height:64px}.hub-rows .breit svg{width:64px;height:64px}
+.hub-rows .breit .hub-rt b{font-size:32px}
+.k-gelb{--kf:var(--k-gelb)}.k-mint{--kf:var(--k-mint)}.k-himmel{--kf:var(--k-himmel)}.k-flieder{--kf:var(--k-flieder)}.k-weiss{--kf:#fff}
+@media (min-width:700px){.hub-rows .hub-row{min-height:170px}}
+
+/* ---------- Punktetafel: Figur oben in der Mitte, darunter Name und große Zahl ---------- */
+#play #scores:is([data-n="1"],[data-n="2"]) .ps{position:relative;border-radius:22px;grid-template-rows:auto minmax(0,1fr) auto;padding-bottom:18px}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps .pl{grid-area:1/1/2/4;flex-direction:column;align-items:center;justify-self:center;gap:4px;max-width:100%;text-align:center}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps:is(.now,:not(.now)) .pl>:is(svg,img,img.av3){flex:none;width:clamp(44px,24cqw,84px);height:clamp(44px,24cqw,84px);border-radius:50%;background:rgba(255,255,255,.14);box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps .who>b{text-transform:none;font-size:clamp(20px,11cqw,36px)}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps .lg{position:absolute;right:10px;top:10px;flex-direction:column;align-items:center;gap:0;padding:0}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps .lg.st{right:auto;left:10px}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps .lg b{font-size:clamp(24px,13cqw,46px)}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps:not(.now) .sc{color:var(--b-sisal)}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps .strip{justify-content:center;gap:6px}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps .strip span{display:inline-flex;align-items:baseline;gap:5px;padding:3px 9px 4px;border-radius:99px;background:rgba(10,18,56,.28);white-space:nowrap}
+#play #scores:is([data-n="1"],[data-n="2"]) .ps .strip b{font-size:clamp(17px,8cqw,30px)}
+#play[data-mode="x01"] #scores[data-n="2"] .ps .strip span:nth-child(2):not(:last-child){display:none}
+#play #turn button,#play #turn .sum{border-radius:14px}
+#play #hint.wm{border-radius:16px}#play #hint.wm .wf{border-radius:12px}
+
+/* ---------- Herunterzählen (js/runter.js) ---------- */
+#play .sc{position:relative}
+.rz-t{visibility:hidden}
+.rz{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;line-height:1}
+.rz>span{display:block;height:1em;width:1ch;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
+.rz i{display:block;font-style:normal;will-change:transform}
+.rz i::before{content:attr(data-z);white-space:pre;display:block;line-height:1;text-align:center}
+.rz-b{position:absolute;left:0;right:0;bottom:0;height:8px;background:rgba(10,18,56,.35)}
+.rz-b>*{position:absolute;inset:0;transform-origin:0 50%}
+.rz-b s{background:var(--k-gelb)}.rz-b i{background:#fff}
+.rz-f{position:fixed;left:0;top:0;z-index:40;pointer-events:none;padding:2px 14px 4px;border-radius:14px;font:800 54px/1 var(--f-disp);background:#fff;color:var(--k-tinte);will-change:transform}
+.rz-f.m2{background:var(--k-mint)}.rz-f.m3{background:var(--k-gelb);font-size:66px}
+@keyframes rzf{0%,100%{box-shadow:inset 0 0 0 0 var(--k-mint)}40%{box-shadow:inset 0 0 0 7px var(--k-mint)}}
+.rz-finish{animation:rzf .9s .75s ease-out}
+@media (min-width:700px){.rz-f{font-size:84px}.rz-f.m3{font-size:104px}.rz-b{height:12px}}
+#play #turn{background:none;gap:6px;border-radius:0;overflow:visible}
+#play #turn button.next{box-shadow:inset 0 0 0 3px var(--k-gelb)}#play #turn button.next::after{display:none}
+/* Mehr als zwei Spieler: schmaler Balken in der Zeile */
+#play #scores .ps{position:relative}
+#play #scores:not([data-n="1"],[data-n="2"]) .rz-b{height:4px}
+#play #hint.wm .wf.ja::after{border-color:var(--b-gruen-t)}#play #hint.wm.fin .wf.ja::after{border-color:#fff}
+#play .crk svg{color:inherit}#play #extra .crk .shut svg{stroke:var(--b-gruen-t)}
+#play #hint.wm{flex:none}
+.pcard,.pc{border-top-color:transparent}
+@media (orientation:landscape) and (max-height:500px) and (min-width:560px){#play #scores:is([data-n="1"],[data-n="2"]) .ps{border-radius:16px;padding-bottom:9px}.rz-b{height:5px}#play #scores[data-n="1"] .ps .sc{font-size:min(72cqw,14vh)}.hub-lead .hub-t{font-size:60px}}
+@media (min-width:700px) and (min-height:560px) and (orientation:landscape){#play>section.col>*{flex-shrink:0}#play #scores{flex:1 1 0!important;min-height:200px!important}#play{--tafel:min(36vh,24vw)}}
+/* Der Zielkreis ist nur Schmuck: als Hintergrund, damit nichts aus dem Knopf ragt */
+.hub-lead::before{display:none}
+.hub-lead{background:repeating-radial-gradient(circle at calc(100% - 50px) 50px,rgba(255,255,255,.15) 0 17px,transparent 17px 36px) no-repeat right top/170px 170px,var(--b-red)}
+.hub-lead:hover,.hub-lead:active{background-color:#c72b33}
+/* Kleine Handys: Figur neben dem Namen, sonst fehlt der Scheibe der Platz */
+@media (orientation:portrait) and (max-width:699px) and (max-height:760px){
+  #play #scores:is([data-n="1"],[data-n="2"]) .ps{padding:6px 8px 12px;border-radius:18px}
+  #play #scores:is([data-n="1"],[data-n="2"]) .ps .pl{flex-direction:row;justify-self:start;gap:6px;grid-area:1/1}
+  #play #scores:is([data-n="1"],[data-n="2"]) .ps:is(.now,:not(.now)) .pl>:is(svg,img,img.av3){width:30px;height:30px}
+  #play #scores:is([data-n="1"],[data-n="2"]) .ps .who>b{font-size:20px}
+  #play #scores:is([data-n="1"],[data-n="2"]) .ps .lg{position:static;flex-direction:row;align-items:baseline;gap:4px}
+  #play #scores:is([data-n="1"],[data-n="2"]) .ps .lg b{font-size:24px}
+  #play #scores:is([data-n="1"],[data-n="2"]) .ps .strip span{padding:0 7px 1px}
+  #play #scores:is([data-n="1"],[data-n="2"]) .ps .strip b{font-size:17px}
+  .rz-b{height:5px}
+  #play[data-mode="cricket"] #scores:is([data-n="1"],[data-n="2"]) .ps{padding:4px 8px}
+}
+/* Allein im Spiel: Tafel flacher, dafür größere Scheibe */
+@media (orientation:portrait) and (max-width:699px) and (min-height:761px){
+  #play #scores[data-n="1"] .ps .pl{flex-direction:row!important;gap:10px}
+  #play #scores[data-n="1"] .ps:is(.now,:not(.now)) .pl>:is(svg,img,img.av3){width:44px;height:44px}
+  #play #scores[data-n="1"] .ps .sc{font-size:min(72cqw,15vh)}
+}

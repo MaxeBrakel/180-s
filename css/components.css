@@ -31,7 +31,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none}
 .btn-acc:disabled,.btn-acc:disabled:active{background:var(--b-raise);border-color:var(--b-raise);color:var(--b-sisal-3)}
 
 /* Gefahr: umrandet in Rot, damit sie sich vom Hauptknopf abhebt */
-.btn-hot{background:transparent;border-color:var(--b-red);color:var(--b-red)}
+.btn-hot{background:transparent;border-color:var(--b-red);color:var(--b-rot-t)}
 .btn-hot:active,.btn-hot[data-state=pressed]{background:color-mix(in srgb,var(--b-red) 14%,transparent);border-color:var(--b-red)}
 .btn-hot:disabled{border-color:var(--b-wire);background:transparent}
 
@@ -195,7 +195,7 @@ button.li:active,.li[data-state=pressed]{background:var(--b-raise)}
 #modal .li[data-act=toggle].on,#modal .li[data-act=padtogS].on{background:var(--b-surface)}
 #modal .li[data-act=toggle]:active,#modal .li[data-act=padtogS]:active{background:var(--b-raise)}
 /* Einstellungen: Gefahrzeile am Ende ruhig, nur die Schrift rot */
-#modal .li[data-act=delprof] b{color:var(--b-red)}
+#modal .li[data-act=delprof] b{color:var(--b-rot-t)}
 
 /* ---------- Meldungen ---------- */
 #toast{gap:var(--s2)}

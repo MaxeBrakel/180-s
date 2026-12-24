@@ -4,9 +4,9 @@ body:has(.st) #top{display:none}
 .st-b{position:absolute;right:-52vmin;top:-74vmin;width:112vmin;opacity:.5;pointer-events:none}
 .st-b svg{display:block;width:100%;height:auto}
 .st-k{position:relative;width:100%;max-width:440px;margin:0 auto;display:grid;gap:16px}
-.st h1{font:800 84px/.85 var(--f-disp);color:var(--b-chalk)}.st h1 span{color:var(--b-red)}
+.st h1{font:800 84px/.85 var(--f-disp);color:var(--b-titel)}.st h1 span{color:var(--b-rot-t)}
 .st-k>p:not(.hot){font-size:18px;line-height:1.4;color:var(--b-sisal);max-width:34ch}
-.st h2{font:700 30px/1.1 var(--f-disp);color:var(--b-chalk)}
+.st h2{font:700 30px/1.1 var(--f-disp);color:var(--b-titel)}
 .st-tabs button{flex:1;font-size:17px;min-height:50px}
 .st-form{display:grid;gap:14px}
 .st-f{display:grid;gap:6px}.st-f label{font-weight:600;font-size:16px;color:var(--b-sisal)}

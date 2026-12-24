@@ -67,7 +67,7 @@
 .hub-bar{display:block;height:2px;margin-top:6px;background:var(--b-wire)}
 .hub-bar i{display:block;height:100%;background:var(--b-green)}
 .hub-c{font:800 18px/1 var(--f-disp);font-variant-numeric:tabular-nums;color:var(--b-sisal-2);white-space:nowrap}
-.hub-task.done .hub-c{font:600 var(--t-small)/1 var(--f-body);color:var(--b-green)}
+.hub-task.done .hub-c{font:600 var(--t-small)/1 var(--f-body);color:var(--b-gruen-t)}
 
 /* Weitere Wege: leise Zeilen */
 .hub-rows{display:flex;flex-direction:column}
@@ -78,13 +78,13 @@
 .hub-row::after{content:"";width:8px;height:8px;flex:none;margin-right:var(--s2);border:solid var(--b-sisal-3);border-width:2px 2px 0 0;transform:rotate(45deg)}
 .hub-ix{width:24px;height:24px;flex:none;color:var(--b-sisal-2)}
 .hub-ix svg{display:block;width:24px;height:24px}
-.hub-row[aria-current] .hub-ix{color:var(--b-red)}
+.hub-row[aria-current] .hub-ix{color:var(--b-rot-t)}
 .hub-lead + .hub-row{margin-top:calc(var(--s3) * -1);border-bottom:1px solid var(--b-wire)}
 
 /* Letzte Spiele */
 .hub-game{display:flex;align-items:center;gap:var(--s3);min-height:56px;padding:var(--s2) 0;border-top:1px solid var(--b-wire)}
 .hub-res{font:600 var(--t-small)/1 var(--f-body);color:var(--b-sisal-3);white-space:nowrap}
-.hub-res.win{color:var(--b-green)}
+.hub-res.win{color:var(--b-gruen-t)}
 
 /* Quer und breit: Aktion links, Form rechts */
 @media (min-width:700px){

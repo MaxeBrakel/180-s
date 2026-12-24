@@ -16,7 +16,7 @@
 .mscore{font:900 44px var(--disp);margin-top:4px;letter-spacing:.04em}
 table.ms th[scope=row]{text-align:left;font-size:13px;letter-spacing:.02em;text-transform:none;color:var(--soft);font-weight:600}
 table.ms th[scope=col]{text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)}
-table.ms td.best{color:var(--acc);font-weight:800}
+table.ms td.best{color:var(--b-rot-t);font-weight:800}
 table.ms td small{color:var(--soft);font-size:11px}
 .legs .li{display:flex;align-items:center;gap:10px}
 .legs .lgn{font-size:24px;min-width:26px;color:var(--soft)}
