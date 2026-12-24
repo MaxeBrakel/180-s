@@ -83,7 +83,7 @@ let pass=0,fail=0;const ok=(c,m,x)=>{if(c)pass++;else{fail++;console.log('  FAIL
   ok(w.length===20&&w.every(([l,t,n,x])=>t===n&&x.includes('Stufe '+l+' ')),'Auswahl zeigt 20 Stufen mit Namen');
   await pg.click('#modal [data-act=pickbot][data-l="6"]');await warte(pg,()=>view==='game');
   ok(await pg.evaluate(n=>G.ps[1].name===n&&G.ps[1].bot===6,w[5][2]),'Wer angetippt wird, spielt auch');
-  const fr=await pg.evaluate(()=>{clearTimeout(botTimer);while(G.cur!==0)wurf(0);const v=me().botMax;for(let i=0;i<9;i++)wurf(0);spieleBis(0);return{v,over:G.over,b:me().botMax,vs:me().hist[0]?.vs,n:G.ps[1].name}});
+  const fr=await pg.evaluate(()=>{clearTimeout(botTimer);while(G.cur!==0)wurf(0);const v=me().botMax=4;spieleBis(0);return{v,over:G.over,b:me().botMax,vs:me().hist[0]?.vs,n:G.ps[1].name}});
   ok(fr.over===0?fr.b===6&&fr.vs===fr.n:fr.b===fr.v,'Freischaltung hängt an der Stufe, im Verlauf steht der gespielte Name',fr);
   await pg.context().close();
 
