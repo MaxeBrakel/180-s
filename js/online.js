@@ -158,7 +158,9 @@ function onLive(m,from){
   const d=(Array.isArray(m.d)?m.d:[]).slice(0,3).map(cleanDart);if(d.some(x=>!x))return;
   ON.lastLive=Date.now();showDarts(d);if(view==='game')updPlay()}
 function showDarts(d){
-  sel=null;const same=G.turn.length<=d.length&&G.turn.every((x,i)=>x.n===d[i].n&&x.m===d[i].m);
+  const v=window.Nah?.stand();sel=null;const same=G.turn.length<=d.length&&G.turn.every((x,i)=>x.n===d[i].n&&x.m===d[i].m);
+  // Gegner hat korrigiert: Pfeile tauschen, gefeiert wird nur, was dadurch besser geworden ist
+  if(!same&&d.length<=G.turn.length){G.turn=d.map(x=>({...x}));saveG();window.Nah?.nach(v);return}
   const was=ON.applying;ON.applying=true;try{if(!same)G.turn=[];for(let i=G.turn.length;i<d.length;i++)throwDart({...d[i]},'net')}finally{ON.applying=was}
   G.turn=d.map(x=>({...x}));saveG()}
 

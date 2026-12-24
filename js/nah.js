@@ -17,7 +17,10 @@ function bild(px,guete){
   x.drawImage(video,a*k,b*k,(e-a)*k,(f-b)*k,(a-x0)*m,(b-y0)*m,(e-a)*m,(f-b)*m);
   return{d:c.toDataURL('image/jpeg',guete),q:Cam.pts.map(p=>[+((p[0]-x0)/(2*r)).toFixed(4),+((p[1]-y0)/(2*r)).toFixed(4)])}}
 const gut=p=>p&&typeof p.d==='string'&&p.d.length<240000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.d)&&Array.isArray(p.q)&&p.q.length===4&&p.q.every(v=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite));
-function neu(p){if(!gut(p))return;letztes={d:p.d,q:p.q,t:Date.now()};online()}
+function neu(p){if(!gut(p))return;letztes={d:p.d,q:p.q,t:Date.now()};merke();online()}
+// Bild je Aufnahme, damit eine Korrektur auch nach dem Weiterschalten das richtige findet
+const bilder=new Map(),schl=()=>[G.t0,G.leg,G.cur,cur().rem,G.log?.length].join('|');
+function merke(){if(!G||G.over!==null||!G.turn.length)return;const k=schl();bilder.delete(k);bilder.set(k,letztes);if(bilder.size>4)bilder.delete(bilder.keys().next().value)}
 /* ---------- Fahrt auf die Pfeile ---------- */
 let lauf=0,jetzt=null;
 function aus(){lauf++;document.getElementById('nah')?.remove();const f=jetzt;jetzt=null;f?.(false)}
@@ -51,16 +54,38 @@ confetti=function(){const a=arguments;if(sammeln||vorher)reihe.push(['konf',()=>
 const leeren=ja=>{const l=reihe;reihe=[];if(!ja)return;const j=SET.cheer&&l.some(x=>x[0]==='jubel');for(const[k,f]of l)if(!(j&&k==='zahl'))f()};
 const _throw=throwDart;
 throwDart=function(d,src){
+  if(G&&G.over===null&&sel!==null&&src!=='bot'&&src!=='cam'&&src!=='net'){
+    const i=sel,g=G,alt=G.turn[i],v=stand();_throw.apply(this,arguments);
+    if(G===g&&G.turn[i]&&G.turn[i]!==alt){ort(alt,G.turn[i]);saveG();nach(v)}return}
   const n=G?G.turn.length:0,g=G,t=Date.now();
   if(src==='cam'&&Cam.stream&&G&&G.over===null){const b=bild(720,.72);if(b)neu(b)}
   sammeln=true;try{_throw.apply(this,arguments)}finally{sammeln=false}
+  if(src==='cam'&&letztes&&letztes.t>=t)merke();
   if(!fahre(g,n,src,t)&&!vorher)leeren(true)};
+/* ---------- Korrektur: wird aus 125 eine 140, gibt es Ansage, Zoom und Jubel nachträglich ---------- */
+const stand=()=>{if(!G||G.over!==null)return null;const j=judge();return{sum:j.bust?0:j.sum,win:!!j.win,bust:!!j.bust}};
+// Ring an die Stelle im richtigen Feld, die der Kamera am nächsten liegt, der Finger tippt ja nur ungefähr
+function ort(a,b){if(!a||!b.m||!Number.isFinite(a.x)||!Number.isFinite(a.y))return;let k=null;
+  for(let x=-30;x<=30;x++)for(let y=-30;y<=30;y++){const e=Math.hypot(x,y);if(e>30||k&&e>=k.e)continue;const h=hitAt(a.x+x,a.y+y);if(h.n===b.n&&h.m===b.m)k={e,x:a.x+x,y:a.y+y}}
+  if(k){b.x=k.x;b.y=k.y}}
+function nach(v){
+  if(!v||!G||G.over!==null)return;const j=judge();if(!j.done)return;
+  if(j.bust){if(!v.bust)say('Überworfen');return}
+  const sieg=j.win&&!v.win;if(!sieg&&j.sum===v.sum)return;
+  say(sieg?`Game shot! ${cur().name}`:j.sum===180?'Hundert-achtzig!':j.sum?String(j.sum):'No score');
+  if(G.mode!=='x01'||!sieg&&(j.sum<v.sum||j.sum<100))return;
+  aus();vorher=null;reihe=[];window.jubelAus?.();
+  const netz=G.online&&!OnBild.dran(),L=netz?(gast&&gast.von===OnBild.wer()&&gast.s===OnBild.stand()?gast:null):bilder.get(schl());
+  if(L&&SET.nah!==false&&(j.win||j.sum>=140))zoom(j,0,()=>L);
+  if(j.sum===180)confetti(160);window.jubelFuer?.(j)}
+function zoom(j,seit,quelle){
+  const turn=G.turn.slice(0,j.used),p=vorher=fahrt(turn,j.win?`Checkout ${j.sum}`:String(j.sum),turn.map(lab).join('  ·  '),seit,quelle);
+  p.then(ja=>{if(vorher===p){vorher=null;leeren(ja)}});return true}
 function fahre(g,n,src,t){
   const netz=src==='net'&&G?.online&&gast&&gast.von===OnBild.wer()&&gast.s===OnBild.stand();
   if(SET.nah===false||src!=='cam'&&!netz||!G||G!==g||G.mode!=='x01'||G.turn.length<=n)return false;
   const j=judge();if(!j.done||j.bust||!(j.win||j.sum>=140))return false;
-  const turn=G.turn.slice(0,j.used),p=vorher=fahrt(turn,j.win?`Checkout ${j.sum}`:String(j.sum),turn.map(lab).join('  ·  '),netz?t-400:Cam.stream?t-50:t,netz?()=>gast:undefined);
-  p.then(ja=>{if(vorher===p){vorher=null;leeren(ja)}});return true}
+  return zoom(j,netz?t-400:Cam.stream?t-50:t,netz?()=>gast:undefined)}
 const _undo=undo;undo=function(){aus();vorher=null;reihe=[];sperr=Date.now()+400;return _undo.apply(this,arguments)};
 const _go=go;go=function(v){if(v!=='game'&&v!=='summary'){aus();vorher=null;reihe=[]}return _go.apply(this,arguments)};
 /* ---------- Online: eigene Scheibe zeigen, fremde ansehen ---------- */
@@ -81,5 +106,5 @@ settingsModal=function(){_set.apply(this,arguments);const l=document.querySelect
   l.insertAdjacentHTML('beforeend',z('nah',SET.nah!==false,'Nahaufnahme','Bei Finish, 180 und ab 140 fährt das Kamerabild auf deine Pfeile')+
     z('onBild',!!SET.onBild,'Meine Scheibe online zeigen','Dein Gegner sieht nach jedem Pfeil ein Foto deiner Scheibe. Nur der Bereich um die Scheibe, nichts wird gespeichert.'))};
 ACT.nahAn=el=>{const k=el.dataset.k;SET[k]=k==='nah'?SET.nah===false:!SET[k];saveS();if($('onBildS'))go('online');else settingsModal()};
-window.Nah={neu,fremd,senden:f=>{const b=bild(640,.68);if(b)f({k:'brett',...b})},get bild(){return letztes}};
+window.Nah={neu,fremd,senden:f=>{const b=bild(640,.68);if(b)f({k:'brett',...b})},stand,nach,get bild(){return letztes}};
 })();

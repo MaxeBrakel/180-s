@@ -142,6 +142,7 @@ function szene(pt,cap,sub,sz){
 const abbruch=()=>{if(szEnde){szEnde();busy=0}},_undoSz=undo,_goSz=go;
 undo=function(){abbruch();return _undoSz.apply(this,arguments)};
 go=function(v){if(v!=='game'&&v!=='summary')abbruch();return _goSz.apply(this,arguments)};
+window.jubelAus=()=>{abbruch();document.getElementById('cheer')?.remove();busy=0};
 window.cheer=function(pt,cap,sub,big,force,sz){
   if(!SET.cheer&&!force)return;
   if(Date.now()<busy&&!force)return;
@@ -165,7 +166,10 @@ throwDart=function(d,src){
   const before=G?G.turn.length:0,g0=G;
   _throw.apply(this,arguments);
   if(!G||G!==g0||G.mode!=='x01'||G.turn.length<=before)return;
-  const j=judge();if(!j.done)return;const pt=cur(),last=G.turn[j.used-1]||{};
+  jubelFuer(judge())};
+// Auch nach einer Korrektur aufrufbar (js/nah.js)
+window.jubelFuer=function(j){
+  if(!j.done)return;const pt=cur(),last=G.turn[j.used-1]||{};
   if(j.win){const bull=last.n===25&&last.m===2,co=j.sum;
     if(co>=81||bull)setTimeout(()=>cheer(pt,co===170?'Big Fish':co+'',bull?'Bull-Finish':'Checkout',true,undefined,co>=100?{art:'sz_fin',zahl:co}:undefined),250);return}
   if(j.bust)return;
