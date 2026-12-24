@@ -33,14 +33,20 @@ function cleanDart(d){if(!d||typeof d!=='object')return null;let n=d.n|0,m=d.m|0
   const o={n,m,src:SRC.includes(d.src)?d.src:'tap'};if(isFinite(d.x)&&isFinite(d.y)&&d.x!=null&&d.y!=null){o.x=Math.max(-240,Math.min(240,+(+d.x).toFixed(1)));o.y=Math.max(-240,Math.min(240,+(+d.y).toFixed(1)))}return o}
 function cleanOpts(o){o=o&&typeof o==='object'?o:{};const pick=(v,l,d)=>l.includes(v)?v:d;
   return{mode:pick(o.mode,['x01','cricket'],'x01'),start:pick(+o.start,[301,501,701],501),out:pick(+o.out,[1,2,3],2),legs:pick(+o.legs,[1,2,3,4,5,7],1),sets:pick(+o.sets,[0,2,3,4],0),
-    rounds:pick(+o.rounds,[15,20,25],20),clock:pick(+o.clock,CLOCKS,60),first:pick(o.first,['rand','list'],'rand')}}
+    rounds:pick(+o.rounds,[15,20,25],20),clock:pick(+o.clock,CLOCKS,60),first:pick(o.first,['rand','list','bull'],'rand')}}
+// Stand des Ausbullens: wer wirft, wo die Pfeile stecken, Ergebnis der Runde
+function cleanBull(b){if(!b||typeof b!=='object')return null;const L=a=>(Array.isArray(a)?a:[]).map(cleanId).filter(Boolean).slice(0,MAXP),id=cleanId(b.id),order=L(b.order),dran=L(b.dran).filter(i=>order.includes(i));
+  if(!id||order.length<2||!dran.length)return null;const w={};for(const i of dran)if(b.w?.[i])w[i]=Bull.wurf(b.w[i]);
+  const a=b.aus&&['stechen','ende'].includes(b.aus.art)?{art:b.aus.art,ids:L(b.aus.ids),order:L(b.aus.order)}:null;
+  return{id,order,dran,w,runde:Math.max(1,b.runde|0),aus:a&&a.ids.length&&a.order.length>1?a:null}}
 function cleanRoom(r){
   if(!r||typeof r!=='object'||r.code!==ON.code)return null;
   const order=(Array.isArray(r.order)?r.order:[]).map(cleanId).filter(Boolean).slice(0,MAXP*2);
   const seats=Array.isArray(r.seats)?r.seats.map(cleanId).filter(Boolean).slice(0,MAXP):null;
   const names={},meta={};for(const id of new Set([...order,...(seats||[])])){names[id]=cleanName(r.names?.[id]);const m=cleanMeta(r.meta?.[id]);if(m)meta[id]=m}
   const host=cleanId(r.host);if(!host)return null;
-  return{code:ON.code,host,order,names,meta,o:cleanOpts(r.o),status:r.status==='game'&&seats&&seats.length>=2?'game':'lobby',gid:cleanId(r.gid),seats,ver:Math.max(0,r.ver|0),t0:+r.t0||0}}
+  const bull=r.status==='bull'?cleanBull(r.bull):null;
+  return{code:ON.code,host,order,names,meta,o:cleanOpts(r.o),status:r.status==='game'&&seats&&seats.length>=2?'game':bull?'bull':'lobby',bull,gid:cleanId(r.gid),seats,ver:Math.max(0,r.ver|0),t0:+r.t0||0}}
 function cleanEntry(e){
   if(!e||typeof e!=='object'||!['v','skip','r'].includes(e.k))return null;const by=cleanId(e.by),pid=cleanId(e.pid);if(!by||!pid)return null;
   const o={k:e.k,by,pid,s:e.s|0,a:cleanId(e.a)};if(e.k!=='r'){const d=(Array.isArray(e.d)?e.d:[]).slice(0,3).map(cleanDart);if(d.some(x=>!x))return null;o.d=e.k==='skip'?[]:d}
@@ -90,6 +96,7 @@ function onMsg(m){
     case'commit':return onCommit(m,from);
     case'live':return onLive(m,from);
     case'bild':if(live()&&from===curId())window.Nah?.fremd(m,from);return;
+    case'bull':if(isAuth())bullWurf(from,m);return;
     case'bye':return onBye(from);
     case'full':if(!R()||!R().order.includes(myId)){leave(true);ON.err='Der Raum ist voll.';go('online')}return;
   }}catch(e){console.warn('online',e)}}
@@ -102,7 +109,7 @@ function onHello(m,from){
     r.order.push(from);changed=true}
   if(meta&&(r.status==='lobby'||!r.seats?.includes(from))){if(r.names[from]!==meta.name||!r.meta[from]){r.names[from]=meta.name;r.meta[from]=meta;changed=true}}
   if(changed){r.ver++;save()}
-  if(changed||r.status==='lobby'||m.gid!==r.gid||(m.have|0)!==ON.log.length)send({t:'state',room:r,log:ON.log});
+  if(changed||r.status!=='game'||m.gid!==r.gid||(m.have|0)!==ON.log.length)send({t:'state',room:r,log:ON.log});
   if(m.gid===r.gid&&(m.have|0)>ON.log.length)send({t:'need',to:from});
   paint()}
 function onBye(from){const r=R();if(!r)return;delete ON.pres[from];
@@ -118,7 +125,7 @@ function adopt(room,log,from){
     ON.room=room;clearTimeout(joinT);ON.joining=0;
     if(newGame){ON.log=[];adoptLog(log,from,true);save();begin();return}}
   if(R().status==='game'&&Array.isArray(log)&&R().gid===room.gid)adoptLog(log,from);
-  save();paint()}
+  save();paint();bullSicht()}
 function adoptLog(log,from,force){
   if(!Array.isArray(log))return;const L=log.map(cleanEntry);if(L.some(e=>!e))return;
   let k=0;while(k<L.length&&k<ON.log.length&&L[k].pid===ON.log[k].pid)k++;
@@ -207,9 +214,10 @@ function rebuild(keepTurn){
 function begin(){
   const r=R();if(!r||r.status!=='game')return;
   if(seated()&&!prof(ON.pid))ON.pid=me()?.id||null;
-  rebuild(false);Cam.rearm?.();
+  const vomBull=view==='bull';rebuild(false);if(!vomBull)Cam.rearm?.();
   if(G.over===null&&!ON.log.length){go('game');say(`Game on! ${cur().name} beginnt`);toast(seated()?'Online-Spiel läuft. Jeder zählt an seiner Scheibe.':'Du schaust zu.')}
-  else if(view==='online')go('game')}
+  else if(view==='online'||view==='bull')go('game');
+  if(vomBull&&seated())Bull.starte(()=>{})}
 
 /* ---------- Eingriffe in die App ---------- */
 const _throw=throwDart;
@@ -281,7 +289,8 @@ setInterval(()=>{
   const left=clockLeft();
   if(left!=null&&left<=0&&!ON.expired&&myTurn()){ON.expired=true;toast('Zeit abgelaufen. Die restlichen Pfeile zählen als Daneben.');next()}
   const r=R();
-  if(r&&r.status==='lobby'&&r.host!==myId&&!here(r.host)&&ON.gone[r.host]&&Date.now()-ON.gone[r.host]>8000&&isAuth()&&ON.conn==='on'){r.host=myId;r.ver++;save();send({t:'state',room:r,log:ON.log});paint()}
+  bullTakt();
+  if(r&&r.status!=='game'&&r.host!==myId&&!here(r.host)&&ON.gone[r.host]&&Date.now()-ON.gone[r.host]>8000&&isAuth()&&ON.conn==='on'){r.host=myId;r.ver++;save();send({t:'state',room:r,log:ON.log});paint()}
   if(view==='game'&&G?.online)paintBar();
 },1000);
 document.addEventListener('toggle',e=>{if(e.target.classList?.contains('on-qr'))ON.qrOpen=e.target.open},true);
@@ -316,16 +325,43 @@ function share(){
   else copy(url,'Link kopiert. Schick ihn per Nachricht.')}
 function copy(t,ok){const fb=()=>{openModal(`<h2>Zum Kopieren</h2><p class="soft" style="margin:6px 0 12px">Text antippen, markieren und kopieren.</p><input readonly value="${esc(t)}" style="width:100%" onfocus="this.select()"><div class="list" style="margin-top:12px"><button data-act="closeM">Fertig</button></div>`)};
   try{navigator.clipboard.writeText(t).then(()=>toast(ok),fb)}catch{fb()}}
-function startMatch(rematch){
+/* ---------- Ausbullen: Der Schiedsrichter sammelt die Würfe und führt Buch, js/bull.js zeigt es ---------- */
+let bT=0,bK='',bFort={},bMein=null;
+const bull=()=>R()?.status==='bull'?R().bull:null;
+function bullSende(){const r=R();r.ver++;save();send({t:'state',room:r,log:ON.log});paint();bullSicht()}
+function bullStart(ids){const r=R();for(const id of ids){const m=id===myId?cleanMeta(meMeta()):ON.pres[id];if(m){r.names[id]=m.name;r.meta[id]=m}}
+  r.bull=Bull.neu(ids.slice(0,MAXP));r.status='bull';bFort={};bullSende()}
+function bullSicht(){const b=bull();
+  if(b){if(b.order.includes(myId)&&view!=='bull'&&view!=='camera'&&bK!==b.id){closeModal();go('bull')}bK=b.id;Bull.mal()}
+  else if(view==='bull'&&!Bull.state().lokal&&R()?.status!=='game')go('online')}
+function bullWurf(id,m){const b=bull();if(!b||m.id!==b.id||m.runde!==b.runde||b.aus||!b.dran.includes(id)||b.w[id])return;b.w[id]=Bull.wurf(m.d);bullFertig(b);bullSende()}
+const bWeg=id=>{if(here(id)){delete bFort[id];return false}bFort[id]=bFort[id]||Date.now();return Date.now()-bFort[id]>15000};
+function bullFertig(b){if(!b.aus&&b.dran.every(i=>b.w[i])){b.aus=Bull.werte(b);bT=Date.now()}}
+function bullTakt(){const b=bull();if(!b)return;
+  if(bMein&&bMein.id===b.id&&bMein.runde===b.runde&&!b.w[myId]&&Date.now()-bMein.at>2000)bullSenden();
+  if(isAuth()&&ON.conn==='on'){
+    if(!b.aus){const f=b.dran.filter(i=>!b.w[i]&&bWeg(i));if(f.length){for(const i of f)b.w[i]={weg:1};bullFertig(b);bullSende()}}
+    else{bT=bT||Date.now();if(Date.now()-bT>4200){bT=0;
+      const da=b.aus.order.filter(here);
+      if(b.aus.art==='ende'||da.length<2)startMatch(false,da);else{Bull.weiter(b);bullSende()}}}}
+  Bull.mal()}
+function bullSenden(){if(!bMein)return;bMein.at=Date.now();if(isAuth())bullWurf(myId,bMein);else send({t:'bull',id:bMein.id,runde:bMein.runde,d:bMein.d})}
+window.OnBull={stand:bull,ich:myId,name:nameOf,leiter:()=>isAuth(),fehlt:b=>b.dran.filter(i=>!here(i)).length,
+  warte:b=>bMein?.id===b.id&&bMein.runde===b.runde,wurf:d=>{const b=bull();if(b){bMein={id:b.id,runde:b.runde,d,at:0};bullSenden()}},
+  auslosen:()=>{const b=bull();if(b&&isAuth())startMatch(false,shuffled(b.order.filter(here)))},
+  abbruch:()=>{const r=R();if(r?.status!=='bull'||!isAuth())return;r.status='lobby';r.bull=null;bullSende()}};
+function startMatch(rematch,fest){
   const r=R();if(!r||!isAuth())return;
-  let ids=r.order.filter(here);
-  if(rematch&&r.seats){const prev=r.seats.filter(here),rot=prev.length?[...prev.slice(1),prev[0]]:[];ids=[...rot,...ids.filter(i=>!rot.includes(i))]}
+  let ids=fest||r.order.filter(here);
+  if(!fest&&r.o.first==='bull'&&ids.length>1)return bullStart(ids);
+  if(fest){if(ids.length<2&&r.status==='bull'){r.status='lobby';r.bull=null;bullSende()}}
+  else if(rematch&&r.seats){const prev=r.seats.filter(here),rot=prev.length?[...prev.slice(1),prev[0]]:[];ids=[...rot,...ids.filter(i=>!rot.includes(i))]}
   else if(r.o.first==='rand')ids=shuffled(ids);
   ids=ids.slice(0,MAXP);if(ids.length<2)return toast('Es müssen mindestens zwei Spieler im Raum sein.');
   const names={},meta={},used=new Set();
   for(const id of ids){let n=id===myId?cleanName(me()?.name):(ON.pres[id]?.name||r.names[id]||'Spieler'),k=2;const b=n;while(used.has(n.toLowerCase()))n=`${b.slice(0,13)} ${k++}`;used.add(n.toLowerCase());names[id]=n;meta[id]=id===myId?cleanMeta(meMeta()):(ON.pres[id]||r.meta[id]||null)}
   Object.assign(r.names,names);Object.assign(r.meta,meta);
-  Object.assign(r,{status:'game',gid:uid()+uid(),seats:ids,t0:Date.now()});r.ver++;ON.log=[];ON.pend=null;ON.pid=me()?.id||ON.pid;save();
+  Object.assign(r,{status:'game',bull:null,gid:uid()+uid(),seats:ids,t0:Date.now()});r.ver++;ON.log=[];ON.pend=null;ON.pid=me()?.id||ON.pid;save();
   send({t:'state',room:r,log:[]});begin()}
 
 /* ---------- Ansicht: Online-Raum ---------- */
@@ -356,7 +392,7 @@ function vOnline(){
     return`<div class="li on-p ${on?'':'off'}"><span class="on-av">${m?avatarSvg(m.av,{shirt:m.sh}):''}</span><div class="grow"><b>${esc(id===myId?cleanName(me()?.name):nameOf(id))}${id===myId?' <span class="on-tag">Du</span>':''}</b><small>${id===r.host?'Gastgeber · ':''}${m?'LV '+m.lv+' · ':''}${on?'verbunden':'getrennt'}</small></div></div>`};
   const link=location.origin+location.pathname+'?join='+r.code;
   let qr='';try{const q=qrcode(0,'M');q.addData(link);q.make();qr=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch{}
-  const startBtn=running?`<button class="btn-acc" data-act="onToGame">${seated()?'Zum Spiel':'Zuschauen'}</button>`
+  const startBtn=r.status==='bull'?`<button class="btn-acc" data-act="onBull">${r.bull?.order.includes(myId)?'Zum Ausbullen':'Beim Ausbullen zuschauen'}</button>`:running?`<button class="btn-acc" data-act="onToGame">${seated()?'Zum Spiel':'Zuschauen'}</button>`
     :auth?`<button class="btn-acc" data-act="onStart" ${pres>=2?'':'disabled'}>${inGame?'Revanche':'Anwurf'}</button>${pres<2?'<p class="soft on-wait">Warte auf mindestens einen Mitspieler.</p>':''}`
     :`<p class="soft on-wait">Warte, bis ${esc(nameOf(authority()))} ${inGame?'die Revanche':'das Spiel'} startet.</p>`;
   return`<div class="wrap col on-wrap">
@@ -371,7 +407,7 @@ function vOnline(){
     ${opt('mode',[['x01','X01'],['cricket','Cricket']],'Spielart')}
     ${o.mode==='x01'?opt('start',[[301,'301'],[501,'501'],[701,'701']],'Punkte')+opt('out',[[2,'Double Out'],[1,'Single Out'],[3,'Master Out']],'Checkout')+opt('legs',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']],o.sets?'Legs je Satz':'Legs zum Sieg')+opt('sets',[[0,'Aus'],[2,'2'],[3,'3'],[4,'4']],'Sätze zum Sieg'):opt('rounds',[[15,'15'],[20,'20'],[25,'25']],'Runden')}
     ${opt('clock',CLOCKS.map(c=>[c,c?c+' s':'Aus']),'Wurfuhr je Aufnahme')}
-    ${opt('first',[['rand','Zufall'],['list','Liste']],'Anwurf')}</section>
+    ${opt('first',[['rand','Zufall'],['list','Liste'],['bull','Ausbullen']],'Wer fängt an')}</section>
   <button id="onBildS" class="li ${SET.onBild?'on':''}" data-act="nahAn" data-k="onBild"><div class="grow"><b>Meine Scheibe zeigen</b><small>Mit Kamera: Die anderen sehen nach jedem Pfeil ein Foto deiner Scheibe. Nichts wird gespeichert.</small></div><span class="chip ${SET.onBild?'acc':''}">${SET.onBild?'An':'Aus'}</span></button>
   ${startBtn}
   <button class="btn-ghost" data-act="onLeave">Raum verlassen</button></div>`}
@@ -385,6 +421,7 @@ Object.assign(ACT,{
   onOpt:el=>{const r=R();if(!r||r.host!==myId)return;const k=el.dataset.k,v=el.dataset.v;r.o[k]=isNaN(+v)?v:+v;r.o=cleanOpts(r.o);store.set('onO',r.o);r.ver++;save();send({t:'state',room:r,log:ON.log});go('online')},
   onStart:()=>startMatch(R()?.status==='game'),
   onToGame:()=>go('game'),
+  onBull:()=>go('bull'),
   onSkip:()=>{const who=curId();if(who&&who!==myId)propose({k:'skip',by:who,d:[]})},
   onKick:()=>{const who=curId();if(who&&who!==myId&&confirm(`${nameOf(who)} aus dem Spiel nehmen?`))propose({k:'r',by:who,kick:1})},
   onResign:()=>{closeModal();if(!confirm('Wirklich aufgeben?'))return;propose({k:'r',by:myId})}});
