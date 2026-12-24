@@ -53,7 +53,7 @@ const NETZ=`(()=>{__netzNeu();const f=()=>({createClient:()=>({auth:{getSession:
   const soll=async(t)=>{const s=await st();if(s.over!==null)return m.over||(await melde(t+': Spiel vorbei, laut Modell nicht'),false);
     if(m.bot&&s.bot){return true}const a=JSON.stringify([s.cur,s.turn,s.rem[m.cur]]),b=JSON.stringify([m.cur,m.turn.map(lab),m.rem[m.cur]]);if(a!==b){await melde(`${t}: ist ${a}, soll ${b}`);return false}return true};
   // Aufnahme ist vorbei: Modell weiterschalten, Bot-Stand aus dem Spiel übernehmen
-  const wechsel=()=>{const j=run(m.rem[m.cur],m.turn);const auto=m.auto||0;m.auto=0;m.alt=JSON.stringify({...m,turn:m.turn.slice(0,m.turn.length-auto)});if(j.win){m.legs[m.cur]++;if(m.legs[m.cur]===3)m.over=1;else{m.leg++;m.rem=[101,101];m.cur=m.leg%2}}else{m.rem[m.cur]=j.rem;m.cur=1-m.cur}m.turn=[]};
+  const wechsel=()=>{const j=run(m.rem[m.cur],m.turn);const auto=m.auto||0;m.auto=0;m.alt=JSON.stringify({...m,alt:0,turn:m.turn.slice(0,m.turn.length-auto)});if(j.win){m.legs[m.cur]++;if(m.legs[m.cur]===3)m.over=1;else{m.leg++;m.rem=[101,101];m.cur=m.leg%2}}else{m.rem[m.cur]=j.rem;m.cur=1-m.cur}m.turn=[]};
   const nachBot=async()=>{if(!m.bot||m.over)return true;if(!await until(p,()=>G.over!==null||G.cur===0&&!G.turn.length&&!botTimer||G.cur===0,60000)){await melde('Bot hängt');return false}
     const s=await st();if(s.over!==null){m.over=1;return true}m.rem=s.rem.slice();m.legs=s.legs.slice();m.leg=s.legs[0]+s.legs[1];m.cur=0;return true};
   const ziel=()=>{const j=run(m.rem[m.cur],m.turn),f=j.rem,r=R();if(r<.75){if(f<=40&&f%2===0)return{n:f/2,m:2};if(f<=40)return{n:1,m:1};if(f<=60)return{n:f-40,m:1};return{n:[20,19,18][ri(3)],m:R()<.4?3:1}}return{n:1+ri(20),m:1+ri(3)}};

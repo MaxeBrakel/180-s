@@ -294,17 +294,18 @@ function stationModal(tab){
 const stList=l=>l.map(p=>`<div class="li"><span style="width:40px;height:40px;flex:none">${avatarSvg(p.av,p.eq)}</span><div class="grow"><b>${esc(p.name)}</b><small>Level ${lvl(p.xp).l} · ${p.coins} Münzen</small></div><button class="btn-sm btn-ghost" data-act="cOutP" data-id="${p.id}">Auschecken</button></div>`).join('')||'<p class="soft">Noch niemand.</p>';
 function stopPoll(){clearInterval(CL.poll);CL.poll=null}
 async function qrToken(){
+  const b=document.getElementById('stBody'),weg=()=>document.getElementById('stBody')!==b; // Reiter inzwischen gewechselt: späte Antwort verwerfen
   try{
     const code=await rpc('checkin_token_create',{p_station:CL.station.id});
     const link=location.origin+location.pathname+'?checkin='+code;
     let svg='';try{const q=qrcode(0,'M');q.addData(link);q.make();svg=q.createSvgTag({cellSize:6,margin:2,scalable:true})}catch{}
-    const b=document.getElementById('stBody');if(!b)return;
+    if(!b||weg())return;
     b.innerHTML=`<div class="col" style="align-items:center;gap:10px"><div class="qr">${svg}</div><b class="cond" style="font-size:34px;letter-spacing:.12em">${esc(code)}</b><small class="soft" style="text-align:center">Mit dem eigenen Handy scannen und anmelden. Oder in der App im Profil auf „Code“ tippen und ihn dort eingeben. Gültig 10 Minuten.</small></div>`;
     const before=new Set(P.filter(p=>p.checked>Date.now()).map(p=>p.cloud));
     CL.poll=setInterval(async()=>{if($('modal').hidden)return stopPoll();try{const l=await rpc('station_players',{p_station:CL.station.id});
       for(const cp of l||[]){if(CL.user&&cp.id===CL.user.id)continue;const p=mirror(cp);p.checked=Date.parse(cp.expires)||Date.now()+432e5;if(!before.has(cp.id)){before.add(cp.id);toast(`<b>${esc(cp.username)}</b> ist eingecheckt.`);sfx('hit')}}
       saveP();const s=document.getElementById('stList');if(s)s.innerHTML=stList(P.filter(p=>p.cloud&&!p.self&&p.checked>Date.now()))}catch{}},3000);
-  }catch(e){const b=document.getElementById('stBody');if(b)b.innerHTML=`<p class="hot">${esc(msg(e))}</p>`}
+  }catch(e){if(b&&!weg())b.innerHTML=`<p class="hot">${esc(msg(e))}</p>`}
 }
 
 /* ---------- Formulare ---------- */
