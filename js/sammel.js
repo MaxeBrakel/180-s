@@ -42,7 +42,9 @@ async function takt(){
 const raus=nr=>{for(const k in Q)if(Q[k].k===nr)delete Q[k]};
 setInterval(takt,3000);addEventListener('online',()=>{pause=0;takt()});
 
-const an=(token,gast)=>{const eigen=gast?A?.gast?A.eigen:A:null;A={...(A?.token===token&&!!A.gast===!!gast?A:{}),token,an:true,...(gast?{gast:1,eigen}:{})};if(SET.testspiel===false){SET.testspiel=true;saveS()}sich();if(!gast)toast('Danke! Deine Würfe gehen ab jetzt in die Sammelbox.')};
+const an=(token,gast)=>{const eigen=gast?A?.gast?A.eigen:A:null;A={...(A?.token===token&&!!A.gast===!!gast?A:{}),token,an:true,...(gast?{gast:1,eigen}:{})};if(SET.testspiel===false){SET.testspiel=true;saveS()}// Was von heute noch auf dem Gerät liegt, geht gleich mit: Wer erst nach dem Spiel einschaltet, verliert nichts
+  for(const x of CamLog.liste())if(x.n&&Date.now()-x.t<864e5&&!Q[x.id]&&!A.zu?.includes(x.id))Q[x.id]={t:Date.now()-WARTE,k:token};
+  sich();if(!gast)toast('Danke! Deine Würfe gehen ab jetzt in die Sammelbox.')};
 const aus=()=>{if(!A)return;raus(A.token);A=A.gast?A.eigen||null:{...A,an:false};sich()};
 window.Sammel={get on(){return S.on},key:()=>S.on?A.token:null,oben:id=>!!A?.zu?.includes(id)&&!Q[id],neu(id){if(S.on){Q[id]={t:Date.now(),k:A.token};store.set('sammelQ',Q)}},
   // vom Spielhandy: k Nummer oder null. Fehlt die Angabe (ältere Version), bleibt alles, wie es ist
@@ -51,7 +53,7 @@ window.Sammel={get on(){return S.on},key:()=>S.on?A.token:null,oben:id=>!!A?.zu?
 
 /* ---------- Bedienung ---------- */
 const fenster=()=>{const s=Sammel.stand();openModal(`<h2>Würfe spenden</h2><p class="soft" style="margin:6px 0 14px">Damit lernt die KI, Pfeile besser zu erkennen, auch an deiner Scheibe. Nach jeder Aufnahme mit der Kamera schickt die App die Bilder der Scheibe und die gelesenen Felder in einen geschützten Speicher. Nur der Ausschnitt um die Scheibe, ohne deinen Namen. Falsch gelesene Pfeile helfen am meisten, wenn du sie korrigierst.</p>
-  ${S.on?`<p style="margin:0 0 14px"><b>${s.n} ${s.n===1?'Aufnahme':'Aufnahmen'} gespendet</b>${s.offen?`, ${s.offen} warten noch`:''}${s.voll?'. Der Speicher ist gerade voll, der Rest folgt später':''}.</p>`:'<p class="soft" style="margin:0 0 14px">Am besten im WLAN. Lass die App nach dem Spiel noch zwei Minuten offen, dann ist alles oben.</p>'}
+  ${S.on?`<p style="margin:0 0 14px"><b>${s.n} ${s.n===1?'Aufnahme':'Aufnahmen'} gespendet</b>${s.offen?`, ${s.offen} warten noch`:''}${s.voll?'. Der Speicher ist gerade voll, der Rest folgt später':''}.</p>`:'<p class="soft" style="margin:0 0 14px">Aufnahmen von heute, die noch auf dem Handy liegen, gehen gleich mit. Am besten im WLAN. Lass die App nach dem Spiel noch zwei Minuten offen, dann ist alles oben.</p>'}
   <div class="col" style="gap:8px">${S.on?`${s.offen?'<button class="btn-acc" data-act="saJetzt">Jetzt alles hochladen</button>':''}<button data-act="saAus">Ausschalten</button><button class="btn-ghost" data-act="saWeg">Meine Bilder vom Server löschen</button>`:'<button class="btn-acc" data-act="saAn">Einschalten</button>'}</div>`)};
 Object.assign(ACT,{sammel:fenster,
   saAn:async()=>{if(!window.CL?.user)return toast('Melde dich zuerst an.');try{an(await rpc('sammel_an',{p_an:true}));settingsModal()}catch{toast('Das hat nicht geklappt. Prüf deine Verbindung.')}},
@@ -60,7 +62,7 @@ Object.assign(ACT,{sammel:fenster,
   saJetzt:async el=>{el.disabled=true;el.textContent='Wird hochgeladen';await Sammel.jetzt();if(document.querySelector('[data-act=saJetzt]'))fenster()}});
 const _set=settingsModal;
 settingsModal=function(){_set.apply(this,arguments);if(dev())return;const s=Sammel.stand(),gast=window.CamLink?.main?.peer;
-  document.querySelector('#modal .list')?.insertAdjacentHTML('beforeend',`<button class="li ${S.on?'on':''}" data-act="sammel"><div class="grow"><b>Würfe spenden</b><small>${!S.on?'Kamerabilder helfen, die Erkennung zu verbessern':gast?'Das Kamera-Handy lädt die Bilder hoch':`${s.n} gespendet${s.offen?`, ${s.offen} warten noch`:''}`}</small></div><span class="chip ${S.on?'acc':''}">${S.on?'An':'Aus'}</span></button>`)};
+  document.querySelector('#modal .list')?.insertAdjacentHTML('afterbegin',`<button class="li ${S.on?'on':''}" data-act="sammel"><div class="grow"><b>Würfe spenden</b><small>${!S.on?'Kamerabilder helfen, die Erkennung zu verbessern':gast?'Das Kamera-Handy lädt die Bilder hoch':`${s.n} gespendet${s.offen?`, ${s.offen} warten noch`:''}`}</small></div><span class="chip ${S.on?'acc':''}">${S.on?'An':'Aus'}</span></button>`)};
 // Anderes Konto auf diesem Gerät: die Spende gehört zum Konto, nicht zum Handy
 setInterval(()=>{const u=window.CL?.user?.id;if(A?.gast&&!dev()&&!offen()){A=A.eigen||null;sich()}if(!u||dev()||!A||A.gast)return;if(!A.wer){A.wer=u;sich()}else if(A.wer!==u){A=null;Q={};sich()}},4000);
 })();
