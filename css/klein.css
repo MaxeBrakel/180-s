@@ -129,3 +129,38 @@
   #play #scores.many .ps:not(.now) .lg b{font-size:20px}
   #play:has(#scores.many) #hint{min-height:30px;padding-top:2px;padding-bottom:2px}
 }
+
+/* ---------- Zahlenfeld hochkant: alles auf einen Blick, auch zu acht ----------
+   Das Feld nimmt genau den Platz, der übrig bleibt. Ab vier Spielern stehen die Wartenden zu zweit nebeneinander. */
+@media (orientation:portrait) and (max-width:699px){
+  #play:has(#pad){display:flex;flex-direction:column;height:calc(100svh - var(--kopf,0px));gap:6px}
+  #play:has(#pad)>section.col>*{flex:none}
+  #play:has(#pad) .ctl{align-self:stretch;position:sticky;padding-top:0}
+  #play:has(#pad) #pRight{flex:1 1 0;min-height:270px;display:flex;flex-direction:column}
+  #play:has(#pad) #pad{flex:1 1 0;min-height:0;max-height:480px;gap:5px}
+  #play:has(#pad) #pad .pdisp{flex:0 1 56px;min-height:36px;padding:0 var(--s3)}
+  #play:has(#pad) #pad .pdisp b{font-size:min(44px,6.2vh)}
+  #play:has(#pad) #pad .quick button{min-height:36px}
+  #play:has(#pad) #pad .keys{flex:1 1 0;min-height:148px;grid-auto-rows:minmax(34px,1fr)}
+  #play:has(#pad) #pad .keys button{min-height:0;font-size:min(32px,4.4vh)}
+  #play:has(#pad) #pad :is(.bustbtn,.checkbtn){min-height:38px}
+  #play:has(#pad) #scores:is([data-n="4"],[data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #play:has(#pad) #scores:is([data-n="4"],[data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]) .ps.now{grid-column:1/-1;order:-1}
+  #play:has(#pad) #scores:is([data-n="4"],[data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]) .ps:not(.now){--sb-row:32px}
+  #play:has(#pad) #scores:is([data-n="4"],[data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]) .ps:not(.now) .strip{display:none}
+  #play:has(#pad) #scores:is([data-n="4"],[data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]) .ps:not(.now) .pl{padding-top:0;align-self:center;grid-row:1/3}
+  #play:has(#pad) #scores:is([data-n="4"],[data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]) .ps:not(.now) :is(.sc,.lg){padding:0 var(--s2);min-width:0}
+  #play:has(#pad) #scores.many[data-n]:is([data-n="4"],[data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]) .ps:not(.now) .sc{font-size:28px}
+  #play:has(#pad) #scores:is([data-n="4"],[data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]) .ps:not(.now) .lg small{display:none}
+}
+@media (orientation:portrait) and (max-width:699px) and (max-height:700px){
+  #play:has(#pad) #hint small{display:none}
+  #play:has(#pad) .ctl button{min-height:46px}
+  #play:has(#pad) #hint.wm.fern{min-height:44px;gap:4px;padding:4px var(--s2)}
+  #play:has(#pad) #scores.many .ps.now{min-height:0}
+  #play:has(#pad) #scores.many .ps.now .strip{padding-top:0;padding-bottom:6px}
+  #play:has(#pad) #scores.many .ps.now :is(.pl,.lg){padding-top:2px}
+  #play:has(#pad) #scores.many .ps.now .lg small{display:none}
+  #play:has(#pad) #scores.many .ps.now .pl>:is(svg,img,img.av3){width:32px;height:32px}
+  #play:has(#pad) #scores.many .ps.now .sc{font-size:56px}
+}
