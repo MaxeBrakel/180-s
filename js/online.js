@@ -71,7 +71,9 @@ function onStatus(s){
   if(ON.left)return;
   if(s==='SUBSCRIBED'){ON.conn='on';ON.err='';ON.tp.track(meMeta());hello();paint();return}
   if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(s)){ON.conn='off';paint();clearTimeout(retryT);retryT=setTimeout(connect,2500+Math.random()*1500)}}
-window.OnBild={senden:m=>send({...m,gid:R()?.gid}),dran:()=>myTurn(),wer:()=>curId(),name:id=>nameOf(id)};
+window.OnBild={senden:m=>send({...m,gid:R()?.gid}),dran:()=>myTurn(),wer:()=>curId(),name:id=>nameOf(id),stand:()=>ON.log.length,
+  // Figur eines Mitspielers von einem anderen Gerät
+  look:pt=>{if(pt?.kind!=='net'||!G?.online)return null;const i=G.ps.findIndex(p=>p===pt||p.name===pt.name),id=G.online.seats?.[i],m=id&&(ON.pres[id]||R()?.meta?.[id]);return m?.av?{av:m.av,eq:{shirt:m.sh}}:null}};
 function hello(){send({t:'hello',gid:R()?.gid||null,have:ON.log.length,meta:meMeta()})}
 function onPres(state){
   const p={};for(const k in state){const id=cleanId(k);if(!id||id===myId)continue;const m=cleanMeta(state[k]?.[0]);if(m)p[id]=m}

@@ -122,7 +122,7 @@ function fx(kind,T,ab=0,f=1){
 const CROWN=`<svg viewBox="0 0 100 70" style="width:100%"><path d="M8 62 L4 16 L28 38 L50 6 L72 38 L96 16 L92 62Z" fill="#c9a14a" stroke="#7d6126" stroke-width="3"/><circle cx="50" cy="40" r="7" fill="#d3262f"/><circle cx="24" cy="48" r="5" fill="#17885a"/><circle cx="76" cy="48" r="5" fill="#17885a"/><rect x="8" y="56" width="84" height="8" fill="#b48c39"/></svg>`;
 function playerLook(pt){
   if(pt.kind==='bot'){const b=BOTS[pt.bot];return{av:b.av,eq:{shirt:b.sh},cel:'cel_fist'}}
-  const p=pt.kind==='p'?prof(pt.pid):null;
+  const p=pt.kind==='p'?prof(pt.pid):null,nl=!p&&window.OnBild?.look(pt);if(nl)return{...nl,cel:'cel_fist'};
   return p?{av:p.av,eq:p.eq,cel:p.eq.cel&&p.own.includes(p.eq.cel)?p.eq.cel:'cel_fist'}:{av:{skin:1,hair:'cap',hc:0,beard:'ohne',eyes:'ohne'},eq:{shirt:'sh_white'},cel:'cel_nod'};
 }
 let busy=0;

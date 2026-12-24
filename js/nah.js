@@ -21,10 +21,10 @@ function neu(p){if(!gut(p))return;letztes={d:p.d,q:p.q,t:Date.now()};online()}
 /* ---------- Fahrt auf die Pfeile ---------- */
 let lauf=0,jetzt=null;
 function aus(){lauf++;document.getElementById('nah')?.remove();const f=jetzt;jetzt=null;f?.(false)}
-async function fahrt(turn,titel,unter,seit){
+async function fahrt(turn,titel,unter,seit,quelle=()=>letztes){
   aus();const nr=lauf;let fertig;const p=new Promise(r=>fertig=r);jetzt=fertig;
-  const t0=Date.now();while(!(letztes&&letztes.t>=seit)&&Date.now()-t0<1800){await new Promise(r=>setTimeout(r,60));if(nr!==lauf)return p}
-  const L=letztes&&letztes.t>=seit?letztes:null,im=new Image();
+  const t0=Date.now();while(!(quelle()?.t>=seit)&&Date.now()-t0<1800){await new Promise(r=>setTimeout(r,60));if(nr!==lauf)return p}
+  const L=quelle()?.t>=seit?quelle():null,im=new Image();
   if(!L){jetzt=null;fertig(true);return p}
   im.src=L.d;try{await im.decode()}catch{jetzt=null;fertig(true);return p}
   if(nr!==lauf)return p;
@@ -42,26 +42,35 @@ async function fahrt(turn,titel,unter,seit){
 /* ---------- Auslöser ---------- */
 let vorher=null,sperr=0;   // sperr: Jubel, der kurz nach Rückgängig noch käme, fällt aus
 const _cheer=window.cheer;
-if(_cheer)window.cheer=function(){const a=arguments;if(!a[4]&&Date.now()<sperr)return;if(a[4]||!vorher)return _cheer.apply(this,a);const g=G;vorher.then(ja=>{if(ja&&(G===g||!G||view==='summary'))_cheer.apply(this,a)})};
+if(_cheer)window.cheer=function(){const a=arguments;if(!a[4]&&Date.now()<sperr)return;if(a[4]||!vorher)return _cheer.apply(this,a);reihe.push(['jubel',()=>_cheer.apply(this,a)])};
+/* Große Zahl, SIEG und Konfetti warten ebenfalls auf das Ende der Fahrt. Die Zahl entfällt, wenn danach die Figur jubelt */
+let reihe=[],sammeln=false;
+const _flash=flash,_konf=confetti;
+flash=function(){const a=arguments;if(sammeln||vorher)reihe.push(['zahl',()=>_flash.apply(this,a)]);else return _flash.apply(this,a)};
+confetti=function(){const a=arguments;if(sammeln||vorher)reihe.push(['konf',()=>_konf.apply(this,a)]);else return _konf.apply(this,a)};
+const leeren=ja=>{const l=reihe;reihe=[];if(!ja)return;const j=SET.cheer&&l.some(x=>x[0]==='jubel');for(const[k,f]of l)if(!(j&&k==='zahl'))f()};
 const _throw=throwDart;
 throwDart=function(d,src){
   const n=G?G.turn.length:0,g=G,t=Date.now();
   if(src==='cam'&&Cam.stream&&G&&G.over===null){const b=bild(720,.72);if(b)neu(b)}
-  _throw.apply(this,arguments);
-  if(SET.nah===false||src!=='cam'||!G||G!==g||G.mode!=='x01'||G.turn.length<=n)return;
-  const j=judge();if(!j.done||j.bust||!(j.win||j.sum>=140))return;
-  const turn=G.turn.slice(0,j.used),p=vorher=fahrt(turn,j.win?`Checkout ${j.sum}`:String(j.sum),turn.map(lab).join('  ·  '),Cam.stream?t-50:t);
-  p.then(()=>{if(vorher===p)vorher=null})};
-const _undo=undo;undo=function(){aus();vorher=null;sperr=Date.now()+400;return _undo.apply(this,arguments)};
-const _go=go;go=function(v){if(v!=='game'&&v!=='summary'){aus();vorher=null}return _go.apply(this,arguments)};
+  sammeln=true;try{_throw.apply(this,arguments)}finally{sammeln=false}
+  if(!fahre(g,n,src,t)&&!vorher)leeren(true)};
+function fahre(g,n,src,t){
+  const netz=src==='net'&&G?.online&&gast&&gast.von===OnBild.wer()&&gast.s===OnBild.stand();
+  if(SET.nah===false||src!=='cam'&&!netz||!G||G!==g||G.mode!=='x01'||G.turn.length<=n)return false;
+  const j=judge();if(!j.done||j.bust||!(j.win||j.sum>=140))return false;
+  const turn=G.turn.slice(0,j.used),p=vorher=fahrt(turn,j.win?`Checkout ${j.sum}`:String(j.sum),turn.map(lab).join('  ·  '),netz?t-400:Cam.stream?t-50:t,netz?()=>gast:undefined);
+  p.then(ja=>{if(vorher===p){vorher=null;leeren(ja)}});return true}
+const _undo=undo;undo=function(){aus();vorher=null;reihe=[];sperr=Date.now()+400;return _undo.apply(this,arguments)};
+const _go=go;go=function(v){if(v!=='game'&&v!=='summary'){aus();vorher=null;reihe=[]}return _go.apply(this,arguments)};
 /* ---------- Online: eigene Scheibe zeigen, fremde ansehen ---------- */
 let sendT=0;
 async function online(){
   if(!SET.onBild||!G?.online||!window.OnBild?.dran()||!letztes||letztes.t===sendT)return;const L=letztes;sendT=L.t;
-  try{const im=new Image();im.src=L.d;await im.decode();if(L!==letztes)return;const c=document.createElement('canvas');c.width=c.height=Math.min(480,im.width);c.getContext('2d').drawImage(im,0,0,c.width,c.height);OnBild.senden({t:'bild',d:c.toDataURL('image/jpeg',.6),q:L.q})}catch{}}
-function fremd(m,von){if(!gut(m)||!G?.online)return;gast={d:m.d,von};zeig()}
+  try{const im=new Image();im.src=L.d;await im.decode();if(L!==letztes)return;const c=document.createElement('canvas');c.width=c.height=Math.min(480,im.width);c.getContext('2d').drawImage(im,0,0,c.width,c.height);OnBild.senden({t:'bild',s:OnBild.stand(),d:c.toDataURL('image/jpeg',.6),q:L.q})}catch{}}
+function fremd(m,von){if(!gut(m)||!G?.online)return;gast={d:m.d,q:m.q,von,s:m.s|0,t:Date.now()};zeig()}
 function zeig(){
-  const r=$('pRight');if(!r)return;const who=G?.online&&G.over===null&&!OnBild.dran()?OnBild.wer():null,an=!!(gast&&who&&gast.von===who);let e=$('gegner');
+  const r=$('pRight');if(!r)return;const who=G?.online&&G.over===null&&!OnBild.dran()?OnBild.wer():null,an=!!(gast&&who&&gast.von===who&&gast.s===OnBild.stand());let e=$('gegner');
   r.classList.toggle('fremd',an);if(!an){e?.remove();return}
   if(!e){r.insertAdjacentHTML('afterbegin','<figure id="gegner"><img alt=""><figcaption></figcaption></figure>');e=$('gegner')}
   const i=e.querySelector('img'),n=OnBild.name(who);if(i.src!==gast.d)i.src=gast.d;i.alt='Scheibe von '+n;e.querySelector('figcaption').textContent='Scheibe von '+n}
