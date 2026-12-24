@@ -99,11 +99,11 @@ const close=pg=>pg.ctx.close();
       // Erzeugte Stufe = eigener Bot-Bestwert, Text passt zum Namen
       p.botMax=7;p.st.avgs=[];const ls=[];const d=new Date(2026,0,1);for(let i=0;i<120;i++){delete p.q;__setNow(+d);const q=quests(p).find(q=>q.id==='bot3');if(q)ls.push([q.lv,q.t]);d.setDate(d.getDate()+1)}
       o.gen=ls;o.names=BOTS.slice(1).map(B=>B.n);__setNow(Date.UTC(2026,11,21,12));return o});
-    ok(r.t5===`Schlage einen Bot ab ${r.names[4]} (Stufe 5)`,'Text Stufe 5 nennt den richtigen Bot',r.t5);
+    ok(r.t5==='Schlage einen Bot ab Stufe 5','Text nennt die Stufe, Namen wechseln',r.t5);
     ok(r.after4===0&&r.after5,'Sieg gegen Stufe 4 zählt nicht, Stufe 5 zählt',[r.after4,r.after5]);
     ok(r.legacyT.includes('Stufe 9')&&r.leg8===0&&r.leg9,'Alter Eintrag ohne Stufe: weiterhin Stufe 9',[r.legacyT,r.leg8,r.leg9]);
-    ok(r.t20===`Schlage ${r.names[19]} (Stufe 20)`,'Stufe 20 sprachlich korrekt',r.t20);
-    ok(r.gen.length>0&&r.gen.every(([lv,t])=>lv===7&&t.includes(r.names[6])),'Erzeugte Bot-Aufgabe zielt auf den Bestwert (Stufe 7)',r.gen.slice(0,3));
+    ok(r.t20==='Schlage den Bot der Stufe 20','Stufe 20 sprachlich korrekt',r.t20);
+    ok(r.gen.length>0&&r.gen.every(([lv,t])=>lv===7&&t.endsWith('Stufe 7')),'Erzeugte Bot-Aufgabe zielt auf den Bestwert (Stufe 7)',r.gen.slice(0,3));
     await close(pg)}
 
   console.log('Zahleneingabe: keine geratenen Triples/Bulls, Check-Doppel zählt');

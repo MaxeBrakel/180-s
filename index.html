@@ -34,6 +34,7 @@
 <link rel="stylesheet" href="css/bull.css?v=261200000000">
 <link rel="stylesheet" href="css/start.css?v=261200000000">
 <link rel="stylesheet" href="css/quote.css?v=261200000000">
+<link rel="stylesheet" href="css/turnier.css?v=261200000000">
 <link rel="stylesheet" href="css/farbe.css?v=261200000000">
 <link rel="stylesheet" href="css/jubel.css?v=261200000000">
 </head>
@@ -957,7 +958,7 @@ function itemPreview(it,p){
 
 /* ---------- Gegner (Bots) ---------- */
 const BOTS=[null];  // 20 Stufen mit Figur und Persönlichkeit: js/bots.js
-const botPart=l=>({kind:'bot',bot:l,name:BOTS[l].n});
+const botPart=(l,n)=>({kind:'bot',bot:l,name:n||botName(l)});
 
 /* ---------- Profile, Level ---------- */
 const RANKS=[[1,'Kneipe'],[5,'Verein'],[10,'Kreisliga'],[15,'Bezirksliga'],[20,'Landesliga'],[25,'Aufsteiger-Tour'],[30,'Profi-Tour'],[40,'Major-Bühne'],[50,'Weltklasse'],[60,'Legende']];
@@ -1039,7 +1040,7 @@ const QPOOL=[
 // die Bot-Aufgabe zielt auf den eigenen Bot-Bestwert (sonst auf eine Stufe knapp unter dem eigenen Average). Ziel/Stufe stehen im Eintrag (alte Einträge ohne g/lv: Standardwerte).
 const QHARD=['t140','t20','co60'],QEASY={ton:1,dbl:8,trip:10,bull:3};
 const QT=(id,g)=>({ton:g===1?'Wirf eine 100+':`Wirf ${g}× 100 oder mehr`,dbl:g===1?'Triff ein Doppel':`Triff ${g} Doppel`,trip:g===1?'Triff ein Triple':`Triff ${g} Triples`,bull:g===1?'Triff einmal das Bull':`Triff ${g}× das Bull`})[id];
-const QBOT=lv=>lv>=20?`Schlage ${BOTS[20]?.n||'einen Bot'} (Stufe 20)`:`Schlage einen Bot ab ${BOTS[lv]?.n||'Stufe '+lv} (Stufe ${lv})`;
+const QBOT=lv=>lv>=20?'Schlage den Bot der Stufe 20':`Schlage einen Bot ab Stufe ${lv}`;
 function qSkill(p){const a=(p.st?.avgs||[]).slice(-10).map(x=>x[1]);if(a.length>=3)return a.reduce((s,x)=>s+x,0)/a.length;const b=p.botMax||0;return b?25+(b-1)*80/19:0}
 function quests(p){const d=dayKey();if(p.q?.day!==d){const r=srand(hash(d+p.id)),av=qSkill(p),beg=av<40,pool=QPOOL.filter(q=>!(beg&&QHARD.includes(q.id))),l=[];
     while(l.length<3){const q=pool.splice(Math.floor(r()*pool.length),1)[0],e={id:q.id,v:0,done:false};
@@ -1381,10 +1382,16 @@ function koRounds(ps){
 }
 function spread(r){for(let k=0;k<r.length-1;k++)r[k].forEach((m,i)=>{if(m.w)r[k+1][i>>1][i%2?'b':'a']=m.w})}
 function rrGames(ps){const a=[...ps];if(a.length%2)a.push(null);const n=a.length,g=[];for(let k=0;k<n-1;k++){for(let i=0;i<n/2;i++){const x=a[i],y=a[n-1-i];if(x&&y)g.push({a:k%2?y:x,b:k%2?x:y,w:null})}a.splice(1,0,a.pop())}return g}
-function rrTable(t){const R=t.players.map(n=>({n,g:0,w:0,d:0}));for(const m of t.games)if(m.w)for(const[p,f,a]of[[m.a,m.sa,m.sb],[m.b,m.sb,m.sa]]){const r=R.find(x=>x.n===p);r.g++;r.w+=m.w===p;r.d+=f-a}return R.sort((a,b)=>b.w-a.w||b.d-a.d)}
+/* Tabelle: Siege, Leg-Differenz, dann zu zweit der direkte Vergleich, bei mehreren der Schnitt. Das Endspiel zählt nicht mit */
+function rrTable(t){const R=t.players.map(n=>({n,g:0,w:0,d:0,s:0}));for(const m of t.games)if(m.w&&!m.fin)for(const[p,f,a,s]of[[m.a,m.sa,m.sb,m.av?.[0]],[m.b,m.sb,m.sa,m.av?.[1]]]){const r=R.find(x=>x.n===p);r.g++;r.w+=m.w===p;r.d+=f-a;r.s+=s||0}
+  R.forEach(r=>r.s=r.g?+(r.s/r.g).toFixed(2):0);const gl=r=>R.filter(x=>x.w===r.w&&x.d===r.d),zwei=new Map(R.map(r=>[r,gl(r).length===2]));
+  const direkt=(a,b)=>{const m=t.games.find(m=>m.w&&!m.fin&&[m.a,m.b].includes(a.n)&&[m.a,m.b].includes(b.n));return!m?0:m.w===a.n?-1:1};
+  return R.sort((a,b)=>b.w-a.w||b.d-a.d||(zwei.get(a)?direkt(a,b):b.s-a.s))}
 const tGame=t=>T.mode==='ko'?T.rounds[t[0]][t[1]]:T.games[t[0]];
 function tourResult(g0){const g=tGame(g0.tag);[g.sa,g.sb]=[g.a,g.b].map(n=>g0.ps.find(p=>p.name===n).legs);g.w=g0.ps[g0.over].name;if(T.mode==='ko')spread(T.rounds)}
-function tourUndo(g0){const g=tGame(g0.tag);g.w=null;delete g.sa;delete g.sb;if(T.mode==='ko'){const[k,i]=g0.tag;if(T.rounds[k+1])T.rounds[k+1][i>>1][i%2?'b':'a']=null}}
+function tourUndo(g0){const leer=g=>{g.w=null;delete g.sa;delete g.sb;delete g.av};leer(tGame(g0.tag));delete T.gefeiert;
+  // Auch Spiele danach zurücknehmen, falls die Bots schon weitergespielt haben
+  if(T.mode==='ko'){let[k,i]=g0.tag;for(;T.rounds[k+1];k++,i>>=1){const m=T.rounds[k+1][i>>1];m[i%2?'b':'a']=null;const war=m.w;leer(m);if(!war)break}}}
 
 /* ---------- Ton, Ansage, Effekte ---------- */
 let SET=store.get('settings',{voice:true,sfx:true,mini:true});const saveS=()=>store.set('settings',SET);
@@ -1450,8 +1457,8 @@ function go(v,arg){
   if(v!=='game')Leer.weg();
   if(!P.length&&v!=='camera'&&!window.Start?.zu(v)){view='onboard';EDIT=EDIT||{name:'',av:{skin:1,hair:'kurz',hc:0,beard:'ohne',eyes:'ohne'},shirt:'sh_black'}}
   document.body.classList.toggle('playing',['game','camera','onboard','einwerfen','bull'].includes(view));
-  $('app').innerHTML=({home:vHome,play:vPlay,train:vTrain,shop:vShop,profile:vProfile,game:vGame,summary:vSummary,camera:vCam,tour:vTour,onboard:vOnboard,einwerfen:()=>window.Einwerfen.html(),bull:()=>window.Bull.html()})[view](arg);
-  $('nav').innerHTML=TABS.map(([k,n])=>`<button data-act="tab" data-v="${k}" ${tab===k&&!['game','camera','tour','summary'].includes(view)?'aria-current="page"':''}>${icon(k)}${n}</button>`).join('');
+  $('app').innerHTML=({home:vHome,play:vPlay,train:vTrain,shop:vShop,profile:vProfile,game:vGame,summary:vSummary,camera:vCam,tour:vTour,turniere:()=>window.Turnier.vorlagen(),onboard:vOnboard,einwerfen:()=>window.Einwerfen.html(),bull:()=>window.Bull.html()})[view](arg);
+  $('nav').innerHTML=TABS.map(([k,n])=>`<button data-act="tab" data-v="${k}" ${tab===k&&!['game','camera','tour','turniere','summary'].includes(view)?'aria-current="page"':''}>${icon(k)}${n}</button>`).join('');
   drawTop();scrollTo(0,0);
   if(view==='game'){updPlay();botTick()}
   if(view==='camera')drawCam();
@@ -1473,7 +1480,7 @@ function vHome(){
   const date=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
   const last=p.hist.find(x=>x.avg!=null),co=st.coA?Math.round(st.coH/st.coA*100):null,pct=Math.round(L.cur/L.need*100);
   const done=ql.filter(q=>q.done).length,fmt=n=>Number(n).toLocaleString('de-DE');
-  const qTitle=su?esc(setupName(su)):'501',qSub=su?(solo?'Allein an der Scheibe. Gegner wählst du unter Spielen.':esc(gegen(su.parts))):'Spieler wählen und loswerfen';
+  const qTitle=su?esc(setupName(su)):'501',qSub=su?(solo?'Allein an der Scheibe. Gegner wählst du unter Spielen.':su.mode==='x01'&&su.fmt!=='single'?`${su.parts.length} Spieler`:esc(gegen(su.parts))):'Spieler wählen und loswerfen';
   const gl=run?String(MODES[G.mode].label(G)).split(' · '):[];
   const lead=run
     ?`<button class="hub-lead" data-act="resume"><span class="hub-k">Läuft gerade</span><b class="hub-t">${esc(gl[0])}</b><span class="hub-s">${esc([...gl.slice(1),gegen(G.ps)].join(' · '))}</span><span class="hub-go">Weiterspielen</span></button>`
@@ -1486,11 +1493,11 @@ function vHome(){
   ${lead}
   ${run?row('quick','play',su?'Neues Spiel: '+qTitle:'Neues Spiel',qSub):''}
   <nav class="hub-rows" aria-label="Weitere Wege">
-    ${T?row('tour','trophy','Laufendes Turnier',`${T.mode==='ko'?'K.-o.-Turnier':'Jeder gegen jeden'} · ${T.players.length} Spieler`,' aria-current="true"','breit k-weiss'):''}
+    ${T?row('tour','trophy','Laufendes Turnier',`${T.name?esc(T.name):T.mode==='ko'?'K.-o.-Turnier':'Jeder gegen jeden'} · ${T.players.length} Spieler`,' aria-current="true"','breit k-weiss'):''}
     ${row('onOpen','board','Online','Jeder an seiner eigenen Scheibe','','k-gelb')}
     ${row('botmatch','bot','Gegen Bot','20 Stufen bis Weltklasse','','k-himmel')}
     ${row('tab','train','Training','Übungen mit Bestwerten und Tagesplan',' data-v="train"','breit k-mint')}
-    ${row('tab','trophy','Turnier','K.-o. oder Liga mit Freunden',' data-v="play"','k-flieder')}
+    ${row('turniere','trophy','Turnier','Vorlagen für K.-o. und Liga','','k-flieder')}
     ${row('camera','cam','Kamera',Cam.on?'Läuft und zählt mit':'Automatisch zählen','','k-weiss')}
   </nav>
   <section class="hub-card" aria-label="Deine Form">
@@ -1505,22 +1512,22 @@ function vHome(){
   ${p.hist.length?`<section class="hub-hist"><div class="hub-sh"><h2>Letzte Spiele</h2><small>${st.m?`${st.w} von ${st.m} gewonnen`:''}</small></div>${p.hist.slice(0,4).map(game).join('')}</section>`:''}
   </div>`}
 const histRow=h=>`<div class="li"><div class="grow"><b>${esc(h.label)}</b><small>${new Date(h.t).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}${h.vs?' · gegen '+esc(h.vs):''}${h.avg!=null?' · Ø '+dec(h.avg):''}</small></div><span class="chip ${h.res==='Sieg'?'acc':h.res==='Niederlage'?'':'gold'}">${esc(h.res??'')}</span></div>`;
-const setupName=s=>s.mode==='x01'?`${s.start} ${s.fmt==='ko'?'K.-o.-Turnier':s.fmt==='rr'?'Liga':'Match'}`:`Cricket`;
+const setupName=s=>s.mode==='x01'&&s.fmt!=='single'&&s.tn?s.tn:s.mode==='x01'?`${s.start} ${s.fmt==='ko'?'K.-o.-Turnier':s.fmt==='rr'?'Liga':'Match'}`:`Cricket`;
 
 /* Spielen */
-/* Namen im Spiel müssen eindeutig sein (Turnierplan, Ergebnis und Vorgabe finden Spieler über den Namen): Bots bekommen „(Bot)“, alle anderen eine Nummer */
-function uniqParts(parts){const used=new Set(parts.filter(q=>q.kind!=='bot').map(q=>q.name)),seen=new Set();
-  return parts.map(q=>{let n=q.name,k=2;if(q.kind==='bot'?used.has(n):seen.has(n)){const b=n;n=q.kind==='bot'?b+' (Bot)':`${b} ${k++}`;while(used.has(n)||seen.has(n))n=`${b} ${k++}`}seen.add(n);return n===q.name?q:{...q,name:n}})}
+/* Namen im Spiel müssen eindeutig sein (Turnierplan, Ergebnis und Vorgabe finden Spieler über den Namen): Gleiche Menschen bekommen eine Nummer, Bots einen anderen Namen (js/bots.js) */
+function uniqParts(parts){const seen=new Set(),all=new Set(parts.filter(q=>q.kind!=='bot').map(q=>q.name));
+  return botNamen(parts.map(q=>{if(q.kind==='bot')return q;let n=q.name,k=2;if(seen.has(n))while(seen.has(n)||all.has(n))n=`${q.name} ${k++}`;seen.add(n);return n===q.name?q:{...q,name:n}}))}
 function defSetup(){const p=me();return{mode:'x01',start:501,out:2,legs:1,rounds:20,fmt:'single',first:'list',parts:p?[{kind:'p',pid:p.id,name:p.name}]:[]}}
 function vPlay(){
-  SETUP=SETUP||defSetup();const S=SETUP;S.first=S.first||'list';S.parts=S.parts.filter(q=>q.kind!=='p'||prof(q.pid));S.parts.forEach(q=>{if(q.kind==='p')q.name=prof(q.pid).name});
+  SETUP=SETUP||defSetup();const S=SETUP;S.first=S.first||'list';S.din=S.din||0;S.parts=S.parts.filter(q=>q.kind!=='p'||prof(q.pid));S.parts.forEach(q=>{if(q.kind==='p')q.name=prof(q.pid).name});if(window.botNamen)S.parts=botNamen(S.parts);
   const opt=(k,vals,lbl)=>`<div class="col" style="gap:6px"><span class="label">${lbl}</span><div class="opts">${vals.map(([v,n])=>`<button data-act="setopt" data-k="${k}" data-v="${v}" aria-pressed="${S[k]==v}">${n}</button>`).join('')}</div></div>`;
   const free=P.filter(p=>!S.parts.some(q=>q.pid===p.id));
   return`<div class="wrap col">
   <h1 style="font-size:40px">Spielen</h1>
   <div class="seg">${[['x01','X01'],['cricket','Cricket']].map(([v,n])=>`<button data-act="setopt" data-k="mode" data-v="${v}" aria-pressed="${S.mode===v}">${n}</button>`).join('')}</div>
   <section class="card col">
-    ${S.mode==='x01'?opt('start',[[301,'301'],[501,'501'],[701,'701']],'Punkte')+opt('out',[[2,'Double Out'],[1,'Single Out'],[3,'Master Out']],'Checkout')+opt('legs',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5'],[7,'7']],'Legs zum Sieg')+opt('fmt',[['single','Einzelspiel'],['ko','K.-o.-Turnier'],['rr','Jeder gegen jeden']],'Format')
+    ${S.mode==='x01'?opt('start',[[301,'301'],[501,'501'],[701,'701']],'Punkte')+opt('out',[[2,'Double Out'],[1,'Single Out'],[3,'Master Out']],'Checkout')+opt('din',[[0,'Normal'],[1,'Double In']],'Einstieg')+opt('legs',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5'],[7,'7']],'Legs zum Sieg')+opt('fmt',[['single','Einzelspiel'],['ko','K.-o.-Turnier'],['rr','Jeder gegen jeden']],'Format')
       :opt('rounds',[[15,'15'],[20,'20'],[25,'25']],'Runden')}
   </section>
   <section class="card col">
@@ -1541,12 +1548,12 @@ function startSetup(){
   const fmt=S.mode==='x01'?S.fmt:'single';
   if(fmt!=='single'&&S.parts.length<3)return msg('Ein Turnier braucht mindestens drei Teilnehmer.');
   if(fmt==='single'&&S.parts.length>8)return msg('Höchstens acht Teilnehmer pro Spiel.');
-  if(G&&G.over===null&&!confirm('Das laufende Spiel wird ersetzt. Weiter?'))return;
-  store.set('setup',S);
+  const tw=fmt!=='single'&&Turnier.laeuft();if((tw||G&&G.over===null)&&!confirm(`Das laufende ${tw?'Turnier':'Spiel'} wird ersetzt. Weiter?`))return;
   const o=S.mode==='x01'?{start:S.start,out:S.out,legs:S.legs}:{rounds:S.rounds};
-  const parts=uniqParts(S.parts);if(fmt==='single'&&S.first==='bull'&&parts.length>1)o.bull=1;if(fmt==='single')return startGame(S.mode,o,parts);
-  T={mode:fmt,o,players:parts.map(q=>q.name),pp:Object.fromEntries(parts.map(q=>[q.name,q]))};
-  if(fmt==='ko')T.rounds=koRounds(shuffled(T.players));else T.games=rrGames(T.players);G=null;saveG();go('tour');
+  const parts=uniqParts(S.parts),S0={...S,parts};if(fmt==='single'&&S.first==='bull'&&parts.length>1)o.bull=1;
+  botGespielt(parts);S.parts=botNamen(S.parts,true);store.set('setup',S);  // beim nächsten Spiel heißen die Bots anders, das Setup zeigt schon die neuen Namen
+  if(fmt==='single')return startGame(S.mode,o,parts);
+  Turnier.los(S0);
 }
 
 /* Training */
@@ -1710,19 +1717,10 @@ function vSummary(){
 function animSummary(){requestAnimationFrame(()=>setTimeout(()=>document.querySelectorAll('.xpbar').forEach(b=>b.style.width=b.dataset.w+'%'),120));if(lastRes?.some(r=>r.lv1>r.lv0)){setTimeout(()=>{flash('LEVEL UP','');confetti(120)},700)}}
 function again(){const g=G;const ps=g.ps.map(p=>({kind:p.kind,pid:p.pid,bot:p.bot,name:p.name,hc:p.hc||0}));if(MODES[g.mode].multi)ps.push(ps.shift());startGame(g.mode,{start:g.o.start,out:g.o.out,legs:g.o.legs,rounds:g.o.rounds,v:g.o.v,n:g.o.n},ps)}
 
-/* Turnier */
-function card(g,tag){const live=G&&G.over===null&&G.tag&&String(G.tag)===String(tag);
-  const ln=(n,s)=>`<span class="${g.w?(g.w===n?'w':'l'):''}">${n?esc(n):g.bye?'Freilos':'noch offen'}</span><span class="num">${s??''}</span>`;
-  return`<div class="m">${ln(g.a,g.sa)}${ln(g.b,g.sb)}${!g.w&&g.a&&g.b?`<button data-act="tplay" data-tag="${tag}" class="${live?'btn-acc':''}">${live?'Fortsetzen':'Spielen'}</button>`:''}</div>`}
-function vTour(){if(!T)return vHome();let ch=null,body='';
-  if(T.mode==='ko'){const N=T.rounds.length,nm=k=>['Finale','Halbfinale','Viertelfinale','Achtelfinale'][N-1-k]||'Runde '+(k+1);body=`<div id="rounds">${T.rounds.map((r,k)=>`<div><span class="label">${nm(k)}</span>${r.map((g,i)=>card(g,[k,i])).join('')}</div>`).join('')}</div>`;ch=T.rounds[N-1][0].w}
-  else{const t=rrTable(T);body=`<section class="card"><table class="t"><tr><th>#</th><th>Name</th><th>Sp.</th><th>S</th><th>+/−</th></tr>${t.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td>${r.g}</td><td>${r.w}</td><td>${r.d>0?'+':''}${r.d}</td></tr>`).join('')}</table></section><div class="list">${T.games.map((g,i)=>card(g,[i])).join('')}</div>`;
-    if(T.games.every(g=>g.w)){const top=t.filter(r=>r.w===t[0].w&&r.d===t[0].d);ch=top.map(r=>r.n).join(' und ')}}
-  return`<div class="wrap col"><div class="row"><h1 class="grow" style="font-size:40px">${T.mode==='ko'?'K.-o.-Turnier':'Jeder gegen jeden'}</h1><button class="btn-sm" data-act="tend">Beenden</button></div>
-  <p class="soft">${T.o.start} · ${['','Single','Double','Master'][T.o.out]} Out · ${T.o.legs>1?'First to '+T.o.legs:'1 Leg'}</p>
-  ${ch?`<section class="hero" style="text-align:center"><span class="label">Turniersieg</span><h1 style="font-size:46px;max-width:none">${esc(ch)}</h1></section>`:''}${body}</div>`}
+/* Turnier: Ansicht, Vorlagen und Ablauf in js/turnier.js */
+function vTour(){return T&&window.Turnier?Turnier.html():vHome()}
 function tplay(t){const tag=t.split(',').map(Number),g=tGame(tag);if(G&&G.over===null&&String(G.tag)===t)return go('game');
-  if(G&&G.over===null&&!confirm('Das laufende Spiel wird abgebrochen. Weiter?'))return;startGame('x01',T.o,[T.pp[g.a],T.pp[g.b]],tag)}
+  if(G&&G.over===null&&!confirm('Das laufende Spiel wird abgebrochen. Weiter?'))return;startGame('x01',Turnier.optsVon(tag),[T.pp[g.a],T.pp[g.b]],tag)}
 
 /* ---------- Kamera ---------- */
 let camFrom='home';const video=$('video'),work=document.createElement('canvas'),wx=work.getContext('2d',{willReadFrequently:true});
@@ -1906,8 +1904,8 @@ const ACT={
   resume:()=>go('game'),tour:()=>{closeModal();go('tour')},
   quick:()=>{if(SETUP?.parts?.length){SETUP=SETUP;startSetup()}else go('play')},
   botmatch:()=>botModal(),
-  pickbot:el=>{const l=+el.dataset.l;closeModal();if(view==='play'){if(SETUP.parts.some(q=>q.kind==='bot'&&q.bot===l))return toast('Dieser Bot ist schon dabei.');SETUP.parts.push(botPart(l));go('play')}
-    else{const p=me();SETUP={...defSetup(),parts:[{kind:'p',pid:p.id,name:p.name},botPart(l)]};store.set('setup',SETUP);startSetup()}},
+  pickbot:el=>{const l=+el.dataset.l;closeModal();if(view==='play'){if(SETUP.parts.some(q=>q.kind==='bot'&&q.bot===l))return toast('Dieser Bot ist schon dabei.');SETUP.parts.push(botPart(l,el.dataset.n));go('play')}
+    else{const p=me();SETUP={...defSetup(),parts:[{kind:'p',pid:p.id,name:p.name},botPart(l,el.dataset.n)]};store.set('setup',SETUP);startSetup()}},
   setopt:el=>{const k=el.dataset.k,v=el.dataset.v;SETUP[k]=isNaN(+v)?v:+v;go('play')},
   shuffle:()=>{SETUP.parts=shuffled(SETUP.parts);go('play')},
   rmpart:el=>{SETUP.parts.splice(+el.dataset.i,1);go('play')},
@@ -1962,7 +1960,7 @@ const ACT={
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&!el.disabled){e.preventDefault();ACT[el.dataset.act]?.(el,e);return}
   if(e.target.closest('#board'))boardTap(e)});
 document.addEventListener('submit',e=>{const f=e.target;if(f.dataset.form==='guest'){e.preventDefault();const n=$('guest').value.trim();if(!n)return;
-  if(SETUP.parts.some(q=>q.name.toLowerCase()===n.toLowerCase()))return toast('Den Namen gibt es schon.');SETUP.parts.push({kind:'g',name:n});go('play')}});
+  if(SETUP.parts.some(q=>q.kind!=='bot'&&q.name.toLowerCase()===n.toLowerCase()))return toast('Den Namen gibt es schon.');SETUP.parts.push({kind:'g',name:n});go('play')}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').hidden)closeModal()});
 // Tab bleibt im offenen Dialog
 document.addEventListener('keydown',e=>{if(e.key!=='Tab'||$('modal').hidden)return;const f=[...$('modal').querySelectorAll('button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;
@@ -2006,6 +2004,7 @@ window.Start?.einbau();go(P.length?'home':'onboard');
 <script src="js/playercard.js?v=261200000000"></script>
 <script src="js/werkstatt.js?v=261200000000"></script>
 <script src="js/weg.js?v=261200000000"></script>
+<script src="js/turnier.js?v=261200000000"></script>
 <script src="js/online.js?v=261200000000"></script>
 <script src="js/camlink.js?v=261200000000"></script>
 <script src="js/bull.js?v=261200000000"></script>
