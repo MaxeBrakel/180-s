@@ -97,7 +97,7 @@ function build(av,eq,ctx){
   av=av||{};eq=eq||{};const fem=av.g==='f',sh=ctx.shirt,w=cl(+(av.w??.5)),hh=cl(+(av.h??.5)),W=(.74+w*.58)*(fem?.93:1),BL=.66+hh*.68,TS=.91+hh*.18,JW=.35+1.3*cl(+(av.jaw??.5)),EY=(.84+.32*cl(+(av.eye??.5)))*(av.beard==='voll'?1.12:1),it=id=>id&&typeof item==='function'?item(id):null,root=new T.Group(),rig={root,rund:true};
   const skinC=hex(typeof av.skin==='string'?av.skin:'#efb488'),hairC=hex(typeof av.hc==='string'?av.hc:'#e2ab4c'),lum=skinC.r*.3+skinC.g*.59+skinC.b*.11,hell=cl(lum/.45);{const h={};skinC.getHSL(h);skinC.setHSL(h.h,cl(h.s*(h.l>.5?1.12:.92)),h.l)}
   const mSkin=mat(skinC,.62),mHead=mat('#ffffff',.62,{vertexColors:true}),mHair=mat(hairC,.6),mPants=mat(ctx.pants,.85),mInk=mat('#1c100c',.5);
-  const tr=sh.tr||null,HX=c=>hex('#'+c);let tx=tr?Trikot.flaeche(tr,1.06*TS/W,av.hair==='lang'):ctx.shirtTex;if(sh.pat==='side'){tx=tx.clone();tx.needsUpdate=true}
+  let tr=sh.tr||null;const HX=c=>hex('#'+c);let tx=tr?Trikot.flaeche(tr,1.06*TS/W,av.hair==='lang'):ctx.shirtTex;if(sh.pat==='side'){tx=tx.clone();tx.needsUpdate=true}
   const mShirt=mat(tr?'#dedad8':'#d2cccc',.8,{map:tx}),mSleeve=tr?null:sh.pat==='side'?mat(hex(sh.c1).multiplyScalar(.64),.8):mShirt,mTrim=mat(sh.c3||'#fff',.7);
   for(const k of['spine','head','armL','armR','elL','elR','handL','handR','legL','legR','kneeL','kneeR'])rig[k]=new T.Group();
   const hips=rig.hips=new T.Group();rig.base=.10+.92*BL;hips.position.y=rig.base;root.add(hips);
@@ -109,12 +109,18 @@ function build(av,eq,ctx){
   if(sh.pat==='side'){const u=tg.attributes.uv;for(let i=0;i<u.count;i++){let a=u.getX(i);a=a<.5?a:1-a;u.setX(i,cl(a-.075,.02,.48))}}
   else if(tr){const u=tg.attributes.uv,b=tg.userData.dir;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)+TRU,cl((b[i].y+.72)/1.68,.004,.996))}
   else{const u=tg.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)+.25,cl((u.getY(i)-.20)/.66,.01,.99))}const bauch=new T.Group();bauch.position.y=.60*TS;spine.add(bauch);bauch.add(M(tg,mShirt));const schmuck=new T.Group();bauch.add(schmuck);const k0=rig.leib={b:1,c:0,by:0};let kAlt='';const rumpf=()=>{const k=[k0.b,k0.c,k0.by].map(v=>v.toFixed(3)).join();if(k===kAlt)return;kAlt=k;fill(tg,torso);smooth(tg,56,44);schmuck.position.z=.10*k0.c;schmuck.scale.set(1+.08*k0.c,1,1)};
-  {const c=M(new T.TorusGeometry(.40*W,.085,12,40),mTrim,[0,1.235*TS,0],[1,.86,1]);c.rotation.x=PI/2+.1;spine.add(c)}
+  const kragen=M(new T.TorusGeometry(.40*W,.085,12,40),mTrim,[0,1.235*TS,0],[1,.86,1]);kragen.rotation.x=PI/2+.1;spine.add(kragen);const kragenForm=()=>{const st=tr?.k==='steh';kragen.scale.set(st?1.06:1,st?.95:.86,st?2.1:1);kragen.position.y=(st?1.21:1.235)*TS};kragenForm();
   /* Eigenes Trikot: Ärmel je Seite, Hose mit Stutzen als kleine Farbbilder längs des Schlauchs */
   const bahn=(h,f)=>{const c=document.createElement('canvas');c.width=64;c.height=h;f(c.getContext('2d'));const t=srgb(new T.CanvasTexture(c));t.wrapS=T.RepeatWrapping;t._eigen=true;return t};
-  const armel=s=>{if(!tr)return mSleeve;const{m}=tr;if(m==='quer'||m==='karo')return mat('#dedad8',.8,{map:bahn(64,x=>{x.fillStyle='#'+tr.c1;x.fillRect(0,0,64,64);x.fillStyle='#'+tr.c2;if(m==='quer')for(const y of[6,38])x.fillRect(0,y,64,16);else for(let r=0;r<4;r++)for(let i=r%2;i<8;i+=2)x.fillRect(i*8,r*16,8,16)})});
+  const armel=s=>{if(!tr)return mSleeve;const{m,ae}=tr;
+    if(ae==='zweit'||ae==='akzent')return mat(HX(ae==='zweit'?tr.c2:tr.c3),.8);
+    // Streifen läuft außen den Ärmel hinunter, Ringe liegen quer
+    if(ae==='naht')return mat('#dedad8',.8,{map:bahn(64,x=>{x.fillStyle='#'+tr.c1;x.fillRect(0,0,64,64);const u=s==='L'?16:48;x.fillStyle='#'+tr.c3;x.fillRect(u-9,0,18,64);x.fillStyle='#'+tr.c2;x.fillRect(u-6,0,12,64)})});
+    if(ae==='ringe')return mat('#dedad8',.8,{map:bahn(64,x=>{x.fillStyle='#'+tr.c1;x.fillRect(0,0,64,64);x.fillStyle='#'+tr.c2;for(const y of[26,42])x.fillRect(0,y,64,8)})});
+    if(m==='nadel'||m==='schraeg'||m==='zacken')return mat('#dedad8',.8,{map:bahn(64,x=>{x.fillStyle='#'+tr.c1;x.fillRect(0,0,64,64);x.fillStyle='#'+tr.c2;if(m==='nadel')for(let i=0;i<8;i++)x.fillRect(i*8+3,0,1.6,64);else if(m==='schraeg')for(let i=-3;i<4;i++){x.beginPath();x.moveTo(i*21,64);x.lineTo(i*21+40,0);x.lineTo(i*21+50,0);x.lineTo(i*21+10,64);x.fill()}else for(const y of[4,34]){x.beginPath();for(let i=0;i<=8;i++)x.lineTo(i*8,y+(i%2?10:0));for(let i=8;i>=0;i--)x.lineTo(i*8,y+12+(i%2?10:0));x.fill()}})});
+    if(m==='quer'||m==='karo')return mat('#dedad8',.8,{map:bahn(64,x=>{x.fillStyle='#'+tr.c1;x.fillRect(0,0,64,64);x.fillStyle='#'+tr.c2;if(m==='quer')for(const y of[6,38])x.fillRect(0,y,64,16);else for(let r=0;r<4;r++)for(let i=r%2;i<8;i+=2)x.fillRect(i*8,r*16,8,16)})});
     return mat(HX(m==='aermel'||m==='halb'&&s==='L'?tr.c2:tr.c1),.8)};
-  const mBein=tr?.u?mat('#dedad8',.85,{map:bahn(128,x=>{x.fillStyle='#'+mSkin.color.getHexString();x.fillRect(0,0,64,128);x.fillStyle='#'+mPants.color.getHexString();x.fillRect(0,0,64,74);x.fillStyle='#'+tr.u;x.fillRect(0,86,64,42);x.fillStyle='#'+(tr.u===tr.c2?tr.c1:tr.c2);x.fillRect(0,90,64,5)})}):mPants;
+  const bein=()=>tr?.u?mat('#dedad8',.85,{map:bahn(128,x=>{x.fillStyle='#'+mSkin.color.getHexString();x.fillRect(0,0,64,128);x.fillStyle='#'+mPants.color.getHexString();x.fillRect(0,0,64,74);x.fillStyle='#'+tr.u;x.fillRect(0,86,64,42);x.fillStyle='#'+(tr.u===tr.c2?tr.c1:tr.c2);x.fillRect(0,90,64,5)})}):mPants;const mBein=bein();
   /* Gelenkpunkte, Pfoten, Schuhe */
   for(const s of['L','R']){const g=s==='L'?1:-1,A=rig['arm'+s],E=rig['el'+s],h=rig['hand'+s],L=rig['leg'+s],K=rig['knee'+s];
     A.position.set((fem?.56:.60)*W*g,1*TS,0);spine.add(A);E.position.y=-.56;A.add(E);h.position.y=-.5;E.add(h);L.position.set(.34*W*g,-.02,0);hips.add(L);K.position.y=-.46*BL;L.add(K);
@@ -140,8 +146,14 @@ function build(av,eq,ctx){
   if(acc&&acc.k!=='wrist'&&!(tr?.x&&acc.k==='chain')){const tief=acc.k==='chain'?.10:-.20,P=[];for(let i=0;i<28;i++){const a=i/28*PI*2,k=(1+Math.cos(a))/2,y=mix(.86,tief,k*k),q=Math.sqrt(1-y*y),e=Math.sin(a)*mix(1,.62,k),z=Math.cos(a);const h=Math.hypot(e,z)||1;P.push(torso(V(e/h*q,y,z/h*q)).multiplyScalar(1.045))}
     const cu=new T.CatmullRomCurve3(P,true);if(acc.k==='chain')for(let i=0;i<44;i++)schmuck.add(M(sph(1,12,8),gold(acc.c1),cu.getPointAt(i/44).toArray(),[.052,.052,.052]));
     else{schmuck.add(new T.Mesh(new T.TubeGeometry(cu,80,.045,8,true),mat('#d3262f',.7)));const q=P[0],d=M(new T.CylinderGeometry(.21,.21,.07,32),gold(acc.c1),[q.x,q.y-.16,q.z+.05]);d.rotation.x=PI/2-.12;schmuck.add(d,M(sph(),gold('#ffe08a'),[q.x,q.y-.16,q.z+.09],[.10,.10,.03]))}}
-  const limbs=['L','R'].map(s=>{const sk=tube(54,18),sl=tube(12,22),lg=tube(16,20),cuff=M(new T.TorusGeometry(1,.20,10,28),mTrim),band=acc?.k==='wrist'?M(new T.TorusGeometry(1,.42,12,28),mat(acc.c1,.95)):null;root.add(cuff);if(tr&&!tr.b)cuff.material=armel(s);if(band)root.add(band);
-    for(const[g,m]of[[sk,mSkin],[sl,armel(s)],[lg,mBein]]){const o=M(g,m);o.frustumCulled=false;root.add(o)}return{s,sk,sl,lg,cuff,band}});
+  const limbs=['L','R'].map(s=>{const sk=tube(54,18),sl=tube(12,22),lg=tube(16,20),cuff=M(new T.TorusGeometry(1,.20,10,28),mTrim),band=acc?.k==='wrist'?M(new T.TorusGeometry(1,.42,12,28),mat(acc.c1,.95)):null;const cuff2=M(cuff.geometry,mTrim);root.add(cuff,cuff2);cuff2.visible=false;if(band)root.add(band);
+    for(const[g,m]of[[sk,mSkin],[sl,armel(s)],[lg,mBein]]){const o=M(g,m);o.frustumCulled=false;root.add(o)}const fs=ctx.shadow();root.add(fs);return{s,sk,sl,lg,cuff,cuff2,band,fs}});
+  const kleid=(n)=>{for(const o of root.children){for(const l of limbs){if(o.geometry===l.sl&&n){o.material.map?._eigen&&o.material.map.dispose();o.material=armel(l.s)}if(o.geometry===l.lg&&n){o.material.map?._eigen&&o.material.map.dispose();o.material=bein()}if(o.geometry===l.sl)l.cuff.material=l.cuff2.material=tr&&!tr.b?o.material:mTrim}}
+    for(const l of limbs)l.cuff2.visible=tr?.e==='doppel';kragenForm()};kleid(false);
+  /* Trikot wechseln, ohne die Figur neu zu bauen: Antwort false heißt, es geht nur mit Neubau */
+  rig.umziehen=(n,hose)=>{if(!tr||!n||tr.x||n.x||av.hair==='cap'||av.hair==='zopf')return false;tr=n;mShirt.map=tx=Trikot.flaeche(n,1.06*TS/W,av.hair==='lang');mTrim.color.copy(HX(n.c3));mPants.color.copy(hex(hose));kleid(true);return true};
+  // Für Antippen: welche Netze gehören zu welchem Teil
+  rig.teilVon=o=>{const g=o.geometry;if(o===kragen)return'kragen';if(g===tg)return'rumpf';if(g===pg)return'hose';for(const l of limbs){if(g===l.sl||o===l.cuff||o===l.cuff2)return'aermel';if(g===l.lg)return'bein'}return null};rig.rumpfNetz=tg;
   /* Kopf */
   const hd=rig.head;hd.position.y=1.22*TS;spine.add(hd);const skull=new T.Group();skull.position.y=.80;hd.add(skull);const put=(g,m,wo)=>{const o=M(g,m);o.frustumCulled=false;(wo||skull).add(o);return o},steht=new T.Group(),haengt=new T.Group(),bartG=new T.Group();for(const g of[steht,haengt,bartG]){g.matrixAutoUpdate=false;skull.add(g)}
   const hg=ball(72,56);hg.setAttribute('color',new T.BufferAttribute(new Float32Array(hg.attributes.position.count*3),3));put(hg,mHead);
@@ -228,7 +240,7 @@ function build(av,eq,ctx){
   /* ---------- Schläuche nachziehen ----------
      rig.arm[s]={e,h}: Ellenbogen und Hand als Abstand zur Schulter (x nach außen), sonst gelten die Drehungen der Gelenke.
      rig.fuss=true hält beide Füße am Boden fest, die Knie geben nach. ausweichen() schiebt Hände und Ellenbogen aus Kopf und Bauch. */
-  rig.arm={};rig.fuss=false;rig.bizL=rig.bizR=0;const lang=style.lo||av.hair==='afro'||av.hair==='maehne',FX=.36*W;
+  rig.arm={};rig.fuss=false;rig.tritt=null;rig.danach=null;rig.bizL=rig.bizR=0;const lang=style.lo||av.hair==='afro'||av.hair==='maehne',FX=.36*W;
   const inv=new T.Matrix4(),at=o=>o.getWorldPosition(V()).applyMatrix4(inv),q1=new T.Quaternion(),q2=new T.Quaternion();
   const raus=(p,m,mi,ra,rand)=>{const l=p.clone().applyMatrix4(m).sub(mi),d=Math.hypot(l.x/(ra[0]+rand),l.y/(ra[1]+rand),l.z/(ra[2]+rand));if(d>=1||d<1e-4)return;const z=l.multiplyScalar(1/d).add(mi).applyMatrix4(m.clone().invert());p.copy(z)};
   const ausweichen=(p,rand)=>{const f=rig.f,bt=voll?.17:kinn.length?.06:0,hu=deckel?.14:0,oben=.93*f.hs+hu,unten=.95+f.jaw*f.hs+bt*1.1,mk=skull.matrixWorld.clone().invert().multiply(root.matrixWorld),mb=bauch.matrixWorld.clone().invert().multiply(root.matrixWorld);
@@ -256,12 +268,15 @@ function build(av,eq,ctx){
       // Bizeps: Beule auf der Innenseite des Oberarms, der Ärmel rutscht hoch
       const ax=E.clone().sub(S).normalize(),qu=H.clone().sub(S);qu.addScaledVector(ax,-qu.dot(ax)).normalize();const bz_=t=>B*Math.pow(Math.max(0,1-((t-.385)/.118)**2),.62),off=B>.01||B<-.01?t=>qu.clone().multiplyScalar(.19*bz_(t)):null,se=.43-.15*cl(B);
       bend(l.sk,cA,.1,1,s=>{const t=.1+.9*s;return .135-.012*Math.sin(s*PI)+.012*s+.215*bz_(t)+.03*cl(B)*gs((t-.63)**2,.07)},1,off);bend(l.sl,cA,0,se,s=>mix(.255,.165+.03*cl(B),s)+.05*bz_(se*s),1,off);
-      for(const[o,t,k]of[[l.cuff,se,.150+.03*cl(B)+.05*bz_(se)],[l.band,.70,.135]])if(o){o.position.copy(cA.getPoint(t));if(off&&o===l.cuff)o.position.add(off(t));o.quaternion.setFromUnitVectors(V(0,0,1),cA.getTangent(t).normalize());o.scale.setScalar(k)}
+      l.cuff.scale.setScalar(1);for(const[o,t,k]of[[l.cuff,se,.150+.03*cl(B)+.05*bz_(se)],[l.cuff2,se-.085,.172],[l.band,.70,.135]])if(o){o.position.copy(cA.getPoint(t));if(off&&o===l.cuff)o.position.add(off(t));o.quaternion.setFromUnitVectors(V(0,0,1),cA.getTangent(t).normalize());o.scale.setScalar(k);if(o===l.cuff&&tr?.e==='breit')o.scale.z=k*2.3}
       const lg=rig['leg'+l.s],kn=rig['knee'+l.s],ft=rig['foot'+l.s],A=at(lg);let K=at(kn),F=at(ft);
-      if(rig.fuss){const LL=.45*BL;F=V(FX*g*(rig.breit||1),.12,0);const d=A.distanceTo(F)/2;K=A.clone().lerp(F,.5).add(V(g*.35,0,1).normalize().multiplyScalar(Math.sqrt(Math.max(0,LL*LL-d*d))));
-        kn.updateMatrixWorld();ft.position.copy(kn.worldToLocal(F.clone().applyMatrix4(root.matrixWorld)));ft.quaternion.copy(kn.getWorldQuaternion(new T.Quaternion()).invert().multiply(root.getWorldQuaternion(new T.Quaternion())).multiply(q2.setFromEuler(new T.Euler(0,g*.22*((rig.breit||1)>1.05?1:.3),0))))}
+      if(rig.fuss){const LL=.45*BL,tr=rig.tritt?.[l.s]||[0,0,0];F=V(FX*g*(rig.breit||1)+tr[0],.12+tr[1],tr[2]);const d=A.distanceTo(F)/2;K=A.clone().lerp(F,.5).add(V(g*.35,0,1).normalize().multiplyScalar(Math.sqrt(Math.max(0,LL*LL-d*d))));
+        kn.updateMatrixWorld();ft.position.copy(kn.worldToLocal(F.clone().applyMatrix4(root.matrixWorld)));ft.quaternion.copy(kn.getWorldQuaternion(new T.Quaternion()).invert().multiply(root.getWorldQuaternion(new T.Quaternion())).multiply(q2.setFromEuler(new T.Euler(tr[1]*1.6,g*.22*((rig.breit||1)>1.05?1:.3)+(tr[3]||0),0))))}
       else{ft.position.set(0,-.44*BL,0);ft.rotation.set(rig.fx||0,0,0)}
-      bend(l.lg,new T.CatmullRomCurve3([A.clone().add(V(0,.18,0)),A,K,F.clone().lerp(K,.12)],false,'centripetal'),0,1,s=>mix(.33,.225,sst(0,.75,s))*W)}};
+      bend(l.lg,new T.CatmullRomCurve3([A.clone().add(V(0,.18,0)),A,K,F.clone().lerp(K,.12)],false,'centripetal'),0,1,s=>mix(.33,.225,sst(0,.75,s))*W);
+      // Kleiner Schatten unter jedem Fuß: zeigt, ob er steht oder in der Luft ist
+      const fs=l.fs,ho=Math.max(0,F.y-.12);fs.visible=ho<.9&&rig.shadow.visible;fs.position.set(F.x,.014,F.z+.10);fs.scale.set(.34+ho*.2,.44+ho*.2,1);fs.material.opacity=.85*(1-ho/.9)}
+    rig.danach?.()};
   rig.teile={kopf:skull,rumpf:bauch};rig.miene=(a,b,t=0)=>{if(rig.stumm)return;const k=[a,b,t.toFixed(2)].join();if(k!==rig._m){rig._m=k;rig.face(t<=0?a:t>=1?b:blend(FACES[a],FACES[b],t))}};
   // Krone für den Jubel: h ist die Höhe über dem Sitz, null blendet sie aus
   let kr=null;rig.krone=h=>{druck=h==null||h>.4?0:.5;if(h==null){if(kr)kr.visible=false;return}if(!kr){kr=new T.Group();const go=gold('#c9a14a'),n=40,c=new T.CylinderGeometry(.60,.50,.40,n,2,true),q=c.attributes.position;go.side=T.DoubleSide;for(let i=0;i<q.count;i++)if(q.getY(i)>.1)q.setY(i,.16+.34*(i%(n+1)%8<1?1:Math.abs((i%(n+1)%8)/4-1)));c.computeVertexNormals();kr.add(M(c,go));const u=M(new T.TorusGeometry(.51,.055,10,40),go,[0,-.18,0]);u.rotation.x=PI/2;kr.add(u);for(let i=0;i<5;i++){const a=i/5*PI*2;kr.add(M(sph(1,14,12),mat('#efe7d4',.4),[Math.sin(a)*.60,.53,Math.cos(a)*.60],[.075,.075,.075]),M(sph(1,14,12),mat(i%2?'#17885a':'#d3262f',.3),[Math.sin(a+.63)*.55,-.02,Math.cos(a+.63)*.55],[.08,.08,.05]))}skull.add(kr)}
@@ -278,7 +293,7 @@ const zahl=(t,K)=>{const[a,b,u]=weg(t,K);return mix(a,b,u)};
 const arme={
   ruhe:{e:[.20,-.52,-.05],h:[.25,-.95,.17],d:0},hol:{e:[.42,-.44,.20],h:[.06,-.62,.76],d:10},plumps:{e:[.38,-.42,.02],h:[.62,-.76,.26],d:0},
   doppel:{e:[.92,.10,.04],h:[.93,.84,.22],d:72},hoch:{e:[.88,.26,.04],h:[.80,1.00,.20],d:72},huefte:{e:[.66,-.40,-.18],h:[.20,-.78,.30],d:20},
-  tief:{e:[.36,-.48,-.26],h:[.34,-.66,.30],d:20},stoss:{e:[.70,.44,.22],h:[.84,1.14,.34],d:20},anker:{e:[.70,-.24,.02],h:[.74,.34,.44],d:65},seit:{e:[.36,-.48,-.12],h:[.30,-.42,.46],d:15},
+  tief:{e:[.36,-.48,-.26],h:[.34,-.66,.30],d:20},stoss:{e:[.66,.56,.22],h:[.76,1.36,.34],d:20},anker:{e:[.70,-.24,.02],h:[.74,.34,.44],d:65},seit:{e:[.36,-.48,-.12],h:[.30,-.42,.46],d:15},
   vau:{e:[.76,.38,.06],h:[1.12,1.04,.16],d:10},weit:{e:[.88,-.04,.02],h:[1.26,.58,.18],d:60},
   kreuzL:{e:[.52,-.46,.24],h:[-.22,-.36,.90],d:0},kreuzR:{e:[.50,-.54,.20],h:[-.20,-.64,.86],d:0},
   ring:{e:[.66,-.12,.34],h:[.22,-.10,.92],d:30},ohr:{e:[.90,.20,.14],h:[.70,.84,.36],d:25},schoepf:{e:[.48,-.44,.08],h:[.84,-.46,.66],d:85},heben:{e:[.84,.10,.20],h:[1.02,.82,.36],d:60},
@@ -288,7 +303,8 @@ const armweg=(t,K)=>{const[a,b,u]=weg(t,K),A=arme[a],B=arme[b];return{e:P3(A.e,B
 /* Gemeinsamer Ablauf: D beschreibt einen Jubel nur mit Schlüsselbildern [Zeit, Wert, Art].
    y Höhe, x zur Seite, hz Hüfte kippen, sp/sw/sr Oberkörper vor/drehen/kippen, kp/kw/kr Kopf nicken/drehen/neigen, L und R Arme, m Mienen, b Bauch, c Brust, gl/gr Fäuste.
    Der rechte Arm läuft immer eine Spur später und etwas tiefer, damit nichts gespiegelt wirkt. */
-const lauf=(r,t,D)=>{r.fx=0;r.dart.visible=false;const w=(k,d=0)=>D[k]?zahl(t,D[k]):d,y=w('y');r.fuss=true;r.breit=D.breit||1.1;
+const leer=r=>{r.tritt=r.danach=null;if(r.dinge)for(const k in r.dinge)r.dinge[k].visible=false};
+const lauf=(r,t,D)=>{leer(r);r.fx=0;r.dart.visible=false;const w=(k,d=0)=>D[k]?zahl(t,D[k]):d,y=w('y');r.fuss=true;r.breit=D.breit||1.1;
   r.hips.position.set(w('x'),r.base+y,0);r.hips.rotation.set(0,0,w('hz'));r.spine.rotation.set(w('sp'),w('sw'),w('sr'));const sy=1+y*.35;r.spine.scale.set(1/Math.sqrt(sy),sy,1/Math.sqrt(sy));
   r.head.rotation.set(w('kp'),w('kw'),w('kr'));r.root.rotation.y=0;for(const k of['legL','legR','kneeL','kneeR'])r[k].rotation.set(0,0,0);
   r.arm.L=armweg(t,D.L);const R=r.arm.R=armweg(Math.max(0,t-.045),D.R||D.L);R.e[1]-=.04;R.e[2]+=.03;R.h[0]+=.03;R.h[1]-=.06;R.h[2]+=.04;
@@ -315,12 +331,14 @@ const JUBEL={
     kp:[[0,0],[.5,.14],[.7,-.16,'hart'],[1.12,-.14],[1.34,.14],[1.6,-.02],[1.82,.10],[2.1,-.03],[3.2,0]],kr:[[0,0],[.66,.08],[1.2,.05],[1.4,-.06],[2.4,-.05],[3.2,0]],
     R:[[0,'ruhe'],[.12,'ruhe'],[.5,'tief'],[.64,'stoss','hart'],[1.12,'stoss'],[1.32,'anker','zieh'],[2.45,'anker'],[2.95,'ruhe'],[3.2,'ruhe']],L:[[0,'ruhe'],[.12,'ruhe'],[.5,'hol'],[.70,'seit','hart'],[2.45,'seit'],[2.95,'ruhe'],[3.2,'ruhe']],
     m:[[0,'grinsen'],[.35,'luft'],[.5,'luft'],[.66,'jubel','hart'],[1.15,'jubel'],[1.34,'kraft'],[2.0,'kraft'],[2.25,'stolz'],[3.2,'stolz']]},
-   f(r,t){lauf(r,t,this.D);const p=zahl(t,[[0,0],[1.5,0],[1.66,.24],[1.80,0,'zieh'],[3.2,0]]);r.arm.R.h[1]+=p+beben(t,.8,1.1)+beben(t,1.9,2.3);r.arm.R.e[1]+=p*.6}},
+   f(r,t){lauf(r,t,this.D);const p=zahl(t,[[0,0],[1.5,0],[1.66,.24],[1.80,0,'zieh'],[3.2,0]]);r.arm.R.h[1]+=p+beben(t,.8,1.1)+beben(t,1.9,2.3);r.arm.R.e[1]+=p*.6;const v=sst(.42,.62,t)*(1-sst(2.5,2.8,t)),h=.24*Math.sin(cl((t-.42)/.2)*PI)+.18*Math.sin(cl((t-2.5)/.3)*PI);r.tritt={L:[.06*v,h,.42*v],R:[-.04*v,0,-.12*v]}}},
   /* Cooler Nicker: Arme verschränkt, Kinn hoch, drei Nicker im Takt */
-  cel_nod:{T:3.2,bild:1.02,D:{breit:1.2,y:[[0,0],[.5,.02],[.72,-.07,'hart'],[.96,.02],[1.18,-.07,'hart'],[1.42,.02],[1.64,-.07,'hart'],[1.9,0],[3.2,0]],hz:[[0,0],[.5,.05],[.96,-.05],[1.42,.05],[1.9,-.03],[2.6,-.03],[3.2,0]],sp:[[0,0],[.45,-.08],[2.5,-.08],[3.2,0]],
+  cel_nod:{T:3.2,bild:1.10,D:{breit:1.2,y:[[0,0],[.5,.02],[.72,-.07,'hart'],[.96,.02],[1.18,-.07,'hart'],[1.42,.02],[1.64,-.07,'hart'],[1.9,0],[3.2,0]],hz:[[0,0],[.5,.05],[.96,-.05],[1.42,.05],[1.9,-.03],[2.6,-.03],[3.2,0]],sp:[[0,0],[.45,-.08],[2.5,-.08],[3.2,0]],
     kp:[[0,0],[.52,-.16],[.72,.20,'hart'],[.98,-.14],[1.18,.20,'hart'],[1.44,-.14],[1.64,.18,'hart'],[1.95,-.16],[2.5,-.14],[3.2,0]],kw:[[0,0],[.5,.16],[1.8,.12],[2.0,-.20],[2.5,-.20],[3.2,0]],kr:[[0,0],[.5,.09],[1.8,.07],[2.0,-.09],[2.5,-.08],[3.2,0]],
     L:[[0,'ruhe'],[.1,'ruhe'],[.45,'kreuzL'],[2.5,'kreuzL'],[3.0,'ruhe'],[3.2,'ruhe']],R:[[0,'ruhe'],[.05,'ruhe'],[.38,'kreuzR'],[2.5,'kreuzR'],[3.0,'ruhe'],[3.2,'ruhe']],gl:[[0,.4],[3.2,.4]],gr:[[0,.6],[3.2,.6]],c:[[0,0],[.45,.5],[2.5,.5],[3.2,0]],
-    m:[[0,'grinsen'],[.4,'cool'],[2.0,'cool'],[2.2,'stolz'],[3.2,'stolz']]},f(r,t){lauf(r,t,this.D)}},
+    m:[[0,'grinsen'],[.4,'cool'],[2.0,'cool'],[2.2,'stolz'],[3.2,'stolz']]},
+   // Der Fuß tippt den Takt mit
+   f(r,t){lauf(r,t,this.D);r.tritt={L:[0,0,0],R:[0,t>.5&&t<1.9?.13*Math.max(0,Math.sin((t-.72)/.46*PI*2-PI/2)):0,.10*sst(.4,.6,t)*(1-sst(2.5,2.8,t))]}}},
   /* Luftsprung: tief in die Knie, Hampelmann in der Luft, satt landen, kleiner Nachhüpfer */
   cel_jump:{T:3.2,bild:.9,D:{breit:1,y:[[0,0],[.2,0],[.54,-.34],[.64,0,'hart'],[1.16,0],[1.26,-.36,'hart'],[1.46,-.04],[1.62,-.24],[1.72,0,'hart'],[2.10,0],[2.20,-.26,'hart'],[2.42,.03],[2.62,0],[3.2,0]],sp:[[0,0],[.54,.26],[.68,-.12,'hart'],[1.10,-.06],[1.26,.22,'hart'],[1.62,.16],[1.76,-.06,'hart'],[2.1,0],[2.2,.16,'hart'],[2.5,0],[3.2,0]],
     kp:[[0,0],[.54,.14],[.7,-.16],[1.12,-.05],[1.28,.18,'hart'],[1.6,.06],[1.8,-.10],[2.22,.12],[2.6,-.04],[3.2,0]],L:[[0,'ruhe'],[.15,'ruhe'],[.52,'tief'],[.70,'vau','hart'],[1.12,'vau'],[1.28,'plumps','zieh'],[1.58,'tief'],[1.78,'vau','hart'],[2.5,'vau'],[3.0,'ruhe'],[3.2,'ruhe']],
@@ -338,7 +356,8 @@ const JUBEL={
     sp:[[0,0],[.45,.10],[1.2,.14],[1.42,.22],[1.58,-.10,'hart'],[1.80,.16],[1.98,-.12,'hart'],[2.5,-.08],[3.2,0]],sr:[[0,0],[.45,.12],[1.2,.13],[1.45,0],[3.2,0]],sw:[[0,0],[.45,.24],[1.2,.28],[1.45,0],[3.2,0]],kw:[[0,0],[.45,.30],[1.2,.34],[1.45,0],[3.2,0]],kr:[[0,0],[.45,.12],[1.2,.14],[1.45,0],[3.2,0]],kp:[[0,0],[1.42,.12],[1.6,-.12],[1.8,.06],[2.0,-.16],[2.5,-.12],[3.2,0]],
     R:[[0,'ruhe'],[.12,'ruhe'],[.45,'ohr','hart'],[1.2,'ohr'],[1.40,'schoepf'],[1.60,'heben','hart'],[1.80,'schoepf'],[2.0,'vau','hart'],[2.55,'vau'],[3.0,'ruhe'],[3.2,'ruhe']],L:[[0,'ruhe'],[.45,'huefte'],[1.2,'huefte'],[1.40,'schoepf'],[1.60,'heben','hart'],[1.80,'schoepf'],[2.0,'vau','hart'],[2.55,'vau'],[3.0,'ruhe'],[3.2,'ruhe']],
     gr:[[0,.5],[.4,.18],[3.2,.18]],gl:[[0,.6],[1.2,.8],[1.4,.12],[3.2,.12]],m:[[0,'grinsen'],[.42,'lausch'],[1.22,'lausch'],[1.42,'luft'],[1.60,'jubel','hart'],[2.6,'jubel'],[3.2,'grinsen']]},
-   f(r,t){lauf(r,t,this.D);if(t>.5&&t<1.2){const w=Math.sin((t-.5)*18)*.04;r.arm.R.h[0]+=w;r.head.rotation.x+=w*.6}}},
+   f(r,t){lauf(r,t,this.D);if(t>.5&&t<1.2){const w=Math.sin((t-.5)*18)*.04;r.arm.R.h[0]+=w;r.head.rotation.x+=w*.6}
+    const st=(a,b)=>t>a&&t<b?.20*Math.sin((t-a)/(b-a)*PI):0;r.tritt={L:[0,st(1.40,1.58)+st(1.80,1.98),0],R:[0,st(.22,.45)+st(1.58,1.76),0]}}},
   /* Kniefall: auf die Knie, rutschen, zurücklehnen und schreien */
   cel_slide:{T:3.2,bild:1.3,D:{sp:[[0,.10],[.3,.22],[.62,.10],[.80,-.34,'hart'],[1.75,-.30],[1.95,.16,'zieh'],[2.6,.08],[3.2,.05]],kp:[[0,0],[.3,.10],[.62,.12],[.84,-.24,'hart'],[1.75,-.20],[1.97,.14],[2.4,0],[3.2,0]],
     L:[[0,'hol'],[.3,'tief'],[.62,'hol'],[.82,'weit','hart'],[1.72,'weit'],[1.95,'anker','zieh'],[2.7,'anker'],[3.2,'seit']],c:[[0,0],[.7,.7],[1.75,.7],[1.95,0],[3.2,0]],m:[[0,'luft'],[.62,'luft'],[.80,'jubel','hart'],[1.75,'jubel'],[1.95,'kraft'],[2.4,'kraft'],[2.7,'stolz'],[3.2,'stolz']]},
@@ -357,7 +376,7 @@ const JUBEL={
   /* Schneegestöber: Walzer im Dreiertakt mit gedachter Partnerin, am Ende eine Verbeugung */
   cel_snow:{T:3.2,bild:.9,D:{breit:1.15,L:[[0,'ruhe'],[.35,'tanzL'],[1.95,'tanzL'],[2.25,'weit'],[2.7,'weit'],[3.1,'ruhe'],[3.2,'ruhe']],R:[[0,'ruhe'],[.35,'tanzR'],[1.95,'tanzR'],[2.25,'diener'],[2.7,'diener'],[3.1,'ruhe'],[3.2,'ruhe']],gl:[[0,.3],[3.2,.3]],gr:[[0,.25],[3.2,.25]],
     sp:[[0,0],[1.95,-.05],[2.28,.52],[2.62,.50],[3.0,0],[3.2,0]],kp:[[0,0],[1.95,-.06],[2.30,.22],[2.62,.20],[2.9,-.05],[3.2,0]],m:[[0,'grinsen'],[.35,'selig'],[2.7,'selig'],[2.95,'grinsen'],[3.2,'grinsen']]},
-   f(r,t){lauf(r,t,this.D);const a=sst(.1,.4,t)*(1-sst(1.85,2.1,t)),p=(t-.2)/.84*PI,s=Math.sin(p),d=Math.abs(Math.cos(p));r.hips.position.x+=a*s*.24;r.hips.position.y+=a*(.06-.20*d*d)-.14*sst(2,2.28,t)*(1-sst(2.6,3,t));r.hips.rotation.z=-a*s*.10;r.spine.rotation.z=-a*s*.10;r.spine.rotation.y=a*Math.cos(p+.5)*.34;r.head.rotation.z=a*s*.16;for(const q of['L','R'])r.arm[q].h[1]+=a*s*.12*(q==='L'?1:-1)}},
+   f(r,t){lauf(r,t,this.D);const a=sst(.1,.4,t)*(1-sst(1.85,2.1,t)),p=(t-.2)/.84*PI,s=Math.sin(p),d=Math.abs(Math.cos(p));r.hips.position.x+=a*s*.24;r.root.rotation.y=PI*4*zahl(t,[[0,0],[.3,0],[1.98,1],[3.2,1]]);r.tritt={L:[a*Math.max(0,s)*.22,a*.16*Math.max(0,Math.sin(p*2)),0],R:[a*Math.min(0,s)*.22,a*.16*Math.max(0,-Math.sin(p*2)),0]};r.hips.position.y+=a*(.06-.16*d*d)-.14*sst(2,2.28,t)*(1-sst(2.6,3,t));r.hips.rotation.z=-a*s*.10;r.spine.rotation.z=-a*s*.10;r.spine.rotation.y=a*Math.cos(p+.5)*.34;r.head.rotation.z=a*s*.16;for(const q of['L','R'])r.arm[q].h[1]+=a*s*.12*(q==='L'?1:-1)}},
   /* Krönung: staunend hochschauen, Krone plumpst auf den Kopf, würdevoll winken */
   cel_crown:{T:3.2,bild:1.6,D:{breit:1.15,y:[[0,0],[.56,.03],[.72,-.24,'hart'],[.94,.05],[1.12,0],[3.2,0]],sp:[[0,0],[.4,-.12],[.62,-.10],[.74,.12,'hart'],[1.1,-.10],[2.6,-.08],[3.2,0]],kp:[[0,0],[.35,-.24],[.60,-.20],[.74,.18,'hart'],[1.08,-.10],[2.6,-.08],[3.2,0]],kw:[[0,0],[1.1,0],[1.4,.20],[2.0,-.20],[2.6,0],[3.2,0]],kr:[[0,0],[1.1,0],[1.4,.05],[2.0,-.05],[3.2,0]],
     L:[[0,'ruhe'],[.35,'plumps'],[.62,'plumps'],[.78,'seit','hart'],[1.15,'wink'],[2.55,'wink'],[3.0,'ruhe'],[3.2,'ruhe']],R:[[0,'ruhe'],[.35,'plumps'],[.62,'plumps'],[.78,'seit','hart'],[1.15,'huefte'],[2.6,'huefte'],[3.0,'ruhe'],[3.2,'ruhe']],gl:[[0,.3],[3.2,.12]],gr:[[0,.4],[1.1,.8],[3.2,.8]],c:[[0,0],[.9,0],[1.2,.8],[2.6,.8],[3.2,.3]],b:[[0,1],[.9,1],[1.2,.3],[2.6,.3],[3.0,1],[3.2,1]],
@@ -367,13 +386,13 @@ const JUBEL={
 function ruhe(r,t){r.fx=0;const a=Math.sin(t*1.7),b=Math.sin(t*.55);r.fuss=true;r.breit=1.05;r.hips.position.set(b*.05,r.base-.02,0);r.hips.rotation.set(0,0,b*.02);r.spine.rotation.set(0,b*.04,-b*.02);r.spine.scale.set(1,1+a*.010,1);r.head.rotation.set(Math.sin(t*.7)*.03,Math.sin(t*.45)*.16,b*.03);
   const A=arme.ruhe;r.arm.L={e:P3(A.e,A.e,0),h:[A.h[0]+a*.01,A.h[1],A.h[2]+a*.02],d:0};r.arm.R={e:[.22,-.50,-.08],h:[.27,-.86+a*.012,.30],d:0};r.gripL(.35);r.gripR(.75)}
 // Spielt einen Jubel zur Zeit t. Nach Sprüngen wird kurz vorgerechnet, damit auch Einzelbilder richtig nachschwingen
-function spiel(r,id,t){const J=JUBEL[id],da=r._t;r.own=true;const schritt=(x,dt)=>{J.f(r,x%J.T);r.nach(dt)};
+function spiel(r,id,t){const J=JUBEL[id],da=r._t;r.own=true;const schritt=(x,dt)=>{J.f(r,x%J.T);const h=r.hopser;if(h!=null){const u=(x%J.T-h)/.36;if(u>=1)r.hopser=null;if(u>=0&&u<1){r.hips.position.y+=.34*4*u*(1-u);r.head.rotation.x-=.10*Math.sin(u*PI);if(r.fuss)r.tritt={L:[...(r.tritt?.L||[0,0,0])],R:[...(r.tritt?.R||[0,0,0])]},r.tritt.L[1]+=.30*4*u*(1-u),r.tritt.R[1]+=.30*4*u*(1-u)}}r.nach(dt)};
   if(da==null||r._id!==id||t<=da||t-da>.3){r.ruhe();r.stumm=true;for(let x=Math.max(0,t-.8);x<t;x+=1/60)schritt(x,1/60);r.stumm=false}else{const n=Math.ceil((t-da)*60);for(let i=1;i<n;i++)schritt(da+(t-da)*i/n,(t-da)/n);schritt(t,(t-da)/n);r._t=t;return}
   schritt(t,1/60);r._t=t;r._id=id}
-function ruhig(r){if(r._t!=null){r.dart.visible=true;r._t=null;r.own=false;r.arm={};r.fuss=false;r._m=null;r.ruhe();r.hips.position.x=0;r.root.rotation.y=0;r.krone(null);r.face('grinsen')}}
+function ruhig(r){if(r._t!=null){r.dart.visible=true;r._t=null;r.own=false;r.arm={};r.fuss=false;leer(r);r.root.position.set(0,0,0);r._m=null;r.ruhe();r.hips.position.x=0;r.root.rotation.y=0;r.krone(null);r.face('grinsen')}}
 // Bausteine für die Szenen in js/zahlen.js. ruheStand ist das ruhige Bild: stehen, Arme hoch, lachen
-const werk={lauf,zahl,weg,luft,sprung,arme,ruheStand(r){r.own=true;r._t=0;ruhe(r,0);r.dart.visible=false;for(const s of['L','R'])r.arm[s]={e:[...arme.vau.e],h:[...arme.vau.h],d:10};r.gripL(.95);r.gripR(.95);r.miene('jubel','jubel')}};
-window.A3D_H={werk,build,FACES,blend,JUBEL,spiel,koennen:Object.keys(JUBEL),rund:true,ready:()=>true,failed:()=>false,preload(){}};
+const werk={lauf,leer,armweg,beben,V,mix,cl,sst,mat,M,sph,tube,bend,round,gold:(c='#f5b93d')=>new T.MeshStandardMaterial({color:hex(c),roughness:.28,metalness:.6}),zahl,weg,luft,sprung,arme,ruheStand(r){r.own=true;r._t=0;ruhe(r,0);r.dart.visible=false;for(const s of['L','R'])r.arm[s]={e:[...arme.vau.e],h:[...arme.vau.h],d:10};r.gripL(.95);r.gripR(.95);r.miene('jubel','jubel')}};
+window.A3D_H={werk,build,FACES,blend,JUBEL,spiel,get koennen(){return Object.keys(JUBEL)},rund:true,ready:()=>true,failed:()=>false,preload(){}};
 // In die vorhandene Tanzliste einhängen, andere Figuren bleiben unberührt
 const PO=window.A3D&&A3D.POSE;if(PO)for(const k in PO){const alt=PO[k];PO[k]=(r,t)=>{if(!r.rund)return alt(r,t);if(JUBEL[k])return spiel(r,k,t);ruhig(r);if(k==='idle')return ruhe(r,t);alt(r,t)}
   // Nur Gesicht: für die Kopfbilder im Spiel

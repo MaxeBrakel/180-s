@@ -1,0 +1,19 @@
+/* 180's: Jubel im Shop. Auswahl je Anlass und Vorschau. Der Jubel im Spiel selbst steht in js/cheer.js */
+.ju-tafel{margin:0 0 var(--s3)}.ju-tafel h3{font:800 24px/1.1 var(--f-disp);margin:0 0 var(--s2)}
+.ju-tafel>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ju-tafel button{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 78px;grid-template-rows:1fr auto auto 1fr;align-items:center;min-height:104px;padding:0 0 0 14px;border:0;border-radius:22px;overflow:hidden;text-align:left;color:var(--k-tinte)}
+.ju-tafel button:active{scale:.98}
+.ju-tafel b{grid-area:2/1;font:800 27px/1 var(--f-disp)}.ju-tafel small{grid-area:3/1;font:600 14px/1.2 var(--f-body);color:inherit}
+.ju-tafel span{grid-area:1/2/5/3;height:104px;display:flex;align-items:flex-end;justify-content:center}.ju-tafel span img,.ju-tafel span svg{width:100%;height:100%;object-fit:contain;object-position:50% 100%}
+.ju-1{background:var(--k-gelb)}.ju-2{background:var(--k-mint)}.ju-3{background:var(--k-flieder)}.ju-4{background:var(--k-himmel)}
+@media(min-width:760px){.ju-tafel>div{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ju-wahl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.ju-wahl button{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:0 4px 10px;border:0;border-radius:18px;overflow:hidden;background:color-mix(in srgb,var(--c) 40%,#304798);color:#fff}
+.ju-wahl span{width:calc(100% + 8px);height:104px;display:flex;align-items:flex-end;justify-content:center;background:color-mix(in srgb,var(--c) 70%,#304798)}.ju-wahl img,.ju-wahl svg{width:100%;height:100%;object-fit:contain;object-position:50% 100%}
+.ju-wahl b{font:700 14px/1.15 var(--f-body);text-align:center;overflow-wrap:anywhere;hyphens:auto}
+.ju-wahl [aria-pressed=true]{outline:4px solid #fff;outline-offset:-4px;background:#fff;color:var(--k-tinte)}
+.ju-wie{width:100%;min-height:50px}.ju-wie[aria-pressed=true]{background:#fff;color:var(--k-tinte)}
+.ju-knopf{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin:12px 0}.ju-knopf button{min-height:50px;padding:0 10px;border:0;border-radius:14px;background:#fff;color:var(--k-tinte);font-weight:700}
+.ju-knopf button+button{background:var(--b-raise);color:#fff}.ju-knopf [aria-pressed=true]{background:var(--k-himmel)!important;color:var(--k-tinte)!important}
+.ju-fuer{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:4px 0 8px}.ju-fuer span{grid-column:1/-1;font:700 15px/1.2 var(--f-body)}
+.ju-fuer button{min-height:48px;padding:0;border:0;border-radius:14px;background:var(--b-raise);color:#fff;font:700 15px/1 var(--f-body)}.ju-fuer [aria-pressed=true]{background:var(--k-gelb);color:var(--k-tinte)}
