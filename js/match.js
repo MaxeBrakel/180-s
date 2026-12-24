@@ -50,7 +50,7 @@ X.apply=function(G,p,j){
     if(p.sets>=G.o.sets){p.rem=0;G.over=i;return}
     G.set++;G.cur=G.set%n;sayLater(`Satz für ${p.name}`,900,true);G.setFlash=Date.now()}
   else{const played=G.ps.reduce((s,q)=>s+q.legs,0);G.cur=(G.set+played)%n}};
-X.label=G=>G.o.sets?`${G.o.start} · ${['','S','D','M'][G.o.out]}O · Sätze FT ${G.o.sets} · Legs ${G.o.bo?'BO '+G.o.bo:'FT '+G.o.legs}`:`${G.o.start} · ${['','Single','Double','Master'][G.o.out]} Out · ${fmtLabel(G.o)}`;
+X.label=G=>G.o.sets?`${G.o.start} · ${['','Single','Double','Master'][G.o.out]} Out · Sätze bis ${G.o.sets} · Legs ${G.o.bo?'Best of '+G.o.bo:'bis '+G.o.legs}`:`${G.o.start} · ${['','Single','Double','Master'][G.o.out]} Out · ${fmtLabel(G.o)}`;
 /* Anzeige: Sätze im Scoreboard */
 const _upd=updPlay;
 updPlay=function(){_upd();if(!G||view!=='game'||G.mode!=='x01'||!G.o.sets)return;

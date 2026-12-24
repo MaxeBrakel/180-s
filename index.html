@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="css/start.css?v=261224180506">
 <link rel="stylesheet" href="css/quote.css?v=261224180506">
 <link rel="stylesheet" href="css/farbe.css?v=261224180506">
+<link rel="stylesheet" href="css/lesbar.css?v=261224180506">
 </head>
 <body>
 <header id="top">
@@ -1028,7 +1029,7 @@ const titleOf=p=>p?.eq?.title?item(p.eq.title)?.n:null;
 
 /* ---------- Tagesaufgaben, Erfolge ---------- */
 const QPOOL=[
-  {id:'ton',t:'Wirf 3× 100 oder mehr',g:3,k:'v100',c:60},{id:'t140',t:'Wirf eine 140+',g:1,k:'v140',c:70},
+  {id:'ton',t:'Wirf 3× 100 oder mehr',g:3,k:'v100',c:60},{id:'t140',t:'Wirf 140 oder mehr',g:1,k:'v140',c:70},
   {id:'co',t:'Checke 2 Legs',g:2,k:'co',c:60},{id:'co60',t:'Checke ein Finish über 60',g:1,k:'co60',c:80},
   {id:'dbl',t:'Triff 15 Doppel',g:15,k:'dbl',c:60},{id:'trip',t:'Triff 20 Triples',g:20,k:'trip',c:70},
   {id:'darts',t:'Wirf 150 Pfeile',g:150,k:'darts',c:50},{id:'prac',t:'Spiele 2 Trainings',g:2,k:'prac',c:60},
@@ -1037,7 +1038,7 @@ const QPOOL=[
 // Schwierigkeit passt sich an: Einsteiger (Ø unter 40 bzw. noch ohne Daten) bekommen keine 140+/10× T20/Finish über 60 und kleinere Ziele;
 // die Bot-Aufgabe zielt auf den eigenen Bot-Bestwert (sonst auf eine Stufe knapp unter dem eigenen Average). Ziel/Stufe stehen im Eintrag (alte Einträge ohne g/lv: Standardwerte).
 const QHARD=['t140','t20','co60'],QEASY={ton:1,dbl:8,trip:10,bull:3};
-const QT=(id,g)=>({ton:g===1?'Wirf eine 100+':`Wirf ${g}× 100 oder mehr`,dbl:g===1?'Triff ein Doppel':`Triff ${g} Doppel`,trip:g===1?'Triff ein Triple':`Triff ${g} Triples`,bull:g===1?'Triff einmal das Bull':`Triff ${g}× das Bull`})[id];
+const QT=(id,g)=>({ton:g===1?'Wirf 100 oder mehr':`Wirf ${g}× 100 oder mehr`,dbl:g===1?'Triff ein Doppel':`Triff ${g} Doppel`,trip:g===1?'Triff ein Triple':`Triff ${g} Triples`,bull:g===1?'Triff einmal das Bull':`Triff ${g}× das Bull`})[id];
 const QBOT=lv=>lv>=20?`Schlage ${BOTS[20]?.n||'einen Bot'} (Stufe 20)`:`Schlage einen Bot ab ${BOTS[lv]?.n||'Stufe '+lv} (Stufe ${lv})`;
 function qSkill(p){const a=(p.st?.avgs||[]).slice(-10).map(x=>x[1]);if(a.length>=3)return a.reduce((s,x)=>s+x,0)/a.length;const b=p.botMax||0;return b?25+(b-1)*80/19:0}
 function quests(p){const d=dayKey();if(p.q?.day!==d){const r=srand(hash(d+p.id)),av=qSkill(p),beg=av<40,pool=QPOOL.filter(q=>!(beg&&QHARD.includes(q.id))),l=[];
@@ -1075,10 +1076,10 @@ const ACH=[
   {id:'leg15',n:'Schnelles Leg',d:'501 in 15 Pfeilen oder weniger.',c:400,ok:s=>s.best>0&&s.best<=15},
   {id:'leg12',n:'Profi-Leg',d:'501 in 12 Pfeilen oder weniger.',c:1500,ok:s=>s.best>0&&s.best<=12},
   {id:'nine',n:'Neun-Darter',d:'501 in neun Pfeilen.',c:10000,ok:s=>s.best>0&&s.best<=9,ti:'ti_nine'},
-  {id:'avg50',n:'Auf dem Weg',d:'X01-Match mit Average 50+.',c:100,ok:(s,x)=>x.avg>=50},
-  {id:'avg60',n:'Solide 60',d:'X01-Match mit Average 60+.',c:200,ok:(s,x)=>x.avg>=60},
-  {id:'avg80',n:'Tour-Niveau',d:'X01-Match mit Average 80+.',c:600,ok:(s,x)=>x.avg>=80},
-  {id:'avg100',n:'Ton-Average',d:'X01-Match mit Average 100+.',c:3000,ok:(s,x)=>x.avg>=100},
+  {id:'avg50',n:'Auf dem Weg',d:'Schnitt ab 50 in einem X01-Match.',c:100,ok:(s,x)=>x.avg>=50},
+  {id:'avg60',n:'Solide 60',d:'Schnitt ab 60 in einem X01-Match.',c:200,ok:(s,x)=>x.avg>=60},
+  {id:'avg80',n:'Tour-Niveau',d:'Schnitt ab 80 in einem X01-Match.',c:600,ok:(s,x)=>x.avg>=80},
+  {id:'avg100',n:'Hunderter-Schnitt',d:'Schnitt ab 100 in einem X01-Match.',c:3000,ok:(s,x)=>x.avg>=100},
   {id:'d1k',n:'Tausend Pfeile',d:'Wirf 1.000 Pfeile.',c:150,ok:s=>s.darts>=1000},
   {id:'d10k',n:'Dauerwerfer',d:'Wirf 10.000 Pfeile.',c:800,ok:s=>s.darts>=10000},
   {id:'d50k',n:'Arm aus Stahl',d:'Wirf 50.000 Pfeile.',c:3000,ok:s=>s.darts>=50000},
@@ -1095,7 +1096,7 @@ const ACH=[
   {id:'lv50',n:'Veteran',d:'Erreiche Level 50.',c:3000,ok:(s,x,p)=>lvl(p.xp).l>=50,ti:'ti_vet'},
   {id:'cam1',n:'Kamera läuft',d:'Spiele ein Match, das die Kamera zählt.',c:150,ok:s=>s.camM>=1},
   {id:'cam25',n:'Kamera-Profi',d:'25 Matches per Kamera.',c:800,ok:s=>s.camM>=25,ti:'ti_cam'},
-  {id:'cam100',n:'Verifiziert',d:'100 Matches per Kamera.',c:2500,ok:s=>s.camM>=100},
+  {id:'cam100',n:'Kamera-Meister',d:'100 Matches per Kamera.',c:2500,ok:s=>s.camM>=100},
   {id:'pr10',n:'Fleißig',d:'Spiele 10 Trainings.',c:150,ok:s=>s.prN>=10},
   {id:'pr100',n:'Dauertrainer',d:'Spiele 100 Trainings.',c:1500,ok:s=>s.prN>=100},
   {id:'atc',n:'Uhrwerk',d:'Rund um die Uhr in 40 Pfeilen.',c:300,ok:s=>s.prac.atc_any>0&&s.prac.atc_any<=40},
@@ -1122,7 +1123,7 @@ function finish(rem,left,out){
 }
 const CR=[20,19,18,17,16,15,25];
 const SEQ=[...Array(20)].map((_,i)=>i+1).concat(25);
-const HALVE=[{t:'20',f:d=>d.n===20},{t:'16',f:d=>d.n===16},{t:'Double',f:d=>d.m===2},{t:'17',f:d=>d.n===17},{t:'Triple',f:d=>d.m===3},{t:'18',f:d=>d.n===18},{t:'Bull',f:d=>d.n===25},{t:'19',f:d=>d.n===19}];
+const HALVE=[{t:'20',f:d=>d.n===20},{t:'16',f:d=>d.n===16},{t:'Doppel',f:d=>d.m===2},{t:'17',f:d=>d.n===17},{t:'Triple',f:d=>d.m===3},{t:'18',f:d=>d.n===18},{t:'Bull',f:d=>d.n===25},{t:'19',f:d=>d.n===19}];
 // Cricket am Rundenlimit: mehr Punkte, dann mehr Marks; bei Gleichstand gewinnt, wer diesen Punktestand
 // zuerst erreicht hat, danach wer seine Marks zuerst voll hatte (aus dem Pfeil-Log nachgespielt).
 const crOut=(G,i)=>!!G.online?.out?.includes(G.online.seats[i]);  // online aufgegeben: Punkte und offene Felder zählen nicht mehr
@@ -1166,7 +1167,7 @@ const MODES={
     apply(G,p,j){p.mk=j.mk;p.sc=j.sc;p.marks+=j.marks;p.rounds++;G.visits.push({p:G.cur,marks:j.marks,n:j.win?j.used:3});
       if(j.win){G.over=G.cur;return}G.cur=(G.cur+1)%G.ps.length;
       if(G.cur===0&&G.ps[0].rounds>=G.o.rounds)G.over=crLimitWinner(G)},
-    tile(G,p,i,j){const live=i===G.cur&&G.over===null;return{big:live?j.sc:p.sc,sub:[['MPR',p.rounds?dec(p.marks/p.rounds,2):'–'],['Runde',Math.min(G.o.rounds,p.rounds+(live?1:0))+'/'+G.o.rounds]]}},
+    tile(G,p,i,j){const live=i===G.cur&&G.over===null;return{big:live?j.sc:p.sc,sub:[['Ø Treffer',p.rounds?dec(p.marks/p.rounds,2):'–'],['Runde',Math.min(G.o.rounds,p.rounds+(live?1:0))+'/'+G.o.rounds]]}},
     hint(G,j){const open=CR.filter(n=>j.mk[n]<3);return j.win?{t:'Alles zu. Sieg!'}:{t:open.length?'Offen: '+open.map(n=>n===25?'Bull':n).join(' '):'Alles zu. Punkte sammeln!'}},
     aim(G,p,j){const mk=j.mk;for(const n of CR)if(mk[n]<3)return{n,m:n===25?2:3};const o=CR.find(n=>G.ps.some((q,i)=>i!==G.cur&&q.mk[n]<3));return{n:o??20,m:o===25?2:3}},
     label:G=>`Cricket · ${G.o.rounds} Runden`},
@@ -1195,7 +1196,7 @@ const MODES={
       else{p.rem=j.rem;p.vis++;if(p.vis>=3){p.att++;p.vis=0;p.rem=p.tg}}
       if(p.att>=10){G.over=0;G.score=p.best}},
     tile(G,p,i,j){return{big:j.rem,sub:[['Ziel',p.tg],['Aufnahme',(p.vis+1)+'/3'],['Versuch',Math.min(10,p.att+1)+'/10'],['Geschafft',p.ok]]}},
-    hint(G,j){if(j.win)return{t:'Gecheckt!'};if(j.bust)return{t:'Überworfen.'};const f=!j.done&&finHint(j.rem,3-G.turn.length,2);return f?{fin:f}:{t:''}},
+    hint(G,j){if(j.win)return{t:'Gecheckt!'};if(j.bust)return{t:'Überworfen.'};const f=!j.done&&finHint(j.rem,3-G.turn.length,2);return f?{fin:f}:{t:j.done?'':'Kein Finish mehr möglich.'}},
     aim:(G,p,j)=>MODES.x01.aim({...G,o:{out:2}},p,j),
     res:G=>({key:'co121',v:G.score??0,txt:G.score?'Bis '+G.score:'kein Checkout'}),label:()=>'121 Checkout · 10 Versuche'},
   cotrain:{name:'Finish-Training',
@@ -1205,7 +1206,7 @@ const MODES={
       const nx=()=>{p.k++;p.vis=0;if(p.k>=10){G.over=0;G.score=p.ok}else p.rem=G.o.list[p.k]};
       if(j.win){p.ok++;nx()}else{p.rem=j.rem;p.vis++;if(p.vis>=2)nx()}},
     tile(G,p,i,j){return{big:j.rem,sub:[['Finish',G.o.list[Math.min(9,p.k)]],['Aufnahme',(p.vis+1)+'/2'],['Runde',Math.min(10,p.k+1)+'/10'],['Geschafft',p.ok]]}},
-    hint(G,j){if(j.win)return{t:'Gecheckt!'};if(j.bust)return{t:'Überworfen.'};const f=!j.done&&finHint(j.rem,3-G.turn.length,2);return f?{fin:f}:{t:''}},
+    hint(G,j){if(j.win)return{t:'Gecheckt!'};if(j.bust)return{t:'Überworfen.'};const f=!j.done&&finHint(j.rem,3-G.turn.length,2);return f?{fin:f}:{t:j.done?'':'Kein Finish mehr möglich.'}},
     res:G=>({key:'cotrain',v:G.score??0,txt:(G.score??0)+' von 10'}),label:()=>'Finish-Training · 10 Finishes'},
   scoring:{name:'Scoring 30',
     init(G){Object.assign(G.ps[0],{vis:0,pts:0,darts:0})},
@@ -1219,7 +1220,7 @@ const MODES={
     run(G,p,ds){const t=HALVE[p.r];if(!t)return{sum:0,done:true,used:ds.length,sc:p.sc};const s=ds.filter(t.f).reduce((a,d)=>a+val(d),0),done=ds.length>=3;return{sum:s,done,used:ds.length,sc:s?p.sc+s:done?Math.floor(p.sc/2):p.sc}},
     apply(G,p,j){p.sc=j.sc;p.r++;p.darts+=3;G.visits.push({p:0,sum:j.sum,n:3});if(p.r>=HALVE.length){G.over=0;G.score=p.sc}},
     tile(G,p,i,j){return{big:HALVE[Math.min(7,p.r)].t,sub:[['Punkte',j.sc],['Runde',Math.min(8,p.r+1)+'/8']]}},
-    hint:(G,j)=>({t:j.sum?`+${j.sum}`:j.done?`Kein Treffer: halbiert auf ${j.sc}.`:'Triff das Ziel, sonst wird halbiert (abgerundet).'}),
+    hint:(G,j)=>({t:j.sum?`+${j.sum}`:j.done?`Kein Treffer: halbiert auf ${j.sc}.`:'Triff das Ziel, sonst werden deine Punkte halbiert.'}),
     res:G=>({key:'halve',v:G.score??0,txt:(G.score??0)+(G.score===1?' Punkt':' Punkte')}),label:()=>'Halve-It · 8 Runden'},
   bull:{name:'Bull-Training',
     init(G){Object.assign(G.ps[0],{vis:0,pts:0,darts:0,h:0})},
@@ -1522,8 +1523,8 @@ function vPlay(){
       :opt('rounds',[[15,'15'],[20,'20'],[25,'25']],'Runden')}
   </section>
   <section class="card col">
-    <div class="row"><h3 class="grow">Teilnehmer</h3><button class="btn-sm" data-act="shuffle">Auslosen</button></div>
-    <div class="list">${S.parts.map((q,i)=>`<div class="li"><span style="width:44px;height:44px;flex:none">${partAv(q)}</span><div class="grow"><b>${esc(q.name)}</b><small>${q.kind==='bot'?'Bot · Average '+BOTS[q.bot].a:q.kind==='p'?'LV '+lvl(prof(q.pid).xp).l+' · '+lvl(prof(q.pid).xp).rank:'Gast'}${S.mode==='x01'&&q.hc?` · <b style="color:var(--acc)">startet bei ${Math.max(101,S.start-q.hc)}</b>`:''}</small></div>${S.mode==='x01'&&(S.parts.length>1||q.hc)?`<button class="btn-sm btn-ghost" data-act="hcp" data-i="${i}" title="Vorgabe: schwächere Spieler starten mit weniger Punkten" style="padding:0 10px;font-size:12px;white-space:nowrap">${q.hc?'−'+q.hc:'Vorgabe'}</button>`:''}<button class="btn-sm btn-ghost" data-act="rmpart" data-i="${i}" aria-label="${esc(q.name)} entfernen" style="width:44px;padding:0">${ICON('close',20)}</button></div>`).join('')||'<p class="soft">Noch niemand dabei.</p>'}</div>
+    <div class="row"><h3 class="grow">Wer spielt mit?</h3><button class="btn-sm" data-act="shuffle">Auslosen</button></div>
+    <div class="list">${S.parts.map((q,i)=>`<div class="li"><span style="width:44px;height:44px;flex:none">${partAv(q)}</span><div class="grow"><b>${esc(q.name)}</b><small>${q.kind==='bot'?'Bot · Schnitt '+String(BOTS[q.bot].a).replace('~','etwa '):q.kind==='p'?'Level '+lvl(prof(q.pid).xp).l+' · '+lvl(prof(q.pid).xp).rank:'Gast'}${S.mode==='x01'&&q.hc?` · <b style="color:var(--k-gelb)">startet bei ${Math.max(101,S.start-q.hc)}</b>`:''}</small></div>${S.mode==='x01'&&(S.parts.length>1||q.hc)?`<button class="btn-sm btn-ghost" data-act="hcp" data-i="${i}" title="Vorgabe: schwächere Spieler starten mit weniger Punkten" style="padding:0 10px;white-space:nowrap">${q.hc?'−'+q.hc:'Vorgabe'}</button>`:''}<button class="btn-sm btn-ghost" data-act="rmpart" data-i="${i}" aria-label="${esc(q.name)} entfernen" style="width:44px;padding:0">${ICON('close',20)}</button></div>`).join('')||'<p class="soft">Noch niemand dabei.</p>'}</div>
     ${free.length?`<div class="opts">${free.map(p=>`<button data-act="addprof" data-id="${p.id}">${ICON('add',20)}${esc(p.name)}</button>`).join('')}</div>`:''}
     <div class="row"><button class="grow" data-act="addbot">${ICON('add',20)}Bot</button><button class="grow" data-act="newprof">${ICON('add',20)}Neuer Spieler</button></div>
     <form class="row" data-form="guest"><input id="guest" class="grow" placeholder="Gast ohne Profil" maxlength="16" autocomplete="off" aria-label="Gastname" style="width:auto"><button>Hinzufügen</button></form>
@@ -1534,11 +1535,11 @@ function vPlay(){
   </div>`}
 function startSetup(){
   const S=SETUP,msg=t=>{const m=$('setMsg');if(m)m.textContent=t;else toast(t)};
-  if(!S.parts.length)return msg('Füge mindestens einen Teilnehmer hinzu.');
-  if(S.mode==='cricket'&&S.parts.length<2)return msg('Cricket braucht mindestens zwei Teilnehmer.');
+  if(!S.parts.length)return msg('Füge mindestens einen Spieler hinzu.');
+  if(S.mode==='cricket'&&S.parts.length<2)return msg('Für Cricket braucht ihr mindestens zwei Spieler.');
   const fmt=S.mode==='x01'?S.fmt:'single';
-  if(fmt!=='single'&&S.parts.length<3)return msg('Ein Turnier braucht mindestens drei Teilnehmer.');
-  if(fmt==='single'&&S.parts.length>8)return msg('Höchstens acht Teilnehmer pro Spiel.');
+  if(fmt!=='single'&&S.parts.length<3)return msg('Für ein Turnier braucht ihr mindestens drei Spieler.');
+  if(fmt==='single'&&S.parts.length>8)return msg('Höchstens acht Spieler pro Spiel.');
   if(G&&G.over===null&&!confirm('Das laufende Spiel wird ersetzt. Weiter?'))return;
   store.set('setup',S);
   const o=S.mode==='x01'?{start:S.start,out:S.out,legs:S.legs}:{rounds:S.rounds};
@@ -1548,7 +1549,7 @@ function startSetup(){
 }
 
 /* Training */
-function vTrain(){const p=me();return`<div class="wrap col"><h1 style="font-size:40px">Training</h1><p class="soft">Bestwerte zählen fürs Profil. Jede Einheit bringt XP und Münzen.</p>
+function vTrain(){const p=me();return`<div class="wrap col"><h1 style="font-size:40px">Training</h1><p class="soft">Jede Übung bringt XP und Münzen. Deine Bestwerte stehen im Profil.</p>
   <div class="grid2">${PRAC.map(x=>`<button class="mode-tile" data-act="prac" data-id="${x.id}"><b>${MODES[x.id].name}</b><small>${x.d}</small>${pracBest(p,x.id)?`<span class="chip gold" style="margin-top:6px">Bestwert ${pracBest(p,x.id)}</span>`:''}</button>`).join('')}</div></div>`}
 function pracStart(id,v){closeModal();const p=me();if(G&&G.over===null&&!confirm('Das laufende Spiel wird ersetzt. Weiter?'))return;startGame(id,id==='atc'?{v:v||'any'}:{},[{kind:'p',pid:p.id,name:p.name}])}
 
@@ -1584,8 +1585,8 @@ function vProfile(){
   const p=me(),L=lvl(p.xp),st=p.st;
   return`<div class="wrap col">
   <section class="card glow"><div class="prof-head">${avatarSvg(p.av,p.eq)}<div class="col" style="gap:8px"><h1 style="font-size:38px">${esc(p.name)}</h1>${titleOf(p)?`<span class="title-tag">${esc(titleOf(p))}</span>`:''}
-    <div class="lvl"><span class="num">LV ${L.l}</span><b class="cond" style="font-size:18px;text-transform:uppercase">${L.rank}</b></div><div class="bar"><i style="width:${L.cur/L.need*100}%"></i></div>
-    </div></div><div class="grid3" style="margin-top:14px"><button class="btn-sm" data-act="edit">Bearbeiten</button><button class="btn-sm" data-act="switch">Wechseln</button><button class="btn-sm" data-act="settings">Optionen</button></div></section>
+    <div class="lvl"><span class="num">Level ${L.l}</span><b class="cond" style="font-size:18px;text-transform:uppercase">${L.rank}</b></div><div class="bar"><i style="width:${L.cur/L.need*100}%"></i></div>
+    </div></div><div class="grid3" style="margin-top:14px"><button class="btn-sm" data-act="edit">Bearbeiten</button><button class="btn-sm" data-act="switch">Wechseln</button><button class="btn-sm" data-act="settings">Einstellungen</button></div></section>
   <div class="seg">${[['stats','Statistik'],['ach','Erfolge'],['ward','Garderobe'],['hist','Verlauf']].map(([v,n])=>`<button data-act="proftab" data-v="${v}" aria-pressed="${profTab===v}">${n}</button>`).join('')}</div>
   ${profTab==='stats'?statsHtml(p):profTab==='ach'?`<div class="ach">${ACH.filter(a=>!a.old||p.ach[a.id]).map(a=>`<div class="${p.ach[a.id]?'got':''}"><b>${a.n}</b><small>${a.d}</small><span class="chip gold" style="margin-top:8px">${p.ach[a.id]?'Geschafft':'+'+a.c}</span>${a.ti?` <span class="chip vio" style="margin-top:8px">Titel</span>`:''}</div>`).join('')}</div>`
    :profTab==='ward'?['shirt','flight','board','title'].map(t=>{const l=ITEMS.filter(i=>i.t===t&&p.own.includes(i.id));return`<section class="col" style="gap:8px"><h3>${{shirt:'Outfits',flight:'Flights',board:'Boards',title:'Titel'}[t]}</h3>${l.length?`<div class="shop">${l.map(i=>itemCard(i,p,'')).join('')}</div>`:'<p class="soft">Noch nichts. Schau in den Shop.</p>'}</section>`}).join('')
@@ -1596,29 +1597,29 @@ function statsHtml(p){
   const tile=(k,v,s='')=>`<div class="tile"><span class="label">${k}</span><span class="num">${v}</span>${s?`<small>${s}</small>`:''}</div>`;
   const seg=Object.entries(st.seg).filter(([k])=>k!=='0').sort((a,b)=>b[1]-a[1]).slice(0,8),segMax=seg[0]?.[1]||1,vbMax=Math.max(1,...st.vb);
   return`<div class="tiles">
-    ${tile('3-Dart-Ø',xd?dec(avg):'–','X01')}${tile('First 9 Ø',st.f9d?dec(f9):'–')}${tile('Checkout',st.coA?dec(co)+'%':'–',`${st.coH} von ${st.coA}`)}${tile('Höchstes Finish',st.hiCo||'–')}
-    ${tile('Bestes Leg',st.best?st.best+' P.':'–','501')}${tile('Höchste Aufnahme',st.hiV||'–')}${tile('180er',st.v180)}${tile('140+',st.v140)}${tile('100+',st.v100)}
-    ${tile('Matches',st.m,st.m?`${Math.round(st.w/st.m*100)}% Siege`:'')}${tile('Pfeile',st.darts.toLocaleString('de-DE'))}${tile('Cricket MPR',st.cr.rounds?dec(st.cr.marks/st.cr.rounds,2):'–')}${tile('Trainings',st.prN)}
+    ${tile('Schnitt',xd?dec(avg):'–','X01')}${tile('Erste 9 Pfeile',st.f9d?dec(f9):'–')}${tile('Checkout',st.coA?dec(co)+'%':'–',`${st.coH} von ${st.coA}`)}${tile('Höchstes Finish',st.hiCo||'–')}
+    ${tile('Bestes Leg',st.best?st.best+' Pfeile':'–','501')}${tile('Höchste Aufnahme',st.hiV||'–')}${tile('180er',st.v180)}${tile('140+',st.v140)}${tile('100+',st.v100)}
+    ${tile('Matches',st.m,st.m?`${Math.round(st.w/st.m*100)}% Siege`:'')}${tile('Pfeile',st.darts.toLocaleString('de-DE'))}${tile('Cricket',st.cr.rounds?dec(st.cr.marks/st.cr.rounds,2):'–','Treffer je Runde')}${tile('Trainings',st.prN)}
   </div>
-  <section class="card"><h3>Average-Verlauf</h3><p class="soft" style="font-size:13px;margin:2px 0 10px">${st.avgs.length>1?`Letzte ${Math.min(30,st.avgs.length)} X01-Spiele`:''}</p>${avgChart(st.avgs.slice(-30))}</section>
-  <section class="card"><h3>Trefferbild</h3><p class="soft" style="font-size:13px;margin:2px 0 10px">Wo deine Pfeile landen (getippt oder per Kamera)</p><svg viewBox="-226 -226 452 452" style="width:100%;max-width:420px;display:block;margin:auto">${boardSvg({dark:'#151a22',light:'#232b37',red:'#2b3442',green:'#1c232d',wire:'#3a4558',rim:'#0b0f15',num:'#5d677a'})}<g>${heatDots(st.heat)}</g></svg></section>
+  <section class="card"><h3>Dein Schnitt</h3><p class="soft" style="font-size:13px;margin:2px 0 10px">${st.avgs.length>1?`Letzte ${Math.min(30,st.avgs.length)} X01-Spiele`:''}</p>${avgChart(st.avgs.slice(-30))}</section>
+  <section class="card"><h3>Trefferbild</h3><p class="soft" style="font-size:13px;margin:2px 0 10px">Hier landen deine Pfeile.</p><svg viewBox="-226 -226 452 452" style="width:100%;max-width:420px;display:block;margin:auto">${boardSvg({dark:'#1a2862',light:'#2b3f8c',red:'#3d56ad',green:'#34499c',wire:'#5269bd',rim:'#141d4a',num:'#d3dbfa'})}<g>${heatDots(st.heat)}</g></svg></section>
   <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
     <section class="card"><h3 style="margin-bottom:10px">Aufnahmen</h3><div class="dist">${['0 bis 39','40 bis 59','60 bis 79','80 bis 99','100 bis 139','140 bis 179','180'].map((k,i)=>`<div><span class="soft">${k}</span><span><i style="width:${st.vb[i]/vbMax*100}%;${i>=4?'background:var(--acc)':''}"></i></span><b class="mono">${st.vb[i]}</b></div>`).join('')}</div></section>
     <section class="card"><h3 style="margin-bottom:10px">Häufigste Felder</h3><div class="dist">${seg.map(([k,v])=>`<div><span class="soft">${k}</span><span><i style="width:${v/segMax*100}%;background:var(--violet)"></i></span><b class="mono">${v}</b></div>`).join('')||'<p class="soft">Noch keine Daten.</p>'}</div></section>
   </div>
   <section class="card"><h3 style="margin-bottom:10px">Trainings-Bestwerte</h3>${(r=>r.length?`<div class="kv">${r.map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join('')}</div>`:'<p class="soft">Noch keine Bestwerte. Jede Übung unter <b>Training</b> trägt sich hier ein.</p>')(PRAC.flatMap(x=>x.vars?x.vars.map(([v,n])=>[MODES[x.id].name+' · '+n,pracBest(p,x.id,v)]):[[MODES[x.id].name,pracBest(p,x.id)]]).filter(r=>r[1]!=null))}</section>`}
 function avgChart(a){if(a.length<2)return'<p class="soft">Ab zwei X01-Spielen siehst du hier deine Formkurve.</p>';
-  const W=600,H=220,pad=46,vs=a.map(x=>x[1]),lo=Math.max(0,Math.floor(Math.min(...vs)/10)*10-10),hi=Math.ceil(Math.max(...vs)/10)*10+10,X=i=>pad+i*(W-pad-10)/(a.length-1),Y=v=>H-pad-(v-lo)/(hi-lo)*(H-pad-10);
-  let g='';for(let v=lo;v<=hi;v+=Math.max(10,Math.round((hi-lo)/4/10)*10))g+=`<line x1="${pad}" x2="${W-10}" y1="${Y(v)}" y2="${Y(v)}" stroke="#5269bd"/><text x="${pad-6}" y="${Y(v)+4}" fill="#bcc7f2" font-size="20" text-anchor="end">${v}</text>`;
+  const W=Math.max(240,Math.min(640,innerWidth-72)),H=220,pad=38,vs=a.map(x=>x[1]),lo=Math.max(0,Math.floor(Math.min(...vs)/10)*10-10),hi=Math.ceil(Math.max(...vs)/10)*10+10,X=i=>pad+i*(W-pad-10)/(a.length-1),Y=v=>H-pad-(v-lo)/(hi-lo)*(H-pad-10);
+  let g='';for(let v=lo;v<=hi;v+=Math.max(10,Math.round((hi-lo)/4/10)*10))g+=`<line x1="${pad}" x2="${W-10}" y1="${Y(v)}" y2="${Y(v)}" stroke="#5269bd"/><text x="${pad-6}" y="${Y(v)+4}" fill="#d3dbfa" font-size="15" text-anchor="end">${v}</text>`;
   const pts=a.map((x,i)=>`${X(i).toFixed(1)},${Y(x[1]).toFixed(1)}`).join(' ');
-  return`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Average-Verlauf">${g}<polygon points="${X(0)},${H-pad} ${pts} ${X(a.length-1)},${H-pad}" fill="rgba(255,196,77,.16)"/><polyline points="${pts}" fill="none" stroke="#ffc44d" stroke-width="3" stroke-linejoin="round"/>${a.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x[1])}" r="${i===a.length-1?5:3}" fill="#ffc44d"><title>${dec(x[1])}</title></circle>`).join('')}</svg>`}
-function heatDots(h){if(!h.length)return'<text y="8" text-anchor="middle" fill="#d3dbfa" font-size="22">Noch keine Treffer</text>';return h.slice(-800).map(([x,y])=>`<circle cx="${x}" cy="${-y}" r="7" fill="#ff3d5e" opacity=".22"/>`).join('')+h.slice(-800).map(([x,y])=>`<circle cx="${x}" cy="${-y}" r="1.6" fill="#ffc93c"/>`).join('')}
+  return`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf deines Schnitts">${g}<polygon points="${X(0)},${H-pad} ${pts} ${X(a.length-1)},${H-pad}" fill="rgba(255,196,77,.16)"/><polyline points="${pts}" fill="none" stroke="#ffc44d" stroke-width="3" stroke-linejoin="round"/>${a.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x[1])}" r="${i===a.length-1?5:3}" fill="#ffc44d"><title>${dec(x[1])}</title></circle>`).join('')}</svg>`}
+function heatDots(h){if(!h.length)return'<text y="8" text-anchor="middle" fill="#fff" font-size="30">Noch keine Treffer</text>';return h.slice(-800).map(([x,y])=>`<circle cx="${x}" cy="${-y}" r="7" fill="#ff3d5e" opacity=".22"/>`).join('')+h.slice(-800).map(([x,y])=>`<circle cx="${x}" cy="${-y}" r="1.6" fill="#ffc93c"/>`).join('')}
 function settingsModal(){openModal(`<h2>Einstellungen</h2><div class="list" style="margin-top:14px">
   ${[['voice','Sprachansage','Punkte und Finishes ansagen'],['sfx','Geräusche','Treffer und zwei Töne, sobald die Scheibe nach dem Ziehen frei ist'],['mini','Kamerabild im Spiel','Kleines Livebild unter der Scheibe']].map(([k,n,d])=>`<button class="li ${SET[k]?'on':''}" data-act="toggle" data-k="${k}"><div class="grow"><b>${n}</b><small>${d}</small></div><span class="chip ${SET[k]?'acc':''}">${SET[k]?'An':'Aus'}</span></button>`).join('')}
   ${TTS?`<button class="li" data-act="voicePick"><div class="grow"><b>Stimme</b><small>${esc(voiceLabel())}</small></div><span class="chip">Wechseln</span></button>`:''}
   <button class="li" data-act="volPick"><div class="grow"><b>Lautstärke der Ansage</b><small>Gilt für Computerstimme und eigene Aufnahmen</small></div><span class="chip">${(VOL.find(v=>v[0]===SET.vol)||VOL[0])[1]}</span></button>
   <button class="li" data-act="delprof"><div class="grow"><b class="hot">Spieler löschen</b><small>Entfernt ${esc(me().name)} mit allen Statistiken</small></div></button></div>`)}
-function switchModal(){openModal(`<h2>Spieler wechseln</h2><div class="list" style="margin-top:14px">${P.map(p=>`<button class="li ${p.id===me().id?'on':''}" data-act="pickprof" data-id="${p.id}"><span style="width:48px;height:48px;flex:none">${avatarSvg(p.av,p.eq)}</span><div class="grow"><b>${esc(p.name)}</b><small>LV ${lvl(p.xp).l} · ${p.coins} Münzen</small></div></button>`).join('')}<button class="btn-acc" data-act="newprof">Neuer Spieler</button></div>`)}
+function switchModal(){openModal(`<h2>Spieler wechseln</h2><div class="list" style="margin-top:14px">${P.map(p=>`<button class="li ${p.id===me().id?'on':''}" data-act="pickprof" data-id="${p.id}"><span style="width:48px;height:48px;flex:none">${avatarSvg(p.av,p.eq)}</span><div class="grow"><b>${esc(p.name)}</b><small>Level ${lvl(p.xp).l} · ${p.coins} Münzen</small></div></button>`).join('')}<button class="btn-acc" data-act="newprof">Neuer Spieler</button></div>`)}
 
 /* Charakter-Editor */
 function editorHtml(isNew){const e=EDIT,sw=(k,cols)=>`<div class="swatches">${cols.map((c,i)=>`<button style="background:${c}" data-act="av" data-k="${k}" data-v="${i}" aria-pressed="${e.av[k]===i}" aria-label="Farbe ${i+1}"></button>`).join('')}</div>`,
@@ -1635,7 +1636,7 @@ function editorHtml(isNew){const e=EDIT,sw=(k,cols)=>`<div class="swatches">${co
   <p id="eMsg" class="hot" role="status"></p>
   <button class="btn-acc" data-act="esave">${isNew?'Spieler erstellen':'Speichern'}</button></div>`}
 function vOnboard(){if(window.Start?.zu())return Start.html();if(EDIT?.id)return`<div class="wrap col" style="max-width:620px"><h1 style="font-size:44px">Hallo ${esc(EDIT.name)}</h1><p class="soft">Dein Konto steht. Stell noch deine Figur ein, ändern kannst du sie jederzeit.</p><section class="card" id="edBox">${editorHtml(false)}</section></div>`;return`<div class="wrap col" style="max-width:620px"><span class="label" style="margin-top:12px">Willkommen bei</span><h1 style="font-size:64px">180<span class="acc">'s</span></h1><p class="soft">Erstelle deinen Spieler. Mit jedem Pfeil sammelst du XP, steigst auf und schaltest Outfits frei.</p><section class="card" id="edBox">${editorHtml(true)}</section></div>`}
-function refreshEditor(){const n=$('eName')?.value;if(n!=null)EDIT.name=n;if(view==='onboard')$('edBox').innerHTML=editorHtml(true);else openModal(`<h2 style="margin-bottom:14px">${EDIT.id?'Charakter bearbeiten':'Neuer Spieler'}</h2>${editorHtml(!EDIT.id)}`)}
+function refreshEditor(){const n=$('eName')?.value;if(n!=null)EDIT.name=n;if(view==='onboard')$('edBox').innerHTML=editorHtml(true);else openModal(`<h2 style="margin-bottom:14px">${EDIT.id?'Figur anpassen':'Neuer Spieler'}</h2>${editorHtml(!EDIT.id)}`)}
 function saveEditor(){const n=($('eName')?.value||'').trim();if(!n){$('eMsg').textContent='Wie heißt du? Trag oben deinen Spielernamen ein.';$('eName')?.focus();return}
   // Dein Konto hat Vorrang: Heißt nur ein alter Spieler ohne Konto auf diesem Gerät genauso, weicht der aus und bekommt eine Zahl
   const gl=x=>x.trim().toLowerCase(),dop=P.filter(p=>p.id!==EDIT.id&&gl(p.name)===gl(n)),ich=EDIT.id&&prof(EDIT.id);
@@ -1658,7 +1659,7 @@ const MK=['',ICON('mark-1',22),ICON('mark-2',22),ICON('mark-3',22)];
 function updPlay(){
   Leer.sync();
   if(!G||view!=='game')return;const m=MODES[G.mode],j=judge(),over=G.over!==null,bot=!over&&cur().kind==='bot';
-  $('pInfo').textContent=m.label(G);$('vBtn').textContent=SET.voice?'Ton an':'Ton aus';
+  $('pInfo').textContent=m.label(G).replace(/([^·]) (?!·)/g,'$1\u00a0');$('vBtn').textContent=SET.voice?'Ton an':'Ton aus';
   $('scores').innerHTML=G.ps.map((p,i)=>{const t=m.tile(G,p,i,j),now=!over&&i===G.cur,win=over&&i===G.over;
     const sub=p.kind==='bot'?'Bot · Ø '+BOTS[p.bot].a:'';
     return`<div class="ps ${now?'now':''} ${win?'win':''}"><span class="stripe"></span><div class="pl">${partAv(p)}<div style="min-width:0"><b>${esc(p.name)}</b><small>${t.sub.slice(0,2).map(([k,v])=>`${k} <b>${v}</b>`).join(' · ')}${sub?' · '+sub:''}</small></div></div>
@@ -1667,8 +1668,8 @@ function updPlay(){
     $('extra').innerHTML=`<div class="card" style="padding:10px"><div class="cric" style="grid-template-columns:${G.ps.map(()=>'1fr').join(' ')} auto">${CR.map(n=>G.ps.map((p,i)=>`<span class="${live[i][n]>=3?'acc':''}">${MK[Math.min(3,live[i][n])]||'·'}</span>`).join('')+`<span class="n">${n===25?'B':n}</span>`).join('')}</div></div>`}
   else $('extra').innerHTML='';
   [...$('turn').querySelectorAll('button')].forEach((b,i)=>{const d=G.turn[i];const u=unsure(d);b.textContent=d?lab(d)+(u?'?':''):'·';b.className=(sel===i?'sel ':'')+(d?.src==='cam'?'cam':'')+(u?' unsure':'');b.disabled=!d||over||bot;b.setAttribute('aria-label',d?`Pfeil ${i+1}: ${lab(d)}${u?', unsicher erkannt, antippen zum Bestätigen oder Korrigieren':', antippen zum Korrigieren'}`:`Pfeil ${i+1}`)});
-  $('sum').textContent=over?'':(j.sum??'');$('sumL').textContent=G.mode==='cricket'?'Marks':G.mode==='atc'||G.mode==='bobs'||G.mode==='dfocus'?'Treffer':G.mode==='seg'?'Punkte':'Summe';
-  const h=over?{t:m.multi?`${G.ps[G.over].name} gewinnt!`:'Training beendet.'}:sel!==null?{t:'Tippe das richtige Feld auf der Scheibe.'}:bot?{t:`${cur().name} wirft …`}:m.hint(G,j);
+  $('sum').textContent=over?'':(j.sum??'');$('sumL').textContent=G.mode==='cricket'?'Treffer':G.mode==='atc'||G.mode==='bobs'||G.mode==='dfocus'?'Treffer':G.mode==='seg'?'Punkte':'Summe';
+  const h=over?{t:m.multi?`${G.ps[G.over].name} gewinnt!`:'Training beendet.'}:sel!==null?{t:'Tippe auf der Scheibe das richtige Feld an.'}:bot?{t:`${cur().name} wirft`}:m.hint(G,j);
   let ht=h.fin?`<span class="label">Finish</span><b>${h.fin}</b>`:esc(h.t||'');
   const sd=sel!==null&&!over?G.turn[sel]:null;
   if(unsure(sd)){const alt=altHit(sd.x,sd.y);ht=`Unsicher erkannt: <b>${lab(sd)}</b>${alt?` oder <b>${lab(alt)}</b>`:''}? <button class="btn-sm" data-act="okDart">${lab(sd)} stimmt</button>${alt?` <button class="btn-sm" data-act="altDart">${lab(alt)}</button>`:''} <span class="soft">oder richtiges Feld auf der Scheibe tippen.</span>`}
@@ -1691,21 +1692,21 @@ function vSummary(){
   if(!G)return vHome();const m=MODES[G.mode],multi=m.multi,res=lastRes||[];const w=G.over!=null?G.ps[G.over]:null;
   const rows=G.ps.map((p,i)=>({p,s:gameStats(G,i)}));
   const tbl=G.mode==='x01'?`<table class="t"><tr><th></th><th>Spieler</th><th>Ø</th><th>F9</th><th>100+</th><th>180</th><th>CO%</th></tr>${rows.map(({p,s},i)=>`<tr><td>${i===G.over?'<span class="acc">'+ICON('star',20)+'</span>':''}</td><td>${esc(p.name)}</td><td>${dec(s.avg)}</td><td>${dec(s.f9)}</td><td>${s.v100}</td><td>${s.v180}</td><td>${s.coA?Math.round(s.coH/s.coA*100)+'%':'–'}</td></tr>`).join('')}</table>`
-    :G.mode==='cricket'?`<table class="t"><tr><th></th><th>Spieler</th><th>Punkte</th><th>MPR</th></tr>${rows.map(({p,s},i)=>`<tr><td>${i===G.over?'<span class="acc">'+ICON('star',20)+'</span>':''}</td><td>${esc(p.name)}</td><td>${p.sc}</td><td>${s.rounds?dec(s.marks/s.rounds,2):'–'}</td></tr>`).join('')}</table>`:'';
+    :G.mode==='cricket'?`<table class="t"><tr><th></th><th>Spieler</th><th>Punkte</th><th>Treffer je Runde</th></tr>${rows.map(({p,s},i)=>`<tr><td>${i===G.over?'<span class="acc">'+ICON('star',20)+'</span>':''}</td><td>${esc(p.name)}</td><td>${p.sc}</td><td>${s.rounds?dec(s.marks/s.rounds,2):'–'}</td></tr>`).join('')}</table>`:'';
   const pr=!multi&&m.res?m.res(G):null;
   return`<div class="wrap col" style="max-width:720px">
   <section class="hero" style="text-align:center;padding:26px 18px">${w?`<div style="width:120px;height:132px;margin:0 auto">${partAv(w)}</div>`:''}
     <span class="label">${multi?(G.ps.length>1?'Sieger':'Geschafft'):m.name}</span><h1 style="font-size:52px;max-width:none">${multi?esc(w?.name??''):esc(pr?.txt??'')}</h1>${!multi&&res[0]?.rec?'<span class="chip gold" style="margin-top:8px">Neuer Bestwert!</span>':''}</section>
   ${tbl?`<section class="card tscroll">${tbl}</section>`:''}
   ${res.filter(r=>r.p).map(r=>{const p=prof(r.p);if(!p)return'';const L=lvl(p.xp);return`<section class="card col" style="gap:10px"><div class="row"><span style="width:44px;height:44px">${avatarSvg(p.av,p.eq)}</span><b class="grow" style="font-size:18px">${esc(p.name)}</b><span class="chip acc">+${r.xp} XP</span><span class="chip gold">+${r.coins}</span></div>
-    <div class="lvl"><span class="num">LV ${L.l}</span>${r.lv1>r.lv0?'<b class="acc cond" style="font-size:20px">LEVEL UP!</b>':`<span class="soft">${L.rank}</span>`}</div><div class="bar"><i class="xpbar" data-w="${(L.cur/L.need*100).toFixed(1)}" style="width:0"></i></div>
+    <div class="lvl"><span class="num">Level ${L.l}</span>${r.lv1>r.lv0?'<b class="acc cond" style="font-size:20px">Neues Level!</b>':`<span class="soft">${L.rank}</span>`}</div><div class="bar"><i class="xpbar" data-w="${(L.cur/L.need*100).toFixed(1)}" style="width:0"></i></div>
     ${r.streak>1?`<small class="soft">Serie: ${r.streak} Tage am Stück</small>`:''}
     ${r.played===false?'<small class="soft">Kein Treffer eingetragen, dafür gibt es keine XP und Münzen.</small>':r.win&&r.fair===false?`<small class="soft">Kein Siegbonus: ${G.ps.some(q=>q.kind==='bot'&&(r.pt.hc||0)>(q.hc||0))?'Mit eigener Vorgabe gegen einen Bot zählt der Sieg nicht für Belohnungen.':'Der Gegner hat keinen Treffer eingetragen.'}</small>`:r.fin===false&&r.res?.v>0&&r.res.v<(COINR.minRes[G.mode]||0)?`<small class="soft">Den Bonus fürs Beenden gibt es hier ab Ø ${COINR.minRes[G.mode]}.</small>`:''}
     ${r.brk?.length?`<div class="brk">${r.brk.map(([t,v])=>`<div class="row"><span class="grow soft">${esc(t)}</span><b class="${v<0?'hot':''}">${v>0?'+':''}${v}</b></div>`).join('')}</div>`:''}
     ${r.newA.map(a=>`<div class="li" style="border-color:rgba(255,201,60,.5)"><div class="grow"><b class="gold">Erfolg: ${a.n}</b><small>${a.d}${a.ti?' · Titel freigeschaltet':''}${a.paid!=null&&a.paid<a.c?` · ${a.paid} Münzen, mit Kamera wären es ${a.c}`:''}</small></div><span class="chip gold">+${a.paid??a.c}</span></div>`).join('')}
     ${r.qDone.map(q=>`<div class="li"><div class="grow"><b>Aufgabe erledigt</b><small>${esc(q.t)}</small></div><span class="chip gold">+${q.c}</span></div>`).join('')}</section>`}).join('')}
   <div class="grid2">${G.tag&&T?`<button class="btn-acc" data-act="tour" style="grid-column:1/-1">Zum Turnier</button>`:`<button class="btn-acc" data-act="again" style="grid-column:1/-1">${multi&&G.ps.length>1?'Revanche':'Nochmal'}</button>`}<button data-act="tab" data-v="home">Startseite</button><button data-act="tab" data-v="profile">Statistik</button></div></div>`}
-function animSummary(){requestAnimationFrame(()=>setTimeout(()=>document.querySelectorAll('.xpbar').forEach(b=>b.style.width=b.dataset.w+'%'),120));if(lastRes?.some(r=>r.lv1>r.lv0)){setTimeout(()=>{flash('LEVEL UP','');confetti(120)},700)}}
+function animSummary(){requestAnimationFrame(()=>setTimeout(()=>document.querySelectorAll('.xpbar').forEach(b=>b.style.width=b.dataset.w+'%'),120));if(lastRes?.some(r=>r.lv1>r.lv0)){setTimeout(()=>{flash('Neues Level','');confetti(120)},700)}}
 function again(){const g=G;const ps=g.ps.map(p=>({kind:p.kind,pid:p.pid,bot:p.bot,name:p.name,hc:p.hc||0}));if(MODES[g.mode].multi)ps.push(ps.shift());startGame(g.mode,{start:g.o.start,out:g.o.out,legs:g.o.legs,rounds:g.o.rounds,v:g.o.v,n:g.o.n},ps)}
 
 /* Turnier */
@@ -1907,7 +1908,7 @@ const ACT={
   setopt:el=>{const k=el.dataset.k,v=el.dataset.v;SETUP[k]=isNaN(+v)?v:+v;go('play')},
   shuffle:()=>{SETUP.parts=shuffled(SETUP.parts);go('play')},
   rmpart:el=>{SETUP.parts.splice(+el.dataset.i,1);go('play')},
-  hcp:el=>{const q=SETUP.parts[+el.dataset.i],L=[0,50,100,150,200];q.hc=L[(L.indexOf(q.hc||0)+1)%L.length];if(q.hc&&!store.get('hcTip',0)){store.set('hcTip',1);toast('Vorgabe: '+esc(q.name)+' startet mit weniger Punkten, so wird es gegen Stärkere spannend.')}go('play')},
+  hcp:el=>{const q=SETUP.parts[+el.dataset.i],L=[0,50,100,150,200];q.hc=L[(L.indexOf(q.hc||0)+1)%L.length];if(q.hc&&!store.get('hcTip',0)){store.set('hcTip',1);toast('Vorgabe: '+esc(q.name)+' startet mit weniger Punkten.')}go('play')},
   addprof:el=>{const p=prof(el.dataset.id);SETUP.parts.push({kind:'p',pid:p.id,name:p.name});go('play')},
   addbot:()=>botModal(),
   newprof:()=>{EDIT={name:'',av:{skin:Math.floor(Math.random()*6),hair:'kurz',hc:Math.floor(Math.random()*4),beard:'ohne',eyes:'ohne'},shirt:'sh_red'};refreshEditor()},
@@ -2018,6 +2019,7 @@ window.Start?.einbau();go(P.length?'home':'onboard');
 <script src="js/camlicht.js?v=261224180506"></script>
 <script src="js/legbild.js?v=261224180506"></script>
 <script src="js/nav.js?v=261224180506"></script>
+<script src="js/passt.js?v=261224180506"></script>
 <script src="js/bedienung.js?v=261224180506"></script>
 </body>
 </html>

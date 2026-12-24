@@ -110,7 +110,7 @@ statsHtml=function(p){let h=_stats(p);const db=p.st.dbl||{};const keys=[...DRANK
   const box=`<section class="card col" style="gap:10px"><div class="row"><h3 class="grow">Doppelquote</h3>${fav?`<span class="chip acc">Lieblingsdoppel ${fav[0]==='25'?'Bull':'D'+fav[0]} · ${Math.round(fav[1][1]/fav[1][0]*100)}%</span>`:''}</div>
     ${any?`<div class="dgrid">${keys.map(n=>{const e=db[n]||[0,0],r=e[0]?e[1]/e[0]:null;return`<div style="--q:${r??0}" class="${r==null?'na':''}"><b>${n===25?'Bull':'D'+n}</b><span>${r==null?'–':Math.round(r*100)+'%'}</span><small>${e[1]}/${e[0]}</small></div>`}).join('')}</div>
     <p class="soft" style="font-size:13px">Gezählt wird jeder Pfeil, wenn ein Doppel zum Checken übrig war.</p>`
-    :'<p class="soft">Spiel ein X01 mit Double Out. Dann siehst du hier, welche Doppel dir liegen, und der Finish-Assistent rechnet damit.</p>'}</section>`;
+    :'<p class="soft">Spiel ein X01 mit Double Out. Dann siehst du hier, welche Doppel dir liegen, und deine Finish-Wege richten sich danach.</p>'}</section>`;
   const S=any&&window.Stil?.block(p),wg=r=>r.map(lab).join(' · ');
   return h+box+(S?`<section class="card col" id="besteD" style="gap:10px"><h3>Deine besten Doppel</h3>
     ${S.l.length?`<div class="dgrid beste">${S.l.map(d=>`<div style="--q:${d.h/d.a}"><b>D${d.n}</b><span>${Math.round(d.h/d.a*100)}%</span><small>${d.h} von ${d.a}</small></div>`).join('')}</div>`:''}
@@ -129,7 +129,7 @@ const padOn=()=>SET.pad&&G&&G.mode==='x01'&&G.over===null;
 function enter(S,darts){
   if(!G||G.turn.length||cur().kind==='bot')return;
   const j=judge(),rem=j.rem,out=G.o.out;let ds,bust=false;
-  if(darts){ds=finish(rem,darts,out);if(!ds)return toast('So geht das Finish nicht.');
+  if(darts){ds=finish(rem,darts,out);if(!ds)return toast('Mit so vielen Pfeilen geht dieses Finish nicht.');
     ds=ds.slice();while(ds.length<darts)ds.unshift({n:0,m:0})}   // Pfeilanzahl wie angegeben (Fehlwürfe vorweg)
   else{if(S>180||NOPE.has(S))return toast(`${S} kann man mit drei Pfeilen nicht werfen.`);
     if(S===rem&&[1,2,3].some(n=>finish(rem,n,out)))return checkModal(rem);
@@ -155,7 +155,7 @@ function drawPad(){
   if(!el){el=document.createElement('div');el.id='pad';$('pRight').prepend(el)}
   const j=judge(),rem=j.rem,can=!G.turn.length&&cur().kind!=='bot';const bot=cur().kind==='bot',fin=!bot&&rem<=180&&finish(rem,3,G.o.out);   // ohne Double Out gehen auch 171, 174, 177 und 180
   const n=+pad||0,bad=pad&&(n>180||NOPE.has(n));
-  el.innerHTML=`<div class="pdisp ${bad?'bad':''}"><span class="label">${can?'Aufnahme eingeben':bot?esc(cur().name)+' wirft':'Erst die Pfeile oben fertig'}</span><b class="num">${pad||'0'}</b>${pad&&!bad&&n<=rem?`<small>Rest ${rem-n}</small>`:''}</div>
+  el.innerHTML=`<div class="pdisp ${bad?'bad':''}"><span class="label">${can?'Aufnahme eingeben':bot?esc(cur().name)+' wirft':'Erst diese Aufnahme beenden'}</span><b class="num">${pad||'0'}</b>${pad&&!bad&&n<=rem?`<small>Rest ${rem-n}</small>`:''}</div>
   <div class="quick">${[26,41,45,60,81,85,100,140,180].map(v=>`<button data-act="padq" data-v="${v}" ${can&&v<=rem?'':'disabled'}>${v}</button>`).join('')}</div>
   <div class="keys">${[1,2,3,4,5,6,7,8,9].map(v=>`<button data-act="padk" data-v="${v}" ${can?'':'disabled'}>${v}</button>`).join('')}
   <button data-act="padx" ${can?'':'disabled'} aria-label="Löschen">${ICON('backspace',24)}</button><button data-act="padk" data-v="0" ${can?'':'disabled'}>0</button><button class="btn-acc" data-act="padok" ${can?'':'disabled'}>OK</button></div>
@@ -181,11 +181,11 @@ document.addEventListener('keydown',e=>{if(!padOn()||view!=='game'||!document.ge
 
 /* ---------- Erklär-Tipps beim ersten Mal ---------- */
 const TIPS={
-  home:['Willkommen bei 180’s','Über die große Karte richtest du dein erstes Spiel ein. Später startet sie sofort dein letztes Spiel nochmal. Allein da? Such dir unter <b>Gegen Bot</b> einen Gegner. Mit der <b>Kamera</b> zählt 180’s deine Pfeile selbst. Gute Aufnahmen, Finishes und Siege bringen Münzen für den Shop.'],
+  home:['Willkommen bei 180’s','Mit der großen Karte legst du los. Allein da? Unter <b>Gegen Bot</b> findest du einen Gegner. Mit der <b>Kamera</b> zählt 180’s deine Pfeile von selbst. Fürs Spielen bekommst du Münzen für den Shop.'],
   game:['So zählst du',()=>'Tippe auf die Scheibe, <b>wo dein Pfeil steckt</b>. Falsch getippt? Den Pfeil oben antippen und neu tippen.'+(G?.mode==='x01'?' Lieber nur die Summe eingeben? Oben auf <b>Zahlen</b>.':'')+' Mit der <b>Kamera</b> zählt 180’s von selbst.'],
-  pad:['Zahleneingabe','Summe der drei Pfeile eintippen und OK oder eine Schnelltaste. Beim Finish auf <b>Gecheckt</b>. Die Doppelquote zählt nur, wenn du auf der Scheibe tippst.'],
-  play:['Spiel einrichten','Modus und Länge wählen, dann Mitspieler dazu: Gäste, Bots oder Freunde mit Konto über <b>Einchecken</b>. Ungleich stark? Mit <b>Vorgabe</b> startet der Schwächere mit weniger Punkten.'],
-  shop:['Der Shop','Neue Kollektionen kommen und gehen. Jedes Teil siehst du vorher in 3D an deiner Figur. Münzen verdienst du beim Spielen. Mehr dazu unten unter „Wie verdiene ich Münzen?“.'],
+  pad:['Zahleneingabe','Tippe die Summe deiner drei Pfeile ein und dann auf <b>OK</b>. Hast du das Leg beendet, tippe auf <b>Gecheckt</b>. Deine Doppelquote zählt nur, wenn du auf der Scheibe tippst.'],
+  play:['Spiel einrichten','Wähle Spiel und Länge, dann deine Mitspieler: Gäste, Bots oder Freunde mit eigenem Konto. Ungleich stark? Mit <b>Vorgabe</b> startet der Schwächere mit weniger Punkten.'],
+  shop:['Der Shop','Tippe ein Teil an, dann siehst du es an deiner Figur. Bezahlt wird mit Münzen, die du beim Spielen verdienst.'],
   train:['Training','Jede Übung hat einen Bestwert. Ein neuer Bestwert bringt Münzen extra.']};
 const seen=()=>store.get('tips')||{};
 function tip(k){const s=seen();if(s[k]||document.getElementById('coach')?.dataset.k===k||!TIPS[k]||!document.getElementById('modal')?.hidden)return;
@@ -205,15 +205,15 @@ const coinRules=on=>{const C=COINR,F=[...C.fin].reverse();return[
   ['Finish',on?`${F[0][1]} bis ${C.fin[0][1]}, je höher das Finish, desto mehr`:F.map(([v,c],k)=>`${k===F.length-1?v:v+' bis '+(F[k+1][0]-1)}: ${c}`).join(' · ')],
   ['Aufnahmen',`100+: ${C.v100} · 140+: ${C.v140} · 180: ${C.v180} · drei 180er in einem Leg: +${C.trio}`],
   ['Legs und Siege',`Jedes Leg ${C.leg}, jeder Matchsieg ${C.win}`],
-  ['Bots',`Eine Stufe zum ersten Mal schlagen: ${C.bot} × Stufe`],
+  ['Bots',`Erster Sieg gegen einen Bot: ${C.bot} mal seine Stufe. Bei Stufe 4 also ${C.bot*4}`],
   ['Training',`Übung beenden ${C.prac}, neuer Bestwert ${C.best}${on?'':`. Scoring zählt ab Ø ${C.minRes.scoring}, der Bestwert einmal am Tag je Übung und höchstens ${C.bestDay}-mal am Tag.`}`],
   ['Tagesaufgaben','Drei Aufgaben jeden Tag auf der Startseite, je 50 bis 100'],
-  ['Coach','Ganzer Tagesplan 100'],
+  ['Coach','Alle Übungen im Tagesplan geschafft: 100'],
   ['Serie',`Jeden Tag spielen: +${C.streak} % pro Tag auf deine Spiel-Münzen, bis +${C.streakMax} %`],
   ['Level',`Jeder Aufstieg ${C.level}`],
   ['Rekord-Darts',`9-Darter ${C.nine}, 10-Darter ${C.ten} (nur mit Kamera)`],
   ['Erfolge',on?'Einmalig, die Beträge stehen im Profil':`Einmalig, die Beträge stehen im Profil. Große Leistungen zahlen nur mit Kamera voll, eingetippt gibt es ${ACH_TYPED}.`]]};
-ACT.coinhelp=()=>{const on=!!me()?.cloud;openModal(`<h2>Münzen verdienen</h2><p class="soft" style="margin:6px 0 14px">Alles, was im echten Spiel zählt, bringt Münzen. Mit Kamera gezählte Spiele bringen das 1,5-fache.</p>
+ACT.coinhelp=()=>{const on=!!me()?.cloud;openModal(`<h2>Münzen verdienen</h2><p class="soft" style="margin:6px 0 14px">Gutes Spiel bringt Münzen. Zählt die Kamera mit, gibt es 1,5-mal so viel.</p>
 <div class="list">
 ${coinRules(on).map(([a,b])=>`<div class="li"><div class="grow"><b>${a}</b><small>${b}</small></div></div>`).join('')}
 </div><p class="soft" style="font-size:13px;margin-top:10px">Ab ${COINR.half} Münzen aus Spielen am Tag zählen weitere Spiele nur noch halb${on?'':`, bei ${COINR.cap} ist für den Tag Schluss`}.</p>`)};
@@ -222,7 +222,7 @@ vShop=function(){return _vShop()+`<div class="wrap" style="padding-top:0"><butto
 const _set=settingsModal;
 settingsModal=function(){_set.apply(this,arguments);const m=document.querySelector('#modal [role=dialog]');if(!m)return;
   const box=document.createElement('div');box.className='list';box.style.marginTop='12px';
-  box.innerHTML=`<button class="li${SET.pad?' on':''}" data-act="padtogS"><div class="grow"><b>Zahleneingabe im X01</b><small>Summe statt Scheibe eintippen</small></div><b>${SET.pad?'An':'Aus'}</b></button><button class="li${SET.wege!==false?' on':''}" data-act="wegeArt"><div class="grow"><b>Finish-Wege</b><small>Aus deinen eigenen Würfen oder für alle gleich</small></div><span class="chip${SET.wege!==false?' acc':''}">${SET.wege!==false?'An mich angepasst':'Wie üblich'}</span></button><button class="li" data-act="tipreset"><div class="grow"><b>Erklär-Tipps wieder zeigen</b></div></button>`;
+  box.innerHTML=`<button class="li${SET.pad?' on':''}" data-act="padtogS"><div class="grow"><b>Zahleneingabe im X01</b><small>Summe eintippen statt auf die Scheibe tippen</small></div><span class="chip${SET.pad?' acc':''}">${SET.pad?'An':'Aus'}</span></button><button class="li${SET.wege!==false?' on':''}" data-act="wegeArt"><div class="grow"><b>Finish-Wege</b><small>Aus deinen eigenen Würfen oder für alle gleich</small></div><span class="chip${SET.wege!==false?' acc':''}">${SET.wege!==false?'An mich angepasst':'Wie üblich'}</span></button><button class="li" data-act="tipreset"><div class="grow"><b>Erklär-Tipps wieder zeigen</b></div></button>`;
   m.appendChild(box)};
 ACT.wegeArt=()=>{SET.wege=SET.wege===false;saveS();settingsModal();if(view==='game')updPlay();else if(view==='profile')go('profile')};
 ACT.padtogS=()=>{SET.pad=!SET.pad;saveS();settingsModal()};

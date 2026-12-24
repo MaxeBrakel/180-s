@@ -157,10 +157,10 @@ vSummary=function(){
   let h;try{h=_vSummary()}finally{lastRes=keep}if(!G?.cid)return h;const r=CL.res[G.cid];
   const queued=CL.queue.some(j=>j.client_id===G.cid);
   let box='';
-  if(queued||r?.pending)box=`<section class="card row" style="gap:10px"><span class="chip">Online</span><span class="soft grow">${CL.user?'Wird übertragen…':'Gespeichert. Wird übertragen, sobald du angemeldet bist.'}</span></section>`;
+  if(queued||r?.pending)box=`<section class="card row" style="gap:10px"><span class="chip">Online</span><span class="soft grow">${CL.user?'Wird übertragen':'Gespeichert. Wird übertragen, sobald du angemeldet bist.'}</span></section>`;
   else if(r?.err)box=`<section class="card"><b class="hot">Nicht übertragen</b><p class="soft">${esc(r.err)}</p></section>`;
   else if(r?.players){
-    box=`<section class="card col" style="gap:12px"><div class="row"><h3 class="grow">Abrechnung</h3>${r.verified?'<span class="chip acc">Kamera-bestätigt</span>':`<span class="chip">Kamera ${Math.round((r.cam_ratio||0)*100)} %</span>`}</div>`+
+    box=`<section class="card col" style="gap:12px"><div class="row"><h3 class="grow">Abrechnung</h3>${r.verified?'<span class="chip acc">Von der Kamera gezählt</span>':`<span class="chip">Kamera ${Math.round((r.cam_ratio||0)*100)} %</span>`}</div>`+
     r.players.map(pr=>{const p=P.find(q=>q.cloud===pr.player);const b=pr.breakdown||{};
       return`<div class="col" style="gap:6px"><div class="row"><b class="grow">${esc(p?.name||'Spieler')}</b><span class="chip gold">+${pr.coins}</span></div>
       <div class="brk">${Object.entries(b).map(([k,v])=>`<div class="row"><span class="grow soft">${esc(k)}</span><b class="${v<0?'hot':''}">${v>0?'+':''}${v}</b></div>`).join('')||'<small class="soft">Keine Münzen in diesem Spiel.</small>'}
@@ -172,7 +172,7 @@ vSummary=function(){
 };
 
 /* ---------- Konto-Dialog ---------- */
-function drawSync(){const b=document.getElementById('cloudDot');if(!b)return;b.className='cdot '+(!CL.user?'off':CL.queue.length?'wait':'ok');b.title=!CL.user?'Nicht angemeldet':CL.queue.length?CL.queue.length+' Ergebnis(se) warten':'Online'}
+function drawSync(){const b=document.getElementById('cloudDot');if(!b)return;b.className='cdot '+(!CL.user?'off':CL.queue.length?'wait':'ok');b.title=!CL.user?'Nicht angemeldet':CL.queue.length?CL.queue.length+' offen':'Online'}
 
 let authTab='in';
 const pinF=(id='uPin')=>`<input id="${id}" type="password" inputmode="numeric" pattern="\\d{4}" maxlength="4" placeholder="PIN: 4 Ziffern zum Einchecken" required aria-label="PIN" autocomplete="off">`;
@@ -185,8 +185,8 @@ function authModal(note){
   if(authTab==='up')body=`<form class="col" data-form="signup" style="gap:10px"><input id="uName" maxlength="16" placeholder="Spielername (für immer deiner)" value="${esc(imp?p.name:'')}" autocomplete="username" required aria-label="Spielername">
     <input id="uPw" type="password" minlength="6" placeholder="Passwort (mind. 6 Zeichen)" autocomplete="new-password" required aria-label="Passwort">${pinF()}
     <input id="uMail" type="email" placeholder="E-Mail" autocomplete="email" required aria-label="E-Mail">
-    ${imp?`<label class="soft" style="display:flex;align-items:center;gap:10px;font-size:14px"><input type="checkbox" id="uImp" checked style="width:20px;height:20px;min-height:0;flex:none;margin:0"><span>Fortschritt von „${esc(p.name)}“ übernehmen (bis 3.000 Münzen)</span></label>`:''}
-    <button class="btn-acc">Konto erstellen</button></form><p class="soft" style="font-size:13px;margin-top:8px">Das Konto ist dauerhaft: Du meldest dich auf jedem Handy mit E-Mail und Passwort an. Mit der E-Mail kannst du auch ein vergessenes Passwort zurücksetzen.</p>`;
+    ${imp?`<label class="soft" style="min-height:44px;display:flex;align-items:center;gap:10px;font-size:14px"><input type="checkbox" id="uImp" checked style="width:24px;height:24px;min-height:0;flex:none;margin:0"><span>Fortschritt von „${esc(p.name)}“ übernehmen (bis 3.000 Münzen)</span></label>`:''}
+    <button class="btn-acc">Konto erstellen</button></form><p class="soft" style="font-size:13px;margin-top:8px">Mit E-Mail und Passwort meldest du dich auf jedem Handy an.</p>`;
   if(authTab==='reset')body=`<form class="col" data-form="reset" style="gap:10px"><input id="rMail" type="email" placeholder="Hinterlegte E-Mail" required aria-label="E-Mail"><button class="btn-acc">Link schicken</button></form><p class="soft" style="font-size:13px;margin-top:8px">Klappt nur, wenn beim Konto eine E-Mail hinterlegt ist. Sonst hilft der Besitzer der App weiter.</p><button class="btn-ghost btn-sm" data-act="cAuth" data-v="in" style="margin-top:6px">Zurück</button>`;
   openModal(`<h2>Dein Konto</h2><p class="soft" style="margin:6px 0 12px">Münzen, Level, Outfits und Statistiken liegen auf dem Server und sind auf jedem Gerät da.</p>${authTab==='reset'?'':tabs}<div style="margin-top:12px">${body}</div><p id="aMsg" class="hot" role="status" style="margin-top:10px">${esc(note||'')}</p>`);
 }
@@ -205,10 +205,10 @@ function accountModal(note){
   if(!CL.user)return authModal(note);
   if(!CL.me){const p=me();return openModal(`<h2>Profil anlegen</h2><p class="soft" style="margin:6px 0 14px">Dein Spielername ist eindeutig. Mit der 4-stelligen PIN checkst du dich an fremden Geräten ein.</p>
     <form class="col" data-form="cprof" style="gap:10px"><input id="cName" maxlength="16" placeholder="Spielername" value="${esc(p&&!p.cloud?p.name:'')}" required aria-label="Spielername"><input id="cPin" inputmode="numeric" pattern="\\d{4}" maxlength="4" placeholder="PIN (4 Ziffern)" required aria-label="PIN">
-    ${p&&!p.cloud?`<label class="row soft" style="gap:8px"><input type="checkbox" id="cImp" checked style="width:auto"> Fortschritt von „${esc(p.name)}“ übernehmen (bis 3.000 Münzen)</span></label>`:''}
+    ${p&&!p.cloud?`<label class="row soft" style="gap:8px"><input type="checkbox" id="cImp" checked style="width:auto"> Fortschritt von „${esc(p.name)}“ übernehmen (bis 3.000 Münzen)</label>`:''}
     <button class="btn-acc">Profil anlegen</button></form><p id="aMsg" class="hot" role="status" style="margin-top:10px"></p><button class="btn-ghost btn-sm" data-act="cOut" style="margin-top:8px">Abmelden</button>`)}
   const m=CL.me;
-  openModal(`<h2>Online-Konto</h2><div class="li" style="margin:12px 0"><div class="grow"><b>${esc(m.username)}</b><small>${/@spieler\.invalid$/.test(CL.user.email||'')?'Anmeldung mit Name':esc(CL.user.email||'')} · LV ${m.level} · ${m.coins} Münzen</small></div><span class="cdot ${CL.queue.length?'wait':'ok'}"></span></div>
+  openModal(`<h2>Online-Konto</h2><div class="li" style="margin:12px 0"><div class="grow"><b>${esc(m.username)}</b><small>${/@spieler\.invalid$/.test(CL.user.email||'')?'Anmeldung mit Name':esc(CL.user.email||'')} · Level ${m.level} · ${m.coins} Münzen</small></div><span class="cdot ${CL.queue.length?'wait':'ok'}"></span></div>
     ${note?`<p class="acc">${esc(note)}</p>`:''}
     <div class="list">
     <button class="li" data-act="cStation"><div class="grow"><b>${CL.station?'Spielstation: '+esc(CL.station.name):'Dieses Gerät als Spielstation'}</b><small>${CL.station?'Freunde mit PIN oder QR-Code einchecken':'Freunde spielen hier mit ihrem eigenen Konto'}</small></div></button>
@@ -216,7 +216,7 @@ function accountModal(note){
     <button class="li" data-act="cPin"><div class="grow"><b>PIN ${m.has_pin?'ändern':'festlegen'}</b><small>Zum Einchecken an Spielstationen</small></div></button>
     <button class="li" data-act="cMail"><div class="grow"><b>${/@spieler\.invalid$/.test(CL.user.email||'')?'E-Mail hinterlegen':'E-Mail ändern'}</b><small>Für ein vergessenes Passwort</small></div></button>
     <button class="li" data-act="cPw"><div class="grow"><b>Passwort ändern</b></div></button>
-    <button class="li" data-act="cSync"><div class="grow"><b>Jetzt abgleichen</b><small>${CL.queue.length?CL.queue.length+' Ergebnis(se) warten':'Alles übertragen'}</small></div></button>
+    <button class="li" data-act="cSync"><div class="grow"><b>Jetzt abgleichen</b><small>${CL.queue.length?CL.queue.length+' offen':'Alles übertragen'}</small></div></button>
     <button class="li" data-act="cOut"><div class="grow"><b class="hot">Abmelden</b></div></button></div>`);
 }
 async function pendingCheckin(){
@@ -231,11 +231,11 @@ function stationModal(tab){
   const here=P.filter(p=>p.cloud&&!p.self&&p.checked&&p.checked>Date.now());
   openModal(`<h2>Spielstation</h2><p class="soft" style="margin:4px 0 12px">${esc(CL.station.name)} · eingecheckte Spieler spielen 12 Stunden mit ihrem Konto.</p>
     <div class="seg"><button data-act="cTab" data-v="pin" aria-pressed="${tab==='pin'||!tab}">Mit PIN</button><button data-act="cTab" data-v="qr" aria-pressed="${tab==='qr'}">QR-Code</button><button data-act="cTab" data-v="new" aria-pressed="${tab==='new'}">Neues Konto</button></div>
-    <div id="stBody" style="margin-top:12px">${tab==='qr'?'<p class="soft">Code wird erstellt…</p>':tab==='new'?`<form class="col" data-form="snew" style="gap:10px"><input id="nName" maxlength="16" placeholder="Spielername" autocomplete="off" required aria-label="Spielername"><input id="nPw2" type="password" minlength="6" placeholder="Passwort (mind. 6 Zeichen)" autocomplete="new-password" required aria-label="Passwort">${pinF('nPin2')}<input id="nMail2" type="email" placeholder="E-Mail (optional)" aria-label="E-Mail optional"><button class="btn-acc">Konto erstellen &amp; einchecken</button></form><p id="sMsg" class="hot" role="status" style="margin-top:8px"></p><p class="soft" style="font-size:13px;margin-top:6px">Das Konto gehört dem Spieler dauerhaft. Aussehen ändern und einkaufen geht später auf dem eigenen Handy.</p>`:`<form class="col" data-form="cpin" style="gap:10px"><input id="sName" placeholder="Spielername" maxlength="16" autocomplete="off" required aria-label="Spielername"><input id="sPin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" required aria-label="PIN"><button class="btn-acc">Einchecken</button></form><p id="sMsg" class="hot" role="status" style="margin-top:8px"></p><p class="soft" style="font-size:13px;margin-top:6px">Noch keine PIN? Die legst du auf deinem eigenen Handy fest: Profil, Konto, PIN festlegen. Ohne PIN geht es mit dem QR-Code.</p>`}</div>
+    <div id="stBody" style="margin-top:12px">${tab==='qr'?'<p class="soft">Code wird erstellt</p>':tab==='new'?`<form class="col" data-form="snew" style="gap:10px"><input id="nName" maxlength="16" placeholder="Spielername" autocomplete="off" required aria-label="Spielername"><input id="nPw2" type="password" minlength="6" placeholder="Passwort (mind. 6 Zeichen)" autocomplete="new-password" required aria-label="Passwort">${pinF('nPin2')}<input id="nMail2" type="email" placeholder="E-Mail (optional)" aria-label="E-Mail optional"><button class="btn-acc">Konto erstellen &amp; einchecken</button></form><p id="sMsg" class="hot" role="status" style="margin-top:8px"></p><p class="soft" style="font-size:13px;margin-top:6px">Das Konto gehört dem Spieler dauerhaft. Aussehen ändern und einkaufen geht später auf dem eigenen Handy.</p>`:`<form class="col" data-form="cpin" style="gap:10px"><input id="sName" placeholder="Spielername" maxlength="16" autocomplete="off" required aria-label="Spielername"><input id="sPin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" required aria-label="PIN"><button class="btn-acc">Einchecken</button></form><p id="sMsg" class="hot" role="status" style="margin-top:8px"></p><p class="soft" style="font-size:13px;margin-top:6px">Noch keine PIN? Die legst du auf deinem eigenen Handy fest: Profil, Konto, PIN festlegen. Ohne PIN geht es mit dem QR-Code.</p>`}</div>
     <h3 style="margin-top:16px">Eingecheckt</h3><div class="list" id="stList">${stList(here)}</div>`);
   if(tab==='qr')qrToken();
 }
-const stList=l=>l.map(p=>`<div class="li"><span style="width:40px;height:40px;flex:none">${avatarSvg(p.av,p.eq)}</span><div class="grow"><b>${esc(p.name)}</b><small>LV ${lvl(p.xp).l} · ${p.coins} Münzen</small></div><button class="btn-sm btn-ghost" data-act="cOutP" data-id="${p.id}">Auschecken</button></div>`).join('')||'<p class="soft">Noch niemand.</p>';
+const stList=l=>l.map(p=>`<div class="li"><span style="width:40px;height:40px;flex:none">${avatarSvg(p.av,p.eq)}</span><div class="grow"><b>${esc(p.name)}</b><small>Level ${lvl(p.xp).l} · ${p.coins} Münzen</small></div><button class="btn-sm btn-ghost" data-act="cOutP" data-id="${p.id}">Auschecken</button></div>`).join('')||'<p class="soft">Noch niemand.</p>';
 function stopPoll(){clearInterval(CL.poll);CL.poll=null}
 async function qrToken(){
   try{
@@ -327,11 +327,11 @@ Object.assign(ACT,{
   cOutP:async el=>{const p=prof(el.dataset.id);if(!p)return;try{await rpc('checkout_player',{p_station:CL.station.id,p_player:p.cloud})}catch{}
     p.checked=0;P=P.filter(q=>q.id!==p.id);if(active===p.id)active=P[0]?.id??null;saveP();stationModal('pin');go(view==='game'?'game':view)},
   backup:()=>{const o={app:"180's",v:1,t:Date.now(),data:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('180.')&&!['180.auth','180.tmp','180.cq','180.pendingCheckin','180.dienst','180.sammel','180.sammelQ'].includes(k))o.data[k]=localStorage.getItem(k)}
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='180s-backup-'+dayKey()+'.json';a.click();toast('Backup gespeichert.')},
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='180s-backup-'+dayKey()+'.json';a.click();toast('Sicherung gespeichert.')},
   restore:()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const f=i.files[0];if(!f||f.size>25e6)throw 0;const o=JSON.parse(await f.text());if(o?.app!=="180's"||!o.data||typeof o.data!=='object'||Array.isArray(o.data))throw 0;
     /* nur eigene App-Schlüssel, nur Text, nie die Anmeldung oder die Online-Warteschlange */
     const ent=Object.entries(o.data).filter(([k,v])=>/^180\.[\w.-]{1,40}$/.test(k)&&!['180.auth','180.tmp','180.cq','180.station','180.pendingCheckin','180.dienst','180.sammel','180.sammelQ'].includes(k)&&typeof v==='string');if(!ent.length)throw 0;
-    if(!confirm('Backup einspielen? Die Daten auf diesem Gerät werden ersetzt.'))return;for(const[k,v]of ent)localStorage.setItem(k,v);location.reload()}catch{toast('Das ist keine gültige Backup-Datei.')}};i.click()}
+    if(!confirm('Sicherung einspielen? Die Daten auf diesem Gerät werden ersetzt.'))return;for(const[k,v]of ent)localStorage.setItem(k,v);location.reload()}catch{toast('Diese Datei ist keine Sicherung von 180’s.')}};i.click()}
 });
 /* Kaufen: Online-Profile kaufen über den Server – und nur auf dem eigenen Gerät */
 const _buy=ACT.buy;
@@ -363,7 +363,7 @@ vPlay=function(){const h=_vPlay();return h.replace('<div class="row"><button cla
 const _set=settingsModal;
 settingsModal=function(){_set();const l=document.querySelector('#modal .list');
   // Das eigene Konto löscht man nicht aus Versehen vom Gerät: dafür gibt es Abmelden
-  if(isOwn(me()))l?.querySelector('[data-act=delprof]')?.remove();if(l)l.insertAdjacentHTML('beforeend',`<button class="li" data-act="backup"><div class="grow"><b>Backup speichern</b><small>Alle Spieler, Statistiken und Einstellungen als Datei</small></div></button><button class="li" data-act="restore"><div class="grow"><b>Backup einspielen</b><small>Daten aus einer Backup-Datei wiederherstellen</small></div></button>`)};
+  if(isOwn(me()))l?.querySelector('[data-act=delprof]')?.remove();if(l)l.insertAdjacentHTML('beforeend',`<button class="li" data-act="backup"><div class="grow"><b>Sicherung speichern</b><small>Alle Spieler, Statistiken und Einstellungen als Datei</small></div></button><button class="li" data-act="restore"><div class="grow"><b>Backup einspielen</b><small>Daten aus einer Backup-Datei wiederherstellen</small></div></button>`)};
 /* Abgelaufene Gäste aufräumen */
 P=P.filter(p=>!p.cloud||p.self||!p.checked||p.checked>Date.now());saveP();
 
