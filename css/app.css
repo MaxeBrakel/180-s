@@ -7,7 +7,7 @@
   --r:var(--b-r);--nav:64px;--safe-b:env(safe-area-inset-bottom,0px);
   --disp:var(--f-disp);--body:var(--f-body)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
+html{height:100%}body{min-height:100%} /* nie feste Höhe am body: sonst rutscht der klebende Kopf auf langen Seiten weg */
 body{margin:0;background:var(--b-night);color:var(--b-sisal);font:400 var(--t-body)/1.5 var(--f-body);overflow-x:clip;
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;-webkit-text-size-adjust:100%}
 ::selection{background:var(--b-red);color:var(--b-chalk)}
