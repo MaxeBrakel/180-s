@@ -147,7 +147,7 @@ vGame=function(){let h=_vGame();if(!G||G.mode!=='x01')return h;
   return h.replace('<button class="btn-sm" data-act="voice" id="vBtn"></button>','<button class="btn-sm" data-act="padtog" id="padTog">'+(SET.pad?'Scheibe':'Zahlen')+'</button><button class="btn-sm" data-act="voice" id="vBtn"></button>')};
 /* Tastatur am Tablet/PC */
 document.addEventListener('keydown',e=>{if(!padOn()||view!=='game'||!document.getElementById('modal')?.hidden||/INPUT|TEXTAREA/.test(e.target.tagName))return;
-  if(/^\d$/.test(e.key)){if(pad.length<3)pad+=e.key;drawPad()}else if(e.key==='Backspace'){pad=pad.slice(0,-1);drawPad()}else if(e.key==='Enter'){enter(+pad||0)}});
+  if(/^\d$/.test(e.key)){if(pad.length<3)pad+=e.key;drawPad()}else if(e.key==='Backspace'){pad=pad.slice(0,-1);drawPad()}else if(e.key==='Enter'){e.preventDefault();enter(+pad||0)}});   // sonst löst Enter auch den zuletzt geklickten Knopf aus (Zahlen/Scheibe)
 
 /* ---------- Erklär-Tipps beim ersten Mal ---------- */
 const TIPS={
