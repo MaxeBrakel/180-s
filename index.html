@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="261224204730">
+<meta name="build" content="261224223730">
 <title>180's</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#22337a">
@@ -14,30 +14,30 @@
 <meta name="description" content="180's: Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
 <link rel="preload" href="css/fonts/Figtree-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="css/fonts/Anton.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/brand.css?v=261224204730">
-<link rel="stylesheet" href="css/fonts.css?v=261224204730">
-<link rel="stylesheet" href="css/app.css?v=261224204730">
-<link rel="stylesheet" href="css/components.css?v=261224204730">
-<link rel="stylesheet" href="css/play.css?v=261224204730">
-<link rel="stylesheet" href="css/playercard.css?v=261224204730">
-<link rel="stylesheet" href="css/home.css?v=261224204730">
-<link rel="stylesheet" href="css/icons.css?v=261224204730">
-<link rel="stylesheet" href="css/game.css?v=261224204730">
-<link rel="stylesheet" href="css/caller.css?v=261224204730">
-<link rel="stylesheet" href="css/shop.css?v=261224204730">
-<link rel="stylesheet" href="css/werkstatt.css?v=261224204730">
-<link rel="stylesheet" href="css/online.css?v=261224204730">
-<link rel="stylesheet" href="css/camlink.css?v=261224204730">
-<link rel="stylesheet" href="css/einwerfen.css?v=261224204730">
-<link rel="stylesheet" href="css/klein.css?v=261224204730">
-<link rel="stylesheet" href="css/tafel.css?v=261224204730">
-<link rel="stylesheet" href="css/bull.css?v=261224204730">
-<link rel="stylesheet" href="css/start.css?v=261224204730">
-<link rel="stylesheet" href="css/quote.css?v=261224204730">
-<link rel="stylesheet" href="css/turnier.css?v=261224204730">
-<link rel="stylesheet" href="css/farbe.css?v=261224204730">
-<link rel="stylesheet" href="css/jubel.css?v=261224204730">
-<link rel="stylesheet" href="css/lesbar.css?v=261224204730">
+<link rel="stylesheet" href="css/brand.css?v=261224223730">
+<link rel="stylesheet" href="css/fonts.css?v=261224223730">
+<link rel="stylesheet" href="css/app.css?v=261224223730">
+<link rel="stylesheet" href="css/components.css?v=261224223730">
+<link rel="stylesheet" href="css/play.css?v=261224223730">
+<link rel="stylesheet" href="css/playercard.css?v=261224223730">
+<link rel="stylesheet" href="css/home.css?v=261224223730">
+<link rel="stylesheet" href="css/icons.css?v=261224223730">
+<link rel="stylesheet" href="css/game.css?v=261224223730">
+<link rel="stylesheet" href="css/caller.css?v=261224223730">
+<link rel="stylesheet" href="css/shop.css?v=261224223730">
+<link rel="stylesheet" href="css/werkstatt.css?v=261224223730">
+<link rel="stylesheet" href="css/online.css?v=261224223730">
+<link rel="stylesheet" href="css/camlink.css?v=261224223730">
+<link rel="stylesheet" href="css/einwerfen.css?v=261224223730">
+<link rel="stylesheet" href="css/klein.css?v=261224223730">
+<link rel="stylesheet" href="css/tafel.css?v=261224223730">
+<link rel="stylesheet" href="css/bull.css?v=261224223730">
+<link rel="stylesheet" href="css/start.css?v=261224223730">
+<link rel="stylesheet" href="css/quote.css?v=261224223730">
+<link rel="stylesheet" href="css/turnier.css?v=261224223730">
+<link rel="stylesheet" href="css/farbe.css?v=261224223730">
+<link rel="stylesheet" href="css/jubel.css?v=261224223730">
+<link rel="stylesheet" href="css/lesbar.css?v=261224223730">
 </head>
 <body>
 <header id="top">
@@ -52,10 +52,10 @@
 <div id="toast" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 <video id="video" playsinline muted autoplay disablepictureinpicture style="position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none"></video>
-<script src="js/icons.js?v=261224204730"></script>
-<script src="js/coins.js?v=261224204730"></script>
-<script src="js/trikot.js?v=261224204730"></script>
-<script src="js/start.js?v=261224204730"></script>
+<script src="js/icons.js?v=261224223730"></script>
+<script src="js/coins.js?v=261224223730"></script>
+<script src="js/trikot.js?v=261224223730"></script>
+<script src="js/start.js?v=261224223730"></script>
 <script>
 /* ---------- Scheibe ---------- */
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -619,7 +619,7 @@ class Stab{
 class Watcher{
   constructor(cal,cb){this.cal=cal;this.cb=cb;this.reset()}
   reset(){this.voll=false;this.frei=0;this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.tips=[];this.darts=0;this.seen=0;this.pull=false;this.big=0;
-    this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0;this.refO=this.known=this.cand=null;this.ad=[];this.neu=this.odd=0;this.wait=false}
+    this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0;this.refO=this.known=this.cand=null;this.ad=[];this.neu=this.odd=0;this.wait=this.alt=false}
   note(k,x){this.info={...x,k,disp:+this.stab.disp.toFixed(2),darts:this.darts};(this.cb.note||Watcher.note)?.(this.info,this)}
   // Mittelwert der ruhigen Bilder im Scheibenbereich (halbiert Sensorrauschen, dünne Spitzen heben sich besser ab). fr: Bilder oder Ausschnitte (box), d: volles letztes Bild.
   // Nur Bilder, die dem letzten gleichen: ein Pfeil, der ohne erkannte Bewegung dazukam, darf nicht halb eingeblendet werden
@@ -685,7 +685,7 @@ class Watcher{
     // Kamera hat sich verschoben und steht wieder still: gleich neu auswerten statt bis zur nächsten Runde zu warten
     if(this.quiet>4&&Math.abs(S.disp-(this.evD||0))>1&&S.stable())this.quiet=3;
     this.hist.push(d);if(this.hist.length>4)this.hist.shift();
-    if(++this.quiet!==4){if(this.empty&&!this.pull&&!this.big&&(this.quiet%16===6||this.quiet%16===9))this.rand(d,full);if(this.quiet>(this.pull||this.big?9:this.darts?22:40)){this.quiet=0;this.hist=[]}return}
+    if(++this.quiet!==4){if(this.empty&&!this.pull&&!this.big&&!this.alt&&(this.quiet%16===6||this.quiet%16===9))this.rand(d,full);if(this.quiet>(this.pull||this.big?9:this.darts?22:40)){this.quiet=0;this.hist=[]}return}
     const fr=this.hist;this.hist=[];if(full)d=full();if(S.disp<.15&&this.empty)d=this.avg(fr,d,full?S.box():null);this.evD=S.disp;let A=this.aligned(d);
     if(!this.empty){if(!A.raw){this.rebase(d);A={c:d,raw:true}}
       // Beim Übernehmen stecken noch Pfeile: nicht als leere Scheibe nehmen, sondern warten, bis sie gezogen sind (sure: der Spieler sagt, sie ist leer)
@@ -699,7 +699,11 @@ class Watcher{
     // Starker örtlicher Lichtwechsel (Schatten, Hand): erst noch einmal ruhige Bilder abwarten, bleibt er, wird ausgewertet
     if(!Vision.flat(e.M,.15,.1)&&!this.lw){this.lw=1;this.quiet=0;this.cb.state('move');return}this.lw=0;
     // Leer? Maßstab sind die Pfeile dieser Aufnahme: verstreute Reste (Licht, Einstichlöcher, Kantenrauschen) dürfen „Pfeile ziehen“ nicht festhalten
-    const eb=e.n<min?0:Vision.blob(e),lim=this.sz&&this.pull?Math.max(min,this.sz*.35):min;
+    const eb=e.n<min?0:Vision.blob(e);
+    // Nach einem Kameraausfall ist schon der Nächste dran (alt): Was jetzt noch steckt, gehört zur alten Aufnahme. Warten, bis es gezogen ist, und nichts davon zählen
+    if(this.alt&&e.n<=cal.area*.14){if(!this.sure&&(eb>=min||this.aussen(d))){this.quiet=0;if(!this.voll){this.voll=true;this.note('voll',{})}this.cb.state('voll');return}
+      this.alt=this.voll=false;if(e.n>=min){this.empty=this.refI=this.keep(A);this.softE=this.softR=!A.raw;this.clear();this.cb.state('ready');return}}
+    const lim=this.sz&&this.pull?Math.max(min,this.sz*.35):min;
     if(this.pull&&e.n>=min){if(Math.abs(e.n-this.rest)<Math.max(min,this.rest*.15))this.restN++;else{this.rest=e.n;this.restN=0}}
     // Hängt „Pfeile ziehen“, obwohl nichts mehr passiert: unabhängig vom Leerbild nachsehen, ob überhaupt noch etwas in den Feldern steckt
     const frei=this.pull&&e.n>=min&&this.restN>0&&!Vision.stuck(cal,A.c).hit&&(Vision.verify(cal,A.c)??0)>=.75;
@@ -761,11 +765,16 @@ class Watcher{
     else{if(!this.cand)this.cb.blind?.();this.note('unklar',{D:D.n})}this.cb.state('ready');
   }
   out(){this.ad=[];this.wait=false;this.cb.takeout()}
+  // Weiterer Umkreis um die Scheibe
+  weit(){const cal=this.cal;
+    if(this.oC!==cal){this.oC=cal;let x0=cal.w,x1=0,y0=cal.h,y1=0;for(let i=0;i<36;i++){const a=i*Math.PI/18,p=Vision.map(cal.H,340*Math.sin(a),340*Math.cos(a));x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
+      this.cO={...cal,roi:[Math.max(0,x0|0),Math.max(0,y0|0),Math.min(cal.w,x1|0),Math.min(cal.h,y1|0)]};this.refO=this.known=this.cand=null;this.ad=[];this.wait=false}}
+  // Ragt neben den Ringen ein Pfeil nach außen? Vergleich mit dem Leerbild
+  aussen(d){this.weit();const co=this.cO,A=this.aligned(d,co.roi),D=Vision.diff(this.empty,A.c,co,30,!A.raw||this.softE);if(D.n<this.cal.area*.0015)return false;const t=Vision.dart(D,co,this.empty,A.c);return!!(t&&this.slim(D,co,t))}
   // Pfeile neben dem Double, die nach außen ragen: Barrel und Flight liegen außerhalb des Prüfbereichs, die Nadel allein ist zu klein.
   // Darum bei ruhigem Bild ein zweiter Vergleich mit weiterem Umkreis gegen die leere Umgebung. Gemeldet wird nur, was zweimal gleich aussieht, schlank ist und mit der Spitze neben den Ringen steckt
   rand(d,full){const S=this.stab,cal=this.cal;if(!S.ok||!S.stable())return;if(full)d=full();
-    if(this.oC!==cal){this.oC=cal;let x0=cal.w,x1=0,y0=cal.h,y1=0;for(let i=0;i<36;i++){const a=i*Math.PI/18,p=Vision.map(cal.H,340*Math.sin(a),340*Math.cos(a));x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
-      this.cO={...cal,roi:[Math.max(0,x0|0),Math.max(0,y0|0),Math.min(cal.w,x1|0),Math.min(cal.h,y1|0)]};this.refO=this.known=this.cand=null;this.ad=[];this.wait=false}
+    this.weit();
     const co=this.cO,A=this.aligned(d,co.roi);if(!this.refO){if(this.empty&&!this.softE){this.refO=this.empty;this.softO=false}else if(!this.darts){this.refO=this.keep(A);this.softO=!A.raw;return}else return}
     const D=Vision.diff(this.refO,A.c,co,30,!A.raw||this.softO),{m,W,Hh}=D,C=8,cw=Math.ceil(W/C),ch=Math.ceil(Hh/C),min=cal.area*.0015,cells=()=>{const c=new Uint16Array(cw*ch);for(let y=0;y<Hh;y++)for(let x=0;x<W;x++)if(m[y*W+x]===2)c[(y>>3)*cw+(x>>3)]++;
       const o=new Uint8Array(cw*ch);for(let y=0;y<ch;y++)for(let x=0;x<cw;x++)if(c[y*cw+x]>3)for(let b=Math.max(0,y-1);b<=Math.min(ch-1,y+1);b++)o.fill(1,b*cw+Math.max(0,x-1),b*cw+Math.min(cw-1,x+1)+1);return o};
@@ -1815,10 +1824,10 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
   async revive(){if(!this.lost||this.stream||this.reviving)return false;this.reviving=true;try{const a=this.alt;await this.start();this.arm();this.w=this.fort(this.w,a);drawPill();toast(this.w===a?.w?'Kamera läuft wieder und zählt weiter.':'Kamera läuft wieder. Lass die Scheibe frei, bis „Bereit“ erscheint.');return true}catch{toast('Kamera ließ sich nicht starten');return false}finally{this.reviving=false}},
   // Nach einem Ausfall mitten im Spiel: Der alte Wächter kennt die leere Scheibe und die Pfeile, die schon gezählt sind. Mit ihm geht es genau da weiter.
   // Ein neuer hielte steckende Pfeile im schlechten Fall für die leere Scheibe und zählte sie beim Ziehen noch einmal. a: {w,t,k} vom Ausfall, k: welche Aufnahme es war
-  fort(neu,a,k=Leer.key()){const w=a?.w;if(!w||!neu||w===neu||!w.empty||Date.now()-a.t>300000||w.cal.w!==neu.cal.w||w.cal.h!==neu.cal.h)return neu;
+  fort(neu,a,k=Leer.key(),n=G?.turn.length){const w=a?.w;if(!w||!neu||w===neu||!w.empty||Date.now()-a.t>300000||w.cal.w!==neu.cal.w||w.cal.h!==neu.cal.h)return neu;
     if(Vision.ref.some(([x,y])=>{const p=Vision.map(w.cal.H,x,y),q=Vision.map(neu.cal.H,x,y);return Math.hypot(p[0]-q[0],p[1]-q[1])>8}))return neu;   // Handy steht jetzt anders
     w.cb=neu.cb;w.sure=neu.sure;w.prev=w.prevR=null;w.hist=[];w.quiet=w.mvT=w.handT=w.handL=w.big=0;
-    if(a.k!==k){w.clear();w.refI=w.empty;w.softR=w.softE;w.ad=[];w.wait=false}return w},
+    if(a.k!==k){w.clear();w.refI=w.empty;w.softR=w.softE;w.ad=[];w.wait=w.voll=false;w.neu=0;w.alt=!n}return w},   // n: Pfeile, die für den Nächsten schon eingetragen sind
   stop(){this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.on=false;this.w=null;this.wasOn=false;this.lost=null;this.lock?.release?.().catch(()=>{});drawPill();if(view==='camera')drawCam()},
   loop(g=this.gen){
     if(!this.stream||g!==this.gen)return;const t0=performance.now(),D=this.dbg||(this.dbg={fr:0,fd:0,stall:0,err:'',ct:-1,kick:0});
@@ -1830,11 +1839,11 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
         const k=Math.min(1,WMAX/Math.max(video.videoWidth,video.videoHeight));
         // Bildformat geändert (Handy gedreht, andere Auflösung): passende gespeicherte Punkte nehmen und, falls die Kamera zählte, gleich wieder scharf schalten
         let re=false;
-        if(video.videoWidth&&video.videoHeight&&Math.round(video.videoWidth*k)!==work.width){const was=this.on||this.wasOn;this.size();const c=this.calFor(work.width,work.height);this.pts=c?c.map(p=>p.slice()):this.guess();this.on=false;this.w=null;
+        if(video.videoWidth&&video.videoHeight&&Math.round(video.videoWidth*k)!==work.width){const was=this.on||this.wasOn,w=this.on&&this.w;if(w)(this.fmt=this.fmt||{})[w.cal.w+'x'+w.cal.h]={w,t:Date.now(),k:Leer.key()};this.size();const c=this.calFor(work.width,work.height);this.pts=c?c.map(p=>p.slice()):this.guess();this.on=false;this.w=null;
           if(was&&c)re=true;else if(was){this.wasOn=true;if(view==='game')toast('Bildformat hat sich geändert (Handy gedreht?). Zurückdrehen oder die Kamera neu einrichten.',5000)}
           drawPill();if(view==='camera')drawCam()}
         wx.drawImage(video,0,0,work.width,work.height);D.fr++;
-        if(re){this.arm();drawPill();if(view==='game')toast('Bildformat erkannt. Die Kamera zählt weiter.')}
+        if(re){this.arm();this.w=this.fort(this.w,this.fmt?.[work.width+'x'+work.height]);drawPill();if(view==='game')toast('Bildformat erkannt. Die Kamera zählt weiter.')}
         if(view==='camera')overlay();
         else if(this.on&&(view==='game'||view==='einwerfen'||view==='bull')){if((view!=='game'||human())&&this.w){D.fd++;this.w.feed(wx.getImageData(...this.w.stab.box()).data,()=>wx.getImageData(0,0,work.width,work.height).data);
             if(this.st==='init'){this.inT=this.inT||Date.now();if(Date.now()-this.inT>6000&&!this.inWarn){this.inWarn=1;toast('Lass die Scheibe kurz frei und das Handy ruhig stehen. Sobald das Bild still ist, geht es los.',5000)}}else this.inT=0}if(SET.mini)drawMini()}
@@ -2008,49 +2017,49 @@ window.Start?.einbau();go(P.length?'home':'onboard');
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/three.min.js"></script>
 <script>/* Welche Figur? 'rund' = runde Figur (js/rund.js), 'mensch' = bisherige Figur (js/human.js mit den Daten aus avatar/). Nur dieser eine Wert schaltet um. */window.FIGUR='rund'</script>
-<script src="js/avatar3d.js?v=261224204730"></script>
-<script src="js/human.js?v=261224204730"></script>
-<script src="js/rund.js?v=261224204730"></script>
-<script src="js/look.js?v=261224204730"></script>
-<script src="js/game.js?v=261224204730"></script>
-<script src="js/pro.js?v=261224204730"></script>
-<script src="js/stil.js?v=261224204730"></script>
-<script src="js/coach.js?v=261224204730"></script>
-<script src="js/bots.js?v=261224204730"></script>
-<script src="js/camcheck.js?v=261224204730"></script>
-<script src="js/camzoom.js?v=261224204730"></script>
-<script src="js/camauto.js?v=261224204730"></script>
-<script src="js/match.js?v=261224204730"></script>
-<script src="js/zahlen.js?v=261224204730"></script>
-<script src="js/jubel.js?v=261224204730"></script>
-<script src="js/cheer.js?v=261224204730"></script>
-<script src="js/cloud.js?v=261224204730"></script>
-<script src="js/caller.js?v=261224204730"></script>
-<script src="js/shotclock.js?v=261224204730"></script>
-<script src="js/play.js?v=261224204730"></script>
-<script src="js/playercard.js?v=261224204730"></script>
-<script src="js/werkstatt.js?v=261224204730"></script>
-<script src="js/weg.js?v=261224204730"></script>
-<script src="js/turnier.js?v=261224204730"></script>
-<script src="js/online.js?v=261224204730"></script>
-<script src="js/camlink.js?v=261224204730"></script>
-<script src="js/bull.js?v=261224204730"></script>
-<script src="js/ki-netz.js?v=261224204730"></script>
-<script src="js/ki.js?v=261224204730"></script>
-<script src="js/camlog.js?v=261224204730"></script>
-<script src="js/pruefen.js?v=261224204730"></script>
-<script src="js/dienst.js?v=261224204730"></script>
-<script src="js/sammel.js?v=261224204730"></script>
-<script src="js/einwerfen.js?v=261224204730"></script>
-<script src="js/ton.js?v=261224204730"></script>
-<script src="js/nah.js?v=261224204730"></script>
-<script src="js/quote.js?v=261224204730"></script>
-<script src="js/runter.js?v=261224204730"></script>
-<script src="js/camlicht.js?v=261224204730"></script>
-<script src="js/legbild.js?v=261224204730"></script>
-<script src="js/nav.js?v=261224204730"></script>
-<script src="js/passt.js?v=261224204730"></script>
-<script src="js/bedienung.js?v=261224204730"></script>
+<script src="js/avatar3d.js?v=261224223730"></script>
+<script src="js/human.js?v=261224223730"></script>
+<script src="js/rund.js?v=261224223730"></script>
+<script src="js/look.js?v=261224223730"></script>
+<script src="js/game.js?v=261224223730"></script>
+<script src="js/pro.js?v=261224223730"></script>
+<script src="js/stil.js?v=261224223730"></script>
+<script src="js/coach.js?v=261224223730"></script>
+<script src="js/bots.js?v=261224223730"></script>
+<script src="js/camcheck.js?v=261224223730"></script>
+<script src="js/camzoom.js?v=261224223730"></script>
+<script src="js/camauto.js?v=261224223730"></script>
+<script src="js/match.js?v=261224223730"></script>
+<script src="js/zahlen.js?v=261224223730"></script>
+<script src="js/jubel.js?v=261224223730"></script>
+<script src="js/cheer.js?v=261224223730"></script>
+<script src="js/cloud.js?v=261224223730"></script>
+<script src="js/caller.js?v=261224223730"></script>
+<script src="js/shotclock.js?v=261224223730"></script>
+<script src="js/play.js?v=261224223730"></script>
+<script src="js/playercard.js?v=261224223730"></script>
+<script src="js/werkstatt.js?v=261224223730"></script>
+<script src="js/weg.js?v=261224223730"></script>
+<script src="js/turnier.js?v=261224223730"></script>
+<script src="js/online.js?v=261224223730"></script>
+<script src="js/camlink.js?v=261224223730"></script>
+<script src="js/bull.js?v=261224223730"></script>
+<script src="js/ki-netz.js?v=261224223730"></script>
+<script src="js/ki.js?v=261224223730"></script>
+<script src="js/camlog.js?v=261224223730"></script>
+<script src="js/pruefen.js?v=261224223730"></script>
+<script src="js/dienst.js?v=261224223730"></script>
+<script src="js/sammel.js?v=261224223730"></script>
+<script src="js/einwerfen.js?v=261224223730"></script>
+<script src="js/ton.js?v=261224223730"></script>
+<script src="js/nah.js?v=261224223730"></script>
+<script src="js/quote.js?v=261224223730"></script>
+<script src="js/runter.js?v=261224223730"></script>
+<script src="js/camlicht.js?v=261224223730"></script>
+<script src="js/legbild.js?v=261224223730"></script>
+<script src="js/nav.js?v=261224223730"></script>
+<script src="js/passt.js?v=261224223730"></script>
+<script src="js/bedienung.js?v=261224223730"></script>
 <script>/* Zweite Sicherung gegen eingeschleusten Code: ab hier laufen nur noch eigene Dateien, keine Skripte im Text oder in Attributen (onclick="…"), Verbindungen nur zum eigenen Server.
    Steht absichtlich am Ende: Die eingebauten Skripte oben sind schon gelaufen. Fest im Kopf lädt der Browser alle Skripte nacheinander, der Start dauert dann fast dreimal so lang. */
 {const m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://asubokxviovyxrfuygil.supabase.co wss://asubokxviovyxrfuygil.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'";document.head.append(m)}</script>

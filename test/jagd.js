@@ -122,7 +122,10 @@ console.log('8) Doppeltipp auf „Weiter“ und OK, Rückgängig nach dem Neulad
   await p.evaluate(()=>{for(const k of Object.keys(localStorage))if(k.startsWith('voll'))localStorage.removeItem(k)});await p.click('#bMiss');const g=await p.evaluate(()=>JSON.stringify(G));await wieder();ok(g===await p.evaluate(()=>JSON.stringify(G)),'danach wird wieder alles gesichert');
   await p.evaluate(()=>{SET.pad=true;updPlay()});if(await p.evaluate(()=>G.turn.length>0))await p.click('#bNext');const c=await p.evaluate(()=>[G.cur,G.visits.length]);
   await p.click('[data-act=padk][data-v="6"]');await p.click('[data-act=padk][data-v="0"]');await p.click('[data-act=padok]');await p.waitForFunction(v=>G.visits.length>v,c[1]);await p.click('[data-act=padok]');await p.waitForTimeout(700);
-  eq(await p.evaluate(()=>[G.visits.length,G.turn.length]),[c[1]+1,0],'Zahlen: ein zweites OK gibt dem Nächsten keine 0');await p.zu()}
+  eq(await p.evaluate(()=>[G.visits.length,G.turn.length]),[c[1]+1,0],'Zahlen: ein zweites OK gibt dem Nächsten keine 0');
+  // Auch die Schnelltaste: Der zweite Tipp trifft sie, sobald der Nächste dran ist
+  for(const v of[0,26]){await p.waitForTimeout(900);const c=await p.evaluate(()=>G.visits.length);await p.click(`[data-act=padq][data-v="${v}"]`);await p.waitForFunction(c=>G.visits.length>c,c);await p.click(`[data-act=padq][data-v="${v}"]`);await p.waitForTimeout(700);
+    eq(await p.evaluate(()=>[G.visits.length,G.turn.length]),[c+1,0],'Schnelltaste '+v+' doppelt getippt zählt einmal')}await p.zu()}
 console.log('9) Siegpfeil der Kamera berichtigen: Der Leg-Balken verdeckt die Auswahl nicht');
 {const p=await neu();await p.gast('Uwe');await p.opt('ln',2);await p.los();const wurf=()=>p.evaluate(()=>{G.ps[0].rem=40;throwDart({n:20,m:2,x:0,y:166,conf:1},'cam')}),da=()=>p.locator('#legBild:not(.zu)').count();
   await wurf();await p.click('#turn [data-i="0"]');await p.waitForTimeout(1500);eq([await p.locator('#fixSheet').count(),await da()],[1,0],'sofort angetippt: Auswahl frei, kein Balken');

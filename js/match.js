@@ -34,7 +34,7 @@ startSetup=function(){const S=SETUP;if(S&&S.mode==='x01'){noBo(S);S.legs=legsOf(
 const _again=again;
 again=function(){if(G?.mode==='x01')PEND={sets:G.o.sets||0,bo:G.o.bo||0,in:G.o.in||0};try{_again()}finally{PEND=null}};
 const _tr=tourResult;
-tourResult=function(g0){if(T&&T.o?.sets&&!g0.o.sets)g0.o.sets=T.o.sets;_tr(g0);if(g0.o.sets){const g=tGame(g0.tag);[g.sa,g.sb]=[g.a,g.b].map(n=>g0.ps.find(p=>p.name===n).sets||0);if(T.mode==='ko')spread(T.rounds)}};
+tourResult=function(g0){if(T&&T.o?.sets&&g0.o.sets==null)g0.o.sets=T.o.sets;_tr(g0);if(g0.o.sets){const g=tGame(g0.tag);[g.sa,g.sb]=[g.a,g.b].map(n=>g0.ps.find(p=>p.name===n).sets||0);if(T.mode==='ko')spread(T.rounds)}};
 /* Turnier startet Spiele mit T.o – Sätze mitnehmen */
 const _sg2=startGame;
 startGame=function(mode,o,parts,tag){if(mode==='x01'&&tag!=null&&T?.o?.sets&&o&&o.sets==null)o={...o,sets:T.o.sets,bo:T.o.bo||0};return _sg2(mode,o,parts,tag)};
