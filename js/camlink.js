@@ -70,7 +70,11 @@ function tuNow(){try{return G&&G.over===null&&human()?{g:G.t0+'|'+G.leg+'|'+G.lo
 function hb(force){if(!M.link)return;const g=gateNow(),want=!!($('clModal')||view==='camera'),tu=tuNow(),tk=tu?tu.g+tu.l.join():'';
   if(!force&&g===M.gate&&tk===M.tk&&Date.now()-M.hbT<HB)return;M.gate=g;M.tk=tk;M.hbT=Date.now();
   M.link.send({k:'hb',gate:g,tu,sh:window.CamLearn?.s||[0,0],ew:!!window.Einwerfen?.on(),img:want,ack:M.cid?{cid:M.cid,seq:M.last}:null,...(M.fix&&Object.keys(M.fix).length?{fix:{cid:M.cid,l:M.fix,ja:M.fixJa}}:{}),dienst:window.Dienst?.key()||null,sa:window.Sammel?.key()||null,soll:window.CamLog?.hin()||[]})}
+// Was über die Leitung kommt, kann jeder schicken, der den Code kennt: nur echte Bilder und echte Felder annehmen
+const bildOk=d=>typeof d==='string'&&d.length<3e6&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d);
+const feldOk=(n,m)=>Number.isInteger(n)&&Number.isInteger(m)&&(m===0||m>=1&&m<=3&&(n>=1&&n<=20||n===25&&m<3));
 function mainMsg(p){
+  if(!p||typeof p!=='object')return;
   if(p.k==='st'||p.k==='ev'){M.stT=Date.now();if(p.k==='st')M.ruf=true}
   if(p.k==='ev'){M.peer=true;
     if(p.cid!==M.cid){M.cid=p.cid;M.last=0;M.buf={};M.fix=M.fixJa=null}
@@ -79,10 +83,10 @@ function mainMsg(p){
     while(M.buf[M.last+1]){const e=M.buf[M.last+1];delete M.buf[M.last+1];M.last++;saveM();apply(e,M.last);hb(false)}
     for(const k in M.buf)if(+k<=M.last)delete M.buf[k];
     M.link.send({k:'ack',cid:M.cid,seq:M.last});mainUi();return}
-  if(p.k==='st'){if(p.w==='voll'&&M.st?.w!=='voll'&&!M.voll){M.voll=true;toast('Es stecken noch Pfeile. Zieh sie, dann geht es los.',5000)}if(p.w==='ready')M.voll=false;M.st=p;if(p.cid&&p.cid!==M.cid&&p.seq===0){M.cid=p.cid;M.last=0;M.buf={};M.fix=M.fixJa=null;saveM()}
+  if(p.k==='st'){if(p.akku!=null)p.akku=Math.max(0,Math.min(100,Math.round(+p.akku)||0));if(p.w==='voll'&&M.st?.w!=='voll'&&!M.voll){M.voll=true;toast('Es stecken noch Pfeile. Zieh sie, dann geht es los.',5000)}if(p.w==='ready')M.voll=false;M.st=p;if(p.cid&&p.cid!==M.cid&&p.seq===0){M.cid=p.cid;M.last=0;M.buf={};M.fix=M.fixJa=null;saveM()}
     if(M.cid===p.cid&&p.seq>M.last&&!M.buf[M.last+1])M.link.send({k:'ack',cid:M.cid,seq:M.last});mainUi();return}
   if(p.k==='brett'){window.Nah?.neu(p);return}
-  if(p.k==='img'){M.img=p.d;const im=$('clImg');if(im){im.src=p.d;im.hidden=false}return}
+  if(p.k==='img'){if(!bildOk(p.d))return;M.img=p.d;const im=$('clImg');if(im){im.src=p.d;im.hidden=false}return}
   if(p.k==='fixok'){if(p.cid===M.cid&&M.fix)for(const[k,l]of Object.entries(p.l||{}))if(M.fix[k]===l){delete M.fix[k];delete M.fixJa?.[k]};return}
   if(p.k==='hello'){hb(true);return}}
 // Änderungen am Hauptgerät gehen zurück ans Kamera-Handy: dort liegen die Bilder für die Kamera-Datei. Wird mit jedem Lebenszeichen wiederholt, bis es bestätigt ist
@@ -98,7 +102,7 @@ function apply(e,seq){
   const ew=window.Einwerfen?.on();
   if(e.t==='blind')blindEv={cid:M.cid,seq,t:Date.now()};else blindEv=null;
   if(ew&&e.t==='blind')return ew.blind();if(ew&&e.t==='pull')return ew.pull();
-  if(e.t==='dart'){if(!ew&&!human())return;const xy=Number.isFinite(e.x)&&Number.isFinite(e.y),[sx,sy]=!e.ki&&window.CamLearn?.s||[0,0],h=xy?hitAt(e.x+sx,e.y+sy):{n:e.n,m:e.m};
+  if(e.t==='dart'){if(!ew&&!human())return;const xy=Number.isFinite(e.x)&&Number.isFinite(e.y),[sx,sy]=!e.ki&&window.CamLearn?.s||[0,0],h=xy?hitAt(e.x+sx,e.y+sy):{n:e.n,m:e.m};if(!feldOk(h.n,h.m))return;
     if(!ew&&Cam.dupe(h))return;const rec=recShot(e,h),d={...h,rec,conf:e.conf,edge:xy?edgeDist(e.x+sx,e.y+sy):undefined};
     if(rec!=null){recOf.set(rec,{cid:M.cid,seq});if(recOf.size>60)recOf.delete(recOf.keys().next().value)}
     if(ew)ew.dart({...d,plen:e.plen});else camDart(d,e.erst);return}
