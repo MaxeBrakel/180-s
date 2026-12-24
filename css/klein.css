@@ -140,10 +140,11 @@
   #play:has(#pad) #pad{flex:1 1 0;min-height:0;max-height:480px;gap:5px}
   #play:has(#pad) #pad .pdisp{flex:0 1 56px;min-height:36px;padding:0 var(--s3)}
   #play:has(#pad) #pad .pdisp b{font-size:min(44px,6.2vh)}
+  #play:has(#pad) #pad .quick{flex:none}
   #play:has(#pad) #pad .quick button{min-height:36px}
-  #play:has(#pad) #pad .keys{flex:1 1 0;min-height:148px;grid-auto-rows:minmax(34px,1fr)}
+  #play:has(#pad) #pad .keys{flex:1 1 0;min-height:172px;grid-auto-rows:minmax(40px,1fr)}
   #play:has(#pad) #pad .keys button{min-height:0;font-size:min(32px,4.4vh)}
-  #play:has(#pad) #pad :is(.bustbtn,.checkbtn){min-height:38px}
+  #play:has(#pad) #pad :is(.bustbtn,.checkbtn){min-height:40px}
   #play:has(#pad) #scores:is([data-n="4"],[data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]){grid-template-columns:repeat(2,minmax(0,1fr))}
   #play:has(#pad) #scores:is([data-n="4"],[data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]) .ps.now{grid-column:1/-1;order:-1}
   #play:has(#pad) #scores:is([data-n="4"],[data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]) .ps:not(.now){--sb-row:32px}
@@ -163,4 +164,15 @@
   #play:has(#pad) #scores.many .ps.now .lg small{display:none}
   #play:has(#pad) #scores.many .ps.now .pl>:is(svg,img,img.av3){width:32px;height:32px}
   #play:has(#pad) #scores.many .ps.now .sc{font-size:56px}
+}
+/* Viele Spieler auf wenig Höhe: etwas flachere Tasten statt Scrollen */
+@media (orientation:portrait) and (max-width:699px) and (max-height:700px){
+  #play:has(#pad):has(#scores:is([data-n="6"],[data-n="7"],[data-n="8"])) #pad .keys{min-height:148px;grid-auto-rows:minmax(34px,1fr)}
+}
+@media (orientation:portrait) and (max-width:699px) and (max-height:600px){
+  #play:has(#pad){--tafel:6.4vh}
+  #play:has(#pad) #pad{gap:3px}
+  #play:has(#pad) #pad .quick button{min-height:29px}
+  #play:has(#pad) :is(#hint,#hint.wm.fern){min-height:36px}
+  #play:has(#pad):has(#scores:is([data-n="3"],[data-n="4"],[data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"])) #pad .keys{min-height:148px;grid-auto-rows:minmax(34px,1fr)}
 }
