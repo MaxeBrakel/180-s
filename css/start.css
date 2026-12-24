@@ -1,0 +1,18 @@
+/* Einlass: Registrieren und Anmelden (js/start.js) */
+body:has(.st) #top{display:none}
+.st{position:relative;min-height:100svh;overflow:hidden;display:grid;align-items:center;padding:max(24px,env(safe-area-inset-top)) 20px 32px}
+.st-b{position:absolute;right:-52vmin;top:-74vmin;width:112vmin;opacity:.5;pointer-events:none}
+.st-b svg{display:block;width:100%;height:auto}
+.st-k{position:relative;width:100%;max-width:440px;margin:0 auto;display:grid;gap:16px}
+.st h1{font:800 84px/.85 var(--f-disp);color:var(--b-chalk)}.st h1 span{color:var(--b-red)}
+.st-k>p:not(.hot){font-size:18px;line-height:1.4;color:var(--b-sisal);max-width:34ch}
+.st h2{font:700 30px/1.1 var(--f-disp);color:var(--b-chalk)}
+.st-tabs button{flex:1;font-size:17px;min-height:50px}
+.st-form{display:grid;gap:14px}
+.st-f{display:grid;gap:6px}.st-f label{font-weight:600;font-size:16px;color:var(--b-sisal)}
+.st-f input{min-height:52px;font-size:18px;width:100%;background:var(--b-night)}
+.st-f small{font-size:14px;line-height:1.35;color:var(--b-sisal-2)}
+.st-imp{display:flex;gap:12px;align-items:center;min-height:44px;font-size:16px}.st-imp input{width:22px;height:22px;min-height:0;flex:none;margin:0}
+.st-form .btn-acc{min-height:56px;font-size:20px}
+.st .hot{min-height:1.4em;font-size:16px}
+@media (min-width:900px) and (orientation:landscape){.st{padding-left:8vw}.st-k{margin:0}.st-b{opacity:1;width:112vh;right:max(-70vh,min(-8vh,calc(100vw - 8vw - 490px - 104vh)));top:50%;transform:translateY(-50%)}}

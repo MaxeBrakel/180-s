@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="261224082837">
+<meta name="build" content="261224085602">
 <title>180's</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e0f0d">
@@ -14,24 +14,25 @@
 <meta name="description" content="180's: Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
 <link rel="preload" href="css/fonts/SofiaSans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="css/fonts/SofiaSansExtraCondensed-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/brand.css?v=261224082837">
-<link rel="stylesheet" href="css/fonts.css?v=261224082837">
-<link rel="stylesheet" href="css/app.css?v=261224082837">
-<link rel="stylesheet" href="css/components.css?v=261224082837">
-<link rel="stylesheet" href="css/play.css?v=261224082837">
-<link rel="stylesheet" href="css/playercard.css?v=261224082837">
-<link rel="stylesheet" href="css/home.css?v=261224082837">
-<link rel="stylesheet" href="css/icons.css?v=261224082837">
-<link rel="stylesheet" href="css/game.css?v=261224082837">
-<link rel="stylesheet" href="css/caller.css?v=261224082837">
-<link rel="stylesheet" href="css/shop.css?v=261224082837">
-<link rel="stylesheet" href="css/werkstatt.css?v=261224082837">
-<link rel="stylesheet" href="css/online.css?v=261224082837">
-<link rel="stylesheet" href="css/camlink.css?v=261224082837">
-<link rel="stylesheet" href="css/einwerfen.css?v=261224082837">
-<link rel="stylesheet" href="css/klein.css?v=261224082837">
-<link rel="stylesheet" href="css/tafel.css?v=261224082837">
-<link rel="stylesheet" href="css/bull.css?v=261224082837">
+<link rel="stylesheet" href="css/brand.css?v=261224085602">
+<link rel="stylesheet" href="css/fonts.css?v=261224085602">
+<link rel="stylesheet" href="css/app.css?v=261224085602">
+<link rel="stylesheet" href="css/components.css?v=261224085602">
+<link rel="stylesheet" href="css/play.css?v=261224085602">
+<link rel="stylesheet" href="css/playercard.css?v=261224085602">
+<link rel="stylesheet" href="css/home.css?v=261224085602">
+<link rel="stylesheet" href="css/icons.css?v=261224085602">
+<link rel="stylesheet" href="css/game.css?v=261224085602">
+<link rel="stylesheet" href="css/caller.css?v=261224085602">
+<link rel="stylesheet" href="css/shop.css?v=261224085602">
+<link rel="stylesheet" href="css/werkstatt.css?v=261224085602">
+<link rel="stylesheet" href="css/online.css?v=261224085602">
+<link rel="stylesheet" href="css/camlink.css?v=261224085602">
+<link rel="stylesheet" href="css/einwerfen.css?v=261224085602">
+<link rel="stylesheet" href="css/klein.css?v=261224085602">
+<link rel="stylesheet" href="css/tafel.css?v=261224085602">
+<link rel="stylesheet" href="css/bull.css?v=261224085602">
+<link rel="stylesheet" href="css/start.css?v=261224085602">
 </head>
 <body>
 <header id="top">
@@ -46,9 +47,10 @@
 <div id="toast" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 <video id="video" playsinline muted autoplay disablepictureinpicture style="position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none"></video>
-<script src="js/icons.js?v=261224082837"></script>
-<script src="js/coins.js?v=261224082837"></script>
-<script src="js/trikot.js?v=261224082837"></script>
+<script src="js/icons.js?v=261224085602"></script>
+<script src="js/coins.js?v=261224085602"></script>
+<script src="js/trikot.js?v=261224085602"></script>
+<script src="js/start.js?v=261224085602"></script>
 <script>
 /* ---------- Scheibe ---------- */
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -1439,9 +1441,10 @@ const TABS=[['home','Start'],['play','Spielen'],['train','Training'],['shop','Sh
 const boardTheme=()=>item(me()?.eq.board)?.th||null;
 function go(v,arg){
   if(view==='onboard'&&EDIT){const n=$('eName')?.value;if(n!=null)EDIT.name=n}  // getippten Namen beim Neuzeichnen behalten
+  if(window.Start?.zu(v)){v='onboard';EDIT=null}
   view=v;if(TABS.some(t=>t[0]===v))tab=v;clearTimeout(botTimer);
   if(v!=='game')Leer.weg();
-  if(!P.length&&v!=='camera'){view='onboard';EDIT=EDIT||{name:'',av:{skin:1,hair:'kurz',hc:0,beard:'ohne',eyes:'ohne'},shirt:'sh_black'}}
+  if(!P.length&&v!=='camera'&&!window.Start?.zu(v)){view='onboard';EDIT=EDIT||{name:'',av:{skin:1,hair:'kurz',hc:0,beard:'ohne',eyes:'ohne'},shirt:'sh_black'}}
   document.body.classList.toggle('playing',['game','camera','onboard','einwerfen','bull'].includes(view));
   $('app').innerHTML=({home:vHome,play:vPlay,train:vTrain,shop:vShop,profile:vProfile,game:vGame,summary:vSummary,camera:vCam,tour:vTour,onboard:vOnboard,einwerfen:()=>window.Einwerfen.html(),bull:()=>window.Bull.html()})[view](arg);
   $('nav').innerHTML=TABS.map(([k,n])=>`<button data-act="tab" data-v="${k}" ${tab===k&&!['game','camera','tour','summary'].includes(view)?'aria-current="page"':''}>${icon(k)}${n}</button>`).join('');
@@ -1627,7 +1630,7 @@ function editorHtml(isNew){const e=EDIT,sw=(k,cols)=>`<div class="swatches">${co
   ${isNew?`<div class="col" style="gap:6px"><span class="label">Start-Outfit</span><div class="opts">${['sh_black','sh_white','sh_red'].map(id=>`<button data-act="eshirt" data-v="${id}" aria-pressed="${e.shirt===id}">${item(id).n}</button>`).join('')}</div></div>`:''}
   <p id="eMsg" class="hot" role="status"></p>
   <button class="btn-acc" data-act="esave">${isNew?'Spieler erstellen':'Speichern'}</button></div>`}
-function vOnboard(){return`<div class="wrap col" style="max-width:620px"><span class="label" style="margin-top:12px">Willkommen bei</span><h1 style="font-size:64px">180<span class="acc">'s</span></h1><p class="soft">Erstelle deinen Spieler. Mit jedem Pfeil sammelst du XP, steigst auf und schaltest Outfits frei.</p><section class="card" id="edBox">${editorHtml(true)}</section></div>`}
+function vOnboard(){if(window.Start?.zu())return Start.html();if(EDIT?.id)return`<div class="wrap col" style="max-width:620px"><h1 style="font-size:44px">Hallo ${esc(EDIT.name)}</h1><p class="soft">Dein Konto steht. Stell noch deine Figur ein, ändern kannst du sie jederzeit.</p><section class="card" id="edBox">${editorHtml(false)}</section></div>`;return`<div class="wrap col" style="max-width:620px"><span class="label" style="margin-top:12px">Willkommen bei</span><h1 style="font-size:64px">180<span class="acc">'s</span></h1><p class="soft">Erstelle deinen Spieler. Mit jedem Pfeil sammelst du XP, steigst auf und schaltest Outfits frei.</p><section class="card" id="edBox">${editorHtml(true)}</section></div>`}
 function refreshEditor(){const n=$('eName')?.value;if(n!=null)EDIT.name=n;if(view==='onboard')$('edBox').innerHTML=editorHtml(true);else openModal(`<h2 style="margin-bottom:14px">${EDIT.id?'Charakter bearbeiten':'Neuer Spieler'}</h2>${editorHtml(!EDIT.id)}`)}
 function saveEditor(){const n=($('eName')?.value||'').trim();if(!n){$('eMsg').textContent='Wie heißt du? Trag oben deinen Spielernamen ein.';$('eName')?.focus();return}
   if(P.some(p=>p.id!==EDIT.id&&p.name.toLowerCase()===n.toLowerCase())){$('eMsg').textContent='Den Namen gibt es schon.';return}
@@ -1963,44 +1966,44 @@ if(T&&!(isObj(T)&&Array.isArray(T.players)&&(T.mode==='ko'?Array.isArray(T.round
 addEventListener('DOMContentLoaded',()=>{if(!G)return;  // erst jetzt sind alle Spielmodi (auch aus js/*.js) geladen
   let ok=!!MODES[G.mode];try{if(ok){const j=judge();ok=G.ps.every((p,i)=>!/NaN|undefined/.test(JSON.stringify(MODES[G.mode].tile(G,p,i,j))))}}catch(e){ok=false}
   if(!ok){console.warn('Gespeichertes Spiel beschädigt – verworfen');G=null;saveG()}if(view==='home')go('home')});
-go(P.length?'home':'onboard');
+window.Start?.einbau();go(P.length?'home':'onboard');
 </script>
 <script src="vendor/supabase.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/three.min.js"></script>
 <script>/* Welche Figur? 'rund' = runde Figur (js/rund.js), 'mensch' = bisherige Figur (js/human.js mit den Daten aus avatar/). Nur dieser eine Wert schaltet um. */window.FIGUR='rund'</script>
-<script src="js/avatar3d.js?v=261224082837"></script>
-<script src="js/human.js?v=261224082837"></script>
-<script src="js/rund.js?v=261224082837"></script>
-<script src="js/look.js?v=261224082837"></script>
-<script src="js/game.js?v=261224082837"></script>
-<script src="js/pro.js?v=261224082837"></script>
-<script src="js/coach.js?v=261224082837"></script>
-<script src="js/bots.js?v=261224082837"></script>
-<script src="js/camcheck.js?v=261224082837"></script>
-<script src="js/camzoom.js?v=261224082837"></script>
-<script src="js/camauto.js?v=261224082837"></script>
-<script src="js/match.js?v=261224082837"></script>
-<script src="js/zahlen.js?v=261224082837"></script>
-<script src="js/cheer.js?v=261224082837"></script>
-<script src="js/cloud.js?v=261224082837"></script>
-<script src="js/caller.js?v=261224082837"></script>
-<script src="js/shotclock.js?v=261224082837"></script>
-<script src="js/play.js?v=261224082837"></script>
-<script src="js/playercard.js?v=261224082837"></script>
-<script src="js/werkstatt.js?v=261224082837"></script>
-<script src="js/weg.js?v=261224082837"></script>
-<script src="js/online.js?v=261224082837"></script>
-<script src="js/camlink.js?v=261224082837"></script>
-<script src="js/bull.js?v=261224082837"></script>
-<script src="js/ki-netz.js?v=261224082837"></script>
-<script src="js/ki.js?v=261224082837"></script>
-<script src="js/camlog.js?v=261224082837"></script>
-<script src="js/pruefen.js?v=261224082837"></script>
-<script src="js/dienst.js?v=261224082837"></script>
-<script src="js/einwerfen.js?v=261224082837"></script>
-<script src="js/ton.js?v=261224082837"></script>
-<script src="js/nah.js?v=261224082837"></script>
-<script src="js/nav.js?v=261224082837"></script>
+<script src="js/avatar3d.js?v=261224085602"></script>
+<script src="js/human.js?v=261224085602"></script>
+<script src="js/rund.js?v=261224085602"></script>
+<script src="js/look.js?v=261224085602"></script>
+<script src="js/game.js?v=261224085602"></script>
+<script src="js/pro.js?v=261224085602"></script>
+<script src="js/coach.js?v=261224085602"></script>
+<script src="js/bots.js?v=261224085602"></script>
+<script src="js/camcheck.js?v=261224085602"></script>
+<script src="js/camzoom.js?v=261224085602"></script>
+<script src="js/camauto.js?v=261224085602"></script>
+<script src="js/match.js?v=261224085602"></script>
+<script src="js/zahlen.js?v=261224085602"></script>
+<script src="js/cheer.js?v=261224085602"></script>
+<script src="js/cloud.js?v=261224085602"></script>
+<script src="js/caller.js?v=261224085602"></script>
+<script src="js/shotclock.js?v=261224085602"></script>
+<script src="js/play.js?v=261224085602"></script>
+<script src="js/playercard.js?v=261224085602"></script>
+<script src="js/werkstatt.js?v=261224085602"></script>
+<script src="js/weg.js?v=261224085602"></script>
+<script src="js/online.js?v=261224085602"></script>
+<script src="js/camlink.js?v=261224085602"></script>
+<script src="js/bull.js?v=261224085602"></script>
+<script src="js/ki-netz.js?v=261224085602"></script>
+<script src="js/ki.js?v=261224085602"></script>
+<script src="js/camlog.js?v=261224085602"></script>
+<script src="js/pruefen.js?v=261224085602"></script>
+<script src="js/dienst.js?v=261224085602"></script>
+<script src="js/einwerfen.js?v=261224085602"></script>
+<script src="js/ton.js?v=261224085602"></script>
+<script src="js/nah.js?v=261224085602"></script>
+<script src="js/nav.js?v=261224085602"></script>
 </body>
 </html>

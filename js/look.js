@@ -83,7 +83,7 @@ editorHtml=function(isNew){EDIT.av=norm(EDIT.av);
   return`<div class="editor"><div class="stage3d">${window.A3D?'<canvas id="edCv"></canvas><span class="hint3d">Zum Drehen wischen</span>':_svg(EDIT.av,{shirt:EDIT.shirt})}</div>
   <div class="col" style="gap:14px"><input id="eName" value="${esc(EDIT.name)}" maxlength="16" placeholder="Dein Spielername" autocomplete="off" aria-label="Spielername">
   <div id="edCtl">${controls(isNew)}</div><p id="eMsg" class="hot" role="status"></p>
-  <button class="btn-acc" data-act="esave">${isNew?(view==='onboard'?'Los geht’s':'Spieler erstellen'):'Speichern'}</button></div></div>`};
+  <button class="btn-acc" data-act="esave">${view==='onboard'?'Los geht’s':isNew?'Spieler erstellen':'Speichern'}</button></div></div>`};
 function mountEd(){const c=document.getElementById('edCv');if(c&&window.A3D&&!c.dataset.on){c.dataset.on=1;edLive=A3D.mount(c,{av:EDIT.av,eq:eqOf(),anim:'idle',orbit:true,mode:'full'})}}
 const _ref=refreshEditor;
 refreshEditor=function(){edTab='body';_ref();requestAnimationFrame(mountEd)};

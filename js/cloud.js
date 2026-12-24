@@ -15,7 +15,7 @@ function mirror(cp,self){
   if(!cp?.id)return null;
   cp={...cp,id:String(cp.id).replace(/[^\w-]/g,''),username:String(cp.username??'Spieler').slice(0,32),avatar:cleanAv(cp.avatar)};
   const same=P.filter(q=>q.cloud===cp.id);if(same.length>1){const keep=same.find(q=>!q.id.startsWith('c_'))||same[0];P=P.filter(q=>q===keep||q.cloud!==cp.id);if(!P.some(q=>q.id===active))active=keep.id}
-  let p=P.find(q=>q.cloud===cp.id);
+  let p=P.find(q=>q.cloud===cp.id)||hol(cp.id);
   if(!p){p=newProfile(cp.username,cp.avatar&&Object.keys(cp.avatar).length?cp.avatar:{skin:1,hair:'kurz',hc:0,beard:'ohne',eyes:'ohne'},'sh_black');p.id='c_'+cp.id.slice(0,8)+uid().slice(0,4);p.cloud=cp.id;P.push(p)}
   p.name=cp.username;if(cp.avatar&&Object.keys(cp.avatar).length)p.av=Trikot.zusammen(p.av,cp.avatar,p.trOffen);
   p.xp=+(cp.xp??p.xp)||0;if(cp.coins!=null)p.coins=+cp.coins||0;
@@ -32,18 +32,25 @@ const isOwn=p=>!!(p?.cloud&&CL.user&&p.cloud===CL.user.id);
 window.__sb=sb;window.isOwnCloud=isOwn;
 
 // Nach dem Anmelden ist das eigene Konto der aktive Spieler, nicht mehr das alte Profil dieses Geräts. Danach gilt, was der Spieler auswählt
-function eigen(p){const alt=active;active=p.id;store.set('kontoAktiv',p.cloud);
+// Meldet sich jemand anderes an, verschwindet das vorige Konto von diesem Gerät. Es wird nur beiseitegelegt und kommt mit seiner Anmeldung zurück
+function hol(id){const l=store.get('geparkt',{}),p=l[id];if(!p)return null;delete l[id];store.set('geparkt',l);P.push(p);return p}
+function wechsel(p){const vor=store.get('kontoLetzt',null)||prof(active)?.cloud;store.set('kontoLetzt',p.cloud);if(!vor||vor===p.cloud)return;
+  const weg=P.filter(q=>q!==p&&q.cloud&&!(q.checked>Date.now()));if(!weg.length)return;const l=store.get('geparkt',{}),ids=weg.map(q=>q.id);for(const q of weg)l[q.cloud]={...q,self:false};store.set('geparkt',l);
+  if(G?.online)window.Online?.leave(true);if(G&&G.ps.some(q=>ids.includes(q.pid))){G=null;T=null;saveG()}
+  P=P.filter(q=>!weg.includes(q));CL.station=null;store.set('station',null)}
+function eigen(p){const alt=active;wechsel(p);active=p.id;store.set('kontoAktiv',p.cloud);
   if(alt!==p.id&&SETUP?.parts){if(SETUP.parts.some(q=>q.pid===p.id))SETUP.parts=SETUP.parts.filter(q=>q.pid!==alt);else for(const q of SETUP.parts)if(q.pid===alt){q.pid=p.id;q.name=p.name}store.set('setup',SETUP)}}
 
 /* ---------- Sitzung ---------- */
 async function refresh(){
   if(!sb)return;
   try{const{data}=await sb.auth.getSession();CL.user=data.session?.user||null}catch{CL.user=null}
-  if(CL.user){try{CL.me=await rpc('get_me');if(CL.me){const p=mirror(CL.me,true);if(p&&(store.get('kontoAktiv',null)!==CL.me.id||!P.some(q=>q.id===active)))eigen(p);saveP()}}catch(e){console.warn(e)}}
+  if(CL.user){try{const m=await rpc('get_me');if(m||CL.me?.id!==CL.user?.id){CL.me=m;CL.fehlt=!m}if(CL.me){const p=mirror(CL.me,true);if(p&&(store.get('kontoAktiv',null)!==CL.me.id||!P.some(q=>q.id===active)))eigen(p);saveP()}}catch(e){console.warn(e)}}
   else CL.me=null;
   if(!CL.prices){try{const{data}=await sb.from('items').select('id,price,min_level');(data||[]).forEach(r=>{const i=item(r.id);if(i){i.p=r.price;if(r.min_level)i.lv=r.min_level}});CL.prices=true}catch{}}
   CL.ready=true;await flush();await pendingCheckin();
   // Beim Einstieg nicht neu zeichnen: Eingabe, Fokus und Tastatur blieben sonst nicht erhalten
+  if(view==='onboard'&&window.Start?.zu())return Start.neu();if(view==='onboard'&&window.Start?.haelt())return;
   if(view==='onboard'){if(P.length&&!$('eName')?.value)go('home');return}
   const f=document.activeElement;if(f?.value&&f.matches('#app input'))return drawTop();  // z. B. Raumcode oder Gastname
   if(!['game','camera'].includes(view))go(view);else drawTop();
@@ -140,10 +147,10 @@ function authModal(note){
 }
 /* Konto anlegen (auch mit zweitem Client an der Station) */
 async function createAccount(client,{name,pw,pin,email,av,shirt}){
-  if(!/^\d{4}$/.test(pin))throw new Error('Die PIN braucht genau 4 Ziffern.');
+  if(pin&&!/^\d{4}$/.test(pin))throw new Error('Die PIN braucht genau 4 Ziffern.');
   const{data:r,error}=await sb.rpc('register_account',{p_username:name,p_password:pw,p_email:email||null});if(error)throw new Error(error.message);if(r?.error)throw new Error(r.error);
   const si=await client.auth.signInWithPassword({email:r.email,password:pw});if(si.error)throw new Error(si.error.message);
-  const{data:me_,error:e2}=await client.rpc('create_profile',{p_username:name,p_avatar:av||{},p_pin:pin,p_shirt:shirt||'sh_black'});if(e2)throw new Error(e2.message);
+  const{data:me_,error:e2}=await client.rpc('create_profile',{p_username:name,p_avatar:av||{},p_pin:pin||null,p_shirt:shirt||'sh_black'});if(e2)throw new Error(e2.message);
   return me_;
 }
 async function loginEmail(v){v=v.trim();if(v.includes('@'))return v;const{data,error}=await sb.rpc('login_email',{p_username:v});if(error)throw new Error(error.message);
@@ -203,20 +210,22 @@ async function qrToken(){
 document.addEventListener('submit',async e=>{
   const f=e.target,k=f.dataset.form;if(!['login','signup','reset','cmail','cpw','snew','cprof','cpin','ccode','cpinset'].includes(k))return;
   e.preventDefault();const out=t=>{const m=document.getElementById('aMsg')||document.getElementById('sMsg');if(m)m.textContent=t};
+  const tor=!!window.Start?.zu();if(tor){Start.arbeit(true);out('')}
   const btn=e.submitter;f.querySelectorAll('button').forEach(b=>b.disabled=true);
   try{
     if(k==='login'){
       const email=await loginEmail($('lName').value),{error}=await sb.auth.signInWithPassword({email,password:$('lPw').value});
       if(error)throw new Error(/Invalid login/i.test(error.message)?'Name oder Passwort falsch':error.message);
-      await refresh();if(CL.me)accountModal('Angemeldet. Willkommen zurück!');else accountModal();
+      await refresh();if(tor){if(CL.me){go('home');toast(`Willkommen zurück, <b>${esc(CL.me.username)}</b>.`)}else if(!CL.fehlt)throw new Error('Keine Verbindung zum Server');return}
+      if(CL.me)accountModal('Angemeldet. Willkommen zurück!');else accountModal();
     }
     if(k==='signup'){
       const p=me(),imp=$('uImp')?.checked&&p&&!p.cloud;
-      CL.me=await createAccount(sb,{name:$('uName').value.trim(),pw:$('uPw').value,pin:$('uPin').value.trim(),email:$('uMail').value.trim(),av:p?.av,shirt:p?.eq?.shirt});
+      CL.me=await createAccount(sb,{name:$('uName').value.trim(),pw:$('uPw').value,pin:$('uPin')?.value.trim()||'',email:$('uMail').value.trim(),av:p&&!p.cloud?p.av:undefined,shirt:p&&!p.cloud?p.eq?.shirt:undefined});
       const{data}=await sb.auth.getSession();CL.user=data.session?.user||null;
       if(imp){const st=p.st;try{CL.me=await rpc('import_local',{p:{coins:p.coins,xp:p.xp,own:p.own,summary:{thrown:st.darts,xd:st.xd||0,pts:st.pts,f9p:st.f9p,f9d:st.f9d,v100:st.v100,v140:st.v140,v180:st.v180,hiv:st.hiV,coa:st.coA,coh:st.coH,hico:st.hiCo,legs:st.legs,legsw:st.legsW,best:st.best,vb:st.vb}}})}catch(er){console.warn(er)}p.cloud=CL.user.id;p.self=true;const dup=P.filter(q=>q!==p&&q.cloud===p.cloud);if(dup.length){P=P.filter(q=>!dup.includes(q));if(dup.some(q=>q.id===active))active=p.id}}
       try{CL.me=await rpc('get_me')}catch{}
-      const mp=mirror(CL.me,true);active=mp.id;saveP();accountModal('Konto erstellt. Viel Spaß!');go(['game','camera'].includes(view)?view:view);
+      CL.fehlt=false;const mp=mirror(CL.me,true);eigen(mp);saveP();if(tor)return Start.figur(mp);accountModal('Konto erstellt. Viel Spaß!');go(['game','camera'].includes(view)?view:view);
     }
     if(k==='reset'){const{error}=await sb.auth.resetPasswordForEmail($('rMail').value.trim(),{redirectTo:location.origin+location.pathname});if(error)throw new Error(error.message);out('Falls die E-Mail hinterlegt ist, kommt gleich ein Link.')}
     if(k==='cmail'){const{error}=await sb.auth.updateUser({email:$('nMail').value.trim()});if(error)throw new Error(error.message);accountModal('Bestätigungs-Link ist unterwegs. Erst nach dem Klick gilt die neue E-Mail.')}
@@ -232,12 +241,12 @@ document.addEventListener('submit',async e=>{
       stationModal('pin');go(view==='game'?'game':view);
     }
     if(k==='cprof'){
-      const name=$('cName').value.trim(),pin=$('cPin').value.trim();if(!/^\d{4}$/.test(pin))throw new Error('Die PIN braucht genau 4 Ziffern.');
-      const p=me(),imp=$('cImp')?.checked&&p&&!p.cloud;
-      CL.me=await rpc('create_profile',{p_username:name,p_avatar:p?.av||{},p_pin:pin,p_shirt:p?.eq?.shirt||'sh_black'});
+      const name=$('cName').value.trim(),pin=$('cPin')?.value.trim()||'';if(pin&&!/^\d{4}$/.test(pin))throw new Error('Die PIN braucht genau 4 Ziffern.');
+      const p=me(),imp=(tor||$('cImp')?.checked)&&p&&!p.cloud;
+      CL.me=await rpc('create_profile',{p_username:name,p_avatar:p&&!p.cloud?p.av:{},p_pin:pin||null,p_shirt:p&&!p.cloud?p.eq?.shirt:'sh_black'});
       if(imp){const st=p.st;try{CL.me=await rpc('import_local',{p:{coins:p.coins,xp:p.xp,own:p.own,summary:{thrown:st.darts,xd:st.xd||0,pts:st.pts,f9p:st.f9p,f9d:st.f9d,v100:st.v100,v140:st.v140,v180:st.v180,hiv:st.hiV,coa:st.coA,coh:st.coH,hico:st.hiCo,legs:st.legs,legsw:st.legsW,best:st.best,vb:st.vb}}})}catch(er){console.warn(er)}
         p.cloud=CL.user.id;p.self=true;}
-      const mp=mirror(CL.me,true);active=mp.id;saveP();accountModal('Profil angelegt.');go(view==='game'?'game':view);
+      CL.fehlt=false;const mp=mirror(CL.me,true);eigen(mp);saveP();if(tor)return Start.figur(mp);accountModal('Profil angelegt.');go(view==='game'?'game':view);
     }
     if(k==='cpinset'){const pin=$('nPin').value.trim();if(!/^\d{4}$/.test(pin))throw new Error('Genau 4 Ziffern.');await rpc('set_pin',{p_pin:pin});CL.me.has_pin=true;accountModal('PIN gespeichert.')}
     if(k==='cpin'){
@@ -249,7 +258,7 @@ document.addEventListener('submit',async e=>{
     }
     if(k==='ccode'){const code=$('cCode').value.trim().toUpperCase();store.set('pendingCheckin',code);closeModal();await pendingCheckin()}
   }catch(er){out(msg(er))}
-  finally{f.querySelectorAll('button').forEach(b=>b.disabled=false)}
+  finally{if(tor){Start.arbeit(false);Start.neu()}f.querySelectorAll('button').forEach(b=>b.disabled=false)}
 },true);
 
 /* ---------- Aktionen ---------- */
@@ -300,12 +309,14 @@ vProfile=function(){const h=_vProfile(),p=me();
 const _vPlay=vPlay;
 vPlay=function(){const h=_vPlay();return h.replace('<div class="row"><button class="grow" data-act="addbot">','<button data-act="checkin" class="btn-ghost">'+ICON('add',20)+'Mit Konto einchecken (PIN / QR)</button><div class="row"><button class="grow" data-act="addbot">')};
 const _set=settingsModal;
-settingsModal=function(){_set();const l=document.querySelector('#modal .list');if(l)l.insertAdjacentHTML('beforeend',`<button class="li" data-act="backup"><div class="grow"><b>Backup speichern</b><small>Alle Spieler, Statistiken und Einstellungen als Datei</small></div></button><button class="li" data-act="restore"><div class="grow"><b>Backup einspielen</b><small>Daten aus einer Backup-Datei wiederherstellen</small></div></button>`)};
+settingsModal=function(){_set();const l=document.querySelector('#modal .list');
+  // Das eigene Konto löscht man nicht aus Versehen vom Gerät: dafür gibt es Abmelden
+  if(isOwn(me()))l?.querySelector('[data-act=delprof]')?.remove();if(l)l.insertAdjacentHTML('beforeend',`<button class="li" data-act="backup"><div class="grow"><b>Backup speichern</b><small>Alle Spieler, Statistiken und Einstellungen als Datei</small></div></button><button class="li" data-act="restore"><div class="grow"><b>Backup einspielen</b><small>Daten aus einer Backup-Datei wiederherstellen</small></div></button>`)};
 /* Abgelaufene Gäste aufräumen */
 P=P.filter(p=>!p.cloud||p.self||!p.checked||p.checked>Date.now());saveP();
 
 /* ---------- Start ---------- */
 const qs=new URLSearchParams(location.search);
-if(qs.get('checkin')){store.set('pendingCheckin',qs.get('checkin').toUpperCase());history.replaceState(null,'',location.pathname);setTimeout(()=>{if(!CL.user)accountModal('Melde dich an, um dich an der Spielstation einzuchecken.');else if(!CL.me)accountModal()},600)}
+if(qs.get('checkin')){store.set('pendingCheckin',qs.get('checkin').toUpperCase());history.replaceState(null,'',location.pathname);setTimeout(()=>{if(window.Start?.zu())return;if(!CL.user)accountModal('Melde dich an, um dich an der Spielstation einzuchecken.');else if(!CL.me)accountModal()},600)}
 refresh();
 })();

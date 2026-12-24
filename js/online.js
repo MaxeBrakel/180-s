@@ -308,7 +308,7 @@ function join(code){
   code=cleanCode(code);if(code.length!==6){ON.err='Der Code hat 6 Zeichen.';return go('online')}
   if(!window.CL?.sb){ON.err='Ohne Verbindung zum Server geht online nichts.';return go('online')}
   if(ON.code===code)return go(live()&&G.over===null?'game':'online');
-  if(!me())return store.set('onJoin',code);
+  if(!me()||window.Start?.zu())return store.set('onJoin',code);
   if(!localGameGuard())return;
   if(ON.code&&live()&&G.over===null&&seated()&&!confirm('Du bist noch in einem anderen Online-Spiel. Verlassen?'))return;
   leave(true);ON.code=code;ON.pid=me().id;ON.room=null;ON.log=[];ON.err='';ON.joining=Date.now();save();connect();go('online');
@@ -366,7 +366,9 @@ function startMatch(rematch,fest){
 
 /* ---------- Ansicht: Online-Raum ---------- */
 const _go=go;
-go=function(v,a){if(v!=='online')return _go.apply(this,arguments);
+go=function(v,a){if(v!=='online'||window.Start?.zu()){const r=_go.apply(this,arguments);
+    // Mit Einladungslink gekommen und jetzt angemeldet: weiter in den Raum
+    if(view==='home'&&me()&&!window.Start?.zu()){const j=store.get('onJoin',null);if(j){store.set('onJoin',null);setTimeout(()=>join(j),300)}}return r}
   _go('play');view='online';$('app').innerHTML=vOnline();
   document.querySelectorAll('#nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.v==='play'))};
 let paintT=null;
@@ -445,14 +447,14 @@ vHome=function(){const h=_vHome.apply(this,arguments);if(!ON.code)return h;const
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!ON.code)return;if(ON.conn!=='on')connect();else hello()});
 addEventListener('online',()=>{if(ON.code&&ON.conn!=='on')connect()});
 const _save=saveEditor;
-saveEditor=function(){const r=_save.apply(this,arguments);const j=store.get('onJoin',null);if(j&&me()){store.set('onJoin',null);setTimeout(()=>join(j),300)}return r};
+saveEditor=function(){const r=_save.apply(this,arguments);const j=store.get('onJoin',null);if(j&&me()&&!window.Start?.zu()){store.set('onJoin',null);setTimeout(()=>join(j),300)}return r};
 
 if(st0&&cleanCode(st0.code).length===6){
   ON.code=cleanCode(st0.code);ON.pid=st0.pid||null;ON.room=cleanRoom(st0.room);ON.log=(Array.isArray(st0.log)?st0.log:[]).map(cleanEntry).filter(Boolean);
   if(ON.room?.status==='game')rebuild(true);connect()}
 else if(G?.online){G=null;saveG()}
 const qs=new URLSearchParams(location.search),jc=qs.get('join');
-if(jc){history.replaceState(null,'',location.pathname);const c=cleanCode(jc);if(me())setTimeout(()=>join(c),400);else store.set('onJoin',c)}
+if(jc){history.replaceState(null,'',location.pathname);const c=cleanCode(jc);if(me()&&!window.Start?.zu())setTimeout(()=>join(c),400);else store.set('onJoin',c)}
 else if(ON.code&&view==='home'&&G?.online&&G.over===null)setTimeout(()=>go('game'),0);
 window.Online={join,create,leave,state:()=>({code:ON.code,conn:ON.conn,auth:isAuth(),log:ON.log.length,room:R(),pend:!!ON.pend,mine:myTurn()})};
 })();
