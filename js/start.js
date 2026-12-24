@@ -16,17 +16,17 @@ const zu=v=>!TEST&&!KAMERA&&!drin()&&!(v&&LAUFEND.includes(v)&&LAUFEND.includes(
 const letzter=()=>P.find(p=>p.self&&p.cloud);
 const feld=(id,l,rest,hilfe)=>`<div class="st-f"><label for="${id}">${l}</label><input id="${id}" ${rest}>${hilfe?`<small>${hilfe}</small>`:''}</div>`;
 function html(){
-  tab=tab||(letzter()?'in':'up');const imp=me()&&!me().cloud?me():null,wer=letzter()?.name||'',einl=EINLADUNG||lies('onJoin');
+  tab=tab||(letzter()?'in':'up');const imp=me()&&!me().cloud?me():null,wer=lies('kontoMail')||letzter()?.name||'',einl=EINLADUNG||lies('onJoin');
   const profil=window.CL?.user&&CL.fehlt;let f='';
   if(profil)f=`<h2>Noch ein Schritt</h2><form data-form="cprof" class="st-form">${feld('cName','Spielername',`maxlength="16" value="${esc(imp?.name||'')}" autocomplete="off" required`)}<button class="btn-acc">Fertig</button></form><button class="btn-ghost" data-act="cOut">Abmelden</button>`;
-  else if(tab==='reset')f=`<h2>Passwort vergessen</h2><form data-form="reset" class="st-form">${feld('rMail','E-Mail von deinem Konto','type="email" autocomplete="email" required','Du bekommst einen Link. Das klappt nur, wenn du eine E-Mail angegeben hast.')}<button class="btn-acc">Link schicken</button></form><button class="btn-ghost" data-act="stTab" data-v="in">Zurück zum Anmelden</button>`;
+  else if(tab==='reset')f=`<h2>Passwort vergessen</h2><form data-form="reset" class="st-form">${feld('rMail','E-Mail von deinem Konto','type="email" autocomplete="email" required','Du bekommst einen Link, mit dem du ein neues Passwort festlegst.')}<button class="btn-acc">Link schicken</button></form><button class="btn-ghost" data-act="stTab" data-v="in">Zurück zum Anmelden</button>`;
   else f=`<div class="seg st-tabs"><button data-act="stTab" data-v="up" aria-pressed="${tab==='up'}">Neu hier</button><button data-act="stTab" data-v="in" aria-pressed="${tab==='in'}">Ich habe ein Konto</button></div>`+(tab==='up'
     ?`<form data-form="signup" class="st-form">${feld('uName','Spielername',`maxlength="16" value="${esc(imp?.name||'')}" autocomplete="username" autocapitalize="words" required`)}
       ${feld('uPw','Passwort','type="password" minlength="6" autocomplete="new-password" required','Mindestens 6 Zeichen')}
-      ${feld('uMail','E-Mail (freiwillig)','type="email" autocomplete="email"','Nur damit kommst du wieder rein, wenn du das Passwort vergisst.')}
+      ${feld('uMail','E-Mail','type="email" autocomplete="email" required','Damit meldest du dich später an. Schau kurz, ob sie stimmt.')}
       ${imp?`<label class="st-imp"><input type="checkbox" id="uImp" checked><span>Fortschritt von ${esc(imp.name)} auf diesem Gerät übernehmen</span></label>`:''}
       <button class="btn-acc">Konto erstellen</button></form>`
-    :`<form data-form="login" class="st-form">${feld('lName','Spielername oder E-Mail',`value="${esc(wer)}" autocomplete="username" autocapitalize="none" required`)}
+    :`<form data-form="login" class="st-form">${feld('lName','E-Mail',`value="${esc(wer)}" autocomplete="username" autocapitalize="none" required`,'Altes Konto ohne E-Mail? Dann nimm deinen Spielernamen.')}
       ${feld('lPw','Passwort','type="password" autocomplete="current-password" required')}
       <button class="btn-acc">Anmelden</button></form><button class="btn-ghost" data-act="stTab" data-v="reset">Passwort vergessen?</button>`);
   return`<div class="st"><div class="st-b" aria-hidden="true"><svg viewBox="-226 -226 452 452">${boardSvg()}</svg></div><div class="st-k">

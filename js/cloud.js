@@ -44,7 +44,7 @@ function eigen(p){const alt=active;wechsel(p);active=p.id;store.set('kontoAktiv'
 /* ---------- Sitzung ---------- */
 async function refresh(){
   if(!sb)return;
-  try{const{data}=await sb.auth.getSession();CL.user=data.session?.user||null}catch{CL.user=null}
+  try{const{data}=await sb.auth.getSession();CL.user=data.session?.user||null;const m=CL.user?.email;if(m)store.set('kontoMail',/@spieler\.invalid$/.test(m)?null:m)}catch{CL.user=null}
   if(CL.user){try{const m=await rpc('get_me');if(m||CL.me?.id!==CL.user?.id){CL.me=m;CL.fehlt=!m}if(CL.me){const p=mirror(CL.me,true);if(p&&(store.get('kontoAktiv',null)!==CL.me.id||!P.some(q=>q.id===active)))eigen(p);saveP()}}catch(e){console.warn(e)}}
   else CL.me=null;
   if(!CL.prices){try{const{data}=await sb.from('items').select('id,price,min_level');(data||[]).forEach(r=>{const i=item(r.id);if(i){i.p=r.price;if(r.min_level)i.lv=r.min_level}});CL.prices=true}catch{}}
@@ -55,7 +55,7 @@ async function refresh(){
   const f=document.activeElement;if(f?.value&&f.matches('#app input'))return drawTop();  // z. B. Raumcode oder Gastname
   if(!['game','camera'].includes(view))go(view);else drawTop();
 }
-sb?.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>ACT.cPw(),300);if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(refresh,0)});
+sb?.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY')CL.neuPw=true;if(ev==='SIGNED_IN'||ev==='SIGNED_OUT'||CL.neuPw)setTimeout(()=>refresh().finally(()=>{if(CL.neuPw&&!$('nPw'))ACT.cPw()}),0)});
 
 /* ---------- Ergebnisse übertragen ---------- */
 function payload(G){
@@ -139,7 +139,7 @@ function authModal(note){
     <button class="btn-ghost btn-sm" data-act="cAuth" data-v="reset" style="margin-top:8px">Passwort vergessen?</button>`;
   if(authTab==='up')body=`<form class="col" data-form="signup" style="gap:10px"><input id="uName" maxlength="16" placeholder="Spielername (für immer deiner)" value="${esc(imp?p.name:'')}" autocomplete="username" required aria-label="Spielername">
     <input id="uPw" type="password" minlength="6" placeholder="Passwort (mind. 6 Zeichen)" autocomplete="new-password" required aria-label="Passwort">${pinF()}
-    <input id="uMail" type="email" placeholder="E-Mail (optional, für Passwort-Reset)" autocomplete="email" aria-label="E-Mail optional">
+    <input id="uMail" type="email" placeholder="E-Mail" autocomplete="email" required aria-label="E-Mail">
     ${imp?`<label class="soft" style="display:flex;align-items:center;gap:10px;font-size:14px"><input type="checkbox" id="uImp" checked style="width:20px;height:20px;min-height:0;flex:none;margin:0"><span>Fortschritt von „${esc(p.name)}“ übernehmen (bis 3.000 Münzen)</span></label>`:''}
     <button class="btn-acc">Konto erstellen</button></form><p class="soft" style="font-size:13px;margin-top:8px">Das Konto ist dauerhaft: Du meldest dich auf jedem Handy mit Name und Passwort an. Mit E-Mail kannst du ein vergessenes Passwort zurücksetzen.</p>`;
   if(authTab==='reset')body=`<form class="col" data-form="reset" style="gap:10px"><input id="rMail" type="email" placeholder="Hinterlegte E-Mail" required aria-label="E-Mail"><button class="btn-acc">Link schicken</button></form><p class="soft" style="font-size:13px;margin-top:8px">Klappt nur, wenn beim Konto eine E-Mail hinterlegt ist. Sonst hilft der Besitzer der App weiter.</p><button class="btn-ghost btn-sm" data-act="cAuth" data-v="in" style="margin-top:6px">Zurück</button>`;
@@ -154,7 +154,7 @@ async function createAccount(client,{name,pw,pin,email,av,shirt}){
   return me_;
 }
 async function loginEmail(v){v=v.trim();if(v.includes('@'))return v;const{data,error}=await sb.rpc('login_email',{p_username:v});if(error)throw new Error(error.message);
-  if(data==='EMAIL')throw new Error('Dieses Konto meldet sich mit seiner E-Mail an.');return data}
+  if(data==='EMAIL')throw new Error('Bei diesem Konto bitte die E-Mail statt des Namens eingeben.');return data}
 function accountModal(note){
   if(!sb)return openModal(`<h2>Online-Konto</h2><p class="soft">Die Online-Bibliothek konnte nicht geladen werden.</p>`);
   if(!CL.user)return authModal(note);
@@ -220,6 +220,7 @@ document.addEventListener('submit',async e=>{
       if(CL.me)accountModal('Angemeldet. Willkommen zurück!');else accountModal();
     }
     if(k==='signup'){
+      if(!$('uMail').value.trim())throw new Error('Bitte gib deine E-Mail an.');
       const p=me(),imp=$('uImp')?.checked&&p&&!p.cloud;
       CL.me=await createAccount(sb,{name:$('uName').value.trim(),pw:$('uPw').value,pin:$('uPin')?.value.trim()||'',email:$('uMail').value.trim(),av:p&&!p.cloud?p.av:undefined,shirt:p&&!p.cloud?p.eq?.shirt:undefined});
       const{data}=await sb.auth.getSession();CL.user=data.session?.user||null;
@@ -227,9 +228,9 @@ document.addEventListener('submit',async e=>{
       try{CL.me=await rpc('get_me')}catch{}
       CL.fehlt=false;const mp=mirror(CL.me,true);eigen(mp);saveP();if(tor)return Start.figur(mp);accountModal('Konto erstellt. Viel Spaß!');go(['game','camera'].includes(view)?view:view);
     }
-    if(k==='reset'){const{error}=await sb.auth.resetPasswordForEmail($('rMail').value.trim(),{redirectTo:location.origin+location.pathname});if(error)throw new Error(error.message);out('Falls die E-Mail hinterlegt ist, kommt gleich ein Link.')}
+    if(k==='reset'){const{error}=await sb.auth.resetPasswordForEmail($('rMail').value.trim(),{redirectTo:location.origin+location.pathname});if(error)throw new Error(/not authorized|sending|rate limit/i.test(error.message)?'Die Mail konnte gerade nicht verschickt werden. Versuch es später nochmal.':error.message);out('Falls die E-Mail hinterlegt ist, kommt gleich ein Link.')}
     if(k==='cmail'){const{error}=await sb.auth.updateUser({email:$('nMail').value.trim()});if(error)throw new Error(error.message);accountModal('Bestätigungs-Link ist unterwegs. Erst nach dem Klick gilt die neue E-Mail.')}
-    if(k==='cpw'){const pw=$('nPw').value;if(pw.length<6)throw new Error('Mindestens 6 Zeichen.');const{error}=await sb.auth.updateUser({password:pw});if(error)throw new Error(error.message);accountModal('Passwort geändert.')}
+    if(k==='cpw'){const pw=$('nPw').value;if(pw.length<6)throw new Error('Mindestens 6 Zeichen.');const{error}=await sb.auth.updateUser({password:pw});if(error)throw new Error(error.message);CL.neuPw=false;accountModal('Passwort geändert.')}
     if(k==='snew'){
       const tmp=window.supabase.createClient(URL_,KEY,{auth:{persistSession:false,autoRefreshToken:false,storageKey:'180.tmp',detectSessionInUrl:false}});
       const name=$('nName').value.trim(),pin=$('nPin2').value.trim();
