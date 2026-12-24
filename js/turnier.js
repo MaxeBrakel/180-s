@@ -87,6 +87,7 @@ function los(S){
   if(S.fmt==='ko'){let l=shuffled(parts);if(S.setz==='weg'&&M===1)l=wegplan(l);else if(S.setz&&S.setz!=='zufall')l.sort((a,b)=>schnitt(b)-schnitt(a));
     T.rounds=koRounds(l.map(q=>q.name));if(plan?.length)T.plan=plan}
   else{T.games=rrGames(shuffled(T.players));if(S.end){T.end=true;T.plan=sauber(S.plan).slice(0,1);if(!T.plan.length)T.plan=[{legs:lg+1,sets:0}]}}
+  if($('rounds'))$('rounds').scrollLeft=0;  // neuer Plan beginnt vorn, nicht beim alten Finale
   botGespielt(parts);G=null;saveG();go('tour')}
 
 /* ---------- Laufendes Turnier ---------- */
@@ -99,7 +100,7 @@ const teil=n=>T.pp?.[n]||{kind:'g',name:n};
 const botSpiel=g=>teil(g.a).kind==='bot'&&teil(g.b).kind==='bot';
 /* Liga: sind alle Spiele durch, kommt das Endspiel dazu */
 function weiter(){if(T?.mode!=='rr'||!T.end||T.games.some(g=>g.fin||!g.w))return;const t=rrTable(T);T.games.push({a:t[0].n,b:t[1].n,w:null,fin:true})}
-function sieger(){if(!T)return null;if(T.mode==='ko')return T.rounds[T.rounds.length-1][0].w?[T.rounds[T.rounds.length-1][0].w]:null;
+function sieger(){if(!T)return null;if(T.mode==='ko')return T.rounds[T.rounds.length-1]?.[0]?.w?[T.rounds[T.rounds.length-1][0].w]:null;
   if(T.end)return T.games.find(g=>g.fin)?.w?[T.games.find(g=>g.fin).w]:null;
   if(!T.games.length||!T.games.every(g=>g.w))return null;const t=rrTable(T),l=t.filter(r=>r.w===t[0].w&&r.d===t[0].d);return l.length<3?[t[0].n]:l.filter(r=>r.s===t[0].s).map(r=>r.n)}
 const _res=tourResult;tourResult=function(g){_res(g);const m=tGame(g.tag);m.av=[m.a,m.b].map(n=>{const p=g.ps.find(q=>q.name===n);return p.darts?+(p.pts/p.darts*3).toFixed(1):0});weiter()};
@@ -125,7 +126,7 @@ async function austragen(liste){
       const g=await simuliere(t,x.tag);if(T!==t)return;if(!g){if(live(x.tag))break;continue}
       tourResult(g);saveG();await pause(150)}}
   catch(e){console.warn('Bot-Spiele',e);if(T===t)T.auto=0}
-  finally{tun=null;if(view==='tour'&&T===t)go('tour')}}
+  finally{tun=null;if(view==='tour'&&T)go('tour')}}  // auch wenn inzwischen ein neues Turnier läuft: go stößt dessen Bot-Spiele an
 
 /* ---------- Ansicht: Turnier ---------- */
 const bild=q=>`<span class="tu-av">${partAv(q)}</span>`;
@@ -146,7 +147,7 @@ function ehrung(s){const M=Object.values(T.pp||{}).filter(q=>q.kind!=='bot'),ich
     ${T.setup?'<button data-act="tuNochmal">Nochmal spielen</button>':''}<button class="${T.setup?'zart':''}" data-act="turniere">Neues Turnier</button></section>`}
 function html(){
   weiter();const s=sieger(),ko=T.mode==='ko',n=T.players.length;let plan='';
-  if(ko){const N=T.rounds.length;plan=`<div id="rounds" class="tu-runden">${T.rounds.map((r,k)=>`<div><span class="label">${runde(k,N)}<br><small>${format(fmtVon([k,0]))}</small></span>${r.map((g,i)=>karte({g,tag:[k,i]})).join('')}</div>`).join('')}</div>`}
+  if(ko){const N=T.rounds.length;plan=`<div class="opts tu-sprung" role="group" aria-label="Runde zeigen" hidden>${T.rounds.map((r,k)=>`<button data-act="tuRunde" data-k="${k}">${runde(k,N)}</button>`).join('')}</div><div id="rounds" class="tu-runden">${T.rounds.map((r,k)=>`<div><span class="label">${runde(k,N)}<br><small>${format(fmtVon([k,0]))}</small></span>${r.map((g,i)=>karte({g,tag:[k,i]})).join('')}</div>`).join('')}</div>`}
   else{const t=rrTable(T),L=alle(),fin=L.filter(x=>x.g.fin),mitte=T.end?2:0;
     plan=`${fin.map(x=>`<h3>Endspiel</h3>${karte(x)}`).join('')}<section class="card tu-tab"><table class="t"><tr><th>#</th><th>Name</th><th>Sp.</th><th>S</th><th>+/−</th><th>Pkt.</th></tr>${t.map((r,i)=>`<tr${i===mitte-1?' class="strich"':''}><td>${i+1}</td><td>${esc(r.n)}</td><td>${r.g}</td><td>${r.w}</td><td>${r.d>0?'+':''}${r.d}</td><td><b>${r.w*2}</b></td></tr>`).join('')}</table><p class="soft">${T.end?'Die ersten zwei spielen das Endspiel. ':''}Bei Gleichstand zählt der direkte Vergleich, danach der Schnitt.</p></section>
     <h3>Alle Spiele</h3><div class="tu-liga">${L.filter(x=>!x.g.fin).map(karte).join('')}</div>`}
@@ -233,15 +234,24 @@ Object.assign(ACT,{
   tuEin:()=>einstellungen(),
   tuAuto:el=>{T.auto=+el.dataset.v;saveG();einstellungen();if(T.auto)austragen()},
   tuBots:()=>austragen(offen().filter(x=>botSpiel(x.g)).map(x=>String(x.tag))),
+  tuRunde:el=>{const b=$('rounds'),e=b?.children[el.dataset.k];if(e){b.scrollLeft=e.offsetLeft-b.offsetLeft-20;sprung()}},
   tuNochmal:()=>{const S=T?.setup;if(!S)return;const parts=S.parts.filter(q=>q.kind!=='p'||prof(q.pid));if(parts.length<3)return toast('Es fehlen Teilnehmer. Stell das Turnier neu zusammen.');los({...S,parts:botNamen(parts,true)})}});
 document.addEventListener('submit',e=>{if(e.target.dataset?.form!=='tugast')return;e.preventDefault();const n=$('tuGast').value.trim();if(!n)return;
   if(leute().some(q=>q.name.toLowerCase()===n.toLowerCase()))return toast('Den Namen gibt es schon.');LEUTE.push({kind:'g',name:n});merk();go('turniere');$('tuGast')?.focus({preventScroll:true})});
+
+/* Passt der Plan nicht ganz auf den Schirm, stehen darüber alle Runden zum Antippen. Hell ist, was man gerade sieht, der Rand blendet zur verdeckten Seite aus */
+function sprung(){const b=$('rounds'),l=document.querySelector('.tu-sprung');if(!b||!l)return;const zu=b.scrollWidth>b.clientWidth+4,q=b.getBoundingClientRect();l.hidden=!zu;
+  b.dataset.mehr=!zu?'':(b.scrollLeft>8?'l':'')+(b.scrollLeft+b.clientWidth<b.scrollWidth-8?'r':'');  // kein Klassenname: daran erkennt js/bedienung.js die Reihe nach dem Neuzeichnen wieder
+  [...l.children].forEach((e,k)=>{const r=b.children[k].getBoundingClientRect();e.setAttribute('aria-pressed',Math.min(r.right,q.right)-Math.max(r.left,q.left)>r.width*.6)})}
+document.addEventListener('scroll',e=>{if(e.target.id==='rounds')sprung()},{capture:true,passive:true});
+addEventListener('resize',sprung);
 
 /* Nach dem Öffnen: Bots spielen lassen, Spielplan auf die laufende Runde schieben, Sieg einmal feiern */
 const _go=go;
 go=function(v){const war=view,r=_go.apply(this,arguments);if(view!=='tour'||!T)return r;
   if(T.auto&&!tun&&offen().some(x=>botSpiel(x.g)&&!live(x.tag)))austragen();
   if(war!=='tour'&&T.mode==='ko'){const x=naechstes(),k=x?x.tag[0]:T.rounds.length-1,b=$('rounds'),e=b?.children[k];if(e&&k)b.scrollLeft=e.offsetLeft-b.offsetLeft-20}
+  sprung();
   const s=sieger();if(s&&!T.gefeiert){const M=Object.values(T.pp||{}).filter(q=>q.kind!=='bot');T.gefeiert=1;saveG();if(M.length!==1||s.includes(M[0].name))confetti(200)}  // wer allein spielt und verliert, bekommt keinen Konfettiregen
   return r};
 
