@@ -130,6 +130,10 @@ let pass=0,fail=0;const ok=(c,m,x)=>{if(c)pass++;else{fail++;console.log('  FAIL
   const gl=await pg.evaluate(()=>{const f=g=>{T={mode:'rr',o:{start:501,out:2,legs:1},players:['A','B','C'],pp:{},games:g};return Turnier.sieger()};
     return[f([{a:'A',b:'B',w:'A',sa:1,sb:0,av:[40,50]},{a:'B',b:'C',w:'B',sa:1,sb:0,av:[60,40]},{a:'A',b:'C',w:'C',sa:0,sb:1,av:[45,50]}]),f([{a:'A',b:'B',w:'A',sa:1,sb:0},{a:'B',b:'C',w:'B',sa:1,sb:0},{a:'A',b:'C',w:'C',sa:0,sb:1}])]});
   ok(J(gl)==='[["B"],["A","B","C"]]','Dreifacher Gleichstand: der Schnitt entscheidet, ohne Schnitt teilen sie sich den Sieg',gl);
+  // Liga über Sätze, Endspiel ohne Sätze: Das Ergebnis des Endspiels sind Legs
+  const es=await pg.evaluate(()=>{const q=n=>({kind:'g',name:n});T={mode:'rr',end:true,o:{start:301,out:2,legs:1,sets:2,bo:0},plan:[{legs:2,sets:0}],players:['A','B'],pp:{A:q('A'),B:q('B')},games:[{a:'A',b:'B',w:'A',sa:2,sb:0},{a:'A',b:'B',w:null,fin:true}]};
+    startGame('x01',Turnier.optsVon([1]),[q('A'),q('B')],[1]);for(let i=0;i<2;i++){G.cur=0;G.ps[0].rem=40;throwDart({n:20,m:2},'tap');next()}const g=T.games[1],r=[g.w,g.sa,g.sb];T=null;G=null;return r});
+  ok(J(es)==='["A",2,0]','Liga mit Sätzen, Endspiel nach Legs: Ergebnis stimmt',es);
   await pg.context().close();
 
   console.log('5) Turniere aus der alten Version');
