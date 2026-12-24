@@ -48,7 +48,7 @@ async function refresh(){
   if(CL.user){try{const m=await rpc('get_me');if(m||CL.me?.id!==CL.user?.id){CL.me=m;CL.fehlt=!m}if(CL.me){const p=mirror(CL.me,true);if(p&&(store.get('kontoAktiv',null)!==CL.me.id||!P.some(q=>q.id===active)))eigen(p);saveP()}}catch(e){console.warn(e)}}
   else CL.me=null;
   if(!CL.prices){try{const{data}=await sb.from('items').select('id,price,min_level');(data||[]).forEach(r=>{const i=item(r.id);if(i){i.p=r.price;if(r.min_level)i.lv=r.min_level}});CL.prices=true}catch{}}
-  CL.ready=true;await flush();await pendingCheckin();
+  CL.ready=true;await flush();if(CL.me)trefferbild(CL.me.id);await pendingCheckin();
   // Beim Einstieg nicht neu zeichnen: Eingabe, Fokus und Tastatur blieben sonst nicht erhalten
   if(view==='onboard'&&window.Start?.zu())return Start.neu();if(view==='onboard'&&window.Start?.haelt())return;
   if(view==='onboard'){if(P.length&&!$('eName')?.value)go('home');return}
@@ -57,6 +57,24 @@ async function refresh(){
 }
 sb?.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY')CL.neuPw=true;if(ev==='SIGNED_IN'||ev==='SIGNED_OUT'||CL.neuPw)setTimeout(()=>refresh().finally(()=>{if(CL.neuPw&&!$('nPw'))ACT.cPw()}),0)});
 
+/* ---------- Trefferbild: liegt je Wurf auf dem Server und kommt auf jedes Gerät zurück ---------- */
+async function trefferbild(id){
+  if(!sb||CL.queue.length||CL.tbLaeuft)return;CL.tbLaeuft=true;
+  try{
+    const{data:mp,error}=await sb.from('match_players').select('match,idx,matches(ended_at)').eq('player',id).limit(1000);if(error)throw error;
+    const p0=P.find(q=>q.cloud===id);if(!p0||!mp?.length||p0.tbStand===mp.length)return;
+    mp.sort((a,b)=>String(b.matches?.ended_at||'').localeCompare(String(a.matches?.ended_at||'')));
+    const je=[];let n=0;
+    for(let i=0;i<mp.length&&n<1500;i+=8){const teil=mp.slice(i,i+8),idx=new Map(teil.map(m=>[m.match,m.idx])),w=[];
+      for(let ab=0;;ab+=1000){const{data,error}=await sb.from('throws').select('id,match,idx,n,m,x,y').in('match',[...idx.keys()]).order('id').range(ab,ab+999);if(error)throw error;w.push(...data);if(data.length<1000)break}
+      for(const m of teil){const e=w.filter(t=>t.match===m.match&&t.idx===m.idx);je.unshift(e);n+=e.filter(t=>t.x!=null).length}}
+    // Erst jetzt nachsehen: inzwischen kann ein Spiel dazugekommen sein. Ersetzt wird nur, wenn der Server mehr weiß als dieses Gerät
+    const p=P.find(q=>q.cloud===id);if(!p||CL.queue.length)return;const alle=je.flat(),heat=alle.filter(t=>t.x!=null&&t.y!=null).map(t=>[Math.round(t.x),Math.round(t.y)]).slice(-1500);
+    if(heat.length>p.st.heat.length)p.st.heat=heat;
+    if(alle.length>Object.values(p.st.seg).reduce((a,b)=>a+b,0)){const seg={};for(const t of alle){const k=lab(t);seg[k]=(seg[k]||0)+1}p.st.seg=seg}
+    p.tbStand=mp.length;saveP();if(view==='profile'&&!document.activeElement?.matches('#app input'))go('profile');
+  }catch(e){console.warn(e)}finally{CL.tbLaeuft=false}
+}
 /* ---------- Ergebnisse übertragen ---------- */
 function payload(G){
   const multi=!!MODES[G.mode].multi;
