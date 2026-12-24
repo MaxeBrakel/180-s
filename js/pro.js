@@ -60,7 +60,10 @@ MODES.x01.hint=function(G,j){const h=_xh.call(this,G,j);if(j.win||j.bust||j.done
   return h};
 /* updPlay: html-Tipps anzeigen */
 const _upd=updPlay;
-updPlay=function(){_upd();if(!G||view!=='game')return;const j=judge();if(G.over!==null||cur().kind==='bot'||sel!==null)return;
+updPlay=function(){_upd();if(!G||view!=='game')return;const j=judge();
+  // Pfeil korrigieren geht nur auf der Scheibe, auch wenn sonst Zahlen eingegeben werden. Wirft der Bot, bleiben die Zahlen stehen, aber gesperrt
+  if(sel!==null&&G.over===null){document.getElementById('pad')?.remove();const b=$('board');if(b)b.style.display='';return}
+  if(G.over!==null)return;if(cur().kind==='bot')return drawPad();
   if(G.mode==='x01'){const h=MODES.x01.hint(G,j);if(h.html){$('hint').className='setup';$('hint').innerHTML=h.html}}
   const a=$('hint').querySelector('small.alt');if(a)$('hint').appendChild(a);
   drawPad()};
@@ -130,7 +133,7 @@ function drawPad(){
   if(!el){el=document.createElement('div');el.id='pad';$('pRight').prepend(el)}
   const j=judge(),rem=j.rem,can=!G.turn.length&&cur().kind!=='bot';const fin=rem<=170&&finish(rem,3,G.o.out);
   const n=+pad||0,bad=pad&&(n>180||NOPE.has(n));
-  el.innerHTML=`<div class="pdisp ${bad?'bad':''}"><span class="label">${can?'Aufnahme eingeben':'Erst die Pfeile oben fertig'}</span><b class="num">${pad||'0'}</b>${pad&&!bad&&n<=rem?`<small>Rest ${rem-n}</small>`:''}</div>
+  el.innerHTML=`<div class="pdisp ${bad?'bad':''}"><span class="label">${can?'Aufnahme eingeben':bot?esc(cur().name)+' wirft':'Erst die Pfeile oben fertig'}</span><b class="num">${pad||'0'}</b>${pad&&!bad&&n<=rem?`<small>Rest ${rem-n}</small>`:''}</div>
   <div class="quick">${[26,41,45,60,81,85,100,140,180].map(v=>`<button data-act="padq" data-v="${v}" ${can&&v<=rem?'':'disabled'}>${v}</button>`).join('')}</div>
   <div class="keys">${[1,2,3,4,5,6,7,8,9].map(v=>`<button data-act="padk" data-v="${v}" ${can?'':'disabled'}>${v}</button>`).join('')}
   <button data-act="padx" ${can?'':'disabled'} aria-label="Löschen">${ICON('backspace',24)}</button><button data-act="padk" data-v="0" ${can?'':'disabled'}>0</button><button class="btn-acc" data-act="padok" ${can?'':'disabled'}>OK</button></div>
