@@ -172,7 +172,7 @@ function showDarts(d){
   G.turn=d.map(x=>({...x}));saveG()}
 
 /* ---------- Protokoll anwenden ---------- */
-function quiet(fn){const s=[say,sayLater,flash,confetti,toast,sfx];say=sayLater=flash=confetti=toast=sfx=()=>{};try{return fn()}finally{[say,sayLater,flash,confetti,toast,sfx]=s}}
+function quiet(fn){const s=[say,sayLater,flash,confetti,toast,sfx];say=sayLater=flash=confetti=toast=sfx=()=>{};window.__still=true;try{return fn()}finally{window.__still=false;[say,sayLater,flash,confetti,toast,sfx]=s}}
 function step(darts){
   G.turn=darts.map(d=>({...d}));while(!judge().done)G.turn.push({n:0,m:0,src:'auto'});
   const j=judge(),p=cur();G.turn.slice(0,j.used).forEach(d=>G.log.push({p:G.cur,n:d.n,m:d.m,x:d.x,y:d.y,src:d.src,leg:G.leg}));

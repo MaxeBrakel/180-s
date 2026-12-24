@@ -18,9 +18,8 @@ next=function(){
   if(G===g&&n0>=0&&G.legLog.length>n0&&G.over===null){
     const l=G.legLog[G.legLog.length-1],w=G.ps[l.p],v=[...G.visits].reverse().find(x=>x.p===l.p&&x.co);
     const set=(G.setLog||[]).length>s0;
-    const stand=set?G.ps.map(q=>q.sets||0).join(' : '):G.ps.map(q=>q.legs).join(' : ');
-    flash(set?'Satz':'Leg','goldc');
-    toast(`<b>${set?'Satz':'Leg'} an ${esc(w.name)}</b> · ${l.darts} Pfeile${v?` · Finish ${v.co}`:''}<br>${set?'Sätze':'Legs'}: ${stand} · ${esc(cur().name)} wirft an`,4200)}
+    // Beim Nachspielen einer Online-Aufnahme ist flash stumm, dann bleibt auch das Bild weg
+    if(!window.__still)LegBild.zeig({satz:set,i:l.p,pfeile:l.darts,finish:v?.co||0,stand:G.ps.map(q=>set?q.sets||0:q.legs)})}
   return r};
 
 /* ---------- Match-Statistik ---------- */
