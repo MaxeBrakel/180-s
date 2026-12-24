@@ -4,7 +4,7 @@
 (function(){
 const lies=k=>{try{return JSON.parse(localStorage.getItem('180.'+k)||'null')}catch{return null}};
 const KAMERA=/^\d{6}/.test((new URLSearchParams(location.search).get('cam')||'').replace(/\D/g,''));
-const AN=false;   // Einlass noch nicht scharf. Auf true stellen, dann braucht jeder ein Konto
+const AN=true;   // Auf false stellen, dann geht es auch ohne Konto in die App
 const TEST=(!AN||['localhost','127.0.0.1'].includes(location.hostname))&&!localStorage.getItem('180.torTest');
 const EINLADUNG=!!new URLSearchParams(location.search).get('join');
 let tab=null,busy=false;
