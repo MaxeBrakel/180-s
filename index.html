@@ -820,7 +820,7 @@ function edgeDist(x,y){
 
 /* ---------- Grundlagen ---------- */
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const store={get(k,d){try{return JSON.parse(localStorage.getItem('180.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('180.'+k,JSON.stringify(v))}catch{if(!store.full){store.full=true;setTimeout(()=>toast('Der Speicher auf diesem Gerät ist voll. Neue Spielstände gehen beim Schließen verloren.',7000),0)}}}};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('180.'+k))??d}catch{return d}},set(k,v){try{const t=JSON.stringify(v);try{localStorage.setItem('180.'+k,t)}catch(e){if(localStorage.getItem('180.zurueck')==null)throw e;localStorage.removeItem('180.zurueck');localStorage.setItem('180.'+k,t)}}catch{if(!store.full){store.full=true;setTimeout(()=>toast('Der Speicher auf diesem Gerät ist voll. Neue Spielstände gehen beim Schließen verloren.',7000),0)}}}};
 const dec=(v,n=1)=>Number(v).toFixed(n).replace('.',',');
 const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const yday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dayKey(d)};
@@ -1240,7 +1240,19 @@ function pracBest(p,id,v){const k=id==='atc'?'atc_'+(v||'any'):id,b=p?.st.prac[k
 
 /* ---------- Spielablauf ---------- */
 let G=store.get('game',null),T=store.get('tour',null),HIST=[],sel=null,lastRes=null,botTimer=null;
-const saveG=()=>{store.set('game',G);store.set('tour',T)};
+/* Die letzten Schritte liegen mit im Speicher, damit „Rückgängig“ auch nach dem Neuladen geht. Klein gehalten: nur LETZTE Schritte,
+   und Listen, die im Spiel nur wachsen, stehen dort als Länge. Wird der Speicher knapp, fallen sie zuerst weg (store.set), nie der Spielstand. */
+const LETZTE=24,WAECHST=['log','visits','legLog'],kurzStand=new Map();
+function saveHist(){
+  try{if(!G||G.online||G.rec||!HIST.length){kurzStand.clear();return localStorage.removeItem('180.zurueck')}
+    const l=HIST.slice(-LETZTE),neu=l.map(t=>{let k=kurzStand.get(t);if(!k){const g=JSON.parse(t);for(const f of WAECHST)if(Array.isArray(g[f]))g[f]=g[f].length;k=JSON.stringify(g)}return k});
+    kurzStand.clear();l.forEach((t,i)=>kurzStand.set(t,neu[i]));localStorage.setItem('180.zurueck',JSON.stringify({t0:G.t0,n:G.log.length,l:neu}))}
+  catch{try{localStorage.removeItem('180.zurueck')}catch{}}}
+function loadHist(){
+  try{const h=store.get('zurueck',null);if(!h||!G||G.online||G.rec||h.t0!==G.t0||h.n!==G.log.length)return[];
+    return h.l.map(t=>{const g=JSON.parse(t);for(const f of WAECHST)if(typeof g[f]==='number')g[f]=G[f].slice(0,g[f]);return JSON.stringify(g)})}catch{return[]}}
+HIST=loadHist();
+const saveG=()=>{store.set('game',G);store.set('tour',T);saveHist()};
 const cur=()=>G&&G.ps[G.cur];
 const human=()=>G&&G.over===null&&cur().kind!=='bot';
 const judge=()=>MODES[G.mode].run(G,cur(),G.turn);
