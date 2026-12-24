@@ -75,3 +75,10 @@ Lila oder Neon-Verläufe, Glassmorphism, Glühen, Rausch-Overlay, Emojis als Ico
 ## Aktueller Look (gilt vor allem darüber)
 Kräftiges Blau als Grund, bunte Kacheln, Schrift Anton (Überschriften, Zahlen, Knöpfe) und Figtree (Text). Alle Werte stehen in `css/farbe.css`.
 Eigene Motive kommen von der Dartscheibe: Segmentstrahlen in den Kacheln, Figur im Ring aus 20 Feldern, rollende Ziffern und Restbalken beim Herunterzählen (`js/runter.js`).
+
+## Bedienung (`js/bedienung.js`, gilt für alle Ansichten)
+Umschalten lässt die Seite stehen, Zurück führt an die vorige Stelle, jedes Fenster hat ein sichtbares Schließen, Unterseiten haben oben links Zurück.
+Neue Knöpfe prüft `node test/springen.js`, verschluckte Tipps und schnelle Wechsel prüft `node test/tipp.js`.
+
+## Stimme
+Standard ist der englische Caller George (`audio/caller/george`, erzeugt mit `tools/caller_george.py`), Deutsch mit Thorsten bleibt wählbar.
