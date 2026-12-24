@@ -1830,11 +1830,11 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
         const k=Math.min(1,WMAX/Math.max(video.videoWidth,video.videoHeight));
         // Bildformat geändert (Handy gedreht, andere Auflösung): passende gespeicherte Punkte nehmen und, falls die Kamera zählte, gleich wieder scharf schalten
         let re=false;
-        if(video.videoWidth&&video.videoHeight&&Math.round(video.videoWidth*k)!==work.width){const was=this.on||this.wasOn;this.size();const c=this.calFor(work.width,work.height);this.pts=c?c.map(p=>p.slice()):this.guess();this.on=false;this.w=null;
+        if(video.videoWidth&&video.videoHeight&&Math.round(video.videoWidth*k)!==work.width){const was=this.on||this.wasOn,w=this.on&&this.w;if(w)(this.fmt=this.fmt||{})[w.cal.w+'x'+w.cal.h]={w,t:Date.now(),k:Leer.key()};this.size();const c=this.calFor(work.width,work.height);this.pts=c?c.map(p=>p.slice()):this.guess();this.on=false;this.w=null;
           if(was&&c)re=true;else if(was){this.wasOn=true;if(view==='game')toast('Bildformat hat sich geändert (Handy gedreht?). Zurückdrehen oder die Kamera neu einrichten.',5000)}
           drawPill();if(view==='camera')drawCam()}
         wx.drawImage(video,0,0,work.width,work.height);D.fr++;
-        if(re){this.arm();drawPill();if(view==='game')toast('Bildformat erkannt. Die Kamera zählt weiter.')}
+        if(re){this.arm();this.w=this.fort(this.w,this.fmt?.[work.width+'x'+work.height]);drawPill();if(view==='game')toast('Bildformat erkannt. Die Kamera zählt weiter.')}
         if(view==='camera')overlay();
         else if(this.on&&(view==='game'||view==='einwerfen'||view==='bull')){if((view!=='game'||human())&&this.w){D.fd++;this.w.feed(wx.getImageData(...this.w.stab.box()).data,()=>wx.getImageData(0,0,work.width,work.height).data);
             if(this.st==='init'){this.inT=this.inT||Date.now();if(Date.now()-this.inT>6000&&!this.inWarn){this.inWarn=1;toast('Lass die Scheibe kurz frei und das Handy ruhig stehen. Sobald das Bild still ist, geht es los.',5000)}}else this.inT=0}if(SET.mini)drawMini()}
