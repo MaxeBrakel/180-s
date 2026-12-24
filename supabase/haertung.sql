@@ -162,7 +162,7 @@ end $$;
 --         Spiel (submit_match startet erst danach), ehrliche Spieler gingen leer aus. Deshalb hier bewusst milder: 1 Spiel, 5 statt 7, 22 statt 30 Tagespläne.
 -- ZURÜCK  alte Fassung aus alt_funktionen.sql
 ------------------------------------------------------------------------------
-/* ABGESCHALTET bis zur App-Änderung. Danach diese und die Endzeile entfernen.
+/* ABGELÖST durch supabase/bonus.sql, hier nicht mehr einschalten.
 create or replace function public.claim_bonus(p_key text) returns jsonb language plpgsql security definer set search_path to '' as $$
 declare uid uuid := auth.uid(); amt int; v_reason text; d text; k text; need int; g int; t int;
 begin

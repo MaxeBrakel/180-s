@@ -93,11 +93,11 @@ function plan(p){const c=cs(p),today=dayKey();if(c.plan?.d===today)return c.plan
   c.plan={d:today,items:items.map(i=>({...i,done:false})),paid:false};saveP();return c.plan}
 window.coachPlan=plan;
 /* Eine Übung zählt für den Plan mit einem Treffer und eigenen Pfeilen in mindestens der Hälfte der Aufnahmen */
-function markDone(p,mode,o){const c=cs(p),pl=plan(p);let hit=false;
+function markDone(p,mode,o,cid){const c=cs(p),pl=plan(p);let hit=false;
   for(const i of pl.items)if(!i.done&&i.mode===mode&&(mode!=='seg'&&mode!=='dfocus'&&mode!=='atc'||i.o.n===o.n&&(mode!=='atc'||i.o.v===o.v))){i.done=true;hit=true;break}
   if(hit&&!pl.paid&&pl.items.every(i=>i.done)){pl.paid=true;c.days=(c.days||0)+1;p.coins+=100;
     setTimeout(()=>{toast('<b>Tagesplan geschafft!</b> +100 Münzen',4500);confetti(120)},1200);
-    if(typeof isOwnCloud==='function'&&isOwnCloud(p))claim('plan:'+pl.d)}
+    claim(p,'plan:'+pl.d,cid)}
   return hit}
 /* Fortschritt gegenüber Start */
 function progress(p){const c=cs(p),m=metrics(p),r=[];
@@ -135,19 +135,23 @@ const CACH=[
   {id:'seg60',n:'Zwanziger-König',d:'Segment-Training 20 mit 40 Punkten.',c:300,ok:s=>(s.prac.seg20||0)>=40}];
 for(const a of CACH)if(!ACH.some(x=>x.id===a.id))ACH.push(a);
 if(!item('ti_pro'))ITEMS.push({id:'ti_pro',t:'title',n:'Trainingsweltmeister',c:'ach',p:null,r:2});
-function award(p){const s=p.st,got=[];for(const a of CACH)if(!p.ach[a.id]&&a.ok(s,{},p)){p.ach[a.id]=Date.now();p.coins+=a.c;if(a.ti&&!p.own.includes(a.ti))p.own.push(a.ti);got.push(a)}
+function award(p,cid){const s=p.st,got=[];for(const a of CACH)if(!p.ach[a.id]&&a.ok(s,{},p)){p.ach[a.id]=Date.now();p.coins+=a.c;if(a.ti&&!p.own.includes(a.ti))p.own.push(a.ti);got.push(a)}
   if(got.length){saveP();got.forEach((a,k)=>setTimeout(()=>{toast(`<b>Erfolg: ${esc(a.n)}</b> +${a.c} Münzen`,4500);sfx('hit')},1500+k*1800));
-    if(typeof isOwnCloud==='function'&&isOwnCloud(p))got.forEach(a=>claim('badge:'+a.id))}}
-async function claim(k){try{await window.__sb?.rpc('claim_bonus',{p_key:k})}catch(e){console.warn(e)}}
+    got.forEach(a=>claim(p,'badge:'+a.id,cid))}}
+// Mit Konto zahlt der Server. js/cloud.js merkt den Bonus und holt ihn ab, sobald das Spiel dort liegt
+const claim=(p,k,cid)=>window.bonusMerken?.(p,k,cid);
 
 /* ---------- Spielende ---------- */
 const _rec=recordGame;
 recordGame=function(G){
   const t0=G.ps.map(pt=>{const p=pt.kind==='p'&&prof(pt.pid);return p?totals(p):null});
+  const ach0=G.ps.map(pt=>({...(pt.kind==='p'&&prof(pt.pid)?.ach||{})}));
   try{G.ps.forEach((pt,i)=>{const p=pt.kind==='p'&&prof(pt.pid);if(!p)return;if(G.co?.[i])merge(p,G.co[i]);
-    if(G.over!==null&&!MODES[G.mode].multi&&G.log.some(d=>d.p===i&&d.m>0)&&ownHalf(gameStats(G,i)))markDone(p,G.mode,G.o)})}catch(e){console.warn(e)}
+    if(G.over!==null&&!MODES[G.mode].multi&&G.log.some(d=>d.p===i&&d.m>0)&&ownHalf(gameStats(G,i)))markDone(p,G.mode,G.o,G.cid)})}catch(e){console.warn(e)}
   const r=_rec.apply(this,arguments);
-  try{G.ps.forEach((pt,i)=>{const p=pt.kind==='p'&&prof(pt.pid);if(p){addFix(p,t0[i],G.co?.[i]);checkFix(p);award(p)}})}catch(e){console.warn(e)}
+  try{G.ps.forEach((pt,i)=>{const p=pt.kind==='p'&&prof(pt.pid);if(p){addFix(p,t0[i],G.co?.[i]);checkFix(p);
+    // Einen Teil der Coach-Erfolge vergibt schon die normale Wertung. Auch die zahlt der Server nur, wenn wir sie abholen
+    for(const a of CACH)if(p.ach[a.id]&&!ach0[i][a.id])claim(p,'badge:'+a.id,G.cid);award(p,G.cid)}})}catch(e){console.warn(e)}
   return r};
 
 /* ---------- Checkout-Quiz ---------- */
