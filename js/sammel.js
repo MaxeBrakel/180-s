@@ -14,6 +14,8 @@ async function schnitt(url,x,y,w,h,g){const i=await lade(url),k=document.createE
 /* Eine Aufnahme zum Verschicken: Pfeile als Ausschnitt. Die leere Scheibe geht nur ganz mit, wenn die Kamera neu steht oder eine halbe Stunde um ist, sonst der Teil um die Pfeile */
 async function packe(id){
   let a=await CamLog.hole(id).catch(()=>null);if(!a||!a.leer||!a.d?.length)return null;
+  // Nur Bilder ohne gelesenen oder vermissten Pfeil (Hand, Licht, Leerlauf) helfen beim Lernen nicht
+  if(!a.fehlt?.length&&!a.d.some(q=>q.k!=='bild'))return null;
   const schlecht=a.d.some(q=>q.true!=null)||!!a.fehlt?.length;if(a.d.some(q=>!q.bx))a=await CamLog.schlank(a);
   const W=a.box[2]-a.box[0],H=a.box[3]-a.box[1],lage=JSON.stringify([a.box,a.pts.map(p=>p.map(v=>Math.round(v/6)))]),b=A.basis,ganz=!b||b.id===id||b.lage!==lage||a.t-b.t>18e5||b.t>a.t||a.d.some(q=>!q.bx);
   if(!ganz){const B=a.d.map(q=>q.bx),x=Math.max(0,Math.min(...B.map(q=>q[0]))-32),y=Math.max(0,Math.min(...B.map(q=>q[1]))-32),w=Math.min(W,Math.max(...B.map(q=>q[0]+q[2]))+32)-x,h=Math.min(H,Math.max(...B.map(q=>q[1]+q[3]))+32)-y;

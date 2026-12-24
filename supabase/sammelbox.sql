@@ -1,5 +1,5 @@
 -- Sammelbox: freiwillig gespendete Kamera-Aufnahmen (js/sammel.js). Niemand kann die Tabellen direkt lesen oder schreiben, alles läuft über die Funktionen.
--- Obergrenzen, damit die App-Datenbank nie vollläuft: 1,5 MB je Aufnahme, 60 MB je Tag und 120 MB je Spieler, 250 MB insgesamt.
+-- Obergrenzen, damit die App-Datenbank nie vollläuft: 1,5 MB je Aufnahme, 150 MB je Tag und 300 MB je Spieler, 380 MB insgesamt.
 create table public.sammel_teil(token uuid primary key default gen_random_uuid(), player uuid not null unique references auth.users(id) on delete cascade, an boolean not null default true, seit timestamptz not null default now());
 create table public.sammel(id bigint generated always as identity primary key, token uuid not null references public.sammel_teil(token) on delete cascade, key text not null, t timestamptz not null default now(), groesse int not null, d jsonb not null, unique(token,key));
 alter table public.sammel alter column d set storage external;
@@ -23,10 +23,10 @@ begin
   if p_key is null or p_key !~ '^[\w-]{4,40}$' or jsonb_typeof(p_d)<>'object' then return 'falsch'; end if;
   if g>1500000 then return 'gross'; end if;
   perform pg_advisory_xact_lock(180180);
-  select coalesce(sum(groesse),0) into s from public.sammel; if s+g>250000000 then return 'voll'; end if;
+  select coalesce(sum(groesse),0) into s from public.sammel; if s+g>380000000 then return 'voll'; end if;
   select coalesce(sum(groesse),0),coalesce(sum(groesse) filter(where t>now()-interval '1 day'),0) into s,h from public.sammel where token=p_token;
-  if s+g>120000000 then return 'voll'; end if;
-  if h+g>60000000 then return 'morgen'; end if;
+  if s+g>300000000 then return 'voll'; end if;
+  if h+g>150000000 then return 'morgen'; end if;
   insert into public.sammel(token,key,groesse,d) values(p_token,p_key,g,p_d) on conflict(token,key) do update set d=excluded.d,groesse=excluded.groesse,t=now();
   return 'ok';
 end $$;
