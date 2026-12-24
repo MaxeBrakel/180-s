@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="261224112937">
+<meta name="build" content="261224113555">
 <title>180's</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#22337a">
@@ -14,27 +14,27 @@
 <meta name="description" content="180's: Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
 <link rel="preload" href="css/fonts/Figtree-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="css/fonts/Anton.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/brand.css?v=261224112937">
-<link rel="stylesheet" href="css/fonts.css?v=261224112937">
-<link rel="stylesheet" href="css/app.css?v=261224112937">
-<link rel="stylesheet" href="css/components.css?v=261224112937">
-<link rel="stylesheet" href="css/play.css?v=261224112937">
-<link rel="stylesheet" href="css/playercard.css?v=261224112937">
-<link rel="stylesheet" href="css/home.css?v=261224112937">
-<link rel="stylesheet" href="css/icons.css?v=261224112937">
-<link rel="stylesheet" href="css/game.css?v=261224112937">
-<link rel="stylesheet" href="css/caller.css?v=261224112937">
-<link rel="stylesheet" href="css/shop.css?v=261224112937">
-<link rel="stylesheet" href="css/werkstatt.css?v=261224112937">
-<link rel="stylesheet" href="css/online.css?v=261224112937">
-<link rel="stylesheet" href="css/camlink.css?v=261224112937">
-<link rel="stylesheet" href="css/einwerfen.css?v=261224112937">
-<link rel="stylesheet" href="css/klein.css?v=261224112937">
-<link rel="stylesheet" href="css/tafel.css?v=261224112937">
-<link rel="stylesheet" href="css/bull.css?v=261224112937">
-<link rel="stylesheet" href="css/start.css?v=261224112937">
-<link rel="stylesheet" href="css/quote.css?v=261224112937">
-<link rel="stylesheet" href="css/farbe.css?v=261224112937">
+<link rel="stylesheet" href="css/brand.css?v=261224113555">
+<link rel="stylesheet" href="css/fonts.css?v=261224113555">
+<link rel="stylesheet" href="css/app.css?v=261224113555">
+<link rel="stylesheet" href="css/components.css?v=261224113555">
+<link rel="stylesheet" href="css/play.css?v=261224113555">
+<link rel="stylesheet" href="css/playercard.css?v=261224113555">
+<link rel="stylesheet" href="css/home.css?v=261224113555">
+<link rel="stylesheet" href="css/icons.css?v=261224113555">
+<link rel="stylesheet" href="css/game.css?v=261224113555">
+<link rel="stylesheet" href="css/caller.css?v=261224113555">
+<link rel="stylesheet" href="css/shop.css?v=261224113555">
+<link rel="stylesheet" href="css/werkstatt.css?v=261224113555">
+<link rel="stylesheet" href="css/online.css?v=261224113555">
+<link rel="stylesheet" href="css/camlink.css?v=261224113555">
+<link rel="stylesheet" href="css/einwerfen.css?v=261224113555">
+<link rel="stylesheet" href="css/klein.css?v=261224113555">
+<link rel="stylesheet" href="css/tafel.css?v=261224113555">
+<link rel="stylesheet" href="css/bull.css?v=261224113555">
+<link rel="stylesheet" href="css/start.css?v=261224113555">
+<link rel="stylesheet" href="css/quote.css?v=261224113555">
+<link rel="stylesheet" href="css/farbe.css?v=261224113555">
 </head>
 <body>
 <header id="top">
@@ -49,10 +49,10 @@
 <div id="toast" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 <video id="video" playsinline muted autoplay disablepictureinpicture style="position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none"></video>
-<script src="js/icons.js?v=261224112937"></script>
-<script src="js/coins.js?v=261224112937"></script>
-<script src="js/trikot.js?v=261224112937"></script>
-<script src="js/start.js?v=261224112937"></script>
+<script src="js/icons.js?v=261224113555"></script>
+<script src="js/coins.js?v=261224113555"></script>
+<script src="js/trikot.js?v=261224113555"></script>
+<script src="js/start.js?v=261224113555"></script>
 <script>
 /* ---------- Scheibe ---------- */
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -1608,10 +1608,10 @@ function statsHtml(p){
   <section class="card"><h3 style="margin-bottom:10px">Trainings-Bestwerte</h3>${(r=>r.length?`<div class="kv">${r.map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join('')}</div>`:'<p class="soft">Noch keine Bestwerte. Jede Übung unter <b>Training</b> trägt sich hier ein.</p>')(PRAC.flatMap(x=>x.vars?x.vars.map(([v,n])=>[MODES[x.id].name+' · '+n,pracBest(p,x.id,v)]):[[MODES[x.id].name,pracBest(p,x.id)]]).filter(r=>r[1]!=null))}</section>`}
 function avgChart(a){if(a.length<2)return'<p class="soft">Ab zwei X01-Spielen siehst du hier deine Formkurve.</p>';
   const W=600,H=220,pad=46,vs=a.map(x=>x[1]),lo=Math.max(0,Math.floor(Math.min(...vs)/10)*10-10),hi=Math.ceil(Math.max(...vs)/10)*10+10,X=i=>pad+i*(W-pad-10)/(a.length-1),Y=v=>H-pad-(v-lo)/(hi-lo)*(H-pad-10);
-  let g='';for(let v=lo;v<=hi;v+=Math.max(10,Math.round((hi-lo)/4/10)*10))g+=`<line x1="${pad}" x2="${W-10}" y1="${Y(v)}" y2="${Y(v)}" stroke="#222a37"/><text x="${pad-6}" y="${Y(v)+4}" fill="#8d98ab" font-size="20" text-anchor="end">${v}</text>`;
+  let g='';for(let v=lo;v<=hi;v+=Math.max(10,Math.round((hi-lo)/4/10)*10))g+=`<line x1="${pad}" x2="${W-10}" y1="${Y(v)}" y2="${Y(v)}" stroke="#5269bd"/><text x="${pad-6}" y="${Y(v)+4}" fill="#bcc7f2" font-size="20" text-anchor="end">${v}</text>`;
   const pts=a.map((x,i)=>`${X(i).toFixed(1)},${Y(x[1]).toFixed(1)}`).join(' ');
-  return`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Average-Verlauf">${g}<polygon points="${X(0)},${H-pad} ${pts} ${X(a.length-1)},${H-pad}" fill="rgba(198,255,46,.12)"/><polyline points="${pts}" fill="none" stroke="#c6ff2e" stroke-width="3" stroke-linejoin="round"/>${a.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x[1])}" r="${i===a.length-1?5:3}" fill="#c6ff2e"><title>${dec(x[1])}</title></circle>`).join('')}</svg>`}
-function heatDots(h){if(!h.length)return'<text y="8" text-anchor="middle" fill="#8d98ab" font-size="22">Noch keine Treffer</text>';return h.slice(-800).map(([x,y])=>`<circle cx="${x}" cy="${-y}" r="7" fill="#ff3d5e" opacity=".22"/>`).join('')+h.slice(-800).map(([x,y])=>`<circle cx="${x}" cy="${-y}" r="1.6" fill="#ffc93c"/>`).join('')}
+  return`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Average-Verlauf">${g}<polygon points="${X(0)},${H-pad} ${pts} ${X(a.length-1)},${H-pad}" fill="rgba(255,196,77,.16)"/><polyline points="${pts}" fill="none" stroke="#ffc44d" stroke-width="3" stroke-linejoin="round"/>${a.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x[1])}" r="${i===a.length-1?5:3}" fill="#ffc44d"><title>${dec(x[1])}</title></circle>`).join('')}</svg>`}
+function heatDots(h){if(!h.length)return'<text y="8" text-anchor="middle" fill="#d3dbfa" font-size="22">Noch keine Treffer</text>';return h.slice(-800).map(([x,y])=>`<circle cx="${x}" cy="${-y}" r="7" fill="#ff3d5e" opacity=".22"/>`).join('')+h.slice(-800).map(([x,y])=>`<circle cx="${x}" cy="${-y}" r="1.6" fill="#ffc93c"/>`).join('')}
 function settingsModal(){openModal(`<h2>Einstellungen</h2><div class="list" style="margin-top:14px">
   ${[['voice','Sprachansage','Punkte und Finishes ansagen'],['sfx','Geräusche','Treffer und zwei Töne, sobald die Scheibe nach dem Ziehen frei ist'],['mini','Kamerabild im Spiel','Kleines Livebild unter der Scheibe']].map(([k,n,d])=>`<button class="li ${SET[k]?'on':''}" data-act="toggle" data-k="${k}"><div class="grow"><b>${n}</b><small>${d}</small></div><span class="chip ${SET[k]?'acc':''}">${SET[k]?'An':'Aus'}</span></button>`).join('')}
   ${TTS?`<button class="li" data-act="voicePick"><div class="grow"><b>Stimme</b><small>${esc(voiceLabel())}</small></div><span class="chip">Wechseln</span></button>`:''}
@@ -1975,40 +1975,40 @@ window.Start?.einbau();go(P.length?'home':'onboard');
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/three.min.js"></script>
 <script>/* Welche Figur? 'rund' = runde Figur (js/rund.js), 'mensch' = bisherige Figur (js/human.js mit den Daten aus avatar/). Nur dieser eine Wert schaltet um. */window.FIGUR='rund'</script>
-<script src="js/avatar3d.js?v=261224112937"></script>
-<script src="js/human.js?v=261224112937"></script>
-<script src="js/rund.js?v=261224112937"></script>
-<script src="js/look.js?v=261224112937"></script>
-<script src="js/game.js?v=261224112937"></script>
-<script src="js/pro.js?v=261224112937"></script>
-<script src="js/coach.js?v=261224112937"></script>
-<script src="js/bots.js?v=261224112937"></script>
-<script src="js/camcheck.js?v=261224112937"></script>
-<script src="js/camzoom.js?v=261224112937"></script>
-<script src="js/camauto.js?v=261224112937"></script>
-<script src="js/match.js?v=261224112937"></script>
-<script src="js/zahlen.js?v=261224112937"></script>
-<script src="js/cheer.js?v=261224112937"></script>
-<script src="js/cloud.js?v=261224112937"></script>
-<script src="js/caller.js?v=261224112937"></script>
-<script src="js/shotclock.js?v=261224112937"></script>
-<script src="js/play.js?v=261224112937"></script>
-<script src="js/playercard.js?v=261224112937"></script>
-<script src="js/werkstatt.js?v=261224112937"></script>
-<script src="js/weg.js?v=261224112937"></script>
-<script src="js/online.js?v=261224112937"></script>
-<script src="js/camlink.js?v=261224112937"></script>
-<script src="js/bull.js?v=261224112937"></script>
-<script src="js/ki-netz.js?v=261224112937"></script>
-<script src="js/ki.js?v=261224112937"></script>
-<script src="js/camlog.js?v=261224112937"></script>
-<script src="js/pruefen.js?v=261224112937"></script>
-<script src="js/dienst.js?v=261224112937"></script>
-<script src="js/einwerfen.js?v=261224112937"></script>
-<script src="js/ton.js?v=261224112937"></script>
-<script src="js/nah.js?v=261224112937"></script>
-<script src="js/quote.js?v=261224112937"></script>
-<script src="js/runter.js?v=261224112937"></script>
-<script src="js/nav.js?v=261224112937"></script>
+<script src="js/avatar3d.js?v=261224113555"></script>
+<script src="js/human.js?v=261224113555"></script>
+<script src="js/rund.js?v=261224113555"></script>
+<script src="js/look.js?v=261224113555"></script>
+<script src="js/game.js?v=261224113555"></script>
+<script src="js/pro.js?v=261224113555"></script>
+<script src="js/coach.js?v=261224113555"></script>
+<script src="js/bots.js?v=261224113555"></script>
+<script src="js/camcheck.js?v=261224113555"></script>
+<script src="js/camzoom.js?v=261224113555"></script>
+<script src="js/camauto.js?v=261224113555"></script>
+<script src="js/match.js?v=261224113555"></script>
+<script src="js/zahlen.js?v=261224113555"></script>
+<script src="js/cheer.js?v=261224113555"></script>
+<script src="js/cloud.js?v=261224113555"></script>
+<script src="js/caller.js?v=261224113555"></script>
+<script src="js/shotclock.js?v=261224113555"></script>
+<script src="js/play.js?v=261224113555"></script>
+<script src="js/playercard.js?v=261224113555"></script>
+<script src="js/werkstatt.js?v=261224113555"></script>
+<script src="js/weg.js?v=261224113555"></script>
+<script src="js/online.js?v=261224113555"></script>
+<script src="js/camlink.js?v=261224113555"></script>
+<script src="js/bull.js?v=261224113555"></script>
+<script src="js/ki-netz.js?v=261224113555"></script>
+<script src="js/ki.js?v=261224113555"></script>
+<script src="js/camlog.js?v=261224113555"></script>
+<script src="js/pruefen.js?v=261224113555"></script>
+<script src="js/dienst.js?v=261224113555"></script>
+<script src="js/einwerfen.js?v=261224113555"></script>
+<script src="js/ton.js?v=261224113555"></script>
+<script src="js/nah.js?v=261224113555"></script>
+<script src="js/quote.js?v=261224113555"></script>
+<script src="js/runter.js?v=261224113555"></script>
+<script src="js/nav.js?v=261224113555"></script>
 </body>
 </html>

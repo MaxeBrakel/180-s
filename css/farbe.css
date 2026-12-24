@@ -112,3 +112,12 @@
 .hub-rows .breit .hub-ix{transform:rotate(-12deg);margin-right:-6px}
 .hub-lead,.hub-lead:hover,.hub-lead:active{background:repeating-conic-gradient(from 270deg at 100% 100%,rgba(18,27,64,.13) 0 18deg,transparent 18deg 36deg),var(--b-red)}
 h1,h2,.hub-t,.hub-hi b,.hub-go,.hub-rt>b,.btn-acc,#play .ctl button{text-transform:uppercase}
+/* Profil und Statistik */
+.pc::before{display:none}
+.tiles{background:var(--b-surface)}.tiles>*{box-shadow:0 0 0 1px var(--b-wire)}
+.dist div{grid-template-columns:88px 1fr 40px}.dist i{border-radius:6px;background:var(--k-himmel)!important}
+.dist div>span:first-child{white-space:nowrap}
+.dgrid div{background:color-mix(in srgb,var(--k-mint) calc(var(--q)*100%),var(--b-raise));border-color:var(--b-wire)}
+.dgrid small{color:var(--b-sisal-2)}.dgrid div.na{opacity:.55}
+.shop-head h1{border-bottom:0;padding-bottom:0}
+table.ms td.best{color:var(--b-gruen-t)}.shop-head h1{text-transform:uppercase!important}
