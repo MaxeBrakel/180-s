@@ -10,7 +10,7 @@ def laden():
     D=lade2();g=np.arange(W)-W/2+.5;rr=np.hypot(*np.meshgrid(g,g))<36;O=[]
     for d in D:
         d['neu']=float((np.abs(d['n'].astype(int)-d['v'].astype(int)).max(-1)[rr]>40).mean())
-        d['gut']=not(d['satz']==7 and d['so']=='20' and d['l']=='5') and not((d['id'],d['k']) in RAUS)
+        d['gut']=not(d['satz']%20==7 and d['so']=='20' and d['l']=='5') and not((d['id'],d['k']) in RAUS)
         O.append(d)
     return O
 # von Hand gesichtet: Vorgabe passt nicht zum Bild
