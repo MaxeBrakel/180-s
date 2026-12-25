@@ -66,8 +66,10 @@ const vor=n=>n.trim().split(/\s+/)[0],einzig=f=>(n,alle)=>alle.some(m=>m!==n&&f(
 /* ---------- Zeile im Ergebnis ---------- */
 const siege=n=>`${n} ${n===1?'Sieg':'Siege'}`;
 const jetzt=()=>{const o=lies();return o&&o.s.length>1&&G&&o.s.some(e=>e.t===G.t0)?o:null};
-const zeile=o=>`<section class="ab"><button class="ab-z" data-act="abendAuf" aria-expanded="false" aria-controls="abAuf"><span>Heute: <b>${o.s.length} Spiele</b></span><i aria-hidden="true"></i></button>
-    <div id="abAuf" hidden>${stand(o).map(x=>`<p><span>${esc(x.n)}</span><b>${siege(x.siege)}</b></p>`).join('')}<button class="ab-e" data-act="abendEnde">Abend beenden</button></div></section>`;
+let offen=null;   // Beginn des Spiels, bei dessen Ergebnis die Zeile aufgeklappt ist. So bleibt sie beim Neuzeichnen offen und ist beim nächsten Spiel zu
+const istAuf=()=>offen!==null&&offen===G?.t0;
+const zeile=o=>`<section class="ab"><button class="ab-z" data-act="abendAuf" aria-expanded="${istAuf()}" aria-controls="abAuf"><span>Heute: <b>${o.s.length} Spiele</b></span><i aria-hidden="true"></i></button>
+    <div id="abAuf"${istAuf()?'':' hidden'}>${stand(o).map(x=>`<p><span>${esc(x.n)}</span><b>${siege(x.siege)}</b></p>`).join('')}<button class="ab-e" data-act="abendEnde">Abend beenden</button></div></section>`;
 // So viele Namen, wie ganz hineinpassen. Eine Zahl wird nie abgeschnitten
 function passe(){
   const b=document.querySelector('.ab-z'),e=b?.firstElementChild,o=e&&jetzt();if(!o)return;
@@ -101,16 +103,22 @@ async function schaerfen(){const o=window.A3D?.gross&&lies();if(!o)return;const 
   for(const s of document.querySelectorAll('.eh-f')){const x=L.find(y=>y.k===s.dataset.k);if(!x)continue;const f=figur(x,o),u=await A3D.gross(f.av,f.eq,640,'jubel',s.dataset.p);if(!s.isConnected)return;
     if(u){const b=new Image();b.src=u;b.alt='';b.className='av3';b.draggable=false;try{await b.decode()}catch{continue}s.replaceChildren(b)}}}
 const _go=go;let auf=0;
-go=function(){const r=_go.apply(this,arguments);if(view==='abend')auf=Date.now();if(view==='summary')ja(passe);if(view==='abend')schaerfen().catch(e=>console.warn('Abend',e));return r};
+go=function(v){const y=v==='summary'&&view===v&&istAuf()?scrollY:0,r=_go.apply(this,arguments);if(view==='abend')auf=Date.now();if(view!=='home')vergiss();if(view==='summary')ja(passe);if(y&&view==='summary')scrollTo(0,y);if(view==='abend')schaerfen().catch(e=>console.warn('Abend',e));return r};
 const ruhig=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
-ACT.abendAuf=el=>{const a=el.getAttribute('aria-expanded')!=='true',d=$('abAuf');el.setAttribute('aria-expanded',a);if(d)d.hidden=!a;ja(passe);
+ACT.abendAuf=el=>{const a=el.getAttribute('aria-expanded')!=='true',d=$('abAuf');offen=a&&G?G.t0:null;el.setAttribute('aria-expanded',a);if(d)d.hidden=!a;ja(passe);
   // Der Knopf darunter soll nicht hinter der Leiste mit „Revanche“ liegen
   const u=a&&d?.getBoundingClientRect().bottom,l=document.querySelector('.sp-los')?.getBoundingClientRect().top;if(u&&l&&u>l-8)scrollBy({top:u-l+8,behavior:ruhig()?'auto':'smooth'})};
 ACT.abendEnde=()=>{if(!lies())return go('home');go('abend');confetti(200)};
-// Ein schneller Doppeltipp auf „Abend beenden“ darf hier nicht gleich weiterlaufen: „Fertig“ löscht den Abend
+// Ein schneller Doppeltipp auf „Abend beenden“ darf hier nicht gleich weiterlaufen: „Fertig“ beendet den Abend
 const zuFrueh=()=>Math.abs(Date.now()-auf)<700;
 ACT.abendWeiter=()=>zuFrueh()||go(G&&G.over!=null?'summary':'home');
-ACT.abendFertig=()=>{if(zuFrueh())return;loesche();go('home')};
+/* „Rückgängig“ gilt nur, solange man auf der Startseite bleibt. Wer weitergeht oder neu lädt, hat den Abend beendet: So mischt er sich nie mit einem neuen */
+let weg=null,wegT=0;
+function vergiss(){weg=null;document.querySelector('#toast .ab-x')?.parentElement.remove()}
+ACT.abendFertig=()=>{if(zuFrueh())return;const o=lies();vergiss();loesche();go('home');if(!o||view!=='home')return;
+  weg=o;wegT=Date.now();toast('Abend beendet<button class="ab-x" data-act="abendZurueck">Rückgängig</button>',8000)};
+// Der zweite Tipp eines Doppeltipps auf „Fertig“ trifft oft genau hier
+ACT.abendZurueck=()=>{if(Math.abs(Date.now()-wegT)<500)return;const o=weg;vergiss();if(o&&!lies()){schreib(o);go('abend')}};
 window.Abend={html,da:()=>!!lies(),lies,stand,titel,eintragen,ueberschrift};
 // Ein abgelaufener oder kaputter Abend bleibt nicht liegen
 if(!lies())loesche();

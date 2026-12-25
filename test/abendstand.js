@@ -17,8 +17,11 @@ ok(!await p.$('.ab')&&await E(()=>A().s.length)===1,'nach dem ersten Spiel steht
 await E(()=>spiele([ICH,g('Tom'),g('Mia'),g('Jonas')],1,[[[20,3],[1,1],[20,1]],[[20,1]]]));await erg();
 ok(/Heute: Lena 1, Tom 1, Mia 0, \+1/.test(await p.textContent('.ab-z')),'ab dem zweiten Spiel: '+await p.textContent('.ab-z'));
 ok(await E(()=>{const h=document.querySelector('.hero').getBoundingClientRect(),a=document.querySelector('.ab').getBoundingClientRect();return a.top>=h.bottom&&a.height<60}),'Zeile steht ruhig unter der Siegerkarte');
+const offen=()=>E(()=>document.querySelector('.ab-z')?.getAttribute('aria-expanded')==='true'&&!!document.querySelector('.ab-e')?.checkVisibility());
+await p.click('.ab-z');await p.waitForTimeout(700);const y0=await E(()=>scrollY);await E(()=>go('summary'));ok(await offen()&&/Heute: 2 Spiele/.test(await p.textContent('.ab-z')),'neu gezeichnetes Ergebnis: aufgeklappt bleibt aufgeklappt');ok(await E(()=>scrollY)===y0,'und die Seite springt nicht');
+if(await offen())await p.click('.ab-z');await E(()=>go('summary'));ok(!await offen(),'zugeklappt bleibt zugeklappt');await p.click('.ab-z');
 await p.click('[data-act=again]');ok(await E(()=>view)==='game','Revanche startet wie immer');
-await E(()=>{while(G.over===null)zug(G.ps[G.cur].name==='Lena'?[[20,3],[1,1],[20,2]]:[[1,1],[1,1],[1,1]])});await erg();ok(await E(()=>St())==='Lena 2, Tom 1, Mia 0, Jonas 0','Revanche zählt mit, gedrehte Reihenfolge stört nicht');
+await E(()=>{while(G.over===null)zug(G.ps[G.cur].name==='Lena'?[[20,3],[1,1],[20,2]]:[[1,1],[1,1],[1,1]])});await erg();ok(await E(()=>St())==='Lena 2, Tom 1, Mia 0, Jonas 0','Revanche zählt mit, gedrehte Reihenfolge stört nicht');ok(!await offen(),'nach dem neuen Spiel ist die Zeile wieder zu');
 await lade();ok(await E(()=>St())==='Lena 2, Tom 1, Mia 0, Jonas 0','Neuladen: Stand ist noch da');
 await E(()=>{startGame('x01',{start:101,out:1,legs:1},[ICH,g('Tom'),g('Mia'),g('Jonas')]);zug([[20,1],[20,1],[1,1]])});await lade();
 ok(await E(()=>!!G&&G.over===null),'Neuladen mitten im Spiel: Spiel läuft weiter');
@@ -44,7 +47,14 @@ await p.reload();await p.waitForFunction(()=>window.Abend&&me());await p.waitFor
 await p.click('[data-act=abendWeiter]');ok(await E(()=>A().s.length)===7,'Weiterspielen behält den Stand');
 await E(()=>spiele([ICH,g('Tom')],1));await erg();ok(await E(()=>A().s.length)===8,'danach geht der Abend weiter');
 await p.click('.ab-z');await p.click('.ab-e');await p.waitForTimeout(300);await p.goBack();await p.waitForTimeout(400);ok(await E(()=>view)==='summary','Zurück führt zum Ergebnis');
-await E(()=>go('abend'));await p.waitForTimeout(800);await p.click('[data-act=abendFertig]');ok(await E(()=>view==='home'&&!A()&&localStorage.getItem('180.abend')===null),'Fertig löscht den Abend');
+await E(()=>go('abend'));await p.waitForTimeout(800);const vor=await E(()=>localStorage.getItem('180.abend')),X='#toast [data-act=abendZurueck]',fertig=async()=>{await E(()=>go('abend'));await p.waitForTimeout(800);await p.click('[data-act=abendFertig]')};
+await p.click('[data-act=abendFertig]');ok(await E(()=>view==='home'&&!A()&&localStorage.getItem('180.abend')===null),'Fertig beendet den Abend');
+const x=await p.$(X);ok(!!x&&/Abend beendet\s*Rückgängig/.test(await p.textContent('#toast')),'auf der Startseite steht „Abend beendet“ mit „Rückgängig“');if(!x)throw Error('kein Rückgängig');
+await p.waitForTimeout(100);await E(()=>ACT.abendZurueck());ok(await E(()=>view==='home'&&!A()),'zweiter Tipp eines Doppeltipps holt nichts zurück');
+await p.waitForTimeout(600);ok((await x.boundingBox()).height>=44,'„Rückgängig“ ist groß genug');await p.click(X);ok(await E(()=>view)==='abend'&&await E(()=>localStorage.getItem('180.abend'))===vor&&!await p.$(X),'Rückgängig holt den Abend genau so zurück');
+await fertig();await p.reload();await p.waitForFunction(()=>window.Abend&&me());await E(hilfen);ok(!await p.$(X)&&await E(()=>{ACT.abendZurueck();return!A()&&view==='home'}),'nach dem Neuladen ist er beendet, nichts kommt zurück');
+await E(v=>{localStorage.setItem('180.abend',v)},vor);await fertig();await p.waitForTimeout(600);await E(()=>{startGame('x01',{start:101,out:1,legs:1},[ICH,g('Tom')])});ok(!await p.$(X)&&await E(()=>{ACT.abendZurueck();return!A()&&view==='game'}),'neues Spiel begonnen: „Rückgängig“ ist weg und holt nichts zurück');
+await E(()=>{while(G.over===null)zug(G.cur===0?[[20,3],[1,1],[20,2]]:[[1,1],[1,1],[1,1]])});await erg();ok(await E(()=>{ACT.abendZurueck();return A().s.length===1&&St()==='Lena 1, Tom 0'}),'der neue Abend zählt nur das neue Spiel');await E(()=>localStorage.removeItem('180.abend'));
 
 console.log('Was nicht zählt');
 await E(()=>spiele([ICH,b()],0));ok(!await E(()=>A()),'allein gegen den Bot');

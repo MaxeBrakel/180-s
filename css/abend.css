@@ -7,6 +7,8 @@
 #abAuf p{display:flex;justify-content:space-between;gap:12px;margin:0;padding:9px 14px;border-top:1px solid var(--b-wire);font-size:16px}
 #abAuf p>span{min-width:0;overflow-wrap:anywhere}#abAuf p>b{flex:none;color:var(--b-chalk)}
 #app .ab-e{display:block;width:calc(100% - 28px);min-height:48px;margin:8px 14px 14px;background:var(--b-raise);color:var(--b-chalk)}
+/* „Abend beendet“ mit „Rückgängig“ im Meldungsfeld */
+#toast .ab-x{pointer-events:auto;min-height:44px;margin:-10px -12px -10px 6px;padding:0 12px;border:0;background:none;box-shadow:none;color:inherit;font:inherit;text-transform:none;letter-spacing:0;text-decoration:underline;text-underline-offset:3px}
 /* Kleinste Handys: Zeile und „Bild teilen“ passen zusammen über „Revanche“ */
 @media (max-height:600px) and (max-width:480px){#app .fa-erg:has(.ab){gap:8px}#app .fa-erg:has(.ab) .hero{padding:8px 14px 10px!important}#app .fa-erg:has(.ab) .hero>div:first-child{width:56px!important;height:62px!important}#app .fa-erg:has(.ab) .hero h1{font-size:42px!important}#app .fa-erg:has(.ab) .sp-los small{display:none}}
 
