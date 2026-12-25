@@ -84,10 +84,11 @@ async function vor(g){
 /* ---------- Teilen. Der Aufruf kommt ohne Warten direkt aus dem Tipp, sonst lehnt das iPhone ab ---------- */
 const kann=(()=>{try{return!!navigator.canShare?.({files:[new File([''],'a.png',{type:'image/png'})]})}catch{return false}})();
 const bereit=()=>!!datei&&passt(G)&&fuer===stand(G);
-let laeuft=false;
+// Manche Geräte melden nie zurück, dass das Teilen vorbei ist. Darum sperrt ein Tipp nur kurz gegen Doppeltipps
+let laeuft=0;
 async function teilen(){
-  if(laeuft)return'fehlt';if(!bereit()){nachsehen();return'fehlt'}const f=datei,o={files:[f],text:'Spiel mit: '+location.origin+location.pathname};
-  if(kann){laeuft=true;try{await navigator.share(o);return'geteilt'}catch(e){if(e?.name==='AbortError')return'abgebrochen'}finally{laeuft=false}}
+  if(Date.now()-laeuft<1000)return'fehlt';if(!bereit()){nachsehen();return'fehlt'}const f=datei,o={files:[f],text:'Spiel mit: '+location.origin+location.pathname};
+  if(kann){const t=laeuft=Date.now();try{await navigator.share(o);return'geteilt'}catch(e){if(e?.name==='AbortError'||laeuft!==t)return'abgebrochen'}finally{if(laeuft===t)laeuft=0}}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);melde();return'gespeichert'}
 
 /* ---------- Knopf im Ergebnis, unter dem Spielstand ---------- */
