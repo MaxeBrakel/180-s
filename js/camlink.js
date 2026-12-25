@@ -99,7 +99,7 @@ const _td=throwDart;throwDart=function(d,src){if(src==='tap'&&sel===null&&d&&!DE
 // Pfeile genau dort einspeisen, wo auch die eigene Kamera sie abliefert (vgl. Cam.arm)
 function apply(e,seq){
   if(e.at&&Date.now()-e.at>STALE)return;
-  if(e.t==='prall')return Prall.zeig();
+  if(e.t==='prall'){blindEv=null;return Prall.zeig()}   // „Zählt 0“ gehört zum Abpraller, nicht zu einem früheren Pfeil, den die Kamera nicht lesen konnte
   const ew=window.Einwerfen?.on();
   if(e.t==='blind')blindEv={cid:M.cid,seq,t:Date.now()};else blindEv=null;
   if(ew&&e.t==='blind')return ew.blind();if(ew&&e.t==='pull')return ew.pull();

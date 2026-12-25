@@ -1951,7 +1951,7 @@ const Leer={el:null,k:'',
   key:()=>G?G.t0+'|'+G.leg+'|'+G.log.length+'|'+G.cur:'',
   // Zugbeginn merken: Wer eben noch gezogen hat, steht oft noch an der Scheibe
   sync(){const k=this.key();if(k!==this.tk){this.tk=k;this.t=Date.now()}if(this.el&&(k!==this.k||view!=='game'||!human()||judge().done))this.weg();else if(this.el)this.text()},
-  zeig(){this.sync();if(window.Einwerfen?.on()||view!=='game'||!human()||Date.now()-this.t<4000)return;if(judge().done){if(Date.now()-wurfT>1500)next();return} // von Hand eingetragen, jetzt gezogen
+  zeig(){this.sync();if(window.Einwerfen?.on()||view!=='game'||!human()||G.online&&!window.Online?.state().mine||Date.now()-this.t<4000)return;if(judge().done){if(Date.now()-wurfT>1500)next();return} // von Hand eingetragen, jetzt gezogen
     if(!this.el){this.el=document.createElement('div');this.el.id='leerFrage';this.el.setAttribute('role','alert');$('toast').append(this.el);this.k=this.key();this.n=G.turn.length;say('Nichts erkannt')}this.text()},
   // Kommt ein Pfeil, solange die Frage offen ist, gehört er vielleicht schon dem Nächsten
   text(){const da=G.turn.length>this.n,m=MODES[G.mode].multi,a=da&&m,h=`<b>${a?'Wirft schon der Nächste?':this.n?'Aufnahme fertig?':'Nichts erkannt, daneben?'}</b><span>${a?`Dann zählt der letzte Pfeil nicht mehr für ${esc(cur().name)}.`:this.n?'Die Scheibe ist wieder frei.':'Die Kamera hat in dieser Aufnahme keinen Pfeil gesehen.'}</span><div class="lf"><button class="btn-sm" data-act="leerNein">${da?'Nein':'Ich werfe noch'}</button><button class="btn-sm btn-acc" data-act="leerJa">${a?'Ja, Nächster':'Weiter'}</button></div>`;
@@ -1960,7 +1960,7 @@ const Leer={el:null,k:'',
   ja(){if(!this.el||this.k!==this.key()||!human())return this.weg();const ds=G.turn.slice(this.n);this.weg();if(ds.length){G.turn=G.turn.slice(0,this.n);sel=null}next();if(ds.length&&human())for(const d of ds){const{src,...q}=d;throwDart(q,src)}}};
 // Kurze Bewegung vor der Scheibe, aber kein neuer Pfeil: „Abgeprallt? Zählt 0“ anbieten. Eingetragen wird nur auf Tipp. Wer einfach weiterwirft, bei dem verschwindet die Frage
 const Prall={el:null,
-  zeig(){Leer.sync();if(window.Einwerfen?.on()||view!=='game'||!human()||Leer.el||sel!==null||judge().done||Date.now()-Leer.t<1500||Date.now()-wurfT<1000)return;
+  zeig(){Leer.sync();if(window.Einwerfen?.on()||view!=='game'||!human()||G.online&&!window.Online?.state().mine||Leer.el||sel!==null||judge().done||Date.now()-Leer.t<1500||Date.now()-wurfT<1000)return;
     this.k=Leer.key();this.n=G.turn.length;this.z=Math.min(3-this.n,(this.el?this.z:0)+1);if(this.z<1)return this.weg();
     if(!this.el){this.el=document.createElement('div');this.el.id='prallFrage';this.el.setAttribute('role','status');$('toast').append(this.el)}
     this.el.innerHTML=`<b>${this.z>1?this.z+' Pfeile abgeprallt?':'Abgeprallt?'}</b><span>Zählt 0. Sonst wirf einfach weiter.</span><div class="lf"><button class="btn-sm" data-act="prallNein">Nein</button><button class="btn-sm btn-acc" data-act="prallJa">Ja, zählt 0</button></div>`;
