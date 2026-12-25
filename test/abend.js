@@ -196,7 +196,7 @@ const TEILE={
     await X.wurf(T(19));await X.wurf(T(7));await X.aendern(1,T(19,3));await X.wurf(T(3));await X.ziehen();
     // Abpraller: zählt 0, eingetragen wird er von Hand oder über die Frage der Kamera
     await X.wurf(T(20));X.log('Pfeil prallt ab');await X.k.evaluate(()=>__cam.wink(350));
-    if(await X.bis(X.p,()=>!!document.querySelector('[data-act=prallJa]'),0,3500)){await X.pruef('Frage nach dem Abpraller',{schnell:1});await X.tippe('[data-act=prallJa]','Abgeprallt, ja');X.setz({n:0,m:0,src:'tap'});await X.pruef('nach dem Abpraller')}else await X.hand(T(0,0));await X.wurf(T(5));await X.ziehen();
+    if(await X.bis(X.p,()=>!!document.querySelector('[data-act=prallJa]'),0,3500)){await X.pruef('Frage nach dem Abpraller',{schnell:1});await X.p.waitForTimeout(450);await X.tippe('[data-act=prallJa]','Abgeprallt, ja');X.setz({n:0,m:0,src:'tap'});await X.pruef('nach dem Abpraller')}else await X.hand(T(0,0));await X.wurf(T(5));await X.ziehen();
     // knapp am Draht
     const a=(X.R()<.5?1:-1)*8.4;await X.wurf(T(18),{q:at(18,1,a)});await X.wurf(T(20));await X.wurf(T(1));await X.ziehen();
     // Rückgängig in die Aufnahme davor und dort berichtigen
