@@ -1912,8 +1912,8 @@ Bild ${work.width}×${work.height} · Bilder ${D.fr||0} · ausgewertet ${D.fd||0
 Stillstand ${D.stall||0} · Neustarts ${D.kick||0} · Zug ${human()?'Spieler':'Bot/aus'}
 Fehler ${D.err||'keiner'}${window.CamFrage?.info()?'\n'+CamFrage.info():''}</div>
   <div class="row" style="gap:8px;margin-top:12px"><button class="btn-acc grow" data-act="camRestart">Neu starten</button><button class="btn-sm btn-ghost" data-act="camGo">Zur Kamera</button></div>${window.CamLog?.n()?'<button class="btn-sm" style="margin-top:8px;width:100%" data-act="camLog">Spiel verschicken</button>':''}`)}
-function drawMini(){for(const c of[$('mini'),$('miniG')])if(c)malMini(c)}
-function malMini(c){const w=Math.min(480,work.width),h=Math.round(work.height*w/work.width);if(c.width!==w){c.width=w;c.height=h}const x=c.getContext('2d');x.drawImage(work,0,0,w,h);
+function drawMini(){const c=$('miniG')||$('mini');if(c)malMini(c)}   // ist das große Bild offen, liegt das kleine verdeckt dahinter
+function malMini(c){const w=Math.min(480,work.width),h=Math.round(work.height*w/work.width);if(c.width!==w||c.height!==h){c.width=w;c.height=h}const x=c.getContext('2d');x.drawImage(work,0,0,w,h);
   }
 /* Neue Version da? Handy-Browser halten die Seite sonst bis zu 10 Minuten im Cache */
 const BUILD=document.querySelector('meta[name=build]')?.content||'';let updWait=null;

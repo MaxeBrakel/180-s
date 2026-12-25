@@ -38,7 +38,7 @@ function takt(){
   schild(l);
   const spiel=G&&view==='game'&&G.over===null,zeig=spiel&&l&&l.t&&Date.now()-seit>=l.warte&&zu!==k;
   if(l?.f==='gruen')zu='';
-  if(zeig){if(an!==k||!document.getElementById('camAlarm')){an=k;balken(l)}if(l.f==='rot'&&!gemeldet){gemeldet=true;sfx('camweg')}}
+  if(zeig){if(an!==k||!document.getElementById('camAlarm')){an=k;balken(l)}if(l.f==='rot'&&!gemeldet){gemeldet=true;if($('miniG'))closeModal();   /* sonst läge die Warnung hinter dem großen Bild */sfx('camweg')}}
   else if(an){an='';const e=document.getElementById('camAlarm');
     // Kurz bestätigen, dass es wieder geht, danach verschwindet der Balken
     if(gemeldet&&spiel&&(l?.f==='gruen'||l?.f==='gelb'&&!l.t)){e.className='gut';e.innerHTML='<div><b>Kamera läuft wieder</b><span>Du kannst weiterwerfen.</span></div>';sfx('camda');setTimeout(()=>{if(!an)e.remove()},2600)}else e?.remove();
