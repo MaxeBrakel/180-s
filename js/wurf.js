@@ -141,7 +141,7 @@ function sauber(o){const ob=q=>q&&typeof q==='object'&&!Array.isArray(q),r={e:[]
   return r}
 const tippVon=(id,t)=>TIPPS[id]?.find(q=>q.id===t)||null;
 /* Vor der Übung: Läuft ein Hinweis, gilt der Tipp ab der sechsten Aufnahme. Die ersten fünf bleiben wie immer, sonst fehlt der Vergleich.
-   Wer den Tipp zeigt, setzt G.wurfTipp=id, sonst wird aus dieser Übung nichts gelernt */
+   Wer den Tipp zeigt, muss G.wurfTipp=id setzen. Fehlt es, gilt die Übung als „ohne Tipp“ und verfälscht das gemessene Warmwerfen */
 function tipp(st,wer='H'){const h=sauber(st?.wurf).h,q=h&&tippVon(h.id,h.t);return q?{id:q.id,ab:5,erst:wer==='J'?'Erst fünf wie immer!':'Erst fünf wie immer.',kopf:wer==='J'?'Jetzt mit Tipp!':'Jetzt mit Tipp.',probier:q.probier,zeig:q.zeig}:null}
 /* Nach der Übung: speichert, lernt und sagt genau eine Sache */
 function danach(st,e,wer='H',r=Math.random){const w=st.wurf=sauber(st.wurf);
