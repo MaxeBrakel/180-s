@@ -53,7 +53,11 @@ function zeichne(c,D,fig,beispiel){
 
 /* ---------- Wann es einen Bericht gibt ---------- */
 // Der Sieger muss sein Ziel wirklich geworfen haben: Online kann ein Spiel auch durch Aufgeben enden
-const passt=G=>{if(!G||G.mode!=='x01'||G.over==null||G.ps.length!==2||G.frag||!G.visits?.length||window.SiegFrage?.offen())return false;const w=G.ps[G.over],o=G.o;return o.sets?(w.sets||0)>=o.sets:w.legs>=(o.legs||1)};
+const passt=G=>{
+  // VORLÄUFIG, nur bis Karls Siegfrage (js/siegfrage.js) mit Update 3 live ist: online kein Knopf. Dort geht die Sicherheit des letzten Pfeils
+  // im Protokoll verloren, g.frag greift nicht. Zum Freischalten genau die nächste Zeile löschen und in test/bericht.js die Zeile mit ONLINE-SPERRE auf true stellen
+  if(G?.online)return false;
+  if(!G||G.mode!=='x01'||G.over==null||G.ps.length!==2||G.frag||!G.visits?.length||window.SiegFrage?.offen())return false;const w=G.ps[G.over],o=G.o;return o.sets?(w.sets||0)>=o.sets:w.legs>=(o.legs||1)};
 // Alles, was im Bild steht. Ändert eine Korrektur etwas daran, wird das Bild neu gerechnet
 const stand=G=>JSON.stringify([G.t0,G.over,G.o,G.ps.map(p=>[p.name,p.legs,p.sets,p.pid]),G.visits.map(v=>[v.p,v.sum,v.n,v.co]),G.legLog]);
 // Zählt das Spiel, obwohl der letzte Pfeil noch ein Fragezeichen hatte, gibt es kein Bild

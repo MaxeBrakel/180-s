@@ -39,6 +39,11 @@ if(await p.evaluate(()=>!!window.SiegFrage)){r=await p.evaluate(()=>{next();retu
 else{await p.evaluate(()=>next());await p.waitForFunction(()=>view==='summary');await p.waitForTimeout(900);ok(!await p.$('.be-knopf')&&!await p.evaluate(()=>Bericht.datei()),'ohne Antwort weiter: kein Knopf, kein Bild');
   await p.evaluate(()=>{los(ich(),gast('Kim'),1);zug(...A);zug(...D);throwDart({n:20,m:3},'tap');throwDart({n:11,m:3},'tap');throwDart({n:14,m:2,conf:.3,x:0,y:0},'cam');sel=2;throwDart({n:14,m:2},'tap');next()});await fertig(p);ok(true,'Pfeil bestätigt, dann weiter: Bild ist da');
   r=await p.evaluate(()=>{window.SiegFrage={offen:()=>true};const x=Bericht.passt(G);delete window.SiegFrage;return x});ok(!r,'solange die Siegfrage offen ist, gibt es kein Bild')}
+{ // Vor Ort: erst ein fertiges Bild, dann ein Spiel mit unsicherem letztem Pfeil, der vor dem Weiter korrigiert wird
+  await p.evaluate(()=>{los(ich(),gast('Kim'),1);zug(...A);zug(...D);zug(...F)});await fertig(p);
+  r=await p.evaluate(()=>{window.alt=Bericht.datei();los(ich(),gast('Kim'),1);zug(...A);zug(...D);throwDart({n:20,m:3},'tap');throwDart({n:11,m:3},'tap');throwDart({n:14,m:2,conf:.3,x:0,y:0},'cam');return[Bericht.bereit(),Bericht.datei()===alt,raus.length]});ok(!r[0]&&!r[1],'unsicherer letzter Pfeil: das Bild vom Spiel davor ist weg');
+  r=await p.evaluate(()=>{const n=raus.length;Bericht.teilen();return raus.length===n});ok(r,'und lässt sich nicht teilen');
+  await p.evaluate(()=>{sel=2;throwDart({n:14,m:1},'tap');next();zug(...D);zug([7,2])});await fertig(p);r=await p.evaluate(()=>[Bericht.datei()!==alt,G.visits.at(-1).sum,Bericht.zahlen(G).k.find(k=>k.t[0]==='Höchstes')?.z]);ok(r[0]&&r[1]===14&&r[2]===14,'korrigiert: ein neues Bild mit dem korrigierten Finish '+JSON.stringify(r))}
 console.log('Wo der Knopf erscheint');
 const zeigt=async(t,soll,fn)=>{await p.evaluate(fn);await p.evaluate(()=>{if(view!=='summary')go('summary')});await p.waitForTimeout(150);ok(!!await p.$('.be-knopf')===soll,t+(soll?': Knopf da':': kein Knopf'))};
 await zeigt('gegen Bot',true,()=>{los(ich(),{kind:'bot',bot:3,name:BOTS[3].n||'Bot'},1);zug(...A);if(cur().kind==='bot'){clearTimeout(botTimer);zug(...D)}zug(...F)});await fertig(p);await bild(p,'app-bot');
@@ -46,7 +51,8 @@ await zeigt('drei Spieler',false,()=>{los(ich(),gast('Kim'),1,[gast('Ole')]);zug
 await zeigt('allein',false,()=>{startGame('x01',{start:301,out:2,legs:1},[ich()]);zug(...A);zug(...F)});
 await zeigt('Cricket',false,()=>{startGame('cricket',{rounds:1},[ich(),gast('Kim')]);zug([20,3]);zug([1,1])});
 await zeigt('mit Sätzen',true,()=>{startGame('x01',{start:301,out:2,legs:1,sets:2},[ich(),gast('Kim')]);for(let i=0;i<40&&G.over===null;i++){const v=G.ps[G.cur].rem;if(G.cur===0)v===301?zug(...A):zug(...F);else zug(...D)}});
-await zeigt('online zu Ende gespielt',true,()=>{los(ich(),gast('Kim'),1);zug(...A);zug(...D);zug(...F);G.online={gid:'x',seats:['a','b'],out:[]};go('summary')});
+await zeigt('online zu Ende gespielt',false/* ONLINE-SPERRE: true, sobald Karls Siegfrage live ist */,()=>{los(ich(),gast('Kim'),1);zug(...A);zug(...D);zug(...F);G.online={gid:'x',seats:['a','b'],out:[]};go('summary')});
+await zeigt('Ziel nicht geworfen',false,()=>{los(ich(),gast('Kim'),2);zug(...A);zug(...D);G.over=0;go('summary')});
 await zeigt('online aufgegeben',false,()=>{los(ich(),gast('Kim'),2);zug(...A);zug(...D);G.online={gid:'y',seats:['a','b'],out:['b']};G.over=0;go('summary')});
 console.log('Lange Namen, gleich große Doppelnamen');
 for(const[k,a,b]of[['lang','Wilhelmine Ärger','Maximilian Öster'],['lang2','Wilhelmina12345Ö','Jo']]){await p.evaluate(([a,b])=>{G=null;los(gast(a),gast(b));bisZumSchluss();zug([15,3],[8,2])},[a,b]);await fertig(p);r=await p.evaluate(()=>Bericht.zahlen(G).k[0]);ok(r.z===180&&r.w.length===2&&r.w.every(x=>/, 2 Mal$/.test(x)),k+': '+r.w.join(' / '));await bild(p,'app-'+k);if(O)await p.screenshot({path:`${O}/knopf-${k}.png`})}
