@@ -3,6 +3,7 @@
    2. Fenster springen beim Umschalten nicht nach oben und haben immer ein sichtbares Schließen.
    3. Unterseiten haben oben links einen Zurück-Knopf (auf dem iPhone als App gibt es keine Browserleiste).
    4. Wird ein Knopf zwischen Antippen und Loslassen neu gezeichnet, verschluckt der Browser den Tipp. Er wird hier nachgeholt.
+   5. Ein Doppeltipp auf ein Fenster oder eine Meldung fällt nicht auf das durch, was darunter liegt.
    Muss als letztes Skript geladen werden. */
 (()=>{
 try{history.scrollRestoration='manual'}catch{}
@@ -37,6 +38,12 @@ openModal=function(){
   if(!d.querySelector('.mo-x'))d.insertAdjacentHTML('afterbegin','<button class="mo-x" data-act="closeM" aria-label="Schließen">×</button>');
   if(alt&&t===d.querySelector('h2')?.textContent){d.style.animation='none';d.scrollTop=y;queueMicrotask(()=>{if(d.isConnected&&!d.contains(document.activeElement?.closest?.('input')))d.scrollTop=y})}   // manche Zeilen kommen erst nach dem Öffnen dazu
   return r};
+
+/* Doppeltipp: Der erste Tipp schließt das Fenster, der zweite träfe sonst „Daneben“ oder die Scheibe darunter. Es zählt die Zeit des Fingers, nicht die der Bearbeitung */
+let oben=null;
+window.addEventListener('click',e=>{if(!e.isTrusted)return;const f=e.target.closest?.('#modal,#toast,#nah,#cheer,#legBild,#pcStage'),v=oben;
+  if(v&&!f&&e.timeStamp-v.t<400&&Math.hypot(e.clientX-v.x,e.clientY-v.y)<24){e.stopImmediatePropagation();e.preventDefault();return}
+  oben=f?{t:e.timeStamp,x:e.clientX,y:e.clientY}:null},true);
 
 /* Verschluckte Tipps nachholen */
 let runter=null,gezaehlt=0;
