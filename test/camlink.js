@@ -212,6 +212,15 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
   await m.evaluate(()=>{closeModal();startGame('x01',{start:301,out:1,legs:1},[{kind:'p',pid:me().id,name:me().name}])});
   ok(await until(c,()=>CamLink.devState.wst==='voll',8000)&&await until(m,()=>$('camPill').textContent.includes('ziehen'),5000),'Pfeil steckt: nicht übernommen, Hauptgerät zeigt „ziehen“');
   await show([]);ok(await ready(),'gezogen: von selbst übernommen');
+  console.log('7c) Netz auf dem Kamera-Handy verzogen, Scheibe leer: Rückfrage auf dem Spielhandy');
+  const schief=()=>c.evaluate(()=>{const w=CamLink.devState.w,k=w.cal;w.sure=false;w.cal=Vision.calibrate(Vision.ref.map(([x,y],i)=>{const q=Vision.map(k.H,x,y);return[q[0]+(i%2?5:-5),q[1]+(i<2?5:-5)]}),k.w,k.h);w.merk(false);w.reset()});
+  await schief();ok(await until(m,()=>Frei.offen(),20000),'Spielhandy fragt „Ist die Scheibe leer?“');
+  await m.click('#modal [data-act=closeM]');await sleep(4000);ok(!await m.evaluate(()=>Frei.offen())&&await c.evaluate(()=>CamLink.devState.w.voll),'Nein: Kamera wartet, keine zweite Frage');
+  await c.evaluate(()=>CamLink.devState.w.reset());await sleep(3000);await schief();ok(await until(m,()=>Frei.offen(),20000),'neuer Anlass: neue Frage');
+  await m.click('#modal [data-c=leer]');ok(await until(c,()=>CamLink.devState.wst==='ready',8000)&&await until(m,()=>!Frei.offen(),4000),'Ja am Spielhandy: Kamera-Handy ist bereit');
+  await schief();await c.evaluate(()=>{CamLink.devState.locked=false;CamLink.devState.lockT=Date.now()+60000});ok(await until(c,()=>Frei.offen(),20000),'entsperrtes Kamera-Handy fragt auch');
+  await c.click('#modal [data-act=camLeer]');ok(await until(c,()=>CamLink.devState.wst==='ready',8000)&&await until(m,()=>!Frei.offen(),4000),'Ja am Kamera-Handy: bereit, Frage am Spielhandy geht zu');
+  await c.evaluate(()=>{CamLink.devState.w.sure=Cam.sure=false;CamLink.devState.locked=true});
   await dart(20,1,0,'20');
   await m.reload();await sleep(1500);
   ok(await until(m,()=>CamLink.main.peer&&CamLink.main.conn==='on',10000),'nach Neuladen wieder verbunden');
