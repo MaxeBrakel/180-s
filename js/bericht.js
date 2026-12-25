@@ -48,7 +48,7 @@ function zeichne(c,D,fig,beispiel){
   // Kacheln: nur was es in diesem Spiel wirklich gab. Schrift mindestens 40 px, das sind 12 px auf einem 320 px breiten Chatbild
   const n=D.k.length,L=20,w=(B-L*(n-1))/n,y=T+H+20,h=1294-y;D.k.forEach((k,i)=>{const a=M+i*(w+L);rund(x,a,y,w,h,40,F[k.f]);
     text(x,String(k.z),a+26,y+150,{d:1,g:138,f:F.tinte,max:w-52});k.t.forEach((t,j)=>text(x,t,a+26,y+206+j*46,{g:44,f:F.tinte,max:w-44}));
-    k.w.slice(0,2).forEach((t,j)=>text(x,t,a+26,y+(k.w.length>1?306:316)+j*46,{g:42,w:400,f:F.tinte,max:w-44}))});
+    const W=k.w.slice(0,2);x.font='400 42px BildFigtree';const g=Math.min(42,...W.map(t=>42*(w-44)/x.measureText(t).width))|0;/* zwei Namen immer gleich groß */W.forEach((t,j)=>text(x,t,a+26,y+(W.length>1?306:316)+j*46,{g,w:400,f:F.tinte}))});
 }
 
 /* ---------- Bild vorbereiten ---------- */
