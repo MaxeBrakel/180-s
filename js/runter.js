@@ -19,7 +19,10 @@ function rollen(sc,z,vor){
 function flug(m,w,sc){if(!sc)return;const b=sc.getBoundingClientRect();if(!b.width)return;
   const e=document.createElement('div');e.className='rz-f m'+m;e.textContent='−'+w;e.setAttribute('aria-hidden','true');document.body.appendChild(e);
   // Startet direkt über der Restzahl, in flachen Zeilen links daneben, und fällt hinein. So bleiben Rest, Finish-Weg und Pfeil-Felder frei
-  const k=sc.closest('.ps')?.getBoundingClientRect()||b,H=e.offsetHeight,oben=b.top-k.top>H*.7,x1=b.left+b.width/2,y1=b.top+b.height*.55,x0=oben?x1:b.left-e.offsetWidth/2,y0=oben?b.top-H*.42:y1,t=(x,y,s)=>`translate(${x}px,${y}px) translate(-50%,-50%) scale(${s})`;
+  const k=sc.closest('.ps')?.getBoundingClientRect()||b,H=e.offsetHeight,oben=b.top-k.top>H*.7,x1=b.left+b.width/2,y1=b.top+b.height*.55,W=e.offsetWidth,
+    // Füllt die Zahl die ganze Karte, ist links kein Platz: dann kleiner oben rechts in der Karte, neben dem Namen
+    eck=!oben&&b.left-W<k.left,g=eck?Math.max(.5,Math.min(1,(b.top-k.top)/H)):1,
+    x0=eck?k.right-W*g/2-8:oben?x1:b.left-W/2,y0=eck?k.top+H*g/2+4:oben?b.top-H*.42:y1,t=(x,y,s)=>`translate(${x}px,${y}px) translate(-50%,-50%) scale(${s*g})`;
   e.animate([{transform:t(x0,y0,.5),opacity:0},{transform:t(x0,y0,1.06),opacity:1,offset:.3},{transform:t(x0,y0,1),opacity:1,offset:.55,easing:'cubic-bezier(.6,0,.9,.6)'},{transform:t(x0+(x1-x0)*.9,y0+(y1-y0)*.9,.72),opacity:1,offset:.92},{transform:t(x1,y1,.55),opacity:0}],{duration:FLUG,fill:'both'}).onfinish=()=>e.remove();setTimeout(()=>e.remove(),FLUG+400);return e}
 const FLUG=520;
 const _upd=updPlay;

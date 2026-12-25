@@ -1,0 +1,60 @@
+/* 180's Spielansicht, Feinschliff (Entwurf Juri, gehört zu css/spiel-fein.css). Nur Darstellung:
+   1. Wer wirft, bekommt die breitere Karte. Ab drei Spielern steht er links groß, die anderen untereinander rechts.
+   2. Eine Pfeilreihe: Das leere Feld zeigt das Ziel, nach dem Wurf den Treffer. Die Zeile darüber sagt nur noch, was danach kommt.
+   3. Die letzte Aufnahme bleibt an festem Platz stehen, mit „Stimmt nicht“. */
+(()=>{
+const ruhig=matchMedia('(prefers-reduced-motion:reduce)'),
+  platz=matchMedia('(min-width:700px) and (min-height:560px), (orientation:portrait) and (min-height:601px)'),DAUER=280;
+let W=null,FRAGE=false;   // FRAGE: über „Stimmt nicht“ zurückgeholt, die Zeile sagt, wie es weitergeht
+function karten(p,sc){
+  const n=G.ps.length,k=String(G.online?.gid||G.t0),viele=n>2&&G.mode==='x01'&&platz.matches&&!$('pad');
+  p.classList.toggle('fein',G.mode==='x01'||G.mode==='cricket'&&n>1);p.classList.toggle('fein3',viele);p.classList.toggle('fein-viele',n>2);p.classList.toggle('feintab',G.mode==='cricket'&&n>1&&!(n>2&&quer.matches));
+  sc.classList.toggle('w0',n===2&&G.cur===0);sc.classList.toggle('w1',n===2&&G.cur===1);
+  const F=[...sc.querySelectorAll('.ps')],jetzt=performance.now();
+  if(W?.k===k&&W.viele===viele&&W.cur!==G.cur)W={...W,cur:G.cur,t:jetzt,alt:W.neu,war:W.cur};
+  else if(W?.k!==k||W.viele!==viele)W={k,viele,cur:G.cur,t:-1e9,alt:[],war:-1};
+  const vor=jetzt-W.t;
+  // Der Wechsel ab drei Spielern: neuer Werfer und getauschte Zeile blenden um, verschobene Zeilen gleiten nach
+  gleiten(F,vor);
+  if(viele)W.neu=F.map(e=>e.offsetTop);
+  if(viele&&vor<DAUER&&!ruhig.matches)F.forEach((e,i)=>{const d=(W.alt[i]??0)-W.neu[i],tausch=i===W.cur||i===W.war;if(!tausch&&!d)return;
+    // Die Flächen bleiben stehen, nur Name und Zahl blenden um. So flackert das Rot nicht
+    const o={duration:DAUER,easing:'ease-out'};if(tausch)e.querySelectorAll('.pl,.sc,.strip,.lg').forEach(x=>{x.animate([{opacity:0},{opacity:1}],o).currentTime=vor});
+    else e.animate([{transform:`translateY(${d}px)`},{transform:'none'}],o).currentTime=vor})}
+// Zu zweit gleitet das Rot: aus der alten Karte hinaus, auf derselben Seite in die neue hinein (Idee Ida)
+function gleiten(F,vor){if(F.length!==2||!(vor<DAUER)||ruhig.matches||W.war<0||G.over!==null)return;
+  const s=W.cur>W.war?1:-1;F.forEach((e,i)=>{const d=document.createElement('div'),neu=i===W.cur;d.className='glut '+(neu?'weg':'rot');d.setAttribute('aria-hidden','true');e.prepend(d);
+    d.animate([{transform:'none'},{transform:`translateX(${s*101}%)`}],{duration:DAUER/2,delay:neu?DAUER/2:0,easing:neu?'ease-out':'ease-in',fill:'both'}).currentTime=vor;setTimeout(()=>d.remove(),DAUER-vor+60)})}
+// Farbe des getroffenen Felds auf der Scheibe (Idee Ida)
+const feld=d=>{if(!d?.m)return'';if(d.n===25)return d.m===2?'rot':'gruen';const k=ORDER.indexOf(d.n)%2===0;return d.m===1?(k?'schwarz':'hell'):k?'rot':'gruen'};
+// iPad quer mit Kamera: Die Tafel bekommt den Platz, die Scheibe wird zum Kontrollbild. Ein Tipp macht sie groß, bis der Nächste dran ist. Solange die Kamera die Scheibe noch sucht, bleibt sie groß zum Tippen, ebenso solange der Kamera-Balken steht
+const quer=matchMedia('(min-width:700px) and (min-height:560px) and (orientation:landscape)');let GROSS='';
+function kamera(p){const zug=G.t0+'/'+G.cur+'/'+(G.visits?.length||0)+'/'+(G.leg||0),kam=!!Cam.on&&Cam.st!=='init'&&quer.matches&&!$('pad')&&!$('camAlarm')&&!G.online&&p.classList.contains('fein')&&G.over===null,klein=kam&&sel===null&&GROSS!==zug,r=$('pRight');
+  p.classList.toggle('feinkam',klein);if(!r)return;let k=$('brettGross');
+  if(!k){k=document.createElement('button');k.id='brettGross';k.type='button';k.setAttribute('aria-label','Scheibe groß zeigen');r.append(k)}
+  k.hidden=!klein;k.onclick=()=>{GROSS=zug;updPlay();window.Passt?.lauf(true)}}
+function pfeile(){
+  const h=$('hint'),B=[...$('turn').querySelectorAll('button')],F=h.classList.contains('wm')&&sel===null?[...h.querySelectorAll('.wf')]:[];
+  B.forEach((b,i)=>{const f=F[i],c=f?.classList,t=f?.textContent,ziel=!!(t&&c.contains('ziel')&&!G.turn[i]);
+    b.classList.toggle('ziel',ziel);b.classList.toggle('zdop',ziel&&c.contains('dop'));b.classList.toggle('zjetzt',ziel&&c.contains('jetzt'));
+    const x=sel===i||b.classList.contains('unsure')?'':feld(G.turn[i]);if(x)b.dataset.f=x;else delete b.dataset.f;
+    if(ziel){b.dataset.ziel=t;b.setAttribute('aria-label',`Pfeil ${i+1}, Ziel ${t}`)}else delete b.dataset.ziel})}
+const _upd=updPlay;
+updPlay=function(){const r=_upd.apply(this,arguments),p=$('play'),sc=$('scores');if(!G||view!=='game'||!p||!sc)return r;
+  kamera(p);karten(p,sc);pfeile();
+  // Nur die allerletzte Aufnahme, auch bei Spieler fünf bis acht. Auf dem Handy teilt sie sich den Platz mit der Zeile zum Finish
+  const l=$('letzte'),b=l?.querySelector('[data-act=undo]'),z=G.mode==='x01'&&G.over===null&&G.zul?.[G.zulP],zeig=!!z&&!(G.turn.length&&G.zulP===G.cur);
+  if(l&&zeig){l.hidden=false;(l.querySelector('div')||l.insertAdjacentElement('afterbegin',document.createElement('div'))).innerHTML=`<span class="neu"><small>${esc(G.ps[G.zulP].name)}</small> ${z.d.map(esc).join(' ')} <b>${esc(String(z.s))}</b></span>`}
+  if(b){b.textContent='Stimmt nicht';b.onclick=()=>{FRAGE=true}}
+  if(!G.turn.length)FRAGE=false;else if(FRAGE&&sel===null&&!$('hint').querySelector('.btn-sm'))$('hint').innerHTML='<span><b>Pfeil antippen</b>, der nicht stimmt. Sonst Weiter.</span>';
+  p.classList.toggle('korr',!!b);
+  // Hochkant weicht die Finish-Zeile der letzten Aufnahme. „Kein Finish möglich“ zieht dann in deren Zeile um, so bleibt es lesbar und nichts verrutscht. Andere Hinweise bleiben stehen
+  const h=$('hint');p.classList.toggle('zeilefrei',!!b&&h.classList.contains('wm'));
+  if(b&&/kein finish möglich/i.test(h.textContent)&&matchMedia('(orientation:portrait) and (min-height:601px)').matches)l.querySelector('div').innerHTML=`<span class="neu"><b>Kein Finish möglich.</b> <small>Zuletzt ${esc(String(z?.s??''))}</small></span>`;
+  return r};
+// Die Kamera meldet nicht, wenn sie bereit ist: zwischen zwei Aufnahmen kurz nachsehen
+setInterval(()=>{const p=$('play');if(!G||view!=='game'||!p||G.turn.length&&!$('camAlarm')||!(Cam.on||p.classList.contains('feinkam')))return;const v=p.classList.contains('feinkam');kamera(p);if(v!==p.classList.contains('feinkam'))window.Passt?.lauf(true)},1000);
+// Namen neu einpassen, sobald die Karten ihre Breite haben
+document.addEventListener('transitionend',e=>{if(e.target.id==='scores'&&e.propertyName==='grid-template-columns')window.Passt?.lauf(true)});
+for(const m of[platz,quer])m.addEventListener('change',()=>{if(G&&view==='game')updPlay()});
+})();
