@@ -66,7 +66,7 @@
 #play #turn button.next{box-shadow:inset 0 0 0 3px var(--k-gelb)}#play #turn button.next::after{display:none}
 /* Mehr als zwei Spieler: schmaler Balken in der Zeile */
 #play #scores .ps{position:relative}
-#play #scores:not([data-n="1"],[data-n="2"]) .rz-b{height:4px}#play #scores:not([data-n="1"],[data-n="2"]) .ps:not(.now) .rz-b i{background:rgba(255,255,255,.28)}
+#play #scores:not([data-n="1"],[data-n="2"]) .rz-b{height:4px}#play #scores:not([data-n="1"],[data-n="2"]) .ps:not(.now) .rz-b i{background:rgba(255,255,255,.28)}#play #scores:not([data-n="1"],[data-n="2"]) .ps:not(.now) .rz-b s{display:none}
 #play #hint.wm .wf.ja::after{border-color:var(--b-gruen-t)}#play #hint.wm.fin .wf.ja::after{border-color:#fff}
 #play .crk svg{color:inherit}#play #extra .crk .shut svg{stroke:var(--b-gruen-t)}
 #play #hint.wm{flex:none}
