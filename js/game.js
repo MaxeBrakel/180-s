@@ -38,16 +38,16 @@ function scoresHtml(m,j,over){vorbereiten();
   return G.ps.map((p,i)=>{const t=m.tile(G,p,i,j),now=!over&&i===G.cur,win=over&&i===G.over;
     const st=now&&j.bust?' bust':now&&j.win?' out':'';
     const tag=p.kind==='bot'?`<em class="tag">Bot ${String(BOTS[p.bot].a).replace('~','Ø ')}</em>`:'';
-    const legs=G.mode==='x01'&&G.o.legs>1?`<div class="lg"><b>${p.legs}</b><small>Legs</small></div>`:'';
+    const legs=G.mode==='x01'&&G.o.legs>1?`<div class="lg"><b>${p.legs+(now&&j.win?1:0)}</b><small>Legs</small></div>`:'';
     return`<div class="ps${now?' now':''}${win?' win':''}${st}"><span class="stripe"></span>`+
       `<div class="pl">${kopf(p,i,j,over)}<div class="who"><b>${esc(p.name)}</b></div></div>`+
-      `${legs}<div class="sc">${t.big}</div><div class="strip">${tag}${stripHtml(t.sub)}</div></div>`}).join('')}
+      `${legs}<div class="sc">${t.big}</div><div class="strip${t.sub.some(([k,v])=>v==='Bust'||v==='Überworfen')?' mitbx':''}">${tag}${stripHtml(t.sub)}</div></div>`}).join('')}
 
 function cricketHtml(m,j,over){
   const live=G.ps.map((p,i)=>i===G.cur&&!over?j.mk:p.mk);
   const head=CR.map(n=>{const dead=live.every(mk=>mk[n]>=3);return`<span class="h${dead?' dead':''}">${n===25?'B':n}</span>`}).join('')+'<span class="h p">Pkt</span>';
   const rows=G.ps.map((p,i)=>{const now=!over&&i===G.cur;
-    return`<span class="who${now?' now':''}">${esc(p.name)}</span>`+CR.map(n=>{const k=live[i][n];return`<span class="c${k>=3?' shut':''}" aria-label="${n===25?'Bull':n}: ${k>=3?'zu':k+' von 3'}">${markSvg(k)}</span>`}).join('')+
+    return`<span class="who${now?' now':''}${p.name.length>8?' lang':''}">${esc(p.name)}</span>`+CR.map(n=>{const k=live[i][n];return`<span class="c${k>=3?' shut':''}" aria-label="${n===25?'Bull':n}: ${k>=3?'zu':k+' von 3'}">${markSvg(k)}</span>`}).join('')+
       // Punkte-Spalte: nur auf kleinen Handys sichtbar (css/klein.css), dort ersetzt sie die Zeilen im Scoreboard
       `<span class="p${now?' now':''}${over&&i===G.over?' win':''}" aria-label="Punkte: ${m.tile(G,p,i,j).big}">${m.tile(G,p,i,j).big}</span>`}).join('');
   return`<div class="crk" role="table" aria-label="Cricket"><span class="h"></span>${head}${rows}</div>`}

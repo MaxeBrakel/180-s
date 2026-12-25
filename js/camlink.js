@@ -262,7 +262,7 @@ const _draw=drawCam;
 drawCam=function(m){_draw(m);if(DEV){const b=document.querySelector('[data-act=camBack]');if(b)b.textContent='Zurück';return}
   if(!$('clCard')){const t=document.querySelector('#app .wrap > section.card');if(t)t.insertAdjacentHTML('beforebegin',cardHtml())}};
 const _qg=ACT.quitGame;
-ACT.quitGame=function(){_qg.apply(this,arguments);const l=document.querySelector('#modal .list');if(l)l.insertAdjacentHTML('beforeend',`<button data-act="clPair">${M.room?'Kamera-Handy: '+esc(stText()):'Zweites Handy als Kamera'}</button>`)};
+ACT.quitGame=function(){_qg.apply(this,arguments);const l=document.querySelector('#modal .list');if(!l)return;const b=`<button data-act="clPair">${M.room?'Kamera-Handy: '+esc(stText()):'Zweites Handy als Kamera'}</button>`,x=l.querySelector('.btn-hot');x?x.insertAdjacentHTML('beforebegin',b):l.insertAdjacentHTML('beforeend',b)};
 const _back=ACT.camBack;
 ACT.camBack=function(){if(DEV){if(!Cam.on)Cam.stop();go('camlink');return}return _back.apply(this,arguments)};
 const _cam=ACT.camera;

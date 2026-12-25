@@ -84,7 +84,7 @@ body.playing:has(#play) #me{display:none}
 }
 @media (min-width:700px) and (min-height:560px) and (orientation:portrait){
   #play{--tafel:26vh}
-  #play .pbar{padding-right:170px}
+  #play .pbar{padding-right:262px} /* Platz für das längste Kamera-Schild */
   #play #scores:is([data-n="1"],[data-n="2"]) .ps{min-height:25vh}
   #play .ctl{margin:0;padding:0}
 }
@@ -160,17 +160,18 @@ body.playing:has(#play) #me{display:none}
 /* Stellen: dunkel, nur das nächste Ziel leuchtet */
 #play #hint.wm.stell .wf.jetzt{background:var(--b-sisal);color:var(--b-night)}
 #play #hint.wm.stell .wk b{color:var(--b-brass)}
-/* Weit weg: Zähler und Bahn bis zum Finish-Bereich */
+/* Ohne Zusatzzeile nutzen die Felder deren Platz, die Leiste bleibt gleich hoch */
+#play #hint.wm.gross .wf{height:calc(var(--weg,40px) + 26px)}#play #hint.wm.gross .wf:is(.ziel,.frei) b{font-size:calc(var(--weg,40px) * 1.05)}#play #hint.wm.fin .wk i{font:400 20px/1 var(--f-disp)}
+/* Weit weg: Bahn bis zum Finish-Bereich */
 #play #hint.wm.fern{display:flex;flex-direction:column;justify-content:center;gap:7px;padding:6px var(--s3);min-height:calc(var(--weg,40px) + 29px)}
-#play #hint.wm.fern .fernz{display:flex;align-items:baseline;gap:8px;font:600 15px/1 var(--f-body);color:var(--b-sisal-2)}
-#play #hint.wm.fern .fernz b{font:800 calc(var(--weg,40px) * .74)/1 var(--f-disp);color:var(--b-sisal);font-variant-numeric:tabular-nums}
-#play #hint.wm.fern .bahn{height:6px;background:var(--b-wire);border-radius:3px;overflow:hidden}
+#play #hint.wm.fern .fernz{display:flex;align-items:center;gap:12px;font:600 15px/1 var(--f-body);color:var(--b-sisal-2)}
+#play #hint.wm.fern .bahn{flex:1;height:8px;background:var(--b-wire);border-radius:3px;overflow:hidden}
 #play #hint.wm.fern .bahn i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--b-red),var(--b-brass))}
 #play #hint.wm.fern small{padding:0}
 #play #hint.wm .um{animation:wegUm .42s var(--m-ease) both;animation-delay:calc(var(--i) * 70ms)}
 @keyframes wegUm{0%{transform:rotateX(90deg);opacity:0}60%{transform:rotateX(-12deg);opacity:1}100%{transform:none}}
-@media (min-width:700px) and (min-height:560px){#play{--weg:68px}#play #hint.wm small{font-size:17px;padding:5px var(--s3) 6px}#play #hint.wm .wk i,#play #hint.wm.fern .fernz{font-size:17px}#play #hint.wm.fern .bahn{height:9px}}
-@media (orientation:landscape) and (max-height:500px) and (min-width:560px),(orientation:portrait) and (max-height:600px){#play{--weg:32px}#play #hint.wm small{display:none}#play #hint.wm.fern{min-height:38px;gap:4px;padding:4px var(--s2)}}
+@media (min-width:700px) and (min-height:560px){#play{--weg:68px}#play #hint.wm small{font-size:17px;padding:5px var(--s3) 6px}#play #hint.wm .wk i,#play #hint.wm.fern .fernz{font-size:17px}#play #hint.wm.fern .bahn{height:12px}#play #hint.wm.gross .wf{height:calc(var(--weg,40px) + 37px)}#play #hint.wm.fin .wk i{font-size:30px}}
+@media (orientation:landscape) and (max-height:500px) and (min-width:560px),(orientation:portrait) and (max-height:600px){#play{--weg:32px}#play #hint.wm small{display:none}#play #hint.wm.gross .wf{height:var(--weg)}#play #hint.wm.gross .wf b{font-size:28px!important}#play #hint.wm.fern{min-height:38px;gap:4px;padding:4px var(--s2)}}
 @media (prefers-reduced-motion:reduce){#play #hint.wm .um{animation:none}}
 
 /* ---------- Wiederholung (js/nah.js) ---------- */

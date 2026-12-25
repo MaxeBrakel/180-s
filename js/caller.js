@@ -54,7 +54,7 @@ const own=()=>SET.own&&NEED.some(k=>clips[k]);
 
 /* ---------- Ansagen übernehmen ---------- */
 let inScore=false;
-const _cs=callScore;callScore=function(s){inScore=true;try{_cs(s)}finally{inScore=false}};
+const _cs=callScore;callScore=function(){inScore=true;try{_cs.apply(this,arguments)}finally{inScore=false}};
 const _say=say,_hush=hush;
 hush=function(){stop();_hush()};
 // Fehlt ein Clip, spricht die Computerstimme – lieber gemischt als stumm. Läuft noch ein Clip, wartet sie bei Anschluss-Ansagen.

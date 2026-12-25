@@ -37,13 +37,18 @@ function takt(){
   schild(l);
   const spiel=G&&view==='game'&&G.over===null,zeig=spiel&&l&&l.t&&Date.now()-seit>=l.warte&&zu!==k;
   if(l?.f==='gruen')zu='';
-  if(zeig){if(an!==k){an=k;balken(l)}if(l.f==='rot'&&!gemeldet){gemeldet=true;sfx('camweg')}}
+  if(zeig){if(an!==k||!document.getElementById('camAlarm')){an=k;balken(l)}if(l.f==='rot'&&!gemeldet){gemeldet=true;sfx('camweg')}}
   else if(an){an='';const e=document.getElementById('camAlarm');
     // Kurz bestätigen, dass es wieder geht, danach verschwindet der Balken
     if(gemeldet&&spiel&&(l?.f==='gruen'||l?.f==='gelb'&&!l.t)){e.className='gut';e.innerHTML='<div><b>Kamera läuft wieder</b><span>Du kannst weiterwerfen.</span></div>';sfx('camda');setTimeout(()=>{if(!an)e.remove()},2600)}else e?.remove();
     gemeldet=false}
   if(!spiel)gemeldet=false}
-function balken(l){let e=document.getElementById('camAlarm');if(!e){e=document.createElement('div');e.id='camAlarm';e.setAttribute('role','alert');document.body.append(e)}
+// Der Balken bekommt einen eigenen Platz in der Spielansicht, er liegt nie über Knöpfen oder Restzahlen.
+// Tablet quer: über der Scheibe oder dem Zahlenfeld. Sonst unter der Kopfzeile, auf niedrigen Bildschirmen statt der Hinweiszeile (css/farbe.css)
+const quer=matchMedia('(min-width:700px) and (min-height:560px) and (orientation:landscape)');
+function platz(e){const r=$('pRight'),k=document.querySelector('#play .pbar');if(quer.matches&&r){if(r.firstElementChild!==e)r.prepend(e)}else if(k){if(k.nextElementSibling!==e)k.after(e)}else if(!e.isConnected)document.body.append(e)}
+quer.addEventListener('change',()=>{const e=document.getElementById('camAlarm');if(e)platz(e)});
+function balken(l){let e=document.getElementById('camAlarm');if(!e){e=document.createElement('div');e.id='camAlarm';e.setAttribute('role','alert')}platz(e);
   e.className=l.f;e.innerHTML=`<div><b>${esc(l.t)}</b><span>${esc(l.u)}</span></div>${l.akt?`<button data-act="${l.akt[0]}"${l.akt[2]?` data-c="${l.akt[2]}"`:''}>${esc(l.akt[1])}</button>`:''}<button class="x" data-act="camZu" aria-label="Hinweis schließen">${window.ICON?.('close',20)||'×'}</button>`}
 function schild(l){const b=$('camPill');if(!b)return;b.dataset.f=l?l.f:'';if(!l)return;const t='Kamera '+l.kurz;
   b.hidden=false;if(l.kurz==='Pfeile ziehen')b.textContent=l.kurz;else if(b.textContent!==t)b.textContent=t}
@@ -53,5 +58,5 @@ ACT.camZu=()=>{zu=an;an='';document.getElementById('camAlarm')?.remove()};
 // Nach dem Aufwecken dieses Handys erst einmal auf das nächste Lebenszeichen warten
 document.addEventListener('visibilitychange',()=>{const m=M();if(!document.hidden&&m)m.auf=Date.now()});
 setInterval(takt,400);
-window.CamLicht={lage,takt};
+window.CamLicht={lage,takt,platz};
 })();

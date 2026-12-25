@@ -1167,7 +1167,7 @@ const MODES={
         G.leg++;G.ps.forEach(q=>{q.rem=(q.hc?Math.max(101,G.o.start-q.hc):G.o.start);q.ld=0;q.lv=0});G.cur=G.leg%G.ps.length;return}
       p.rem=j.rem;G.cur=(G.cur+1)%G.ps.length},
     tile(G,p,i,j){const live=i===G.cur&&G.over===null;return{big:live?j.rem:p.rem,sub:[['Ø',avgOf(p)],['Pfeile',p.ld+(live?G.turn.length:0)],['Letzte',p.last??'–']]}},
-    hint(G,j){const p=G.ps[G.cur];if(j.win)return{t:`Leg für ${p.name}!`};if(j.bust)return{t:'Überworfen.'};
+    hint(G,j){const p=G.ps[G.cur];if(j.win)return{t:G.ps.length>1&&canWinMatch(G,p)?`${p.name} gewinnt!`:`Leg für ${p.name}!`};if(j.bust)return{t:'Überworfen.'};
       const f=!j.done&&finHint(j.rem,3-G.turn.length,G.o.out);return f?{fin:f}:{t:j.done?'Aufnahme komplett.':`Noch ${j.rem}`}},
     aim(G,p,j){const f=j.rem<=170&&finish(j.rem,3-G.turn.length,G.o.out);if(f)return f[0];return{n:20,m:3}},
     label:G=>`${G.o.start} · ${['','Single','Double','Master'][G.o.out]} Out · ${G.o.legs>1?`First to ${G.o.legs}`:'1 Leg'}`},
@@ -1293,11 +1293,13 @@ function throwDart(d,src){
   const m=MODES[G.mode];
   if(j.win)say(m.multi?(G.mode==='x01'?`Game shot! ${cur().name}`:`${cur().name} gewinnt`):'Geschafft');
   else if(j.bust)say('Überworfen');
-  else if(j.done&&G.mode==='x01'){callScore(j.sum)}
+  else if(j.done&&G.mode==='x01')callScore(j.sum,src==='key'||matchMedia('(prefers-reduced-motion:reduce)').matches?0:520);
   else say(d.m===3?`Triple ${d.n}`:d.m===2?(d.n===25?'Bull':`Double ${d.n}`):d.m?(d.n===25?'25':String(d.n)):'Daneben');
   saveG();if(view==='game')updPlay();
 }
-function callScore(s){if(s===180){say('Hundert-achtzig!',.95,1.15);flash('180');confetti(160)}else{say(s>0?String(s):'No score');if(s>=140)flash(s,'goldc');else if(s>=100)flash(s,'goldc')}}
+// Große Summe: über der Scheibe, dort verdeckt sie weder Restzahlen noch Pfeil-Felder, und erst wenn der Wert des letzten Pfeils angekommen ist (js/runter.js)
+const mitte=()=>{const l=view==='game'?[$('board'),$('pad'),$('pRight')].map(x=>x?.getBoundingClientRect()):[];return l.find(r=>r?.width)||null};
+function callScore(s,nach=0){const wo=mitte();if(s===180){say('Hundert-achtzig!',.95,1.15);flash('180','',wo,nach);confetti(160,wo)}else{say(s>0?String(s):'No score');if(s>=100)flash(s,'goldc',wo,nach)}}
 // Knopf und Taste „Weiter“: Ein Doppeltipp darf dem nächsten Spieler keine drei Fehlwürfe geben. Gesperrt ist nur die leere Aufnahme kurz nach dem Wechsel
 let zugT=0;
 const zuFrueh=()=>!!G&&G.over===null&&!G.turn.length&&Date.now()-zugT<800;
@@ -1335,7 +1337,7 @@ function finishGame(){
   lastRes=recordGame(G);
   PAY={t0:G.t0,before,after:Object.fromEntries(ids.map(id=>[id,{coins:prof(id).coins,own:[...prof(id).own]}]))};if(G.tag&&T)tourResult(G);saveG();
   setTimeout(()=>{if(G!==g||!['game','camera','summary'].includes(view))return;   // wer das Ergebnis schon verlassen hat, wird nicht zurückgeholt
-    if(multi){say(`Spiel gewonnen, ${w.name}`,undefined,undefined,true);flash('SIEG','goldc')}else say('Training beendet',undefined,undefined,true);confetti(multi?220:120);if(view!=='summary')go('summary')},900);
+    if(multi){say(`Spiel gewonnen, ${w.name}`,undefined,undefined,true)}else say('Training beendet',undefined,undefined,true);confetti(multi?220:120);if(view!=='summary')go('summary')},900);
 }
 
 /* ---------- Auswertung, Belohnungen ---------- */
@@ -1465,10 +1467,13 @@ function sfx(k){if(!SET.sfx)return;try{AC=AC||new(window.AudioContext||window.we
   for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,k==='miss'?2:4);
   const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=k==='miss'?500:1800;g.gain.value=k==='miss'?.35:.6;s.connect(f).connect(g).connect(AC.destination);s.start(t);
   if(k==='hit'){const o=AC.createOscillator(),og=AC.createGain();o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(60,t+.08);og.gain.setValueAtTime(.4,t);og.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(og).connect(AC.destination);o.start(t);o.stop(t+.12)}}catch{}}
-function flash(t,cls=''){const d=document.createElement('div');d.className='flash';d.innerHTML=`<b class="${cls}">${esc(t)}</b>`;document.body.append(d);setTimeout(()=>d.remove(),1500)}
+function flash(t,cls='',wo,nach=0){document.querySelectorAll('.flash').forEach(e=>e.remove());const d=document.createElement('div');d.className='flash';d.innerHTML=`<b class="${cls}">${esc(t)}</b>`;
+  if(wo){d.style.cssText=`left:${wo.left}px;top:${wo.top}px;width:${wo.width}px;height:${wo.height}px`;d.firstChild.style.fontSize=Math.min(230,wo.width*.46,wo.height*.8)+'px'}
+  d.firstChild.style.animationDelay=nach+'ms';document.body.append(d);setTimeout(()=>d.remove(),1500+nach)}
 let fxP=[],fxOn=false;
-function confetti(n=150){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=$('fx'),W=c.width=innerWidth,H=c.height=innerHeight,cols=['#d3262f','#17885a','#efe7d4','#c9a14a','#f7f4ec'];
-  for(let i=0;i<n;i++)fxP.push({x:W/2+gauss()*W*.15,y:H*.35,vx:gauss()*7,vy:-6-Math.random()*10,r:4+Math.random()*5,c:cols[i%cols.length],a:Math.random()*6,va:gauss()*.3,l:120+Math.random()*60});
+// wo: Rechteck, aus dem es kommt. Dann bleibt es flach, damit die Restzahlen darüber lesbar bleiben
+function confetti(n=150,wo){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=$('fx'),W=c.width=innerWidth,H=c.height=innerHeight,cols=['#d3262f','#17885a','#efe7d4','#c9a14a','#f7f4ec'];
+  for(let i=0;i<n;i++)fxP.push({x:wo?wo.left+wo.width/2+gauss()*wo.width*.15:W/2+gauss()*W*.15,y:wo?wo.top+wo.height*.45:H*.35,vx:gauss()*7,vy:wo?-2-Math.random()*Math.sqrt(wo.height*.18):-6-Math.random()*10,r:4+Math.random()*5,c:cols[i%cols.length],a:Math.random()*6,va:gauss()*.3,l:120+Math.random()*60});
   if(!fxOn){fxOn=true;requestAnimationFrame(fxLoop)}}
 function fxLoop(){const c=$('fx'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);fxP=fxP.filter(p=>--p.l>0&&p.y<c.height+20);
   for(const p of fxP){p.vy+=.28;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.globalAlpha=Math.min(1,p.l/40);x.fillRect(-p.r,-p.r/2,p.r*2,p.r);x.restore()}
@@ -1512,12 +1517,14 @@ function vHome(){
   const date=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
   const last=p.hist.find(x=>x.avg!=null),co=st.coA?Math.round(st.coH/st.coA*100):null,pct=Math.round(L.cur/L.need*100);
   const done=ql.filter(q=>q.done).length,fmt=n=>Number(n).toLocaleString('de-DE');
-  const qTitle=su?esc(setupName(su)):'501',qSub=su?(solo?'Allein an der Scheibe. Gegner wählst du unter Spielen.':su.mode==='x01'&&su.fmt!=='single'?`${su.parts.length} Spieler`:esc(nm?gegenWen(su.parts):gegen(su.parts))):'Spieler wählen und loswerfen';
+  const qTitle=su?esc(setupName(su)):'501',qSub=su?(solo?'Allein an der Scheibe':su.mode==='x01'&&su.fmt!=='single'?`${su.parts.length} Spieler`:esc(nm?gegenWen(su.parts):gegen(su.parts))):'Spieler wählen und loswerfen';
+  // Vor dem allerersten Spiel steht in der Kachel, worum es geht
+  const qErst=solo&&su.mode==='x01'?`Du startest bei ${su.start} und zählst auf 0 herunter.${su.out===2?' Der letzte Pfeil muss ein Doppel treffen.':''}`:qSub;
   const gl=run?String(MODES[G.mode].label(G)).split(' · '):[];
   const lead=run
     ?`<button class="hub-lead" data-act="resume"><span class="hub-k">Läuft gerade</span><b class="hub-t">${esc(gl[0])}</b><span class="hub-s">${esc([...gl.slice(1),gegen(G.ps)].join(' · '))}</span><span class="hub-go">Weiterspielen</span></button>`
     :nm?`<section class="hub-start"><button class="hub-lead nochmal" data-act="quick"><span class="hub-k">Nochmal</span><span class="hub-tz"><b class="hub-t">${qTitle}</b><span class="hub-fig" aria-hidden="true">${nm.parts.slice(0,nm.parts.length>4?3:4).map(q=>`<i>${partAv(q)}</i>`).join('')}${nm.parts.length>4?`<i>+${nm.parts.length-3}</i>`:''}</span></span><span class="hub-s"><b>${solo?'Allein an der Scheibe':qSub}</b><small>${esc(spielRegeln(nm))}</small></span><span class="hub-go">Spielen</span></button><button class="hub-anp" data-act="anpassen">Anpassen</button></section>`
-    :`<button class="hub-lead" data-act="quick"><span class="hub-k">Schnellstart</span><b class="hub-t">${qTitle}</b><span class="hub-s">${qSub}</span><span class="hub-go">Spielen</span></button>`;
+    :`<button class="hub-lead" data-act="quick"><span class="hub-k">Schnellstart</span><b class="hub-t">${qTitle}</b><span class="hub-s">${qErst}</span><span class="hub-go">Spielen</span></button>`;
   const row=(act,ico,t,sub,extra='',cls='')=>`<button class="hub-row ${cls}" data-act="${act}"${extra}><span class="hub-ix">${icon(ico)}</span><span class="hub-rt"><b>${t}</b><small>${sub}</small></span></button>`;
   const stat=(v,l,cls='')=>`<div class="${cls}"><b>${v}</b><small>${l}</small></div>`;
   const game=x=>`<div class="hub-game"><span class="hub-rt"><b>${esc(x.label)}</b><small>${new Date(x.t).toLocaleDateString('de-DE',{day:'numeric',month:'short'})}${x.vs?' · gegen '+esc(x.vs):''}${x.avg!=null?' · Schnitt '+dec(x.avg):''}</small></span><span class="hub-res${x.res==='Sieg'?' win':''}">${esc(x.res??'')}</span></div>`;
@@ -1722,7 +1729,7 @@ const MK=['',ICON('mark-1',22),ICON('mark-2',22),ICON('mark-3',22)];
 function updPlay(){
   Leer.sync();
   if(!G||view!=='game')return;const m=MODES[G.mode],j=judge(),over=G.over!==null,bot=!over&&cur().kind==='bot';
-  $('pInfo').textContent=m.label(G).replace(/([^·]) (?!·)/g,'$1\u00a0');$('vBtn').textContent=SET.voice?'Ton an':'Ton aus';
+  $('pInfo').textContent=m.label(G).replace(/([^·]) (?!·)/g,'$1\u00a0');$('vBtn').innerHTML=ICON(SET.voice?'sound-on':'sound-off',24);$('vBtn').setAttribute('aria-label',SET.voice?'Ansagen sind an, ausschalten':'Ansagen sind aus, einschalten');
   $('scores').innerHTML=G.ps.map((p,i)=>{const t=m.tile(G,p,i,j),now=!over&&i===G.cur,win=over&&i===G.over;
     const sub=p.kind==='bot'?'Bot · Ø '+BOTS[p.bot].a:'';
     return`<div class="ps ${now?'now':''} ${win?'win':''}"><span class="stripe"></span><div class="pl">${partAv(p)}<div style="min-width:0"><b>${esc(p.name)}</b><small>${t.sub.slice(0,2).map(([k,v])=>`${k} <b>${v}</b>`).join(' · ')}${sub?' · '+sub:''}</small></div></div>
@@ -2008,7 +2015,7 @@ const ACT={
     const ab=window.CamAuto?.where(Vision.cut(Cam.pts,work.width,work.height));
     if(camFrom==='game'&&G&&G.over===null&&G.turn.some(d=>d.src!=='auto'))toast('Wichtig: Die Scheibe muss beim Übernehmen leer sein. Stecken noch Pfeile, erst ziehen und dann nochmal „Leere Scheibe übernehmen“.',6000);toast(ab?`Kamera eingerichtet. Die Scheibe ist aber ${ab} abgeschnitten. Dort sieht die Kamera keine Pfeile.`:Cam.fineOk?'Kalibrierung automatisch verfeinert. Scheibe frei lassen, bis „Bereit“ erscheint.':'Kamera eingerichtet. Feinabgleich nicht möglich. Punkte genau auf den äußeren Doppeldraht setzen und für gutes Licht sorgen.');go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom)},
   recExport:()=>recExport(),
-  quitGame:()=>openModal(`<h2>Spiel pausieren</h2><p class="soft" style="margin:6px 0 16px">Das Spiel bleibt gespeichert. Du kannst es auf der Startseite fortsetzen.</p><div class="list"><button class="btn-acc" data-act="closeM">Weiterspielen</button><button data-act="${G?.tag?'tour':'tab'}" data-v="home">${G?.tag?'Zum Turnier':'Zur Startseite'}</button>${window.CamLog?.n()?'<button data-act="camLog">Spiel verschicken</button>':''}<button class="btn-hot" data-act="abort">Spiel abbrechen</button></div>`),
+  quitGame:()=>openModal(`<h2>Spiel pausieren</h2><p class="soft" style="margin:6px 0 16px">Das Spiel bleibt gespeichert. Du kannst es auf der Startseite fortsetzen.</p><div class="list"><button class="btn-acc" data-act="closeM">Weiterspielen</button><button data-act="${G?.tag?'tour':'tab'}" data-v="home">${G?.tag?'Zum Turnier':'Zur Startseite'}</button>${window.CamLog?.n()?'<button data-act="camLog">Spiel verschicken</button>':''}<button class="btn-hot" data-act="abort" style="margin-top:20px">Spiel abbrechen</button></div>`),
   closeM:()=>closeModal(),
   abort:()=>{closeModal();const t=G?.tag;G=null;HIST=[];saveG();go(t&&T?'tour':'home')},
   voice:()=>{SET.voice=!SET.voice;saveS();if(SET.voice)say('Ton an');else hush();updPlay()},

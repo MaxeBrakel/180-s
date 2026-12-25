@@ -17,13 +17,12 @@ function weg(j){
     if(mein)fuss=`Dein Weg: ${mein.t}. Oder: <b>${names(mein.u)}</b>`;
     if(!fuss&&f.length>1&&d1.m===3){const l=j.rem-d1.n,r=l>1&&finish(l,left-1,out);if(r)fuss=`Bei einfacher ${d1.n}: <b>${names(r)}</b>`}
     if(!fuss&&out===2){const a=window.altRoute?.(j.rem,left);if(a)fuss=`Oder: <b>${names(a)}</b>`}
-    if(!fuss)fuss=f.length===1?`${lab(d1)} zum Sieg`:`${f.length} Pfeile zum Finish`;
-    return{art:'fin',felder,kopf:'Finish',zahl:j.rem,fuss}}
+    return{art:'fin',felder,kopf:'Finish',fuss}}
   const s=out===2&&j.rem<=230&&j.rem>1&&window.stellTipp?.(j.rem,left);
   if(s){const st=window.Stil?.statt(j.rem,left),felder=[...alt,{t:lab(s.d),k:'ziel jetzt'}];while(felder.length<3)felder.push({t:'',k:'frei'});
-    return{art:'stell',felder,kopf:'Dann Rest',zahl:s.l,fuss:st?`Dein Weg, üblich ist <b>${lab(st)}</b>`:s.r?`Danach: <b>${names(s.r.r)}</b>`:'Finish vorbereiten'}}
+    return{art:'stell',felder,kopf:'Dann Rest',zahl:s.l,fuss:(j.rem<=hoch&&left===3?'Kein Finish möglich. ':'')+(st?`Dein Weg, üblich ist <b>${lab(st)}</b>`:s.r?`Danach: <b>${names(s.r.r)}</b>`:'')}}
   if(j.rem>hoch){const p=G.ps[G.cur],start=p.hc?Math.max(101,G.o.start-p.hc):G.o.start;
-    return{art:'fern',rest:j.rem-hoch,voll:Math.max(0,Math.min(1,(start-j.rem)/Math.max(1,start-hoch)))}}
+    return{art:'fern',voll:Math.max(0,Math.min(1,(start-j.rem)/Math.max(1,start-hoch)))}}
   return null}
 const _upd=updPlay;
 updPlay=function(){_upd.apply(this,arguments);
@@ -31,11 +30,11 @@ updPlay=function(){_upd.apply(this,arguments);
   const j=judge();if(j.win||j.bust||j.done){vor=[];return}
   const h=$('hint'),w=weg(j);if(!h||!w)return;
   const frage=G.turn.some(d=>typeof unsure==='function'&&unsure(d))?'Pfeil mit <b>?</b> antippen und prüfen.':'';
-  h.className='wm '+w.art;
+  h.className='wm '+w.art+(w.art!=='fern'&&!frage&&!w.fuss?' gross':'');
   if(w.art==='fern'){vor=[];
-    h.innerHTML=`<div class="fernz"><span>Noch</span><b>${w.rest}</b><span>bis zum Finish</span></div><div class="bahn" aria-hidden="true"><i style="width:${(w.voll*100).toFixed(1)}%"></i></div>${frage?`<small>${frage}</small>`:''}`;return}
+    h.innerHTML=`<div class="fernz"><div class="bahn" aria-hidden="true"><i style="width:${(w.voll*100).toFixed(1)}%"></i></div><span>Finish</span></div>${frage?`<small>${frage}</small>`:''}`;return}
   const neu=w.felder.map(x=>x.t+x.k.split(' ')[0]);
   h.innerHTML=w.felder.map((x,i)=>`<span class="wf ${x.k}${vor.length&&vor[i]!==neu[i]?' um':''}" style="--i:${i}">${x.t?`<b>${x.t}</b>`:''}</span>`).join('')+
-    `<span class="wk"><i>${w.kopf}</i><b>${w.zahl}</b></span><small>${frage||w.fuss}</small>`;
+    `<span class="wk"><i>${w.kopf}</i>${w.zahl?`<b>${w.zahl}</b>`:''}</span>${frage||w.fuss?`<small>${frage||w.fuss}</small>`:''}`;
   vor=neu};
 })();
