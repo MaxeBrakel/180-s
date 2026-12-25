@@ -31,6 +31,7 @@ k=await sag(()=>say('Triple 20'),1).catch(()=>['?']);ok(!k.length,'einzelne Pfei
 k=await sag(()=>say('Zeit'),1);ok(k.join()==='zeit','Zeit abgelaufen',k);
 await p.evaluate(()=>startGame('cricket',{},[{kind:'human',name:'Tom'},{kind:'human',name:'Kim'}]));await p.waitForTimeout(400);
 k=await sag(()=>say('Triple 20'),1);ok(k.join()==='t020','Cricket: Treble twenty',k);k=await sag(()=>say('5'),1);ok(k.join()==='s005','Cricket: einfache Zahl englisch',k);
+{const n=await p.evaluate(async()=>{const v=Caller.thorsten.played.length;say('Kim');await new Promise(r=>setTimeout(r,900));return Caller.thorsten.played.slice(v).map(x=>x.key||'TTS:'+x.text)}).catch(e=>['?'+e.message]);ok(!n.length,'Cricket: Name ohne Aufnahme bleibt still, keine fremde Stimme',n)}
 // Umschalten, auch mitten im Laden
 await p.evaluate(()=>{ACT.callerPick()});await p.click('[data-act=cVoice][data-v=thorsten]');await leer(p);await p.click('[data-act=cHear][data-k=s060]');k=await p.evaluate(async()=>{await new Promise(r=>setTimeout(r,900));return[Caller.thorsten.state.id,Caller.thorsten.state.man?.voice,Caller.thorsten.played.map(x=>x.key).join()]});ok(k.join()==='thorsten,Thorsten,s060','Umschalten auf Thorsten',k);
 await p.reload();await p.waitForFunction(()=>window.Caller);ok(await p.evaluate(()=>Caller.thorsten.state.id)==='thorsten','bewusste Wahl bleibt nach dem Neuladen');
