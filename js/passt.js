@@ -8,7 +8,7 @@ const ZIELE=[['#scores .who>b',19,15,1],['#extra .crk .who',15,14,1],['#legBild 
 // Auch ein halber Pixel zu viel bringt schon Auslassungspunkte, darum zusätzlich die genaue Textbreite. Im schrägen Balken (#legBild) gilt sie nicht
 const R=document.createRange();
 const w=e=>{if(e.scrollWidth>e.clientWidth)return true;if(e.closest('#legBild'))return false;R.selectNodeContents(e);const s=getComputedStyle(e),p=parseFloat(s.paddingLeft)+parseFloat(s.paddingRight);
-  return R.getBoundingClientRect().width>e.getBoundingClientRect().width-p+.05};   // clientWidth ist gerundet, das reichte für Auslassungspunkte
+  return R.getBoundingClientRect().width>e.getBoundingClientRect().width-p+.005};   // clientWidth ist gerundet, das reichte für Auslassungspunkte
 const formen=n=>{const t=n.trim().split(/\s+/);if(t.length<2)return[];return[`${t.slice(0,-1).join(' ')} ${t.at(-1)[0]}.`,t[0]]};
 function setze(e,min){e.style.fontSize='';const cs=parseFloat(getComputedStyle(e).fontSize);if(!w(e))return true;if(cs<=min)return false;
   let g=Math.max(min,Math.floor(cs*e.clientWidth/e.scrollWidth*2)/2);
