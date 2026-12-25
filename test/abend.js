@@ -31,7 +31,7 @@ class X01{
     const n=j.win?j.u:3;p.ld+=n;p.lv++;this.vis.push({p:this.cur,leg:this.leg,sum:j.sum,n,ds,f9:p.lv<4,coA,win:!!j.win});this.turn=[];
     if(j.win){p.l++;this.legs.push({p:this.cur,darts:p.ld});if(p.l>=this.ft){this.over=this.cur;p.rem=0;return}this.leg++;for(const q of this.ps)Object.assign(q,{rem:this.start,ld:0,lv:0});this.cur=this.leg%this.ps.length;return}
     p.rem=j.rem;this.cur=(this.cur+1)%this.ps.length}
-  soll(){return{rest:this.ps.map((q,i)=>i===this.cur&&this.over===null?this.run().rem:q.rem),legs:this.ft>1?this.ps.map(q=>q.l):null}}}
+  soll(){return{rest:this.ps.map((q,i)=>i===this.cur&&this.over===null?this.run().rem:q.rem),legs:this.ft>1?this.ps.map((q,i)=>q.l+(i===this.cur&&this.over===null&&this.run().win?1:0)):null}}}   // Die Tafel zählt das Leg schon mit dem letzten Pfeil, gebucht wird mit „Weiter“
 const CRN=[20,19,18,17,16,15,25];
 class Cricket{
   constructor(ps,runden){Object.assign(this,{art:'cricket',runden,cur:0,leg:0,turn:[],vis:[],legs:[],over:null,ps:ps.map(q=>({...q,sc:0,r:0,mk:Object.fromEntries(CRN.map(n=>[n,0]))}))})}
