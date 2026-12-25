@@ -90,7 +90,7 @@ function grund(M,r,u){const a=r[r.length-1],b=u[u.length-1];
   if(a.n!==b.n&&M.pd[a.n]>M.pd[b.n]){const x=M.D[a.n],y=M.D[b.n];return`${dn(a)} ${x?.[0]>=10&&y?.[0]>=10&&x[1]/x[0]>y[1]/y[0]?'triffst du öfter':'liegt dir besser'}`}
   return lab(r[0])!==lab(u[0])?'Fehlwürfe lassen dir mehr übrig':'passt besser zu deinen Würfen'}
 const gleich=(a,b)=>a.map(lab).join()===b.map(lab).join();
-window.Stil={C,modell,plan,kette,streu,merke,an,fuer,
+window.Stil={C,sigma:sigmaFuer,modell,plan,kette,streu,merke,an,fuer,
   weg(rem,left){const a=jetzt();if(!a)return null;const k=kette(a.P,rem,left);return k?.eigen?k.r:null},
   stell(rem,left){const a=jetzt(),z=a&&rem<=170&&!Ueblich.weg(rem,left)&&a.P.Z[left]?.[rem];return z?feld(z.t):null},
   grund(rem,left){const a=jetzt();if(!a)return null;const u=Ueblich.weg(rem,left);if(u){const k=kette(a.P,rem,left);return k?.eigen&&!gleich(k.r,u)?{t:grund(a.M,k.r,u),u}:null}return null},

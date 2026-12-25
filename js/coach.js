@@ -76,6 +76,14 @@ const DR=(id,mode,o,name)=>({id,mode,o:o||{},name});
 function meistDoppel(p){const e=Object.entries(p.st.dbl||{}).filter(([n])=>n!=='25').sort((a,b)=>b[1][0]-a[1][0]);return e[0]?+e[0][0]:16}
 const zehn=v=>{const r=Math.round(v*10);return r>1?`etwa ${r}`:r?'etwa einer':'weniger als einer'},tr=v=>Math.round(v*10)>1?'treffen':'trifft';
 const PROBIER='Was dahintersteckt, sieht die App nicht. Ändere beim Üben eine Kleinigkeit, zum Beispiel deinen Stand, und bleib 30 Pfeile dabei. Prüfe zuerst, ob die Linien der Kamera genau auf der Scheibe liegen.';
+/* 1 oder 5 beim Zielen auf die 20: Welcher Anteil ist beim eigenen Schnitt zu erwarten?
+   Gerechnet mit runder Streuung wie bei den Bots (js/stil.js). Der Schnitt kommt aus den letzten zehn Matches und wird vorsichtig
+   nach unten gerechnet, weil er schwankt. Unter fünf Matches ist die Stärke unbekannt, dann null und kein Hinweis */
+const E45={};
+function soll45(p){const a=(p.st.avgs||[]).slice(-10).map(x=>x[1]).filter(isFinite),n=a.length;if(n<5||!window.Stil?.sigma)return null;
+  const u=a.reduce((x,y)=>x+y,0)/n,sf=Math.sqrt(a.reduce((x,y)=>x+(y-u)**2,0)/(n-1)/n),k=Math.round(Math.max(1,u-2*sf));
+  if(E45[k]==null){const v=Stil.sigma(k)**2;E45[k]=Stil.streu(20*4+3,{bx:0,by:0,xx:v,xy:0,yy:v}).reduce((x,[f,q])=>x+(f>>2===1||f>>2===5?q:0),0)}
+  return E45[k]}
 /* Der Coach sagt, was er sieht, und nennt keine Ursachen: Stand, Griff und Arm kennt er nicht */
 function analyse(p){const m=metrics(p),z=m.zug=zug(p),out=[];
   const add=(id,sev,title,why,tip,drill,metric,good)=>out.push({id,sev,title,why,tip,drill,metric,good});
@@ -83,8 +91,8 @@ function analyse(p){const m=metrics(p),z=m.zug=zug(p),out=[];
   if(z.x)add('side',Math.min(1,.5+Math.abs(z.x)/30),z.x<0?'Du ziehst nach links':'Du ziehst nach rechts',`Beim Zielen auf die 20 landen deine Pfeile im Schnitt zu weit ${z.x<0?'links, Richtung 5':'rechts, Richtung 1'}.`,PROBIER,S20,null,null);
   if(z.y)add('vert',Math.min(1,.45+Math.abs(z.y)/30),z.y>0?'Du wirfst zu hoch':'Du wirfst zu tief',`Beim Zielen auf die Triple 20 landen deine Pfeile im Schnitt ${z.y>0?'darüber':'darunter'}.`,PROBIER,S20,null,null);
   if(m.t20n>=AB.t20){
-    if(drueber(m.nb20,m.t20n,.25))add('nb20',Math.min(.6,m.nb20),'Die 20 enger treffen',`Von 10 Pfeilen auf die 20 landen ${zehn(m.nb20)} in der 1 oder 5.`,
-      'Bei breiter Streuung ist das ganz normal. Zähl beim Üben nur, wie viele Pfeile in der 20 bleiben.',S20,'nb20',false);
+    const e45=soll45(p);if(e45!=null&&drueber(m.nb20,m.t20n,e45+.05))add('nb20',Math.min(.6,(m.nb20-e45)*3),'Die 20 enger treffen',`${pct(m.nb20)} deiner Pfeile auf die 20 landen in der 1 oder 5. Bei deinem Schnitt sind etwa ${pct(e45)} zu erwarten.`,
+      'Zähl beim Üben nur, wie viele Pfeile in der 20 bleiben.',S20,'nb20',false);
     if(drunter(m.tr20,m.t20n,.12))add('tr20',Math.min(.5,(.15-m.tr20)*4),'Mehr Triples',`Von 10 Pfeilen auf die Triple 20 ${tr(m.tr20)} ${zehn(m.tr20)}.`,
       'Rund um die Uhr auf Triples bringt Abwechslung und zeigt dir, welche Felder dir liegen.',DR('atctrp','atc',{v:'trp'},'Rund um die Uhr · Triples'),'tr20',true)}
   if(m.dbA>=AB.db&&drunter(m.db,m.dbA,.3)){const d=meistDoppel(p);add('dbl',Math.min(1,(.35-m.db)*3.5),'Doppel üben lohnt sich',`Von 10 Pfeilen auf ein Doppel ${tr(m.db)} ${zehn(m.db)}.`,
@@ -110,6 +118,8 @@ function plan(p){const c=cs(p),today=dayKey();if(c.plan?.d===today)return c.plan
   for(const w of a.list){if(items.length>=2)break;if(seen.has(w.drill.id))continue;seen.add(w.drill.id);items.push({...w.drill,why:w.title})}
   const day=Math.round(Date.UTC(+today.slice(0,4),+today.slice(5,7)-1,+today.slice(8,10))/864e5);for(let k=0;items.length<3&&k<DEF.length;k++){const d=DEF[(day+k)%DEF.length];if(!seen.has(d.id)){seen.add(d.id);items.push({...d,why:'Grundlagen'})}}
   for(const w of a.list)if(w.metric&&c.base[w.metric]==null&&sample(a.m,w.metric)>=(FIX[w.metric]?.b||0))c.base[w.metric]=a.m[w.metric];
+  // Startwert für „Tschüss, 45!“: ein Ziel für alle mit vielen 1en und 5en, auch ohne Hinweis
+  if(c.base.nb20==null&&a.m.t20n>=AB.t20&&drueber(a.m.nb20,a.m.t20n,.25))c.base.nb20=a.m.nb20;
   c.plan={d:today,items:items.map(i=>({...i,done:false})),paid:false};saveP();return c.plan}
 window.coachPlan=plan;
 /* Eine Übung zählt für den Plan mit einem Treffer und eigenen Pfeilen in mindestens der Hälfte der Aufnahmen */
