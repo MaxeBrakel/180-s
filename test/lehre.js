@@ -22,9 +22,11 @@ const F=await p.evaluate(()=>{const zug=l=>l.some(w=>w.id==='side'||w.id==='vert
   o.getippt=[zug(tipp.list),tipp.m.zug.n,tipp.list.some(w=>w.id==='dbl')&&tipp.list.some(w=>w.id==='co')];o.alt=[2,5].map(k=>zug(her(q=>q.slice(0,k)).list));
   o.misch=[zug(her((q,i)=>i<29?q:[...q.slice(0,5),0]).list),her((q,i)=>i<40?[0,0,1,1,0,1]:[q[0]*3,q[1],1,1,0,0]).m.zug.x,zug(her((q,i)=>i<40?q:[14,0,1,1,0,0]).list)];
   // 45er-Hinweis je Spielstärke: a Schnitt, Streuung passend dazu wie bei den Bots, zehn Matches mit Tagesform. quer: Streuung zur Seite mal so groß
-  const eng=(a,n,L,mx=0,matches=10)=>{let k=0;for(let i=0;i<L;i++){const w=spieler(n,Stil.sigma(a),mx);w.st.avgs=Array.from({length:matches},(_,i)=>[i,a+g()*8]);if(coachAnalyse(w).list.some(q=>q.id==='nb20'))k++}return k/L};
+  const eng=(a,n,L,mx=0,matches=10,id='nb20')=>{let k=0;for(let i=0;i<L;i++){const w=spieler(n,Stil.sigma(a),mx);w.st.avgs=Array.from({length:matches},(_,i)=>[i,a+g()*8]);if(coachAnalyse(w).list.some(q=>q.id===id))k++}return k/L};
   o.eng=[35,45,55,65,75].flatMap(a=>[80,300].map(n=>[a,n,eng(a,n,400)]));o.engZug=[eng(65,300,300,12),eng(55,300,300,16)];o.engOhne=eng(55,300,100,16,4);
-  const w5=spieler(300,Stil.sigma(60),14);w5.st.avgs=Array.from({length:10},(_,i)=>[i,60]);o.engText=coachAnalyse(w5).list.find(q=>q.id==='nb20');return o});
+  o.tri=[35,45,55,65,75].flatMap(a=>[80,300].map(n=>[a,n,eng(a,n,400,0,10,'tr20')]));o.triZug=[eng(65,300,300,26,10,'tr20'),eng(55,300,300,26,10,'tr20')];let t19=0;for(let i=0;i<200;i++){const w=spieler(150,Stil.sigma(75));w.st.co.T20.n*=2;w.st.avgs=Array.from({length:10},(_,i)=>[i,75+g()*8]);if(coachAnalyse(w).list.some(q=>q.id==='tr20'))t19++}o.tri19=t19/200;o.triOhne=eng(55,300,100,22,4,'tr20');
+  const w5=spieler(300,Stil.sigma(60),14);w5.st.avgs=Array.from({length:10},(_,i)=>[i,60]);o.engText=coachAnalyse(w5).list.find(q=>q.id==='nb20');
+  const w6=spieler(300,Stil.sigma(65),30);w6.st.avgs=w5.st.avgs.map(([i])=>[i,65]);o.triText=coachAnalyse(w6).list.find(q=>q.id==='tr20');return o});
 ok(F.n24.every(v=>v===0),'nach 24 Pfeilen und 24 Doppelversuchen: kein Urteil',F.n24);
 ok(F.falsch.every(e=>e[2]<=.02),'mittige Spieler: Zug höchstens bei 2 von 100 gemeldet',F.falsch);
 ok(F.dauer<=.1,`mittiger Vereinsspieler, 300 Pfeile lang beobachtet: irgendwann falsch gemeldet bei ${Math.round(F.dauer*100)} von 100`,F.dauer);
@@ -33,6 +35,8 @@ ok(F.links==='Du ziehst nach links','Richtung stimmt',F.links);ok(!F.anderesZiel
 ok(!F.getippt[0]&&F.getippt[1]===0&&F.getippt[2],'nur getippt: kein Satz zum Zug, dafür Doppel und Finish',F.getippt);ok(!F.alt.some(Boolean),'alte Pfeile ohne Herkunft zählen als getippt',F.alt);
 ok(F.eng.every(e=>e[2]<=.02),'45er-Hinweis: normale Spieler jeder Stärke höchstens bei 2 von 100',F.eng);ok(F.engZug.every(v=>v>=.6),'45er-Hinweis: deutlich mehr als üblich wird gefunden',F.engZug);
 ok(F.engOhne===0,'45er-Hinweis: unter fünf Matches ist die Stärke unbekannt, kein Hinweis',F.engOhne);ok(/zu erwarten/.test(F.engText?.why),'45er-Hinweis nennt, was beim eigenen Schnitt zu erwarten ist',F.engText);
+ok(F.tri.every(e=>e[2]<=.02),'Mehr Triples: normale Spieler jeder Stärke höchstens bei 2 von 100',F.tri);ok(F.triZug.every(v=>v>=.6),'Mehr Triples: deutlich weniger als üblich wird gefunden',F.triZug);
+ok(F.tri19<=.02,'Mehr Triples: Wer jeden zweiten Pfeil auf die 19 wirft (Schnitt 75), wird nicht getadelt',F.tri19);ok(F.triOhne===0,'Mehr Triples: unter fünf Matches kein Hinweis',F.triOhne);ok(/zu erwarten/.test(F.triText?.why),'Mehr Triples nennt, was beim eigenen Schnitt zu erwarten ist',F.triText);
 ok(!F.misch[0]&&F.misch[1]===0&&F.misch[2],'gemischt: nur Kamera-Pfeile zählen beim Zug',F.misch);
 ok(F.dopGut<=.02&&F.dopSchwach>=.8,'Doppel: gute Quote höchstens bei 2 von 100 getadelt, schwache gefunden',[F.dopGut,F.dopSchwach]);
 const T=await p.evaluate(()=>{const t=[];for(const a of[[300,30,0,0,300,.05],[300,16,-9,9,300,.12],[300,12,9,-9,300,.2]]){const q=spieler(...a);q.st.avgs=Array.from({length:10},(_,i)=>[i,85]);q.st.co.Bull={n:90,ex:2,sg:5,nb:{},pts:[]};for(const w of coachAnalyse(q).list)t.push([w.title,w.why,w.tip].join(' '))}return t});
