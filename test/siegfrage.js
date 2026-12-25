@@ -50,6 +50,9 @@ let f=0,n=0;const eq=(a,b,t)=>{const g=JSON.stringify(a)===JSON.stringify(b);g?n
   eq(await p.evaluate(()=>[G.cur,G.ps[0].rem]),[1,20],'alle drei Pfeile da: es geht von selbst weiter');
 
   console.log('5) Weiter von Hand, Rückgängig, andere Fälle');await los({},40);await cam(p,20,2,.5);await warte(p,900);await p.evaluate(()=>ACT.next());eq((await stand(p)).over,0,'Weiter gilt als Ja');
+  await los({},40);await cam(p,20,2,.5);await p.keyboard.press('Enter');eq([await frage(p),(await stand(p)).over],[[F,M],null],'Enter in den ersten 0,4 Sekunden zählt nicht');await warte(p,500);await p.keyboard.press('Enter');await warte(p,200);eq((await stand(p)).over,0,'danach gilt Enter als Ja');
+  await los({},40);await cam(p,20,2,.5);await p.keyboard.press('Space');await p.focus('[data-act=sfJa]');await p.keyboard.press('Space');eq(await frage(p),[F,M],'Leertaste in den ersten 0,4 Sekunden zählt nicht');await warte(p,500);await p.keyboard.press('Space');eq(await frage(p),null,'danach gilt sie auf dem Knopf als Ja');
+  await p.evaluate(()=>{SET.pad=true});await los({},40);await cam(p,20,2,.5);await p.keyboard.press('1');await p.keyboard.press('Enter');eq([await frage(p),await stand(p)],[[F,M],{turn:'D20',legs:[0,0],over:null}],'mit Zahlenfeld: Zahl und Enter gehen nicht an der Frage vorbei');await warte(p,500);await p.keyboard.press('Enter');await warte(p,200);eq((await stand(p)).over,0,'mit Zahlenfeld: danach gilt Enter als Ja');await p.evaluate(()=>{SET.pad=false});
   await los({},40);await cam(p,20,2,.5);await ziehen(p);await p.evaluate(()=>ACT.undo());eq([await stand(p),await frage(p)],[{turn:'',legs:[0,0],over:null},null],'Rückgängig nimmt den Pfeil weg');
   await cam(p,20,2,.5);await klick(p,'sfJa');await warte(p,2500);eq((await stand(p)).over,null,'neuer Pfeil: das alte Ziehen gilt nicht mehr');
   await los({legs:2},40);await cam(p,20,2,.5);await warte(p,300);eq(await frage(p),null,'erstes von zwei Legs auf einem Gerät: keine Frage, Rückgängig bleibt möglich');
@@ -75,4 +78,13 @@ let f=0,n=0;const eq=(a,b,t)=>{const g=JSON.stringify(a)===JSON.stringify(b);g?n
   eq([await c.evaluate(()=>[G.turn.map(lab).join(' '),$('hint').textContent.includes('prüft')]),await feier(c)],[['20',false],[0,0]],'Nein und geändert: der Gegner sieht das neue Feld, kein Jubel');
   await cam(a,10,2,.5);await warte(c,500);await vor(48000);await c.waitForSelector('[data-act=onSkip]',{timeout:4000}).catch(()=>{});await c.click('[data-act=onSkip]').catch(()=>{});await warte(a,1200);
   eq([await frage(a),(await stand(a)).legs,(await stand(c)).legs,await c.evaluate(()=>Online.state().mine)],[null,[1,0],[1,0],true],'übersprungen: die Aufnahme zählt nicht, der Gegner ist dran');
+  // Nach jeder Antwort erst die Nachricht ankommen lassen, dann die Uhren vorstellen, sonst laufen sie nur im Test auseinander.
+  // Die Frage frisst die Wurfuhr auf: Danach darf der Gegner einen bestätigten Sieg nicht überspringen. Erst wirft der Gast, dann der Gastgeber
+  for(const wer of['Gast','Gastgeber']){for(const q of[a,c])await q.waitForFunction(()=>G.turn.length===0&&!document.getElementById('cheer'),null,{timeout:15000}).catch(()=>{});
+    const w=await a.evaluate(()=>Online.state().mine)?a:c,g=w===a?c:a,i=await w.evaluate(()=>G.cur),uhr=q=>q.evaluate(()=>{const[m,s]=document.querySelector('.on-clock').textContent.split(':');return m*60+ +s}),kein=()=>g.locator('[data-act=onSkip]').count();
+    eq(w===(wer==='Gast'?c:a),true,wer+' ist dran');for(const q of[a,c])await q.evaluate(i=>{G.ps[i].rem=40;updPlay()},i);await vor(20000);await cam(w,20,2,.5);await warte(g,500);await vor(24000);
+    await klick(w,'sfNein');await w.evaluate(()=>throwDart({n:20,m:1},'tap'));await warte(g,700);await vor(8000);eq(await kein(),0,`${wer}: nach „Nein, ändern“ kein Überspringen`);
+    await cam(w,10,2,.5);await warte(g,500);await vor(28000);await klick(w,'sfJa');await warte(g,700);await vor(8000);const u=await Promise.all([uhr(w),uhr(g)]);eq([await kein(),Math.abs(u[0]-u[1])<=2||u],[0,true],`${wer}: nach dem Ja kein Überspringen, beide Uhren gleich`);
+    const l=(await stand(w)).legs[i];await ziehen(w);await warte(g,900);eq([(await stand(w)).legs[i],(await stand(g)).legs[i]],[l+1,l+1],`${wer}: das Leg ist auf beiden Geräten gebucht`);
+    if(wer==='Gast'){await warte(c,1500);if(await c.evaluate(()=>Online.state().mine)){for(let k=0;k<3;k++)await cam(c,1,1);await warte(c,900);await c.click('#bNext');await warte(c,900)}}}
   eq(errs,[],'keine Seitenfehler');console.log(`${n} ok, ${f} Fehler`);await b.close();process.exit(f?1:0)})().catch(e=>{console.log('  FEHLER Abbruch',e.message.slice(0,600));process.exit(1)});

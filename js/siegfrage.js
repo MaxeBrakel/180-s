@@ -22,7 +22,7 @@ function zeig(){
   document.body.append(el);seit=Date.now();el.focus({preventScroll:true})}
 function ja(){
   const i=idx();if(i<0)return;const v=window.Nah?.stand(),d=G.turn[i];sel=null;d.conf=1;recMark(d.rec,d);saveG();
-  if(idx()<0){window.Nah?.nach(v);fertig()}
+  if(idx()<0){window.OnBild?.frist();window.Nah?.nach(v);fertig()}
   window.OnBild?.live();updPlay()}
 // Die Pfeile sind schon gezogen: Ein zweites Ziehen kommt nicht, also geht es nach Ansage und Jubel von selbst weiter
 function fertig(){
@@ -35,7 +35,7 @@ function fertig(){
 const _next=next;next=function(){
   if(idx()>=0){G.sf={k:Leer.key(),z:1};saveG();if(view==='game')updPlay();return}
   clearInterval(uhr);return _next.apply(this,arguments)};
-const _weiter=weiter;weiter=function(){for(let n=0;n<3&&idx()>=0;n++)ja();return _weiter.apply(this,arguments)};
+const _weiter=weiter;weiter=function(){if(el&&!reif())return;for(let n=0;n<3&&idx()>=0;n++)ja();return _weiter.apply(this,arguments)};
 const _ok=ACT.okDart;ACT.okDart=function(){return sel!==null&&sel===idx()?ja():_ok.apply(this,arguments)};
 const _throw=throwDart;throwDart=function(){
   const g=G,war=sel!==null&&idx()>=0,r=_throw.apply(this,arguments);
@@ -43,10 +43,14 @@ const _throw=throwDart;throwDart=function(){
   return r};
 const _upd=updPlay;updPlay=function(){const r=_upd.apply(this,arguments);zeig();return r};
 const _go=go;go=function(v){if(v!=='game')weg();return _go.apply(this,arguments)};
-const _undo=undo;undo=function(){clearInterval(uhr);if(G?.sf)delete G.sf;const r=_undo.apply(this,arguments);if(G?.sf){delete G.sf;saveG()}return r};
+const _undo=undo;undo=function(){clearInterval(uhr);const war=idx()>=0;if(G?.sf)delete G.sf;const r=_undo.apply(this,arguments);if(war)window.OnBild?.frist();if(G?.sf){delete G.sf;saveG()}return r};
 // Die Frage kommt von selbst: Ein Finger, der gerade woanders hin wollte, darf sie nicht beantworten
 const reif=()=>Date.now()-seit>400;
 ACT.sfJa=()=>{if(reif())ja()};
 ACT.sfNein=()=>{const i=idx();if(i>=0&&reif()){sel=i;updPlay()}};
+// Tastatur: Eine Taste darf nichts, was ein Tipp nicht darf. Enter gilt wie „Weiter“, auf einem Knopf drückt es diesen, das Zahlenfeld dahinter bekommt nichts
+addEventListener('keydown',e=>{if(!el)return;
+  if(e.key==='Enter'){e.stopPropagation();if(e.target.tagName!=='BUTTON'){e.preventDefault();weiter()}}
+  else if(/^\d$/.test(e.key)||SET.pad&&e.key==='Backspace')e.stopPropagation()},true);
 window.SiegFrage={offen,ja,eigen:()=>idx()>=0,ton:()=>{if(idx()>=0)sfx('frage')}};
 })();

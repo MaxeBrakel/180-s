@@ -98,8 +98,8 @@ function onStatus(s){
   if(s==='SUBSCRIBED'){clearTimeout(retryT);ON.conn='on';ON.err='';ON.tp.track(meMeta());if(ON.frisch){ON.frisch=false;synchron();hello()}else abgleich();paint();return}
   if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(s)){ON.conn='off';ON.sync=false;paint();clearTimeout(retryT);retryT=setTimeout(connect,2500+Math.random()*1500)}}
 window.OnBild={prueft:()=>prueft(),live:()=>{if(live())sendLive()},
-  // Nach einer Korrektur soll niemand die übrigen Pfeile verlieren, nur weil die Frage Zeit gekostet hat
-  frist:()=>{const l=clockLeft();if(l!=null&&l<15&&myTurn()&&!judge().done){ON.turnAt=Date.now()-(R().o.clock-15)*1000;ON.expired=ON.warFrage=false}},
+  // Die Frage hat Zeit gekostet: Nach der Antwort bleiben zum Ziehen oder für die übrigen Pfeile noch 15 Sekunden
+  frist:()=>{if(myTurn())luft()},
   senden:m=>send({...m,gid:R()?.gid}),dran:()=>myTurn(),wer:()=>curId(),name:id=>nameOf(id),stand:()=>ON.log.length,
   // Figur eines Mitspielers von einem anderen Gerät
   look:pt=>{if(pt?.kind!=='net'||!G?.online)return null;const i=G.ps.findIndex(p=>p===pt||p.name===pt.name),id=G.online.seats?.[i],m=id&&(ON.pres[id]||R()?.meta?.[id]);return m?.av?{av:m.av,eq:{shirt:m.sh}}:null}};
@@ -234,10 +234,12 @@ function sendLive(){clearTimeout(liveT);liveT=setTimeout(()=>{if(!live()||curId(
 // Der Werfer wird gerade gefragt, ob sein letzter Pfeil stimmt (js/siegfrage.js). Bis zur Antwort feiert hier niemand
 const runde=()=>live()?R().gid+'|'+ON.log.length:'';
 const prueft=()=>!!ON.frage&&ON.frage.k===runde()&&curId()!==myId;
+// Nach der Antwort gilt auf allen Geräten dieselbe Frist, sonst könnte der Gegner einen bestätigten Sieg überspringen
+const luft=()=>{const l=clockLeft();if(l!=null&&l<15){ON.turnAt=Date.now()-(R().o.clock-15)*1000;ON.expired=false}};
 function onLive(m,from){
   if(!live()||m.gid!==R().gid||(m.s|0)!==ON.log.length||curId()!==from)return;
   const d=(Array.isArray(m.d)?m.d:[]).slice(0,3).map(cleanDart);if(d.some(x=>!x))return;
-  const v=window.Nah?.stand(),war=prueft();if(m.f===1){if(!war)ON.frage={k:runde(),t:Date.now()}}else ON.frage=null;
+  const v=window.Nah?.stand(),war=prueft();if(m.f===1){if(!war)ON.frage={k:runde(),t:Date.now()}}else{ON.frage=null;if(war)luft()}
   ON.lastLive=Date.now();showDarts(d,v,war&&!ON.frage);if(view==='game')updPlay()}
 // frei: Die Frage nach dem letzten Pfeil ist beantwortet, jetzt kommen Ansage und Jubel nach
 function showDarts(d,v=window.Nah?.stand(),frei){
@@ -376,8 +378,6 @@ setInterval(()=>{
   // Frage nach dem letzten Pfeil offen: Die Uhr trägt nichts ein, und der Gegner bekommt das Zeichen noch einmal, falls es verloren ging
   const eigen=!!window.SiegFrage?.eigen();if(eigen){ON.eigenT=ON.eigenT||Date.now();ON.eigenN=3}else ON.eigenT=0;
   if(myTurn()&&ON.eigenN>0&&jetzt-(ON.eigenS||0)>2500){ON.eigenS=jetzt;if(!eigen)ON.eigenN--;sendLive()}
-  if(eigen&&left!=null&&left<=0)ON.warFrage=true;
-  if(!eigen&&ON.warFrage){ON.warFrage=false;if(myTurn()&&judge().done)ON.expired=true}
   if(left!=null&&left<=0&&!ON.expired&&!eigen&&myTurn()){ON.expired=true;toast('Zeit abgelaufen. Die restlichen Pfeile zählen als Daneben.');next()}
   const r=R();
   bullTakt();
