@@ -67,7 +67,17 @@
   #play #extra .crk .who{font-size:22px;line-height:44px}
   #play #extra .crk svg{width:32px;height:32px}
 }
-@media (min-width:700px) and (min-height:560px) and (orientation:landscape){#play[data-mode="cricket"] #scores.many:not([data-n="1"],[data-n="2"]) .ps:is(.now,.win) .sc{font-size:min(76cqh,150px)!important}}
+/* Tablet quer, Cricket ab drei Spielern: Oben steht nur, wer wirft, die freie Höhe bekommt die Tabelle. Vorher war das Punktefeld halb so hoch wie das Bild */
+@media (min-width:700px) and (min-height:560px) and (orientation:landscape){
+  #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"]){flex:0 0 112px!important;height:112px;min-height:112px!important}
+  #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"]) .ps:is(.now,.win){height:112px!important}
+  #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"]) .ps:is(.now,.win) .sc{font-size:84px!important}
+  #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk{--reihe:clamp(44px,calc((100svh - 420px)/(var(--n) + 1)),96px)}
+  #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk>span{min-height:var(--reihe)}
+  #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk .who{font-size:30px;line-height:var(--reihe)}
+  #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk svg{width:44px;height:44px}
+  #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk>:is(.h,.p){font-size:34px!important}
+}
 /* iPad hochkant: Tafel etwas flacher, dafür ist die Scheibe groß genug zum Tippen und liegt nie hinter den Knöpfen */
 @media (min-width:700px) and (min-height:560px) and (orientation:portrait){
   #play{--tafel:19vh}
