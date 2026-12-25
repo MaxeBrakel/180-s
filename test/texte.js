@@ -17,7 +17,7 @@ const AUSNAHMEN=[
   {sel:'svg.scat text',min:9,warum:'Feldnummern im Streubild'},
   {sel:'#camFine svg *',nurBild:1,warum:'kleine Zeichnung der Scheibe, erklärt der Text daneben'},
   {sel:'#legBild .neu i',nurBild:1,warum:'alte Zahl, rollt gerade aus dem Zählwerk'},
-  {sel:'.pv,.pv *,svg.avatar *,.hub-av *,.kit-fig *,#board *,#buB *,#loupe *,.st-b *,.ew-b *',nurBild:1,warum:'Zeichnung, kein Text zum Lesen'},
+  {sel:'.pv,.pv *,svg.avatar *,.hub-av *,.kit-fig *,#board *,.tr-sb *,#buB *,#loupe *,.st-b *,.ew-b *',nurBild:1,warum:'Zeichnung, kein Text zum Lesen'},
   {sel:'#pad .quick button',tippB:26,warum:'Neun Schnelltasten nebeneinander, dafür 44 px hoch'},
   {sel:'.camdiag',min:11,warum:'Technische Angaben nur für die Fehlersuche'}];
 
