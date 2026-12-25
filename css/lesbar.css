@@ -74,10 +74,16 @@
   #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"]) .ps:is(.now,.win) .sc{font-size:84px!important}
   #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk{--reihe:clamp(44px,calc((100svh - 420px)/(var(--n) + 1)),96px)}
   #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk>span{min-height:var(--reihe)}
-  #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk .who{font-size:30px;line-height:var(--reihe)}
-  #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk svg{width:44px;height:44px}
-  #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk>:is(.h,.p){font-size:34px!important}
+  #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra{container-type:inline-size}
+  #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk{grid-template-columns:minmax(84px,1.7fr) repeat(7,minmax(0,1fr)) minmax(70px,1.45fr);--zif:min(10.2cqw,calc(var(--reihe)*.8),68px)}
+  #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk .who{font-size:28px;line-height:var(--reihe)}
+  #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk svg{width:44px;width:var(--zif);height:44px;height:var(--zif)}
+  #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk>.h:not(.p){font-size:var(--zif)}
+  #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk>.p{font-size:min(8cqw,calc(var(--reihe)*.7))!important}
+  #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk>.h.p{font-size:22px!important}
 }
+/* Großes iPad: Pfeil-Felder und Knöpfe sind dort höher, zu fünft blieben sie sonst nicht im Bild */
+@media (min-width:700px) and (min-height:900px) and (orientation:landscape){#play[data-mode="cricket"] #scores[data-n="5"]+#extra .crk{--reihe:clamp(44px,calc((100svh - 540px)/6),96px)}}
 /* iPad hochkant: Tafel etwas flacher, dafür ist die Scheibe groß genug zum Tippen und liegt nie hinter den Knöpfen */
 @media (min-width:700px) and (min-height:560px) and (orientation:portrait){
   #play{--tafel:19vh}
