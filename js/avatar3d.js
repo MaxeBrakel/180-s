@@ -360,9 +360,9 @@ function nachher(){if(!nachT)nachT=setTimeout(()=>requestAnimationFrame(()=>{nac
 const schluessel=(av,eq,mode,pose)=>(window.FIGUR==='rund'?'rund ':'')+JSON.stringify([av?.ju||av?.ts?Trikot.ohne(av,['ts','ju']):av,eq,mode,pose]);
 const merken=(key,url,fest)=>{cache.set(key,url);if(fest)diskPut(key,url);if(cache.size>300)cache.delete(cache.keys().next().value)};
 // Eine Figur auf die gemeinsame Leinwand zeichnen. null: Teile fehlen noch
-function malen(av,eq,mode='bust',pose='idle'){
+function malen(av,eq,mode='bust',pose='idle',gr=0){
   if(!snapR){const c=document.createElement('canvas');snapR=mkRenderer(c,256,256,true);snapR.setPixelRatio(1);snapS=scene();snapS.environment=envFor(snapR);snapC=new T.PerspectiveCamera(24,1,.1,100)}
-  const W=mode==='full'?220:256,H=mode==='full'?320:256;snapR.setSize(W,H,false);
+  const W=gr||(mode==='full'?220:256),H=gr||(mode==='full'?320:256);snapR.setSize(W,H,false);
   const rig=build(av,eq);if(rig.pending){dispose(rig.root);return null}reset(rig);POSE[pose]?.(rig,rig.rund&&window.A3D_H.JUBEL[pose]?.bild||1.2);rig.sync&&rig.sync();if(rig.open)rig.open(pose&&pose.startsWith('cel_')?.7:0);if(mode!=='full')rig.shadow.visible=false;
   snapS.add(rig.root);frame(snapC,mode,W/H,rig);snapR.render(snapS,snapC);snapS.remove(rig.root);dispose(rig.root);malen.fest=!!(rig.human||rig.rund);return snapR.domElement}
 function snap(av,eq,mode='bust',pose='idle'){
