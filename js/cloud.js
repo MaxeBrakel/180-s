@@ -51,7 +51,7 @@ function aufgabenHolen(p,cp,vor,self){
   p.q=null}
 const vomServer=(p,kind)=>{const per=kind==='week'?'W'+wocheB():'D'+tagB();return(p.sq||[]).filter(q=>q.kind===kind&&q.period===per).map(q=>({...q,t:inWorten(q.t)}))};
 const _quests=quests;quests=p=>p?.cloud?vomServer(p,'day'):_quests(p);
-// Drei Wochenaufgaben, gleiche Felder wie quests(). Noch nirgends zu sehen, Platz und Aussehen fehlen
+// Drei Wochenaufgaben, gleiche Felder wie quests(). Die Startseite zeigt sie unter „Heute“ (wocheHtml in index.html)
 window.wochenAufgaben=p=>p?.cloud?vomServer(p,'week'):[];
 window.aufgabenHinweis=p=>{if(!p?.cloud)return'';
   // Abgemeldet: Das Profil bleibt mit dem Konto verknüpft, aber von selbst kommt dann nichts. Ohne Netz liegt die Anmeldung noch im Speicher

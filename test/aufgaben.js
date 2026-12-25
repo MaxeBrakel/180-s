@@ -80,6 +80,12 @@ await teil('Diese Woche',async()=>{S.q.find(q=>q.id==='w_ton').goal=5;const p=aw
   await p.setViewportSize({width:390,height:844});await p.reload();await ruhe(p);await heim(p);ok(!(await zeile()).offen,'beim nächsten Start wieder zu',await zeile());
   await p.evaluate(()=>{for(const q of me().sq)if(q.kind==='week')q.period='W2020-01';saveP()});await heim(p);ok(!await zeile(),'Liste von letzter Woche: keine Zeile');await p.context().close()});
 
+await teil('Diese Woche: Sonderfälle',async()=>{const p=await start(),da=()=>p.locator('.hub-woche').count();await heim(p);const vor=await p.innerText('.hub-woche');
+  S.netz=false;S.wer=null;await p.reload();await ruhe(p);await heim(p);ok(await da()===1&&await p.innerText('.hub-woche')===vor,'Konto ohne Verbindung: die Zeile bleibt mit dem letzten Stand');S.wer=A;
+  await p.evaluate(()=>{const q=me();q.wo='kaputt';saveP()});await heim(p);ok(await da()===1,'unlesbarer Merker stört nicht');
+  await p.evaluate(()=>{const q=me();delete q.sq;delete q.wo;saveP()});await p.reload();await ruhe(p);await heim(p);ok(await da()===0,'alter Speicher ohne Wochenaufgaben: keine Zeile, kein Fehler');
+  S.q=S.q.filter(q=>q.kind==='day');await an(p);const t=await heim(p);ok(/0 von 3 erledigt/.test(t)&&await da()===0,'leere Wochenliste: Heute steht da, sonst nichts',t);await p.context().close()});
+
 await teil('Freund an der Spielstation',async()=>{const p=await start();const t=await p.evaluate(B=>{const q=newProfile('Fred',{skin:1,hair:'kurz',hc:0,beard:'ohne',eyes:'ohne'},'sh_black');q.cloud=B;q.checked=Date.now()+1e6;P.push(q);active=q.id;saveP();go('home');return document.querySelector('.hub-tasks').innerText},B);ok(!/\+\d/.test(t)&&/eigenen Handy/.test(t),'seine Aufgaben kennt dieses Gerät nicht und sagt es',t);await p.context().close()});
 
 await teil('Ohne Konto bleibt alles wie bisher',async()=>{S.wer=null;const p=await start();await p.evaluate(()=>{const q=newProfile('Lokal',{skin:1,hair:'kurz',hc:0,beard:'ohne',eyes:'ohne'},'sh_black');P.push(q);active=q.id;saveP();go('home')});await alt(p);const r=await spiel(p);ok(r.selbst===60&&r.nach-r.vor===r.rest+60,'die App zahlt selbst',r);await heim(p);ok(!await p.locator('.hub-woche').count(),'ohne Konto keine Wochenzeile');await p.evaluate(()=>go('summary'));
