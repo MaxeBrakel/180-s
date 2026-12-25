@@ -199,7 +199,8 @@ window.jubelAus=()=>{abbruch();document.getElementById('cheer')?.remove();busy=0
 /* anlass: 1 180, 2 Finish, 3 Match gewonnen, 4 Aufnahme ab 100. force spielt einen bestimmten Jubel (Vorschau) */
 window.cheer=function(pt,cap,sub,big,force,sz,anlass){
   if(!SET.cheer&&!force)return;
-  if(Date.now()<busy&&!force)return;const a=anlass??(cap==='180'?1:big?2:4);
+  if(Date.now()<busy&&!force)return;document.querySelectorAll('.flash').forEach(e=>e.remove());   // die Figur bringt die Zahl selbst mit
+  const a=anlass??(cap==='180'?1:big?2:4);
   if(sz&&RUND&&window.ZAHLEN&&window.A3D&&szene(pt,cap,sub,sz,a))return;
   const L=playerLook(pt,a),id=force||L.cel,st=STYLE[id]||STYLE.cel_fist,J=RUND?A3D_H.JUBEL[id]:null,T=big?J?.T||3.2:2.2,still=still_(),d3=!!window.A3D,voll=d3&&RUND;busy=Date.now()+T*1000;
   const w=fenster(big?'big':'short',`--T:${T}s;--TG:${T}s;--path:${st.path};--move:${st.move};--beat:${st.beat};--c:${st.col}`,`<div class="dim"></div><div class="kegel"></div>${fx(st.fx,T,big?0:.1,big?1:1.25)}${titel(cap,sub)}

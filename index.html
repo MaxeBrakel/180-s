@@ -1292,11 +1292,13 @@ function throwDart(d,src){
   const m=MODES[G.mode];
   if(j.win)say(m.multi?(G.mode==='x01'?`Game shot! ${cur().name}`:`${cur().name} gewinnt`):'Geschafft');
   else if(j.bust)say('Überworfen');
-  else if(j.done&&G.mode==='x01'){callScore(j.sum)}
+  else if(j.done&&G.mode==='x01')callScore(j.sum,src==='key'||matchMedia('(prefers-reduced-motion:reduce)').matches?0:520);
   else say(d.m===3?`Triple ${d.n}`:d.m===2?(d.n===25?'Bull':`Double ${d.n}`):d.m?(d.n===25?'25':String(d.n)):'Daneben');
   saveG();if(view==='game')updPlay();
 }
-function callScore(s){if(s===180){say('Hundert-achtzig!',.95,1.15);flash('180');confetti(160)}else{say(s>0?String(s):'No score');if(s>=140)flash(s,'goldc');else if(s>=100)flash(s,'goldc')}}
+// Große Summe: über der Scheibe, dort verdeckt sie weder Restzahlen noch Pfeil-Felder, und erst wenn der Wert des letzten Pfeils angekommen ist (js/runter.js)
+const mitte=()=>{const l=view==='game'?[$('board'),$('pad')].map(x=>x?.getBoundingClientRect()):[];return l.find(r=>r?.width)||null};
+function callScore(s,nach=0){const wo=mitte();if(s===180){say('Hundert-achtzig!',.95,1.15);flash('180','',wo,nach);confetti(160)}else{say(s>0?String(s):'No score');if(s>=100)flash(s,'goldc',wo,nach)}}
 // Knopf und Taste „Weiter“: Ein Doppeltipp darf dem nächsten Spieler keine drei Fehlwürfe geben. Gesperrt ist nur die leere Aufnahme kurz nach dem Wechsel
 let zugT=0;
 const zuFrueh=()=>!!G&&G.over===null&&!G.turn.length&&Date.now()-zugT<800;
@@ -1464,7 +1466,9 @@ function sfx(k){if(!SET.sfx)return;try{AC=AC||new(window.AudioContext||window.we
   for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,k==='miss'?2:4);
   const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=k==='miss'?500:1800;g.gain.value=k==='miss'?.35:.6;s.connect(f).connect(g).connect(AC.destination);s.start(t);
   if(k==='hit'){const o=AC.createOscillator(),og=AC.createGain();o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(60,t+.08);og.gain.setValueAtTime(.4,t);og.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(og).connect(AC.destination);o.start(t);o.stop(t+.12)}}catch{}}
-function flash(t,cls=''){const d=document.createElement('div');d.className='flash';d.innerHTML=`<b class="${cls}">${esc(t)}</b>`;document.body.append(d);setTimeout(()=>d.remove(),1500)}
+function flash(t,cls='',wo,nach=0){document.querySelectorAll('.flash').forEach(e=>e.remove());const d=document.createElement('div');d.className='flash';d.innerHTML=`<b class="${cls}">${esc(t)}</b>`;
+  if(wo){d.style.cssText=`left:${wo.left}px;top:${wo.top}px;width:${wo.width}px;height:${wo.height}px`;d.firstChild.style.fontSize=Math.min(230,wo.width*.46,wo.height*.8)+'px'}
+  d.firstChild.style.animationDelay=nach+'ms';document.body.append(d);setTimeout(()=>d.remove(),1500+nach)}
 let fxP=[],fxOn=false;
 function confetti(n=150){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=$('fx'),W=c.width=innerWidth,H=c.height=innerHeight,cols=['#d3262f','#17885a','#efe7d4','#c9a14a','#f7f4ec'];
   for(let i=0;i<n;i++)fxP.push({x:W/2+gauss()*W*.15,y:H*.35,vx:gauss()*7,vy:-6-Math.random()*10,r:4+Math.random()*5,c:cols[i%cols.length],a:Math.random()*6,va:gauss()*.3,l:120+Math.random()*60});
