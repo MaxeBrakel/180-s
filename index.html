@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="261225092749">
+<meta name="build" content="261225105240">
 <meta name="figur" content="4bf53220bd">
 <title>180's</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -15,31 +15,31 @@
 <meta name="description" content="180's: Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
 <link rel="preload" href="css/fonts/Figtree-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="css/fonts/Anton.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/brand.css?v=261225092749">
-<link rel="stylesheet" href="css/fonts.css?v=261225092749">
-<link rel="stylesheet" href="css/app.css?v=261225092749">
-<link rel="stylesheet" href="css/components.css?v=261225092749">
-<link rel="stylesheet" href="css/play.css?v=261225092749">
-<link rel="stylesheet" href="css/playercard.css?v=261225092749">
-<link rel="stylesheet" href="css/home.css?v=261225092749">
-<link rel="stylesheet" href="css/icons.css?v=261225092749">
-<link rel="stylesheet" href="css/game.css?v=261225092749">
-<link rel="stylesheet" href="css/caller.css?v=261225092749">
-<link rel="stylesheet" href="css/shop.css?v=261225092749">
-<link rel="stylesheet" href="css/werkstatt.css?v=261225092749">
-<link rel="stylesheet" href="css/online.css?v=261225092749">
-<link rel="stylesheet" href="css/camlink.css?v=261225092749">
-<link rel="stylesheet" href="css/einwerfen.css?v=261225092749">
-<link rel="stylesheet" href="css/klein.css?v=261225092749">
-<link rel="stylesheet" href="css/tafel.css?v=261225092749">
-<link rel="stylesheet" href="css/bull.css?v=261225092749">
-<link rel="stylesheet" href="css/start.css?v=261225092749">
-<link rel="stylesheet" href="css/quote.css?v=261225092749">
-<link rel="stylesheet" href="css/turnier.css?v=261225092749">
-<link rel="stylesheet" href="css/farbe.css?v=261225092749">
-<link rel="stylesheet" href="css/jubel.css?v=261225092749">
-<link rel="stylesheet" href="css/lesbar.css?v=261225092749">
-<link rel="stylesheet" href="css/schnell.css?v=261225092749">
+<link rel="stylesheet" href="css/brand.css?v=261225105240">
+<link rel="stylesheet" href="css/fonts.css?v=261225105240">
+<link rel="stylesheet" href="css/app.css?v=261225105240">
+<link rel="stylesheet" href="css/components.css?v=261225105240">
+<link rel="stylesheet" href="css/play.css?v=261225105240">
+<link rel="stylesheet" href="css/playercard.css?v=261225105240">
+<link rel="stylesheet" href="css/home.css?v=261225105240">
+<link rel="stylesheet" href="css/icons.css?v=261225105240">
+<link rel="stylesheet" href="css/game.css?v=261225105240">
+<link rel="stylesheet" href="css/caller.css?v=261225105240">
+<link rel="stylesheet" href="css/shop.css?v=261225105240">
+<link rel="stylesheet" href="css/werkstatt.css?v=261225105240">
+<link rel="stylesheet" href="css/online.css?v=261225105240">
+<link rel="stylesheet" href="css/camlink.css?v=261225105240">
+<link rel="stylesheet" href="css/einwerfen.css?v=261225105240">
+<link rel="stylesheet" href="css/klein.css?v=261225105240">
+<link rel="stylesheet" href="css/tafel.css?v=261225105240">
+<link rel="stylesheet" href="css/bull.css?v=261225105240">
+<link rel="stylesheet" href="css/start.css?v=261225105240">
+<link rel="stylesheet" href="css/quote.css?v=261225105240">
+<link rel="stylesheet" href="css/turnier.css?v=261225105240">
+<link rel="stylesheet" href="css/farbe.css?v=261225105240">
+<link rel="stylesheet" href="css/jubel.css?v=261225105240">
+<link rel="stylesheet" href="css/lesbar.css?v=261225105240">
+<link rel="stylesheet" href="css/schnell.css?v=261225105240">
 </head>
 <body>
 <header id="top">
@@ -54,10 +54,10 @@
 <div id="toast" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 <video id="video" playsinline muted autoplay disablepictureinpicture style="position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none"></video>
-<script src="js/icons.js?v=261225092749"></script>
-<script src="js/coins.js?v=261225092749"></script>
-<script src="js/trikot.js?v=261225092749"></script>
-<script src="js/start.js?v=261225092749"></script>
+<script src="js/icons.js?v=261225105240"></script>
+<script src="js/coins.js?v=261225105240"></script>
+<script src="js/trikot.js?v=261225105240"></script>
+<script src="js/start.js?v=261225105240"></script>
 <script>
 /* ---------- Scheibe ---------- */
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -1069,6 +1069,7 @@ function fixProfile(p){if(!isObj(p))return null;
   p.ach=isObj(p.ach)?p.ach:{};p.streak=isObj(p.streak)?{d:typeof p.streak.d==='string'?p.streak.d:null,n:num(p.streak.n)}:{d:null,n:0};
   if(p.cday!=null)p.cday=isObj(p.cday)&&typeof p.cday.d==='string'?{d:p.cday.d,n:Math.max(0,num(p.cday.n))}:null;
   if(p.q!=null&&!(isObj(p.q)&&Array.isArray(p.q.l)&&p.q.l.every(isObj)))p.q=null;
+  if(p.sq!=null&&!(Array.isArray(p.sq)&&p.sq.every(isObj)))p.sq=null;
   p.st=fixStats(p.st);return p}
 let P=store.get('profiles',[]),active=store.get('active',null);
 P=(Array.isArray(P)?P:[]).map(p=>{try{return fixProfile(cleanProfile(p))}catch(e){console.warn(e);return null}}).filter(Boolean);
@@ -1433,12 +1434,13 @@ function recordGame(G){
     if(botWin>bot0)coins+=row(`Bot Stufe ${botWin} zum ersten Mal geschlagen`,botWin*COINR.bot);
     // Aufgaben
     const ctx=played?{v100:s.v100,v140:s.v140,co:s.legsW,co60:s.hiCo>60?1:0,dbl:s.dbl,trip:s.trip,darts:s.thrown,prac:!duel&&(multi||ownHalf(s))?1:0,win:fair?1:0,bull:s.bull,bot3:botWin,t20:s.t20}:{};
-    const ql=quests(p),qDone=[];p.q.l.forEach((q,k)=>{if(q.done)return;const add=ql[k].k==='bot3'?(ctx.bot3>=(ql[k].lv||9)?1:0):(ctx[ql[k].k]||0);q.v=Math.min(ql[k].g,q.v+add);if(q.v>=ql[k].g){q.done=true;coins+=ql[k].c;qDone.push(ql[k])}});
+    // Mit Konto führt und bezahlt der Server die Aufgaben (js/cloud.js). Hier zählt nur, wer ohne Konto spielt
+    const qDone=[];if(!p.cloud){const ql=quests(p);p.q.l.forEach((q,k)=>{if(q.done)return;const add=ql[k].k==='bot3'?(ctx.bot3>=(ql[k].lv||9)?1:0):(ctx[ql[k].k]||0);q.v=Math.min(ql[k].g,q.v+add);if(q.v>=ql[k].g){q.done=true;coins+=ql[k].c;qDone.push(ql[k])}})}
     // Verlauf
     p.hist.unshift({t:Date.now(),mode:G.mode,label:MODES[G.mode].label(G),res:duel?(win?'Sieg':'Niederlage'):multi?(G.over===i?(G.mode==='x01'?'Gecheckt':'Geschafft'):'Beendet'):res?.txt,avg:G.mode==='x01'?+s.avg.toFixed(1):null,vs:duel?G.ps.filter((q,k)=>k!==i).map(q=>q.name).join(', '):null});p.hist=p.hist.slice(0,80);
     p.xp+=xp;const lv1=lvl(p.xp).l;if(lv1>lv0)coins+=row(lv1-lv0>1?`${lv1-lv0} Level-Aufstiege`:'Level-Aufstieg',(lv1-lv0)*COINR.level);
     // Erfolge
-    const newA=[];if(played)for(const a of ACH)if(!p.ach[a.id]&&a.ok(st,{avg:G.mode==='x01'&&s.darts>=15?s.avg:0},p)){p.ach[a.id]=Date.now();const pay=achPay(a,s);coins+=pay;newA.push({...a,paid:pay});if(a.ti&&!p.own.includes(a.ti))p.own.push(a.ti)}
+    const newA=[];if(played)for(const a of ACH)if(!p.ach[a.id]&&a.ok(st,{avg:G.mode==='x01'&&s.darts>=15?s.avg:0},p)){p.ach[a.id]=Date.now();const pay=achPay(a,s);if(!(p.cloud&&a.coach))coins+=pay;newA.push({...a,paid:pay});if(a.ti&&!p.own.includes(a.ti))p.own.push(a.ti)}
     p.coins+=coins;
     out.push({pt,s,p:p.id,xp,coins,lv0,lv1,newA,qDone,rec,res,brk,fin,streak:newDay?p.streak.n:0,win,fair,played});
   });
@@ -1550,7 +1552,7 @@ $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
 /* Start */
 const gegen=a=>{const n=a.map(q=>q.name);return n.length>2?n.slice(0,-1).join(', ')+' und '+n.at(-1):n.join(' gegen ')};
 function vHome(){
-  const p=me(),L=lvl(p.xp),ql=quests(p),fc=FEATURED[new Date().getMonth()],C=COLLS[fc],left=collLeft(fc),st=p.st;saveP();
+  const p=me(),L=lvl(p.xp),ql=quests(p),qHin=window.aufgabenHinweis?.(p)||'',fc=FEATURED[new Date().getMonth()],C=COLLS[fc],left=collLeft(fc),st=p.st;saveP();
   const tSieg=T&&window.Turnier?.sieger()||null;
   const nm=letztesSpiel(),su=nm||(SETUP&&SETUP.parts?.length&&vollzaehlig(SETUP)?SETUP:null),solo=su&&su.parts.length===1,h=new Date().getHours(),run=G&&G.over===null&&MODES[G.mode];
   const greet=h<5?'Späte Runde':h<11?'Guten Morgen':h<17?'Hallo':h<22?'Guten Abend':'Späte Runde';
@@ -1586,8 +1588,8 @@ function vHome(){
       <div class="hub-xp" role="img" aria-label="${L.cur} von ${L.need} XP"><i style="width:${pct}%"></i></div><small class="hub-xpt">${fmt(L.cur)} von ${fmt(L.need)} XP bis Level ${L.l+1}</small></div>
     <div class="hub-stats">${stat(L.l,'Level')}${stat(last?dec(last.avg):'<i>offen</i>','Schnitt')}${stat(co!=null?co+' %':'<i>offen</i>','Checkout')}${stat([dayKey(),yday()].includes(p.streak.d)?p.streak.n||0:0,'Tage Serie','streak')}</div>
   </section>
-  <section class="quests hub-tasks"><div class="hub-sh"><h2>Heute</h2><small>${done} von ${ql.length} erledigt</small></div>
-    ${ql.map(q=>`<div class="hub-task${q.done?' done':''}"><span class="hub-ck"></span><span class="hub-rt"><b>${esc(q.t)}</b>${q.done?'':`<span class="hub-bar"><i style="width:${q.v/q.g*100}%"></i></span>`}</span><span class="hub-c">${q.done?'Erledigt':'+'+q.c}</span></div>`).join('')}</section>
+  <section class="quests hub-tasks"><div class="hub-sh"><h2>Heute</h2>${ql.length?`<small>${done} von ${ql.length} erledigt</small>`:''}</div>
+    ${ql.map(q=>`<div class="hub-task${q.done?' done':''}"><span class="hub-ck"></span><span class="hub-rt"><b>${esc(q.t)}</b>${q.done?'':`<span class="hub-bar"><i style="width:${q.v/q.g*100}%"></i></span>`}</span><span class="hub-c">${q.done?'Erledigt':'+'+q.c}</span></div>`).join('')}${qHin?`<p class="hub-qh">${esc(qHin)}</p>`:''}</section>
   ${row('tab','shop','Kollektion '+esc(C.n),left?`Im Shop, noch ${left} ${left===1?'Tag':'Tage'}`:'Jetzt im Shop',' data-v="shop"')}
   ${p.hist.length?`<section class="hub-hist"><div class="hub-sh"><h2>Letzte Spiele</h2><small>${st.m?`${st.w} von ${st.m} gewonnen`:''}</small></div>${p.hist.slice(0,4).map(game).join('')}</section>`:''}
   </div>`}
@@ -2102,49 +2104,49 @@ window.Start?.einbau();go(P.length?'home':'onboard');
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/three.min.js"></script>
 <script>/* Welche Figur? 'rund' = runde Figur (js/rund.js), 'mensch' = bisherige Figur (js/human.js mit den Daten aus avatar/). Nur dieser eine Wert schaltet um. */window.FIGUR='rund'</script>
-<script src="js/avatar3d.js?v=261225092749"></script>
-<script src="js/human.js?v=261225092749"></script>
-<script src="js/rund.js?v=261225092749"></script>
-<script src="js/look.js?v=261225092749"></script>
-<script src="js/game.js?v=261225092749"></script>
-<script src="js/pro.js?v=261225092749"></script>
-<script src="js/stil.js?v=261225092749"></script>
-<script src="js/coach.js?v=261225092749"></script>
-<script src="js/bots.js?v=261225092749"></script>
-<script src="js/camcheck.js?v=261225092749"></script>
-<script src="js/camzoom.js?v=261225092749"></script>
-<script src="js/camauto.js?v=261225092749"></script>
-<script src="js/match.js?v=261225092749"></script>
-<script src="js/zahlen.js?v=261225092749"></script>
-<script src="js/jubel.js?v=261225092749"></script>
-<script src="js/cheer.js?v=261225092749"></script>
-<script src="js/cloud.js?v=261225092749"></script>
-<script src="js/caller.js?v=261225092749"></script>
-<script src="js/shotclock.js?v=261225092749"></script>
-<script src="js/play.js?v=261225092749"></script>
-<script src="js/playercard.js?v=261225092749"></script>
-<script src="js/werkstatt.js?v=261225092749"></script>
-<script src="js/weg.js?v=261225092749"></script>
-<script src="js/turnier.js?v=261225092749"></script>
-<script src="js/online.js?v=261225092749"></script>
-<script src="js/camlink.js?v=261225092749"></script>
-<script src="js/bull.js?v=261225092749"></script>
-<script src="js/ki-netz.js?v=261225092749"></script>
-<script src="js/ki.js?v=261225092749"></script>
-<script src="js/camlog.js?v=261225092749"></script>
-<script src="js/pruefen.js?v=261225092749"></script>
-<script src="js/dienst.js?v=261225092749"></script>
-<script src="js/sammel.js?v=261225092749"></script>
-<script src="js/einwerfen.js?v=261225092749"></script>
-<script src="js/ton.js?v=261225092749"></script>
-<script src="js/nah.js?v=261225092749"></script>
-<script src="js/quote.js?v=261225092749"></script>
-<script src="js/runter.js?v=261225092749"></script>
-<script src="js/camlicht.js?v=261225092749"></script>
-<script src="js/legbild.js?v=261225092749"></script>
-<script src="js/nav.js?v=261225092749"></script>
-<script src="js/passt.js?v=261225092749"></script>
-<script src="js/bedienung.js?v=261225092749"></script>
+<script src="js/avatar3d.js?v=261225105240"></script>
+<script src="js/human.js?v=261225105240"></script>
+<script src="js/rund.js?v=261225105240"></script>
+<script src="js/look.js?v=261225105240"></script>
+<script src="js/game.js?v=261225105240"></script>
+<script src="js/pro.js?v=261225105240"></script>
+<script src="js/stil.js?v=261225105240"></script>
+<script src="js/coach.js?v=261225105240"></script>
+<script src="js/bots.js?v=261225105240"></script>
+<script src="js/camcheck.js?v=261225105240"></script>
+<script src="js/camzoom.js?v=261225105240"></script>
+<script src="js/camauto.js?v=261225105240"></script>
+<script src="js/match.js?v=261225105240"></script>
+<script src="js/zahlen.js?v=261225105240"></script>
+<script src="js/jubel.js?v=261225105240"></script>
+<script src="js/cheer.js?v=261225105240"></script>
+<script src="js/cloud.js?v=261225105240"></script>
+<script src="js/caller.js?v=261225105240"></script>
+<script src="js/shotclock.js?v=261225105240"></script>
+<script src="js/play.js?v=261225105240"></script>
+<script src="js/playercard.js?v=261225105240"></script>
+<script src="js/werkstatt.js?v=261225105240"></script>
+<script src="js/weg.js?v=261225105240"></script>
+<script src="js/turnier.js?v=261225105240"></script>
+<script src="js/online.js?v=261225105240"></script>
+<script src="js/camlink.js?v=261225105240"></script>
+<script src="js/bull.js?v=261225105240"></script>
+<script src="js/ki-netz.js?v=261225105240"></script>
+<script src="js/ki.js?v=261225105240"></script>
+<script src="js/camlog.js?v=261225105240"></script>
+<script src="js/pruefen.js?v=261225105240"></script>
+<script src="js/dienst.js?v=261225105240"></script>
+<script src="js/sammel.js?v=261225105240"></script>
+<script src="js/einwerfen.js?v=261225105240"></script>
+<script src="js/ton.js?v=261225105240"></script>
+<script src="js/nah.js?v=261225105240"></script>
+<script src="js/quote.js?v=261225105240"></script>
+<script src="js/runter.js?v=261225105240"></script>
+<script src="js/camlicht.js?v=261225105240"></script>
+<script src="js/legbild.js?v=261225105240"></script>
+<script src="js/nav.js?v=261225105240"></script>
+<script src="js/passt.js?v=261225105240"></script>
+<script src="js/bedienung.js?v=261225105240"></script>
 <script>/* Zweite Sicherung gegen eingeschleusten Code: ab hier laufen nur noch eigene Dateien, keine Skripte im Text oder in Attributen (onclick="…"), Verbindungen nur zum eigenen Server.
    Steht absichtlich am Ende: Die eingebauten Skripte oben sind schon gelaufen. Fest im Kopf lädt der Browser alle Skripte nacheinander, der Start dauert dann fast dreimal so lang. */
 {const m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://asubokxviovyxrfuygil.supabase.co wss://asubokxviovyxrfuygil.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'";document.head.append(m)}</script>

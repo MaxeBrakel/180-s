@@ -95,8 +95,8 @@ window.coachPlan=plan;
 /* Eine Übung zählt für den Plan mit einem Treffer und eigenen Pfeilen in mindestens der Hälfte der Aufnahmen */
 function markDone(p,mode,o,cid){const c=cs(p),pl=plan(p);let hit=false;
   for(const i of pl.items)if(!i.done&&i.mode===mode&&(mode!=='seg'&&mode!=='dfocus'&&mode!=='atc'||i.o.n===o.n&&(mode!=='atc'||i.o.v===o.v))){i.done=true;hit=true;break}
-  if(hit&&!pl.paid&&pl.items.every(i=>i.done)){pl.paid=true;c.days=(c.days||0)+1;p.coins+=100;
-    setTimeout(()=>{toast('<b>Tagesplan geschafft!</b> +100 Münzen',4500);confetti(120)},1200);
+  if(hit&&!pl.paid&&pl.items.every(i=>i.done)){pl.paid=true;c.days=(c.days||0)+1;if(!p.cloud)p.coins+=100;
+    setTimeout(()=>{toast('<b>Tagesplan geschafft!</b> '+lohn(p,100),4500);confetti(120)},1200);
     claim(p,'plan:'+pl.d,cid)}
   return hit}
 /* Fortschritt gegenüber Start */
@@ -133,12 +133,14 @@ const CACH=[
   {id:'form5',n:'Formkurve',d:'Dein Schnitt aus den letzten zehn Matches liegt 5 Punkte über deinem Start.',c:400,ok:s=>!!s.coach?.fixed?.form},
   {id:'quiz10',n:'Rechenkünstler',d:'Checkout-Quiz mit 10 von 10.',c:250,ok:s=>(s.prac.quiz||0)>=10},
   {id:'seg60',n:'Zwanziger-König',d:'Segment-Training 20 mit 40 Punkten.',c:300,ok:s=>(s.prac.seg20||0)>=40}];
-for(const a of CACH)if(!ACH.some(x=>x.id===a.id))ACH.push(a);
+for(const a of CACH)if(!ACH.some(x=>x.id===a.id))ACH.push({...a,coach:true});
 if(!item('ti_pro'))ITEMS.push({id:'ti_pro',t:'title',n:'Trainingsweltmeister',c:'ach',p:null,r:2});
-function award(p,cid){const s=p.st,got=[];for(const a of CACH)if(!p.ach[a.id]&&a.ok(s,{},p)){p.ach[a.id]=Date.now();p.coins+=a.c;if(a.ti&&!p.own.includes(a.ti))p.own.push(a.ti);got.push(a)}
-  if(got.length){saveP();got.forEach((a,k)=>setTimeout(()=>{toast(`<b>Erfolg: ${esc(a.n)}</b> +${a.c} Münzen`,4500);sfx('hit')},1500+k*1800));
+function award(p,cid){const s=p.st,got=[];for(const a of CACH)if(!p.ach[a.id]&&a.ok(s,{},p)){p.ach[a.id]=Date.now();if(!p.cloud)p.coins+=a.c;if(a.ti&&!p.own.includes(a.ti))p.own.push(a.ti);got.push(a)}
+  if(got.length){saveP();got.forEach((a,k)=>setTimeout(()=>{toast(`<b>Erfolg: ${esc(a.n)}</b> ${lohn(p,a.c)}`,4500);sfx('hit')},1500+k*1800));
     got.forEach(a=>claim(p,'badge:'+a.id,cid))}}
 // Mit Konto zahlt der Server. js/cloud.js merkt den Bonus und holt ihn ab, sobald das Spiel dort liegt
+// Darum steht der Bonus dort erst im Beutel, wenn er wirklich bezahlt ist. Für einen Freund an der Spielstation holt dieses Gerät nichts ab
+const lohn=(p,c)=>!p.cloud?`+${c} Münzen`:p.self?`Die ${c} Münzen kommen vom Konto.`:'';
 const claim=(p,k,cid)=>window.bonusMerken?.(p,k,cid);
 
 /* ---------- Spielende ---------- */
