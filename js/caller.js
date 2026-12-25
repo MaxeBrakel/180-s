@@ -249,6 +249,7 @@ const SFX={
   miss:(a,t)=>knock(a,t,{f:420,q:.8,len:.09,body:85,drop:.6,gain:.4,bodyGain:.3}),
   leg:(a,t)=>{[0,.085,.17].forEach((dt,i)=>knock(a,t+dt,{f:1700+i*350,q:1.6,len:.035,body:140+i*40,drop:.5,gain:.42+i*.08,bodyGain:.3}))},
   camweg:(a,t)=>[[0,660],[.2,440],[.55,660],[.75,440]].forEach(([d,f])=>ton(a,t+d,f,.17)),
+  frage:(a,t)=>[[0,587],[.16,880]].forEach(([d,f])=>ton(a,t+d,f,.14)),
   camda:(a,t)=>[[0,523],[.13,784]].forEach(([d,f])=>ton(a,t+d,f,.14))};
 function ton(a,t,f,len){const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0008,t);g.gain.exponentialRampToValueAtTime(.4,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g).connect(a.destination);o.start(t);o.stop(t+len+.02)}
 sfx=function(k){if(!SET.sfx)return;const f=SFX[k];if(!f)return;try{const a=actx();if(a.state==='suspended')a.resume();f(a,a.currentTime+.005)}catch(e){}};

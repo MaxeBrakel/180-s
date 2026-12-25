@@ -197,7 +197,7 @@ const frisch=()=>new Promise(r=>{const t=setTimeout(r,1000);D.hbDa=()=>{clearTim
 const fort=()=>{if(D.w)D.w=Cam.fort(D.w,D.alt,D.auf,D.tu&&D.tu.g===D.auf?D.tu.l.length:0)};
 async function restart(remote){const pts=Cam.pts,aus=Cam.lost||steht();try{Cam.stop();const f=aus&&frisch();await Cam.start();await f;if(pts&&pts.length)Cam.pts=pts;Cam.arm();if(aus)fort();if(remote)toastDev('Kamera neu gestartet.')}catch{toastDev('Kamera ließ sich nicht starten.')}devUi()}
 // „Ja, sie ist leer“, hier oder am Hauptgerät getippt
-function leer(){if(!D.w?.voll)return;D.w.sure=Cam.sure=true;if(Frei.offen())closeModal()}
+function leer(){if(!D.w?.voll)return;D.w.leer();if(!D.w.einmal)Cam.sure=true;if(Frei.offen())closeModal()}
 const toastDev=t=>toast(t,3000);
 async function wake(){try{D.lock=await navigator.wakeLock?.request('screen')}catch{}}
 function full(){try{const e=document.documentElement;if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch{}}

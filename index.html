@@ -678,6 +678,8 @@ class Watcher{
     const c=this.cal,o=Vision.ref.map(([x,y])=>Vision.map(c.H,x,y)),neu=Vision.calibrate(p,c.w,c.h),v=Vision.verify(c,d)??0,frei=!Vision.stuck(neu,d).hit;if(!frei&&(Vision.verify(neu,d)??0)<v+.03)return;
     if(p.some((q,i)=>Math.hypot(q[0]-o[i][0],q[1]-o[i][1])>1)){this.rebase(d,p);this.merk(false);this.note('netz',{frei})}
     if(frei)this.frag={d:d.slice(),h:this.handT}}
+  // Der Spieler sagt, die Scheibe ist leer. Als Antwort auf die Frage gilt das nur bis zum nächsten Bereit, danach wird wieder auf steckende Pfeile geprüft
+  leer(){this.sure=true;this.einmal=!!this.frag}
   // Nach der Frage zählt nur, was der Spieler tut: Hand an der Scheibe und danach ein anderes Bild
   gezogen(d){return this.handT-this.frag.h>=300&&Vision.diff(this.frag.d,d,this.cal,30).n>=this.cal.area*.0018}
   // Einrichtung nachführen: Punkte mit der gemessenen Verschiebung mitziehen, an den Drähten fein einrasten, neue Vorlage
@@ -731,7 +733,7 @@ class Watcher{
       if(!this.sure&&(Vision.stuck(this.cal,d).hit||this.frag&&!this.gezogen(d))){this.quiet=-6;this.frei=0;if(!this.voll){this.voll=true;this.netzW=3000;this.netzT=now+3000;this.note('voll',{})}else if(!this.frag)this.neuNetz(d,now);this.cb.state('voll');return}
       // Frisch gezogen: eine Hand, die kurz stillhält, darf nicht mit aufs Leerbild. Erst übernehmen, wenn die freie Scheibe danach noch eine halbe Sekunde ohne Bewegung zu sehen ist
       if(this.voll&&!this.sure){this.frei=this.frei||now;if(now-this.frei<500){this.quiet=0;return}}
-      this.voll=false;this.frag=null;this.merk((Vision.verify(this.cal,d)??0)>=.75);this.empty=this.refI=d.slice();this.softE=this.softR=false;this.cb.state('ready');return}
+      this.voll=false;this.frag=null;if(this.einmal)this.sure=this.einmal=false;this.merk((Vision.verify(this.cal,d)??0)>=.75);this.empty=this.refI=d.slice();this.softE=this.softR=false;this.cb.state('ready');return}
     const cal=this.cal,e=Vision.diff(this.empty,A.c,cal,30,!A.raw||this.softE),min=cal.area*.0018;
     // Starker örtlicher Lichtwechsel (Schatten, Hand): erst noch einmal ruhige Bilder abwarten, bleibt er, wird ausgewertet
     if(!Vision.flat(e.M,.15,.1)&&!this.lw){this.lw=1;this.quiet=0;this.cb.state('move');return}this.lw=0;
@@ -1894,7 +1896,7 @@ const Frei={da:false,offen:()=>!!document.getElementById('freiFrage'),
   pruef(s,w,fern){if(s!=='voll'||!(fern||w?.frag)){this.da=false;if(this.offen())closeModal();return}
     if(this.da||!$('modal').hidden||!(view==='game'||view==='camlink'||window.Einwerfen?.on()))return;this.da=true;
     openModal(`<h2 id="freiFrage">Ist die Scheibe leer?</h2><p class="soft" style="margin:6px 0 12px">Die Kamera sieht keinen Pfeil mehr, ist sich aber nicht sicher. Stecken noch Pfeile, zieh sie einfach.</p>
-    <div class="row" style="gap:8px"><button class="btn-acc grow" data-act="${fern?'clCmd':'camLeer'}"${fern?' data-c="leer"':''}>Ja, sie ist leer</button><button class="btn-sm btn-ghost" data-act="closeM">Nein</button></div>`);say('Ist die Scheibe leer?')}};
+    <div class="row" style="gap:8px"><button class="btn-acc grow" data-act="${fern?'clCmd':'camLeer'}"${fern?' data-c="leer"':''}>Ja, sie ist leer</button><button class="btn-sm btn-ghost" data-act="closeM">Nein</button></div>`);sfx('frage')}};   // nur ein Ton: Eine Aufnahme dafür gibt es nicht, und die Computerstimme soll hier nie sprechen
 const Leer={el:null,k:'',
   key:()=>G?G.t0+'|'+G.leg+'|'+G.log.length+'|'+G.cur:'',
   // Zugbeginn merken: Wer eben noch gezogen hat, steht oft noch an der Scheibe
@@ -2018,7 +2020,7 @@ const ACT={
   camOn:()=>camOn(),camOff:()=>Cam.stop(),
   camReset:()=>{Cam.pts=Cam.guess();Cam.on=false;drawCam()},
   leerJa:()=>Leer.ja(),leerNein:()=>Leer.weg(),
-  camLeer:()=>{Cam.sure=true;for(const w of[Cam.w,window.CamLink?.devState.w])if(w)w.sure=true;closeModal()},
+  camLeer:()=>{for(const w of[Cam.w,window.CamLink?.devState.w])if(w)w.leer();if(!Cam.w?.einmal&&!window.CamLink?.devState.w?.einmal)Cam.sure=true;closeModal()},
   camOk:()=>{if(!Cam.stream||!Cam.pts){toast('Erst die Kamera starten.');return}const sure=Cam.sure=!!Cam.waitT;Cam.waitEnd();Cam.arm();
     if(Cam.netz==='schief'){Cam.on=false;Cam.w=null;drawPill();drawCam('Das Netz passt nicht zu den Farben der Scheibe. Tippe auf „Automatisch finden“ oder drehe die Zahlen, bis die 20 oben steht.');toast('Das Netz liegt noch falsch. Bitte erst ausrichten.');return}
     if(!sure&&Cam.voll()){Cam.on=false;Cam.w=null;drawPill();drawCam('Es stecken noch Pfeile in der Scheibe. Zieh sie und lass die Scheibe frei, dann übernehme ich sie von selbst.');say('Zieh erst die Pfeile.');Cam.waitClear();return}
