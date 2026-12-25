@@ -51,7 +51,7 @@ await zeigt('drei Spieler',false,()=>{los(ich(),gast('Kim'),1,[gast('Ole')]);zug
 await zeigt('allein',false,()=>{startGame('x01',{start:301,out:2,legs:1},[ich()]);zug(...A);zug(...F)});
 await zeigt('Cricket',false,()=>{startGame('cricket',{rounds:1},[ich(),gast('Kim')]);zug([20,3]);zug([1,1])});
 await zeigt('mit Sätzen',true,()=>{startGame('x01',{start:301,out:2,legs:1,sets:2},[ich(),gast('Kim')]);for(let i=0;i<40&&G.over===null;i++){const v=G.ps[G.cur].rem;if(G.cur===0)v===301?zug(...A):zug(...F);else zug(...D)}});
-await zeigt('online zu Ende gespielt',false/* ONLINE-SPERRE: true, sobald Karls Siegfrage live ist */,()=>{los(ich(),gast('Kim'),1);zug(...A);zug(...D);zug(...F);G.online={gid:'x',seats:['a','b'],out:[]};go('summary')});
+await zeigt('online zu Ende gespielt',true,()=>{los(ich(),gast('Kim'),1);zug(...A);zug(...D);zug(...F);G.online={gid:'x',seats:['a','b'],out:[]};go('summary')});
 await zeigt('Ziel nicht geworfen',false,()=>{los(ich(),gast('Kim'),2);zug(...A);zug(...D);G.over=0;go('summary')});
 await zeigt('online aufgegeben',false,()=>{los(ich(),gast('Kim'),2);zug(...A);zug(...D);G.online={gid:'y',seats:['a','b'],out:['b']};G.over=0;go('summary')});
 console.log('Lange Namen, gleich große Doppelnamen');
@@ -68,16 +68,6 @@ console.log('Online neu angelegt, neu geladen');
   await q.evaluate(()=>{G.visits.at(-1).sum=99;document.querySelector('.be-knopf').click()});ok(await q.evaluate(()=>raus.length)===0&&await q.isVisible('.be-knopf[disabled]'),'Tipp bei veraltetem Bild: nichts geht raus, der Knopf zeigt es');await fertig(q);
   await q.reload();await q.waitForFunction(()=>window.Bericht&&typeof view!=='undefined');await q.evaluate(()=>{if(view!=='summary')go('summary')});await fertig(q);ok(await q.evaluate(()=>Bericht.bereit()),'neu geladen, Ergebnis wieder offen: Bild ist da');
   await q.evaluate(()=>{G.frag=1;saveG()});ok(!await q.$('.be-knopf'),'offenes Fragezeichen: Knopf ist weg');await q.reload();await q.waitForFunction(()=>window.Bericht);await q.evaluate(()=>go('summary'));await q.waitForTimeout(900);ok(!await q.$('.be-knopf'),'und bleibt nach dem Neuladen weg');await q.context().close()}
-console.log('Online-Sperre nach dem Verlassen des Raums');
-{ // ONLINE-SPERRE: Block entfernen, sobald Karls Siegfrage live ist. Wie rebuild() und danach leave() in js/online.js: net bleibt an den Spielern, G.online wird gelöscht
-  const q=await neu(),knopf=async()=>{await q.waitForTimeout(900);return!!await q.$('.be-knopf')},stand=()=>q.evaluate(()=>[view,G?.over,!!G?.online,G?.ps?.map(s=>!!s.net).join()].join(' '));
-  // Erst vor Ort zu Ende spielen: Mit G.online liefe jede Aufnahme über den Raum. Danach dieselben Felder wie nach rebuild()
-  await q.evaluate(()=>{los(ich(),gast('Kim'),1);zug(...A);zug(...D);zug(...F)});await fertig(q);await q.evaluate(()=>{G.online={gid:'x',seats:['a','b'],out:[]};G.ps.forEach((s,i)=>s.net='ab'[i]);saveG()});
-  r=await stand();ok(r==='summary 0 true true,true'&&!await knopf(),'online zu Ende: kein Knopf ('+r+')');
-  await q.evaluate(()=>{delete G.online;saveG()});r=await stand();ok(r==='summary 0 false true,true'&&!await knopf(),'Raum verlassen: weiter kein Knopf ('+r+')');
-  await q.evaluate(()=>go('summary'));ok(!await knopf(),'Ergebnis neu geöffnet: kein Knopf');
-  await q.reload();await q.waitForFunction(()=>window.Bericht);await q.evaluate(()=>go('summary'));r=await stand();ok(r==='summary 0 false true,true'&&!await knopf(),'neu geladen: weiter kein Knopf ('+r+')');
-  await q.evaluate(()=>{startGame('x01',{start:301,out:2,legs:1},G.ps.map(s=>({kind:s.kind,pid:s.pid,name:s.name})));for(const l of[[[20,3],[20,3],[20,3]],[[20,1],[20,1],[20,1]],[[20,3],[11,3],[14,2]]]){for(const[n,m]of l)throwDart({n,m},'tap');next()}});await fertig(q);ok(true,'danach ein Spiel vor Ort mit denselben Spielern: Knopf ist da');await q.context().close()}
 console.log('Große Figuren mit Haltung');
 {const q=await neu();await q.waitForTimeout(1500);r=await q.evaluate(async()=>{const m=async u=>{if(!u)return null;const i=new Image();i.src=u;await i.decode();return[i.width,i.height]},a=me(),g=(...x)=>A3D.gross(a.av,a.eq,...x);const[k,k2,j,j2]=await Promise.all([g(),g(640,'bust','idle'),g(640,'jubel','cel_pokal'),g(640,'jubel','cel_tanz')]);return{kopf:await m(k),gleich:k===k2,jubel:await m(j),anders:!!j&&j!==k&&j!==j2,url:j}});
 if(O&&r.url)fs.writeFileSync(O+'/gross-pokal.png',Buffer.from(r.url.split(',')[1],'base64'));delete r.url;ok(r.kopf&&r.gleich,'ohne Angaben bleibt es der Kopf');ok(r.jubel&&r.anders&&Math.max(...r.jubel)>=640,'ganze Figur in groß, jede Haltung ein eigenes Bild '+JSON.stringify(r));await q.context().close()}

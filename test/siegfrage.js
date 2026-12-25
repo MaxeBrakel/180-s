@@ -80,12 +80,15 @@ let f=0,n=0;const eq=(a,b,t)=>{const g=JSON.stringify(a)===JSON.stringify(b);g?n
   eq([await frage(a),(await stand(a)).legs,(await stand(c)).legs,await c.evaluate(()=>Online.state().mine)],[null,[1,0],[1,0],true],'übersprungen: die Aufnahme zählt nicht, der Gegner ist dran');
   // Nach jeder Antwort erst die Nachricht ankommen lassen, dann die Uhren vorstellen, sonst laufen sie nur im Test auseinander.
   // Die Frage frisst die Wurfuhr auf: Danach darf der Gegner einen bestätigten Sieg nicht überspringen. Erst wirft der Gast, dann der Gastgeber
+  const passt=()=>Promise.all([a,c].map(q=>q.evaluate(()=>[G.over,!!window.Bericht?.passt(G)])));
   for(const wer of['Gast','Gastgeber']){for(const q of[a,c])await q.waitForFunction(()=>G.turn.length===0&&!document.getElementById('cheer'),null,{timeout:15000}).catch(()=>{});
     const w=await a.evaluate(()=>Online.state().mine)?a:c,g=w===a?c:a,i=await w.evaluate(()=>G.cur),uhr=q=>q.evaluate(()=>{const[m,s]=document.querySelector('.on-clock').textContent.split(':');return m*60+ +s}),kein=()=>g.locator('[data-act=onSkip]').count();
     eq(w===(wer==='Gast'?c:a),true,wer+' ist dran');for(const q of[a,c])await q.evaluate(i=>{G.ps[i].rem=40;updPlay()},i);await vor(20000);await cam(w,20,2,.5);await warte(g,500);await vor(24000);
     await klick(w,'sfNein');await w.evaluate(()=>throwDart({n:20,m:1},'tap'));await warte(g,700);await vor(8000);eq(await kein(),0,`${wer}: nach „Nein, ändern“ kein Überspringen`);
     // Nach dem Ja nur 4 Sekunden vorstellen: Auf einem langsamen Rechner wäre die Frist von 15 Sekunden sonst um, das Match vorbei und die Uhr weg
-    await cam(w,10,2,.5);await warte(g,500);await vor(32000);await klick(w,'sfJa');await warte(g,700);await vor(4000);const u=await Promise.all([uhr(w),uhr(g)]);eq([await kein(),Math.abs(u[0]-u[1])<=2||u],[0,true],`${wer}: nach dem Ja kein Überspringen, beide Uhren gleich`);
+    await cam(w,10,2,.5);await warte(g,500);await vor(32000);if(wer==='Gastgeber')eq(await passt(),[[null,false],[null,false]],'Letztes Leg, Frage offen: auf beiden Geräten kein Bild zum Teilen');await klick(w,'sfJa');await warte(g,700);await vor(4000);const u=await Promise.all([uhr(w),uhr(g)]);eq([await kein(),Math.abs(u[0]-u[1])<=2||u],[0,true],`${wer}: nach dem Ja kein Überspringen, beide Uhren gleich`);
     const l=(await stand(w)).legs[i];await ziehen(w);await warte(g,900);eq([(await stand(w)).legs[i],(await stand(g)).legs[i]],[l+1,l+1],`${wer}: das Leg ist auf beiden Geräten gebucht`);
+    if(wer==='Gastgeber'){for(const q of[a,c])await q.waitForSelector('.be-knopf:not([disabled])',{timeout:40000}).catch(()=>{});
+      eq([await passt(),await a.locator('.be-knopf:not([disabled])').count(),await c.locator('.be-knopf:not([disabled])').count()],[[[0,true],[0,true]],1,1],'nach dem Ja: beide können das Bild teilen')}
     if(wer==='Gast'){await warte(c,1500);if(await c.evaluate(()=>Online.state().mine)){for(let k=0;k<3;k++)await cam(c,1,1);await warte(c,900);await c.click('#bNext');await warte(c,900)}}}
   eq(errs,[],'keine Seitenfehler');console.log(`${n} ok, ${f} Fehler`);await b.close();process.exit(f?1:0)})().catch(e=>{console.log('  FEHLER Abbruch',e.message.slice(0,600));process.exit(1)});
