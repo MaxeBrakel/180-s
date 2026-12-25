@@ -23,7 +23,9 @@ function vorbereiten(){if(!window.A3D_H?.rund||!window.A3D?.wenn||stand===G)retu
   // Ein Bild nach dem anderen und erst, wenn die Kamera die Scheibe hat: sonst stockt das Einmessen
   const L=g.ps.map(()=>({})),offen=g.ps.flatMap((p,i)=>MIENEN.map(m=>[p,i,m])),bereit=()=>typeof Cam==='undefined'||!Cam.on||Cam.st==='ready';
   const weiter=()=>{if(fuer!==k)return;if(!G){fuer=stand=null;return}if(!bereit()||G.turn.length)return void setTimeout(weiter,400);const n=offen.shift();
-    if(n){const[p,i,m]=n,[av,eq]=figur(p);L[i][m]=A3D.img(av,eq,'head','','m_'+m);return void setTimeout(weiter,60)}
+    if(n){const[p,i,m]=n,[av,eq]=figur(p);const b=A3D.img(av,eq,'head','','m_'+m);
+      // Noch in Arbeit (Zeichenhelfer): gleich noch einmal fragen, erst das fertige Bild kommt auf die Tafel
+      if(b?.includes('data-a3p')){offen.unshift(n);return void setTimeout(weiter,120)}L[i][m]=b;return void setTimeout(weiter,60)}
     if(L.every(o=>o.grinsen)){koepfe=L;if(view==='game'&&!G.turn.length)updPlay()}};
   A3D.wenn(()=>setTimeout(weiter,60))}
 function miene(p,i,j,over){
