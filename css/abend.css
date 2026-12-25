@@ -11,6 +11,9 @@
 #toast .ab-x{pointer-events:auto;min-height:44px;margin:-10px -12px -10px 6px;padding:0 12px;border:0;background:none;box-shadow:none;color:inherit;font:inherit;text-transform:none;letter-spacing:0;text-decoration:underline;text-underline-offset:3px}
 /* Kleinste Handys: Zeile und „Bild teilen“ passen zusammen über „Revanche“ */
 @media (max-height:600px) and (max-width:480px){#app .fa-erg:has(.ab){gap:8px}#app .fa-erg:has(.ab) .hero{padding:8px 14px 10px!important}#app .fa-erg:has(.ab) .hero>div:first-child{width:56px!important;height:62px!important}#app .fa-erg:has(.ab) .hero h1{font-size:42px!important}#app .fa-erg:has(.ab) .sp-los small{display:none}}
+/* Handy quer: Karte flacher, damit die Zeile ganz über der Leiste steht */
+@media (max-height:480px){#app .fa-erg:has(.ab){padding-top:8px;gap:8px}#app .fa-erg:has(.ab) .hero{padding:6px 18px!important}}
+@media (max-height:375px){#app .fa-erg:has(.ab) .hero{padding:4px 18px!important}#app .fa-erg:has(.ab) .hero .label{font-size:13px;line-height:1.1}#app .fa-erg:has(.ab) .hero h1{font-size:26px!important;line-height:1.05}#app .fa-erg:has(.ab) .hero .mscore{font-size:28px;line-height:1.1;margin:0}#app .fa-erg:has(.ab) .hero small{line-height:1.2}}
 
 #app .eh{display:flex;flex-direction:column;gap:14px;max-width:760px;overflow-x:clip}
 .eh header{text-align:center}.eh header p{margin:0;font-size:16px;color:var(--b-sisal)}#app .eh h1{max-width:none;margin:2px 0 0;font-size:clamp(34px,11vw,64px);line-height:1.05;text-wrap:balance;overflow-wrap:anywhere}

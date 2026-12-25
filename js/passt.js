@@ -14,30 +14,39 @@ function setze(e,min){e.style.fontSize='';const cs=parseFloat(getComputedStyle(e
   let g=Math.max(min,Math.floor(cs*e.clientWidth/e.scrollWidth*2)/2);
   for(;g>=min;g-=.5){e.style.setProperty('font-size',g+'px','important');if(!w(e))return true}   // important: Cricket setzt die Größe selbst mit !important
   return false}
+// Reicht keine Form, weil zwei gleich anfangen: erster Buchstabe und Nachname (M. Ludwig), zuletzt so kurz, wie es eindeutig geht (M., sonst M. Lu.)
+const kurzform=(n,k)=>{const t=n.trim().split(/\s+/);return t.length>1?`${t[0][0]}. ${t.at(-1).slice(0,k)}.`.replace(' .',''):`${t[0].slice(0,k+1)}.`};
+const vorn=n=>{const t=n.trim().split(/\s+/);return t.length>1?`${t[0][0]}. ${t.at(-1)}`:''};
+const knapp=(n,andere)=>{for(let k=0;k<=n.length;k++){const f=kurzform(n,k);if(!andere.some(o=>kurzform(o,k)===f))return f}return''};
+const wahl=(n,andere)=>{const l=formen(n).filter(f=>!andere.some(o=>o===f||formen(o).includes(f)));if(l.length)return l;const v=vorn(n);return v&&!andere.some(o=>vorn(o)===v)?[v]:[]};
+const beschriftet=new WeakSet();   // aria-label von hier. Steht wieder der volle Name da, fällt es weg
+const sage=(e,t)=>{if(t){e.setAttribute('aria-label',t);beschriftet.add(e)}else if(beschriftet.delete(e))e.removeAttribute('aria-label')};
 const mitZusatz=new WeakMap();   // Textstück mit Zusatz: was gerade dasteht und der volle Name
-function eins(e,l,voll,ganz,min,kurz){
-  if(!e.clientWidth)return;if(e.firstElementChild){   // Name mit Zusatz („Du“ im Online-Spiel): erst die Schrift, dann der Name, der Zusatz bleibt
+function eins(e,l,voll,ganz,min,kurz){   // voll(e): der ganze Name ohne Zusatz
+  if(!e.clientWidth)return;sage(e);const n=voll(e),andere=l.filter(o=>o!==e).map(voll).filter(x=>x!==n);if(e.firstElementChild){   // Name mit Zusatz („Du“ im Online-Spiel): erst die Schrift, dann der Name, der Zusatz bleibt
     const x=e.firstChild,z=e.firstElementChild;if(x.nodeType!==3)return void setze(e,min);
     const g=mitZusatz.get(x);if(g&&g.zeigt===x.data)x.data=g.voll;z.style.display='';if(setze(e,min)||!kurz)return;   // erst wieder der volle Name, falls jetzt mehr Platz ist
-    const ganzer=x.data,andere=l.filter(o=>o!==e).map(voll),frei=formen(ganzer).filter(f=>!andere.some(o=>o.trim()===f||formen(o).includes(f)));
-    const passt=f=>{x.data=f+' ';if(!setze(e,min))return false;mitZusatz.set(x,{zeigt:x.data,voll:ganzer});e.setAttribute('aria-label',ganzer.trim()+' '+z.textContent);return true};
+    const ganzer=x.data,frei=wahl(n,andere),knappste=knapp(n,andere);
+    const passt=f=>{x.data=f+' ';if(!setze(e,min))return false;mitZusatz.set(x,{zeigt:x.data,voll:ganzer});sage(e,n+' '+z.textContent);return true};
     for(const f of frei)if(passt(f))return;
-    // Schmale Karte des Wartenden: „Du“ weicht dem Namen. „Raus“ und „Getrennt“ sind wichtiger, dort bleibt vom Namen der erste Buchstabe
-    if(z.textContent==='Du'){z.style.display='none';for(const f of[ganzer.trim(),...frei])if(passt(f))return;z.style.display=''}
-    else if(passt(ganzer.trim()[0]+'.'))return;
+    // Schmale Karte des Wartenden: „Du“ weicht dem Namen. „Raus“ und „Getrennt“ sind wichtiger, dort bleibt vom Namen nur der Anfang
+    if(z.textContent==='Du'){z.style.display='none';for(const f of[n,...frei])if(passt(f))return;z.style.display=''}
+    else if(knappste&&passt(knappste))return;
     x.data=ganzer;return void setze(e,min)}
-  const n=voll(e);if(e.textContent!==n)e.textContent=n;
-  if(setze(e,kurz?ganz:min)||!kurz)return;
-  const andere=l.map(voll).filter(x=>x!==n);
-  for(const f of formen(n)){if(andere.some(x=>x===f||formen(x).includes(f)))continue;e.textContent=f;if(setze(e,min)){e.setAttribute('aria-label',n);return}}
+  if(e.textContent!==n)e.textContent=n;
+  // Auf großen Tafeln wird ein Name höchstens um ein Drittel kleiner als die anderen, dann lieber kürzen
+  e.style.fontSize='';const gr=e.closest('#scores')?parseFloat(getComputedStyle(e).fontSize)*.67:0;
+  if(setze(e,kurz?Math.max(ganz,gr):min)||!kurz)return;
+  for(const f of wahl(n,andere)){e.textContent=f;if(setze(e,min)){sage(e,n);return}}
   e.textContent=n;setze(e,min)}
 const fertig=new WeakMap();
 function lauf(neu){for(const[s,ganz,min,kurz]of ZIELE){const l=[...document.querySelectorAll(s)];if(!l.length)continue;
   // Steht der Text noch so da, wie er zuletzt gesetzt wurde, gilt der gemerkte volle Name. Sonst ist es ein neuer.
   const voll=e=>{const f=fertig.get(e);return f&&f.zeigt===e.textContent?f.voll:e.textContent};
-  const namen=new Map(l.map(e=>[e,voll(e)]));
+  const rein=e=>{const x=e.firstChild;if(!e.firstElementChild||x?.nodeType!==3)return voll(e);const g=mitZusatz.get(x);return(g&&g.zeigt===x.data?g.voll:x.data).trim()};
+  const ganze=new Map(l.map(e=>[e,voll(e)])),namen=new Map(l.map(e=>[e,rein(e)]));
   for(const e of l){const f=fertig.get(e);if(!neu&&f&&f.zeigt===e.textContent&&f.b===e.clientWidth)continue;
-    eins(e,l,x=>namen.get(x),ganz,min,kurz);fertig.set(e,{voll:namen.get(e),zeigt:e.textContent,b:e.clientWidth})}}}
+    eins(e,l,x=>namen.get(x),ganz,min,kurz);fertig.set(e,{voll:ganze.get(e),zeigt:e.textContent,b:e.clientWidth})}}}
 new MutationObserver(()=>lauf()).observe(document.body,{childList:true,subtree:true,characterData:true});
 let t=0;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>lauf(true),60)});
 // Zu zweit wird die Karte des Werfers mit einer Bewegung breiter: erst an deren Ende steht die Breite fest

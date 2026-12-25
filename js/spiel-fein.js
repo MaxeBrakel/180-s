@@ -11,6 +11,7 @@ function karten(p,sc){
   p.classList.toggle('fein',G.mode==='x01'||G.mode==='cricket'&&n>1);p.classList.toggle('fein3',viele);p.classList.toggle('fein-viele',n>2);p.classList.toggle('feintab',G.mode==='cricket'&&n>1&&!(n>2&&quer.matches));
   sc.classList.toggle('w0',n===2&&G.cur===0);sc.classList.toggle('w1',n===2&&G.cur===1);
   const F=[...sc.querySelectorAll('.ps')],jetzt=performance.now();
+  F.forEach((e,i)=>e.style.setProperty('--folge',(i-G.cur+n)%n));   // Wurfreihenfolge ab dem Werfer, genutzt in css/klein.css
   if(W?.k===k&&W.viele===viele&&W.cur!==G.cur)W={...W,cur:G.cur,t:jetzt,alt:W.neu,war:W.cur};
   else if(W?.k!==k||W.viele!==viele)W={k,viele,cur:G.cur,t:-1e9,alt:[],war:-1};
   const vor=jetzt-W.t;
