@@ -393,10 +393,10 @@ function weiter(){if(!hf)return;if(hf.warte){hf.warte=false;clearTimeout(dranT)}
   auftr.delete(w.key);dran=w;dranT=setTimeout(()=>ohneHelfer('hängt'),60000);
   let av=w.av||{};if(window.avNorm)av=avNorm(av);av=Trikot.ohne(av,['ts','ju']);
   try{hf.postMessage({key:w.key,av,eq:w.eq,mode:w.mode,pose:w.pose,gr:w.gr,d:Object.values(w.eq||{}).map(itemOf).filter(Boolean)})}catch{dran=null;clearTimeout(dranT);if(w.fertig)w.fertig(null);else{selbst.add(w.key);nachher()}weiter()}}
-// Großer Kopf für den Spielbericht (js/bericht.js). Nur über den Helfer, nie in der App selbst, damit nichts stockt. null: geht hier nicht
-function gross(av,eq,gr=640){return new Promise(ja=>{const key=schluessel(av,eq,'bust','idle')+' '+gr;if(cache.has(key))return ja(cache.get(key));if(!helfer(key))return ja(null);
+// Große Figur: Kopf für den Spielbericht (js/bericht.js), mit mode und pose auch ganze Figuren in einer Haltung. Nur über den Helfer, nie in der App selbst, damit nichts stockt. null: geht hier nicht
+function gross(av,eq,gr=640,mode='bust',pose='idle'){return new Promise(ja=>{const key=schluessel(av,eq,mode,pose)+' '+gr;if(cache.has(key))return ja(cache.get(key));if(!helfer(key))return ja(null);
   const a=auftr.get(key)||(dran?.key===key?dran:null);if(a){const f=a.fertig;a.fertig=u=>{f(u);ja(u)};return}
-  auftr.set(key,{key,av:{...av},eq:{...eq},mode:'bust',pose:'idle',gr,fertig:ja,t:performance.now()});if(!hf.warte&&!dran)weiter()})}
+  auftr.set(key,{key,av:{...av},eq:{...eq},mode,pose,gr,fertig:ja,t:performance.now()});if(!hf.warte&&!dran)weiter()})}
 // Derselbe Bildtext darf mehrfach und auch später auf die Seite kommen: Jedes Bild hat eine feste Kennung, und neue Platzhalter werden bemerkt
 let wache=null;function wachen(){if(wache||window.A3D_HELFER||!document.body)return;wache=new MutationObserver(l=>{if(!nachT&&l.some(m=>m.addedNodes.length)&&document.querySelector('img[data-a3p]'))nachher()});wache.observe(document.body,{childList:true,subtree:true})}
 function einsetzen(key,url){for(const im of bilder()){const id=+im.dataset.a3p;if(pendImg.get(id)?.key===key){im.src=url;im.removeAttribute('data-a3p')}}}
