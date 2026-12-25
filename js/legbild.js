@@ -23,7 +23,7 @@ const nr=(k=0)=>G.t0+'|'+(G.legLog.length-k);
 let fuer=null,stumm=false;   // fuer: Leg, dessen Balken schon läuft oder lief
 // Steht nach diesem Pfeil ein Leg oder Satz fest, ohne dass das Spiel vorbei ist? Rechnet nur vor, geändert wird nichts (Regeln wie in js/match.js)
 function sieg(){
-  if(!G||G.mode!=='x01'||G.over!==null||view!=='game'||!G.turn.length)return null;const j=judge();if(!j.win||G.turn.some(unsure))return null;
+  if(!G||G.mode!=='x01'||G.over!==null||view!=='game'||!G.turn.length)return null;const j=judge();if(!j.win||G.turn.some(unsure)||window.SiegFrage?.offen())return null;
   const o=G.o,n=G.ps.length,i=G.cur,p=G.ps[i],voll=p.legs+1>=o.legs;let satz=false,an;
   if(o.sets){satz=voll;if(satz&&(p.sets||0)+1>=o.sets)return null;an=satz?((G.set||0)+1)%n:((G.set||0)+G.ps.reduce((a,q)=>a+q.legs,0)+1)%n}
   else{if(voll)return null;an=(G.leg+1)%n}

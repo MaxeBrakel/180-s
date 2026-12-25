@@ -90,13 +90,13 @@ throwDart=function(d,src){
   if(src==='cam'&&letztes&&letztes.t>=t)merke();
   if(!fahre(g,n,src,t)&&!vorher)leeren(true)};
 /* ---------- Korrektur: wird aus 85 eine 100, gibt es Ansage, Zoom und Jubel nachträglich ---------- */
-const stand=()=>{if(!G||G.over!==null)return null;const j=judge();return{sum:j.bust?0:j.sum,win:!!j.win,bust:!!j.bust}};
+const stand=()=>{if(!G||G.over!==null)return null;const j=judge();return{sum:j.bust?0:j.sum,win:!!j.win&&!window.SiegFrage?.offen(),bust:!!j.bust}};   // Ein Sieg, nach dem noch gefragt wird, ist noch keiner
 // Ring an die Stelle im richtigen Feld, die der Kamera am nächsten liegt, der Finger tippt ja nur ungefähr
 function ort(a,b){if(!a||!b.m||!Number.isFinite(a.x)||!Number.isFinite(a.y))return;let k=null;
   for(let x=-30;x<=30;x++)for(let y=-30;y<=30;y++){const e=Math.hypot(x,y);if(e>30||k&&e>=k.e)continue;const h=hitAt(a.x+x,a.y+y);if(h.n===b.n&&h.m===b.m)k={e,x:a.x+x,y:a.y+y}}
   if(k){b.x=k.x;b.y=k.y}}
 function nach(v){
-  if(!v||!G||G.over!==null)return;const j=judge();if(!j.done)return;
+  if(!v||!G||G.over!==null)return;const j=judge();if(!j.done)return;if(window.SiegFrage?.offen())return SiegFrage.ton();
   if(j.bust){if(!v.bust)say('Überworfen');return}
   const sieg=j.win&&!v.win;if(!sieg&&j.sum===v.sum)return;
   say(sieg?`Game shot! ${cur().name}`:j.sum===180?'Hundert-achtzig!':j.sum?String(j.sum):'No score');
@@ -111,7 +111,7 @@ function zoom(j,seit,quelle){
 function fahre(g,n,src,t){
   const netz=src==='net'&&G?.online&&gast&&gast.von===OnBild.wer()&&gast.s===OnBild.stand();
   if(SET.nah===false||src!=='cam'&&!netz||!G||G!==g||G.mode!=='x01'||G.turn.length<=n)return false;
-  const j=judge();if(!j.done||j.bust||!(j.win||j.sum>=100))return false;
+  const j=judge();if(!j.done||j.bust||window.SiegFrage?.offen()||!(j.win||j.sum>=100))return false;
   return zoom(j,netz?t-400:Cam.stream?t-50:t,netz?()=>gast:undefined)}
 const _undo=undo;undo=function(){aus();vorher=null;reihe=[];sperr=Date.now()+400;return _undo.apply(this,arguments)};
 const _go=go;go=function(v){if(v!=='game'&&v!=='summary'){aus();vorher=null;reihe=[]}return _go.apply(this,arguments)};
