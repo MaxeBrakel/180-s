@@ -100,3 +100,9 @@ h1.wortmarke{line-height:0;color:var(--b-sisal)}h1.wortmarke svg{height:64px;wid
 #toast.oben{top:calc(8px + env(safe-area-inset-top,0px));bottom:auto}
 body[data-bereich] #app .shop-head h1{font-size:40px}
 @media (max-width:359px),(max-height:480px){body[data-bereich] #app .shop-head h1{font-size:32px}}
+
+/* Aufstieg in der Ergebnis-Leiste: gleich hoch wie die Zeile davor, damit nichts springt */
+.sp-was.lv{min-width:0}#app .sp-was.lv b{display:block;width:max-content;transform-origin:0 50%;font:400 23px/20px var(--f-disp);text-transform:uppercase;color:var(--k-gelb);animation:lvRein .45s cubic-bezier(.2,1.5,.4,1) both}
+.sp-was.lv small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--b-chalk)}
+@keyframes lvRein{from{transform:scale(.5);opacity:0}}
+@media (prefers-reduced-motion:reduce){#app .sp-was.lv b{animation:none}}

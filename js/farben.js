@@ -78,6 +78,11 @@ vSummary=function(){const h=_erg.apply(this,arguments);try{const c=teil(h),w=c.q
     const l=document.createElement('div'),t=k.dataset.act==='tour';l.className='sp-los';l.innerHTML=`<p class="sp-was"><b>${t?'Weiter im Turnier':'Noch eine Runde?'}</b><small>${t?'Tabelle und nächstes Spiel':G.ps.length>1?'Gleiche Spieler, gleiche Regeln':'Gleiches Spiel noch einmal'}</small></p>`;
     w.classList.add('fa-erg');k.removeAttribute('style');l.append(k);w.append(l);const d=document.createElement('div');d.append(c);return d.innerHTML}catch(e){console.warn('Ergebnis',e);return h}};
 
+// Aufstieg: steht kurz in der Leiste anstelle von „Noch eine Runde?“, so bleiben Name, Spielstand und Knöpfe frei
+window.levelZeile=()=>{const L=(lastRes||[]).filter(r=>r.lv1>r.lv0),w=document.querySelector('.fa-erg .sp-was');if(!w||!L.length)return false;if(w.classList.contains('lv'))return true;const alt=w.innerHTML,n=L.map(r=>prof(r.p)?.name).filter(Boolean);
+  w.classList.add('lv');w.setAttribute('role','status');w.innerHTML=`<b class="lv-neu">Neues Level</b><small>${esc(L.length===1&&n[0]?`${n[0]} ist jetzt Level ${L[0].lv1}`:n.join(', '))}</small>`;
+  setTimeout(()=>{w.classList.remove('lv');w.removeAttribute('role');w.innerHTML=alt},2800);return true};
+
 /* ---------- Einstellungen in Gruppen ---------- */
 const GR=[['Ton und Ansage',['tonTest','voice','callerPick','voicePick','volPick','sfx','tonLaut']],['Im Spiel',['padtogS','wegeArt','cheer','intro','warm','clock','tipreset']],['Kamera',['mini','nah','onBild','ggSehenAn','camLog','testspiel','sammel']],['App und Daten',['navHow','backup','restore','dienstAus','delprof']]];
 const _e=settingsModal;
