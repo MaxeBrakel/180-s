@@ -22,6 +22,6 @@ ACT.tonLaut=()=>{SET.laut=SET.laut===false;saveS();tonArt();settingsModal()};
 ACT.tonTest=async()=>{const z=t=>{const e=document.getElementById('tonS');if(e)e.textContent=t};
   if(!SET.voice){SET.voice=true;saveS();if(view==='game')updPlay();settingsModal()}
   tonArt();if(typeof unlockAudio==='function')unlockAudio();z('Einen Moment');hush();say('Hundert-achtzig!',.95,1.15);
-  await new Promise(r=>setTimeout(r,1500));
+  await new Promise(r=>setTimeout(r,3500));
   z(!AC||AC.state!=='running'?'Das Gerät hat den Ton gesperrt. App ganz schließen, neu öffnen und nochmal tippen.':iOS&&!S()?'Nichts gehört? Stumm-Modus ausschalten und lauter stellen.':'Nichts gehört? Lauter stellen und prüfen, ob Kopfhörer oder eine Box verbunden sind.')};
 })();
