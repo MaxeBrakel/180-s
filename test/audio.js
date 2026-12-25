@@ -172,8 +172,8 @@ try{
   ok(await p.evaluate(()=>!!Caller.clips.n1),'Aufnahme mit Mikrofon wird gespeichert');
   const stored=await p.evaluate(()=>new Promise(r=>{const q=indexedDB.open('180-caller',1);q.onsuccess=()=>{const g=q.result.transaction('clips').objectStore('clips').get('n1');g.onsuccess=()=>r(!!g.result)}}));
   ok(stored,'Aufnahme liegt in IndexedDB');
-  // Speicher voll: Transaktion bricht ab (ohne onerror) – darf nicht hängen bleiben
-  await p.evaluate(()=>{window.__toasts=[];const t0=toast;window.toast=function(m,...a){window.__toasts.push(String(m));return t0.call(this,m,...a)};const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(v,k){const t=this.transaction;const r=put.call(this,v,k);setTimeout(()=>{try{t.abort()}catch{}},0);return r}});
+  // Speicher voll: Transaktion bricht ab (ohne onerror), sobald put fertig ist, nicht per Zeitgeber – darf nicht hängen bleiben
+  await p.evaluate(()=>{window.__toasts=[];const t0=toast;window.toast=function(m,...a){window.__toasts.push(String(m));return t0.call(this,m,...a)};const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(v,k){const t=this.transaction;const r=put.call(this,v,k);r.addEventListener('success',()=>t.abort());return r}});
   await p.click('[data-act=cRec][data-id=n2]');await p.waitForTimeout(1000);await p.click('[data-act=cRec][data-id=n2]');await until(p,()=>window.__toasts.some(m=>/Neuladen/.test(m)));
   const tt=await p.evaluate(()=>window.__toasts.join(' | '));
   ok(/nur bis zum Neuladen/.test(tt),'Speicherfehler wird gemeldet',tt);
