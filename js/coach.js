@@ -91,7 +91,7 @@ function plan(p){const c=cs(p),today=dayKey();if(c.plan?.d===today)return c.plan
   const day=Math.round(Date.UTC(+today.slice(0,4),+today.slice(5,7)-1,+today.slice(8,10))/864e5);for(let k=0;items.length<3&&k<DEF.length;k++){const d=DEF[(day+k)%DEF.length];if(!seen.has(d.id)){seen.add(d.id);items.push({...d,why:'Grundlagen'})}}
   for(const w of a.list)if(w.metric&&c.base[w.metric]==null&&sample(a.m,w.metric)>=(FIX[w.metric]?.b||0))c.base[w.metric]=a.m[w.metric];
   c.plan={d:today,items:items.map(i=>({...i,done:false})),paid:false};saveP();return c.plan}
-window.coachPlan=plan;
+window.coachPlan=plan;window.coachDoppel=worstDouble;
 /* Eine Übung zählt für den Plan mit einem Treffer und eigenen Pfeilen in mindestens der Hälfte der Aufnahmen */
 function markDone(p,mode,o,cid){const c=cs(p),pl=plan(p);let hit=false;
   for(const i of pl.items)if(!i.done&&i.mode===mode&&(mode!=='seg'&&mode!=='dfocus'&&mode!=='atc'||i.o.n===o.n&&(mode!=='atc'||i.o.v===o.v))){i.done=true;hit=true;break}
