@@ -204,7 +204,7 @@ window.tip=tip;
 /* Im Spiel: erst der Weg zum ersten Pfeil, dann Korrigieren, bei der nächsten eigenen Aufnahme die Zahleneingabe. Nie über einem Finish oder dem Hinweis auf „Weiter“ */
 function spielTipp(){
   if(!G||view!=='game')return;const s=seen(),c=da(),n=G.turn.length,j=G.over===null?judge():null,ich=j&&cur().kind!=='bot'&&(!G.online||human()),pad=!!document.getElementById('pad');
-  if(c&&((c.dataset.k==='game'||c.dataset.k==='zahlen')&&n||c.dataset.k==='pad'&&!pad||c.dataset.k==='pfeil'&&(j?.done||!n)))gesehen(c.dataset.k);
+  if(c&&((c.dataset.k==='game'||c.dataset.k==='zahlen')&&n||c.dataset.k==='zahlen'&&pad||c.dataset.k==='pad'&&!pad||c.dataset.k==='pfeil'&&(j?.done||!n)))gesehen(c.dataset.k);
   const s2=seen(),fin=document.getElementById('hint')?.classList.contains('fin');let k='';
   if(ich&&sel===null&&!j.done&&!fin&&!Cam.on&&G.ps.length<5&&['x01','cricket'].includes(G.mode)){
     if(pad)k=!s2.pad&&!n?'pad':'';
