@@ -220,7 +220,7 @@ throwDart=function(d,src){
   jubelFuer(judge())};
 // Auch nach einer Korrektur aufrufbar (js/nah.js)
 window.jubelFuer=function(j){
-  if(!j.done)return;const pt=cur(),last=G.turn[j.used-1]||{};
+  if(!j.done||window.SiegFrage?.offen())return;const pt=cur(),last=G.turn[j.used-1]||{};
   if(j.win){const bull=last.n===25&&last.m===2,co=j.sum,o=G.o,p=pt,match=G.ps.length>1&&p.legs+1>=(o.legs||1)&&(!o.sets||(p.sets||0)+1>=o.sets),a=match?3:2;
     if(co>=81||bull)setTimeout(()=>cheer(pt,co===170?'Big Fish':co+'',match?'Match gewonnen':bull?'Bull-Finish':'Checkout',true,undefined,co>=100?{art:'sz_fin',zahl:co}:undefined,a),250);
     else if(match&&pt.kind!=='bot')setTimeout(()=>cheer(pt,'Sieg',pt.name,true,undefined,undefined,3),250);return}

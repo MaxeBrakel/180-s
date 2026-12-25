@@ -42,6 +42,7 @@
 <link rel="stylesheet" href="css/schnell.css?v=261225092749">
 <link rel="stylesheet" href="css/farben.css?v=261225092749">
 <link rel="stylesheet" href="css/spiel-fein.css">
+<link rel="stylesheet" href="css/siegfrage.css?v=261225092749">
 </head>
 <body>
 <header id="top">
@@ -1333,7 +1334,8 @@ function throwDart(d,src){
   snap();G.turn.push({...d,src});const j=judge();
   sfx(d.m?'hit':'miss');
   const m=MODES[G.mode];
-  if(j.win)say(m.multi?(G.mode==='x01'?`Game shot! ${cur().name}`:`${cur().name} gewinnt`):'Geschafft');
+  if(j.win&&window.SiegFrage?.offen())SiegFrage.ton();   // Letzter Pfeil unsicher: erst fragen, dann ansagen
+  else if(j.win)say(m.multi?(G.mode==='x01'?`Game shot! ${cur().name}`:`${cur().name} gewinnt`):'Geschafft');
   else if(j.bust)say('Überworfen');
   else if(j.done&&G.mode==='x01')callScore(j.sum,src==='key'?-1:matchMedia('(prefers-reduced-motion:reduce)').matches?0:520);
   else say(d.m===3?`Triple ${d.n}`:d.m===2?(d.n===25?'Bull':`Double ${d.n}`):d.m?(d.n===25?'25':String(d.n)):'Daneben');
@@ -2147,6 +2149,7 @@ window.Start?.einbau();go(P.length?'home':'onboard');
 <script src="js/runter.js?v=261225092749"></script>
 <script src="js/camlicht.js?v=261225092749"></script>
 <script src="js/legbild.js?v=261225092749"></script>
+<script src="js/siegfrage.js?v=261225092749"></script>
 <script src="js/nav.js?v=261225092749"></script>
 <script src="js/passt.js?v=261225092749"></script>
 <script src="js/bedienung.js?v=261225092749"></script>
