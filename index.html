@@ -1166,7 +1166,7 @@ const MODES={
         G.leg++;G.ps.forEach(q=>{q.rem=(q.hc?Math.max(101,G.o.start-q.hc):G.o.start);q.ld=0;q.lv=0});G.cur=G.leg%G.ps.length;return}
       p.rem=j.rem;G.cur=(G.cur+1)%G.ps.length},
     tile(G,p,i,j){const live=i===G.cur&&G.over===null;return{big:live?j.rem:p.rem,sub:[['Ø',avgOf(p)],['Pfeile',p.ld+(live?G.turn.length:0)],['Letzte',p.last??'–']]}},
-    hint(G,j){const p=G.ps[G.cur];if(j.win)return{t:`Leg für ${p.name}!`};if(j.bust)return{t:'Überworfen.'};
+    hint(G,j){const p=G.ps[G.cur];if(j.win)return{t:G.ps.length>1&&canWinMatch(G,p)?`${p.name} gewinnt!`:`Leg für ${p.name}!`};if(j.bust)return{t:'Überworfen.'};
       const f=!j.done&&finHint(j.rem,3-G.turn.length,G.o.out);return f?{fin:f}:{t:j.done?'Aufnahme komplett.':`Noch ${j.rem}`}},
     aim(G,p,j){const f=j.rem<=170&&finish(j.rem,3-G.turn.length,G.o.out);if(f)return f[0];return{n:20,m:3}},
     label:G=>`${G.o.start} · ${['','Single','Double','Master'][G.o.out]} Out · ${G.o.legs>1?`First to ${G.o.legs}`:'1 Leg'}`},
@@ -1298,7 +1298,7 @@ function throwDart(d,src){
 }
 // Große Summe: über der Scheibe, dort verdeckt sie weder Restzahlen noch Pfeil-Felder, und erst wenn der Wert des letzten Pfeils angekommen ist (js/runter.js)
 const mitte=()=>{const l=view==='game'?[$('board'),$('pad'),$('pRight')].map(x=>x?.getBoundingClientRect()):[];return l.find(r=>r?.width)||null};
-function callScore(s,nach=0){const wo=mitte();if(s===180){say('Hundert-achtzig!',.95,1.15);flash('180','',wo,nach);confetti(160)}else{say(s>0?String(s):'No score');if(s>=100)flash(s,'goldc',wo,nach)}}
+function callScore(s,nach=0){const wo=mitte();if(s===180){say('Hundert-achtzig!',.95,1.15);flash('180','',wo,nach);confetti(160,wo)}else{say(s>0?String(s):'No score');if(s>=100)flash(s,'goldc',wo,nach)}}
 // Knopf und Taste „Weiter“: Ein Doppeltipp darf dem nächsten Spieler keine drei Fehlwürfe geben. Gesperrt ist nur die leere Aufnahme kurz nach dem Wechsel
 let zugT=0;
 const zuFrueh=()=>!!G&&G.over===null&&!G.turn.length&&Date.now()-zugT<800;
@@ -1470,8 +1470,9 @@ function flash(t,cls='',wo,nach=0){document.querySelectorAll('.flash').forEach(e
   if(wo){d.style.cssText=`left:${wo.left}px;top:${wo.top}px;width:${wo.width}px;height:${wo.height}px`;d.firstChild.style.fontSize=Math.min(230,wo.width*.46,wo.height*.8)+'px'}
   d.firstChild.style.animationDelay=nach+'ms';document.body.append(d);setTimeout(()=>d.remove(),1500+nach)}
 let fxP=[],fxOn=false;
-function confetti(n=150){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=$('fx'),W=c.width=innerWidth,H=c.height=innerHeight,cols=['#d3262f','#17885a','#efe7d4','#c9a14a','#f7f4ec'];
-  for(let i=0;i<n;i++)fxP.push({x:W/2+gauss()*W*.15,y:H*.35,vx:gauss()*7,vy:-6-Math.random()*10,r:4+Math.random()*5,c:cols[i%cols.length],a:Math.random()*6,va:gauss()*.3,l:120+Math.random()*60});
+// wo: Rechteck, aus dem es kommt. Dann bleibt es flach, damit die Restzahlen darüber lesbar bleiben
+function confetti(n=150,wo){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=$('fx'),W=c.width=innerWidth,H=c.height=innerHeight,cols=['#d3262f','#17885a','#efe7d4','#c9a14a','#f7f4ec'];
+  for(let i=0;i<n;i++)fxP.push({x:wo?wo.left+wo.width/2+gauss()*wo.width*.15:W/2+gauss()*W*.15,y:wo?wo.top+wo.height*.45:H*.35,vx:gauss()*7,vy:wo?-2-Math.random()*Math.sqrt(wo.height*.18):-6-Math.random()*10,r:4+Math.random()*5,c:cols[i%cols.length],a:Math.random()*6,va:gauss()*.3,l:120+Math.random()*60});
   if(!fxOn){fxOn=true;requestAnimationFrame(fxLoop)}}
 function fxLoop(){const c=$('fx'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);fxP=fxP.filter(p=>--p.l>0&&p.y<c.height+20);
   for(const p of fxP){p.vy+=.28;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.globalAlpha=Math.min(1,p.l/40);x.fillRect(-p.r,-p.r/2,p.r*2,p.r);x.restore()}
@@ -1725,7 +1726,7 @@ const MK=['',ICON('mark-1',22),ICON('mark-2',22),ICON('mark-3',22)];
 function updPlay(){
   Leer.sync();
   if(!G||view!=='game')return;const m=MODES[G.mode],j=judge(),over=G.over!==null,bot=!over&&cur().kind==='bot';
-  $('pInfo').textContent=m.label(G).replace(/([^·]) (?!·)/g,'$1\u00a0');$('vBtn').textContent=SET.voice?'Ton an':'Ton aus';
+  $('pInfo').textContent=m.label(G).replace(/([^·]) (?!·)/g,'$1\u00a0');$('vBtn').innerHTML=ICON(SET.voice?'sound-on':'sound-off',24);$('vBtn').setAttribute('aria-label',SET.voice?'Ansagen sind an, ausschalten':'Ansagen sind aus, einschalten');
   $('scores').innerHTML=G.ps.map((p,i)=>{const t=m.tile(G,p,i,j),now=!over&&i===G.cur,win=over&&i===G.over;
     const sub=p.kind==='bot'?'Bot · Ø '+BOTS[p.bot].a:'';
     return`<div class="ps ${now?'now':''} ${win?'win':''}"><span class="stripe"></span><div class="pl">${partAv(p)}<div style="min-width:0"><b>${esc(p.name)}</b><small>${t.sub.slice(0,2).map(([k,v])=>`${k} <b>${v}</b>`).join(' · ')}${sub?' · '+sub:''}</small></div></div>
@@ -2011,7 +2012,7 @@ const ACT={
     const ab=window.CamAuto?.where(Vision.cut(Cam.pts,work.width,work.height));
     if(camFrom==='game'&&G&&G.over===null&&G.turn.some(d=>d.src!=='auto'))toast('Wichtig: Die Scheibe muss beim Übernehmen leer sein. Stecken noch Pfeile, erst ziehen und dann nochmal „Leere Scheibe übernehmen“.',6000);toast(ab?`Kamera eingerichtet. Die Scheibe ist aber ${ab} abgeschnitten. Dort sieht die Kamera keine Pfeile.`:Cam.fineOk?'Kalibrierung automatisch verfeinert. Scheibe frei lassen, bis „Bereit“ erscheint.':'Kamera eingerichtet. Feinabgleich nicht möglich. Punkte genau auf den äußeren Doppeldraht setzen und für gutes Licht sorgen.');go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom)},
   recExport:()=>recExport(),
-  quitGame:()=>openModal(`<h2>Spiel pausieren</h2><p class="soft" style="margin:6px 0 16px">Das Spiel bleibt gespeichert. Du kannst es auf der Startseite fortsetzen.</p><div class="list"><button class="btn-acc" data-act="closeM">Weiterspielen</button><button data-act="${G?.tag?'tour':'tab'}" data-v="home">${G?.tag?'Zum Turnier':'Zur Startseite'}</button>${window.CamLog?.n()?'<button data-act="camLog">Spiel verschicken</button>':''}<button class="btn-hot" data-act="abort">Spiel abbrechen</button></div>`),
+  quitGame:()=>openModal(`<h2>Spiel pausieren</h2><p class="soft" style="margin:6px 0 16px">Das Spiel bleibt gespeichert. Du kannst es auf der Startseite fortsetzen.</p><div class="list"><button class="btn-acc" data-act="closeM">Weiterspielen</button><button data-act="${G?.tag?'tour':'tab'}" data-v="home">${G?.tag?'Zum Turnier':'Zur Startseite'}</button>${window.CamLog?.n()?'<button data-act="camLog">Spiel verschicken</button>':''}<button class="btn-hot" data-act="abort" style="margin-top:20px">Spiel abbrechen</button></div>`),
   closeM:()=>closeModal(),
   abort:()=>{closeModal();const t=G?.tag;G=null;HIST=[];saveG();go(t&&T?'tour':'home')},
   voice:()=>{SET.voice=!SET.voice;saveS();if(SET.voice)say('Ton an');else hush();updPlay()},

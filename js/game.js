@@ -38,7 +38,7 @@ function scoresHtml(m,j,over){vorbereiten();
   return G.ps.map((p,i)=>{const t=m.tile(G,p,i,j),now=!over&&i===G.cur,win=over&&i===G.over;
     const st=now&&j.bust?' bust':now&&j.win?' out':'';
     const tag=p.kind==='bot'?`<em class="tag">Bot ${String(BOTS[p.bot].a).replace('~','Ø ')}</em>`:'';
-    const legs=G.mode==='x01'&&G.o.legs>1?`<div class="lg"><b>${p.legs}</b><small>Legs</small></div>`:'';
+    const legs=G.mode==='x01'&&G.o.legs>1?`<div class="lg"><b>${p.legs+(now&&j.win?1:0)}</b><small>Legs</small></div>`:'';
     return`<div class="ps${now?' now':''}${win?' win':''}${st}"><span class="stripe"></span>`+
       `<div class="pl">${kopf(p,i,j,over)}<div class="who"><b>${esc(p.name)}</b></div></div>`+
       `${legs}<div class="sc">${t.big}</div><div class="strip${t.sub.some(([k,v])=>v==='Bust'||v==='Überworfen')?' mitbx':''}">${tag}${stripHtml(t.sub)}</div></div>`}).join('')}

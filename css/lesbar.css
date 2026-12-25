@@ -236,3 +236,8 @@ table.ms th[scope=col]{white-space:normal;overflow-wrap:anywhere;text-overflow:c
   #play[data-mode="x01"]{--tafel:15vh}
   #play[data-mode="x01"] #scores:is([data-n="1"],[data-n="2"]) .ps:is(.now,:not(.now)) .pl>:is(svg,img,img.av3){width:52px;height:52px}
 }
+/* Kopfleiste im Spiel: Was man tippen kann, sieht auch so aus */
+#play .pbar{gap:6px}
+#play .pbar .btn-sm{background:var(--b-surface);border-radius:14px;color:var(--b-sisal);padding:0 12px}
+#play #vBtn{display:grid;place-items:center;width:44px;min-width:44px;padding:0}
+@media (max-width:360px){#play .pbar .btn-sm:not(#vBtn){padding:0 9px}}
