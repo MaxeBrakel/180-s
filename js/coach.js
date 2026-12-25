@@ -29,7 +29,7 @@ function aimOf(G){const m=G.mode,j=judge(),left=3-G.turn.length;
   if(m==='atc'){const n=SEQ[Math.min(20,j.t??G.ps[0].t)];return{n,m:G.o.v==='dbl'?2:G.o.v==='trp'&&n!==25?3:1}}
   return null}
 const _throw=throwDart;
-/* Ein Eintrag in G.co: [Ziel, quer, hoch, genau, richtige Zahl, Zahl, Platz in der Aufnahme 1 bis 3, Ziel sicher 0/1, Stelle im Verlauf].
+/* Ein Eintrag in G.co: [Ziel, quer, hoch, genau, richtige Zahl, Zahl, Platz in der Aufnahme 1 bis 3, Ziel sicher 0/1, Stelle im Verlauf, aus der Kamera 0/1].
    Sicher ist das Ziel nur in Übungen mit festem Ziel. Im Spiel und beim Scoring nimmt die App es an */
 const SICHER=['seg','dfocus','bull','bobs','atc'];
 throwDart=function(d,src){
@@ -41,13 +41,13 @@ throwDart=function(d,src){
   const n0=G?.turn?.length;_throw(d,src);
   if(aim&&G&&G.turn.length===n0+1){const[tx,ty]=aimPoint(aim);let dt,dr;
     if(aim.n===25){dt=d.x-tx;dr=d.y-ty}else{const L=Math.hypot(tx,ty),ux=tx/L,uy=ty/L;dr=(d.x-tx)*ux+(d.y-ty)*uy;dt=(d.x-tx)*uy-(d.y-ty)*ux}
-    G.co=G.co||{};(G.co[pi]=G.co[pi]||[]).push([lab(aim),+dt.toFixed(1),+dr.toFixed(1),d.n===aim.n&&d.m===aim.m?1:0,d.n===aim.n&&d.m?1:0,d.n,n0+1,SICHER.includes(G.mode)?1:0,G.log.length]);saveG()}};
-// pts: [quer, hoch, Tag seit 1970, Platz in der Aufnahme, Ziel sicher]. Ältere Einträge haben nur die ersten zwei Werte
+    G.co=G.co||{};(G.co[pi]=G.co[pi]||[]).push([lab(aim),+dt.toFixed(1),+dr.toFixed(1),d.n===aim.n&&d.m===aim.m?1:0,d.n===aim.n&&d.m?1:0,d.n,n0+1,SICHER.includes(G.mode)?1:0,G.log.length,src==='cam'?1:0]);saveG()}};
+// pts: [quer, hoch, Tag seit 1970, Platz in der Aufnahme, Ziel sicher, aus der Kamera]. Ältere Einträge haben nur die ersten zwei Werte und zählen als getippt
 const tagNr=()=>{const t=dayKey();return Math.round(Date.UTC(+t.slice(0,4),+t.slice(5,7)-1,+t.slice(8,10))/864e5)};
 function merge(p,arr){const st=p.st,c=st.co=st.co||{},tag=tagNr();
   for(const k in c){const e=c[k];if(e.n>300){const f=300/e.n;for(const q of['n','ex','sg','st','sr','st2','sr2'])e[q]*=f;for(const s in e.nb)e.nb[s]*=f}}
-  for(const[k,dt,dr,ex,sg,n,pl,si]of arr){const e=c[k]=c[k]||{n:0,ex:0,sg:0,st:0,sr:0,st2:0,sr2:0,nb:{},pts:[]};
-    e.n++;e.ex+=ex;e.sg+=sg;e.st+=dt;e.sr+=dr;e.st2+=dt*dt;e.sr2+=dr*dr;e.nb[n]=(e.nb[n]||0)+1;e.pts.push(pl?[Math.round(dt),Math.round(dr),tag,pl,si]:[Math.round(dt),Math.round(dr)]);if(e.pts.length>80)e.pts=e.pts.slice(-80)}}
+  for(const[k,dt,dr,ex,sg,n,pl,si,,ka]of arr){const e=c[k]=c[k]||{n:0,ex:0,sg:0,st:0,sr:0,st2:0,sr2:0,nb:{},pts:[]};
+    e.n++;e.ex+=ex;e.sg+=sg;e.st+=dt;e.sr+=dr;e.st2+=dt*dt;e.sr2+=dr*dr;e.nb[n]=(e.nb[n]||0)+1;e.pts.push(pl?[Math.round(dt),Math.round(dr),tag,pl,si,ka?1:0]:[Math.round(dt),Math.round(dr)]);if(e.pts.length>80)e.pts=e.pts.slice(-80)}}
 
 /* ---------- Kennzahlen & Analyse ---------- */
 function metrics(p){const st=p.st,c=st.co||{},t=c.T20,dbl=Object.values(st.dbl||{}).reduce((a,e)=>[a[0]+e[0],a[1]+e[1]],[0,0]);
@@ -63,9 +63,11 @@ function metrics(p){const st=p.st,c=st.co||{},t=c.T20,dbl=Object.values(st.dbl||
 /* Ab wann der Coach etwas sagt. Nachgerechnet mit erfundenen Spielern (test/lehre.js): Wer genau mittig wirft, soll keine Schwäche gemeldet bekommen */
 const AB={zug:30,t20:80,db:40,co:40,bull:60};
 const rand=(v,n)=>{const q=(v*n+1)/(n+2);return 2.33*Math.sqrt(q*(1-q)/n)},drunter=(v,n,g)=>v+rand(v,n)<g,drueber=(v,n,g)=>v-rand(v,n)>g;
-/* Zug: mittlere Abweichung der letzten 80 Pfeile auf die 20. Gilt erst ab 5 mm und wenn der Zufall sie kaum erklärt.
+// Nur die Kamera sieht, wo der Pfeil steckt. Beim Tippen speichert die App, wo der Finger war
+const kamera=p=>(p.st.co?.T20?.pts||[]).filter(q=>q?.[5]===1&&isFinite(q[0])&&isFinite(q[1]));
+/* Zug: mittlere Abweichung der Kamera-Pfeile auf die 20 (höchstens die letzten 80). Gilt erst ab 5 mm und wenn der Zufall sie kaum erklärt.
    Liegen viele Pfeile weit weg, war oft etwas anderes das Ziel: dann kein Urteil */
-function zug(p){const l=(p.st.co?.T20?.pts||[]).filter(q=>isFinite(q?.[0])&&isFinite(q?.[1])),g=l.filter(q=>Math.hypot(q[0],q[1])<=60),n=g.length;
+function zug(p){const l=kamera(p),g=l.filter(q=>Math.hypot(q[0],q[1])<=60),n=g.length;
   if(n<AB.zug||n<l.length*.7)return{n,x:0,y:0,reif:false};
   const w=k=>{const m=g.reduce((a,q)=>a+q[k],0)/n,sd=Math.sqrt(g.reduce((a,q)=>a+(q[k]-m)**2,0)/n);return Math.abs(m)>=5&&Math.abs(m)>=3.4*sd/Math.sqrt(n)?m:0};
   return{n,x:w(0),y:w(1),reif:n>=60}}
@@ -73,7 +75,7 @@ const DR=(id,mode,o,name)=>({id,mode,o:o||{},name});
 // Geübt wird das meistgespielte Doppel. Das mit der schlechtesten Quote ist bei wenigen Würfen oft nur Pech
 function meistDoppel(p){const e=Object.entries(p.st.dbl||{}).filter(([n])=>n!=='25').sort((a,b)=>b[1][0]-a[1][0]);return e[0]?+e[0][0]:16}
 const zehn=v=>{const r=Math.round(v*10);return r>1?`etwa ${r}`:r?'etwa einer':'weniger als einer'},tr=v=>Math.round(v*10)>1?'treffen':'trifft';
-const PROBIER='Was dahintersteckt, sieht die App nicht. Ändere beim Üben eine Kleinigkeit, zum Beispiel deinen Stand, und bleib 30 Pfeile dabei. Mit Kamera: Prüfe zuerst, ob die Linien genau auf der Scheibe liegen.';
+const PROBIER='Was dahintersteckt, sieht die App nicht. Ändere beim Üben eine Kleinigkeit, zum Beispiel deinen Stand, und bleib 30 Pfeile dabei. Prüfe zuerst, ob die Linien der Kamera genau auf der Scheibe liegen.';
 /* Der Coach sagt, was er sieht, und nennt keine Ursachen: Stand, Griff und Arm kennt er nicht */
 function analyse(p){const m=metrics(p),z=m.zug=zug(p),out=[];
   const add=(id,sev,title,why,tip,drill,metric,good)=>out.push({id,sev,title,why,tip,drill,metric,good});
@@ -196,31 +198,31 @@ ACT.qans=el=>{const q=Q.q,pick=q.opts[+el.dataset.i],right=valOf(pick)===q.rem;
 function valOf(s){return s.split(' · ').reduce((a,t)=>a+(t==='Bull'?50:t==='25'?25:t[0]==='T'?3*t.slice(1):t[0]==='D'?2*t.slice(1):+t),0)}
 
 /* ---------- Ansichten ---------- */
-function scatter(p){const e=p.st.co?.T20;if(!e||!e.pts.length)return'';
+function scatter(p){const e=kamera(p);if(e.length<AB.zug)return'';const mw=k=>e.reduce((a,q)=>a+q[k],0)/e.length;
   const S=1.1;return`<svg viewBox="-60 -60 120 120" class="scat" role="img" aria-label="Streubild T20">
     <rect x="-60" y="-60" width="120" height="120" fill="#1a2862"/>
     <path d="M-60 -9 H60 M-60 9 H60" stroke="#e0312f" stroke-width="8" opacity=".55"/><line x1="-14" y1="-60" x2="-26" y2="60" stroke="#5269bd"/><line x1="14" y1="-60" x2="26" y2="60" stroke="#5269bd"/>
     <text x="-50" y="-44" fill="#d3dbfa" font-size="13">5</text><text x="44" y="-44" fill="#d3dbfa" font-size="13">1</text><text x="-7" y="-44" fill="#fff" font-size="13">20</text>
-    ${e.pts.map(([t,r])=>`<circle cx="${(t*S).toFixed(1)}" cy="${(-r*S).toFixed(1)}" r="2.6" fill="#2fe08b" opacity=".75"/>`).join('')}
-    <circle cx="${(e.st/e.n*S).toFixed(1)}" cy="${(-e.sr/e.n*S).toFixed(1)}" r="5" fill="none" stroke="#f5b93d" stroke-width="2"/></svg>`}
+    ${e.map(([t,r])=>`<circle cx="${(t*S).toFixed(1)}" cy="${(-r*S).toFixed(1)}" r="2.6" fill="#2fe08b" opacity=".75"/>`).join('')}
+    <circle cx="${(mw(0)*S).toFixed(1)}" cy="${(-mw(1)*S).toFixed(1)}" r="5" fill="none" stroke="#f5b93d" stroke-width="2"/></svg>`}
 function planHtml(p,compact){const pl=plan(p),done=pl.items.filter(i=>i.done).length;
   return`<section class="card col coachplan" style="gap:10px"><div class="row"><span class="label grow">Dein Plan heute</span><span class="chip ${done===pl.items.length?'acc':''}">${done}/${pl.items.length}</span>${done<pl.items.length?'<span class="chip gold">+100</span>':''}</div>
   ${pl.items.map((i,k)=>`<button class="li ${i.done?'on':''}" data-act="cgo" data-k="${k}" ${i.done?'disabled':''}><span class="ck">${i.done?ICON('check',20):k+1}</span><div class="grow"><b>${esc(i.name)}</b><small>${esc(i.why)}</small></div>${i.done?'':'<span class="soft chev">'+ICON('chevron-right',20)+'</span>'}</button>`).join('')}
   ${compact?'<button class="btn-ghost btn-sm" data-act="coach">Analyse ansehen</button>':''}</section>`}
-function coachView(){const p=me(),a=analyse(p),m=a.m,pr=progress(p),z=m.zug,offen=a.stand.filter(q=>q.fehlt);
+function coachView(){const p=me(),a=analyse(p),m=a.m,pr=progress(p),z=m.zug,bild=scatter(p),offen=a.stand.filter(q=>q.fehlt);
   const top=a.list[0];
   openModal(`<div class="coach"><span class="label">Dein Coach</span><h2 style="margin:2px 0 4px">${top?esc(top.title):a.frueh?'Noch zu früh für ein Urteil':'Nichts Auffälliges'}</h2>
   <p class="soft" style="margin-bottom:12px">${top?esc(top.why):a.frueh?'Bei wenigen Würfen täuscht der Zufall. Tippe deine Pfeile auf der Scheibe ein oder nutz die Kamera, dann wird es genauer.':'Keine klare Schwäche gefunden. Bleib an deinem Plan dran.'}</p>
   ${top?`<div class="ctip"><b>Tipp</b><p>${esc(top.tip)}</p></div>`:''}
   ${planHtml(p)}
   ${offen.length?`<section class="card col" id="cFrueh" style="gap:4px"><h3>${top?'Hier ist es noch zu früh':'Das fehlt noch'}</h3>${offen.map(q=>`<div class="kvr"><span>${q.n}</span><b>noch ${q.fehlt} ${q.fehlt===1?q.e:q.w}</b></div>`).join('')}</section>`:''}
-  ${m.t20n>=AB.zug?`<section class="card col" style="gap:8px"><div class="row"><h3 class="grow">Streubild T20</h3><small class="soft">${Math.round(m.t20n)} Pfeile</small></div><div class="scatwrap">${scatter(p)}<div class="col" style="gap:6px">
+  ${m.t20n>=AB.zug?`<section class="card col" style="gap:8px"><div class="row"><h3 class="grow">Deine Pfeile auf die 20</h3><small class="soft">${Math.round(m.t20n)} Pfeile</small></div><div ${bild?'class="scatwrap"':''}>${bild}<div class="col" style="gap:6px">
     <div class="kvr"><span>In der 20</span><b>${pct(m.seg20)}</b></div><div class="kvr"><span>Triple</span><b>${pct(m.tr20)}</b></div><div class="kvr"><span>In 1 oder 5</span><b>${pct(m.nb20)}</b></div>
-    <div class="kvr"><span>Zug</span><b>${z.x||z.y?[z.x<0?'links':z.x>0?'rechts':'',z.y>0?'hoch':z.y<0?'tief':''].filter(Boolean).join(' · '):z.reif?'kein klarer':'noch zu früh'}</b></div></div></div></section>`:''}
+    ${bild?`<div class="kvr"><span>Zug</span><b>${z.x||z.y?[z.x<0?'links':z.x>0?'rechts':'',z.y>0?'hoch':z.y<0?'tief':''].filter(Boolean).join(' · '):z.reif?'kein klarer':'noch zu früh'}</b></div>`:''}</div></div>${bild?'<small class="soft">Das Bild zeigt nur Pfeile aus der Kamera.</small>':''}</section>`:''}
   ${a.list.length>1?`<section class="col" style="gap:8px"><h3>Daran kannst du noch arbeiten</h3>${a.list.slice(1).map(w=>`<div class="card col" style="gap:4px;padding:12px"><div class="row"><b class="grow">${esc(w.title)}</b><span class="sev" style="--s:${w.sev}"></span></div><small class="soft">${esc(w.why)}</small><small>${esc(w.tip)}</small></div>`).join('')}</section>`:''}
   ${a.pros.length?`<section class="col" style="gap:6px"><h3>Deine Stärken</h3><div class="row" style="flex-wrap:wrap;gap:6px">${a.pros.map(s=>`<span class="chip acc">${esc(s)}</span>`).join('')}</div></section>`:''}
   ${pr.length?`<section class="col" style="gap:8px"><h3>Fortschritt seit Start</h3>${pr.map(x=>`<div class="kvr"><span>${x.n}</span><b>${x.fehlt?`Start ${pct(x.b)} <span class="soft">noch zu früh</span>`:`${pct(x.b)} ${ICON('arrow-right',18)} ${pct(x.v)} <span class="${!x.d?'soft':x.d>0?'acc':'hot'}">${!x.d?'kein klarer Unterschied':ICON(x.d>0?'trend-up':'trend-down',18)}</span>`}</b></div>`).join('')}<small class="soft">Erfolge für Verbesserung zählen neue Würfe an mindestens drei Tagen, höchstens einer pro Woche.</small></section>`:''}
-  <p class="soft" style="font-size:13px;margin-top:8px">Der Coach wertet nur Pfeile aus, die du auf der Scheibe tippst oder die die Kamera erkennt. Bei der Zahleneingabe weiß er nicht, wo sie stecken.</p></div>`)}
+  <p class="soft" style="font-size:13px;margin-top:8px">Der Coach wertet nur Pfeile aus, die du auf der Scheibe tippst oder die die Kamera erkennt. Ob du zu einer Seite ziehst, sieht er nur mit der Kamera.</p></div>`)}
 Object.assign(ACT,{
   coach:()=>coachView(),
   cgo:el=>{const p=me(),i=plan(p).items[+el.dataset.k];if(!i)return;closeModal();if(i.mode==='quiz')return ACT.quiz();
