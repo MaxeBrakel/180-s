@@ -38,7 +38,7 @@ ACT.trainerTyp=()=>{SET.coachTyp=typ()==='hinnerk'?'jette':'hinnerk';saveS();go(
 /* ---------- Im Doppel-Fokus: Bühne statt Punktetafel ----------
    Die Tafel bleibt unsichtbar liegen und hält den Platz. So ist die Scheibe genauso groß wie ohne Coach. */
 let B=null,spiel=null,war=false,ab=2,TP=null;
-function buehne(){if(B)return B;B=document.createElement('div');B.className='tr-b tr-wurf';B.innerHTML='<img alt="" draggable="false"><div class="tr-txt"><b></b><span></span></div>';B.querySelector('img').addEventListener('error',e=>e.target.hidden=true);B.querySelector('img').addEventListener('load',e=>e.target.hidden=false);return B}
+function buehne(){if(B)return B;B=document.createElement('div');B.className='tr-b tr-wurf';B.innerHTML='<img alt="" draggable="false"><div class="tr-txt"><b></b><span></span></div>';B.querySelector('img').addEventListener('error',e=>e.target.hidden=true);B.querySelector('img').addEventListener('animationend',e=>e.target.classList.remove('nickt'));B.querySelector('img').addEventListener('load',e=>e.target.hidden=false);return B}
 /* Er redet selten: Lob ab zwei Treffern (bei guter Quote ab drei), nie zweimal hintereinander, dazu einmal je Übung ein Satz nach drei leeren Aufnahmen */
 const WORT={2:'Zwei<br>von drei.',3:'Alle<br>drei.',leer:'Drei leer.<br>Neu ansetzen.'};
 function rede(l,ab){let lob=false,drei=false,t='';l.forEach((h,k)=>{t='';const war=lob;lob=false;if(h>=ab&&!war){t=WORT[h];lob=true}else if(!h&&k>1&&!l[k-1]&&!l[k-2]&&!drei){t=WORT.leer;drei=true}});return t||''}
@@ -82,8 +82,8 @@ function wurfbild(n,s){const[X,Y]=n===25?[0,0]:ort(166,W(n)),L=s.punkte||[],m=kl
 // „Zeig es mir“ gibt es nur, wenn der Film den Tipp auch zeigt (s.zeig aus js/wurf.js)
 function auswertung(g){const p=g.ps[0],n=g.o.n,s=g.wurfS||Wurf.danach({},Wurf.einheit(g,0,0),wer()),an=stufe()==='an',rec=lastRes?.[0]?.rec,best=prof(p.pid)?.st.prac['df'+n],zahl=s.punkte?.length||0;
   return`<section class="tr-erg"><div class="tr-ek"><h1>${g.score} von 30</h1><p>${esc(p.name)} · ${feld(n)}<br>${Math.round(g.score/30*100)} Prozent getroffen</p>${rec?'<span class="chip gold">Neuer Bestwert!</span>':best>g.score?`<span class="chip">Bester Wert ${best}</span>`:''}</div>
-    <div class="tr-b tr-bild">${wurfbild(n,s)}<img src="${bild(klar(s)?'gruss':'huefte')}" alt="" draggable="false">${an?`<div class="tr-blase"><b>${s.kopf}</b>${s.klein?`<p>${s.klein}</p>`:''}</div>`:''}${zahl&&!(an&&s.klein?.includes(zahl+' Pfeile'))?`<span class="tr-zahl">${zahl===1?'1 Pfeil':zahl+' Pfeile'} mit Kamera</span>`:''}</div>
-    ${an&&s.probier?`<div class="tr-tipp"><div><span>Probier mal</span><b>${s.probier}</b>${s.id==='eng'&&s.achte?`<p>${s.achte}</p>`:''}${s.vorher?`<p>${s.vorher}</p>`:''}</div>${FILM[s.zeig]?`<button data-act="trZeig" data-v="${s.zeig}">Zeig es mir</button>`:''}</div>`:''}</section>`}
+    <div class="tr-b tr-bild">${wurfbild(n,s)}<img src="${bild(klar(s)?'gruss':'huefte')}" alt="" draggable="false">${an?`<div class="tr-blase"><b>${esc(s.kopf)}</b>${s.klein?`<p>${esc(s.klein)}</p>`:''}</div>`:''}${zahl&&!(an&&s.klein?.includes(zahl+' Pfeile'))?`<span class="tr-zahl">${zahl===1?'1 Pfeil':zahl+' Pfeile'} mit Kamera</span>`:''}</div>
+    ${an&&s.probier?`<div class="tr-tipp"><div><span>Probier mal</span><b>${esc(s.probier)}</b>${s.id==='eng'&&s.achte?`<p>${esc(s.achte)}</p>`:''}${s.vorher?`<p>${esc(s.vorher)}</p>`:''}</div>${FILM[s.zeig]?`<button data-act="trZeig" data-v="${s.zeig}">Zeig es mir</button>`:''}</div>`:''}</section>`}
 const _vs=vSummary;
 vSummary=function(){const h=_vs.apply(this,arguments);if(!mitCoach(G)||G.over===null)return h;try{const t=document.createElement('template');t.innerHTML=h;const k=t.content.querySelector('.hero');if(!k)return h;
     k.insertAdjacentHTML('beforebegin',auswertung(G));k.remove();const d=document.createElement('div');d.append(t.content);return d.innerHTML}catch(e){console.warn('Coach',e);return h}};

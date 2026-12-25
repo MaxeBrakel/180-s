@@ -29,7 +29,7 @@ const board=p=>p.evaluate(()=>{const r=$('board').getBoundingClientRect();return
 
 {const p=await seite(390,844);await start(p);ok(await txt(p)==='D16 Noch 10 Aufnahmen','Anfang: '+await txt(p));const b0=await board(p);
   await wirf(p,1,0);ok(await txt(p)==='D16 Noch 10 Aufnahmen'&&/schau/.test(await p.getAttribute('.tr-wurf img','src')),'Beim Werfen still');
-  await wirf(p,1);ok(await txt(p)==='Zwei von drei. Noch 9 Aufnahmen','Zwei: '+await txt(p));ok(await p.$('.tr-wurf img.nickt[src*=nick]'),'Er nickt');ok(await board(p)===b0,'Scheibe springt nicht');
+  await wirf(p,1);ok(await txt(p)==='Zwei von drei. Noch 9 Aufnahmen','Zwei: '+await txt(p));ok(await p.$('.tr-wurf img[src*=nick]'),'Er nickt');ok(await board(p)===b0,'Scheibe springt nicht');await p.waitForFunction(()=>!document.querySelector('.nickt'));await p.evaluate(()=>updPlay());ok(!(await p.$('.nickt'))&&await p.$('.tr-wurf img[src*=nick]'),'Er nickt nur einmal');
   ok(/2.Treffer/.test(await p.innerText('#pInfo')),'Treffer oben');
   await p.evaluate(()=>{sel=1;updPlay()});ok(await p.evaluate(()=>getComputedStyle($('hint')).visibility==='visible'&&/korrigieren/.test($('hint').textContent)&&document.querySelector('.tr-txt').getBoundingClientRect().bottom<=$('hint').getBoundingClientRect().top+1),'Korrektur sichtbar, verdeckt keine Worte');
   await p.evaluate(()=>throwDart({n:16,m:2},'tap'));ok(/^Alle drei/.test(await txt(p)),'Korrigiert: '+await txt(p));
