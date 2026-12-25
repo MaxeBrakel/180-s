@@ -345,7 +345,7 @@ function mkRenderer(canvas,w,h,keep){const r=new T.WebGLRenderer({canvas,antiali
   if('outputColorSpace'in r)r.outputColorSpace=T.SRGBColorSpace;else r.outputEncoding=T.sRGBEncoding;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=.95;return r}
 
 /* ---------- Momentaufnahmen ---------- */
-let snapR=null,snapS=null,snapC=null;const pendImg=new Map();let pendN=0;const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';const cache=new Map();
+let snapR=null,snapS=null,snapC=null;const pendImg=new Map(),pendId=new Map();let pendN=0;const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';const cache=new Map();
 // Fertige Momentaufnahmen überleben den Neustart (IndexedDB, je Version): Startseite ohne WebGL-Aufbau, Figur-Geometrie und Shader-Übersetzung
 // Die Kennung (tools/stamp.py) ändert sich nur, wenn sich Dateien der Figuren ändern. Früher galt jedes Update der App als neue Fassung, dann wurden alle Bilder neu gerechnet
 const VER=(document.querySelector('meta[name=figur]')||document.querySelector('meta[name=build]'))?.content||'',disk=new Map();let idb=null,diskOk=false;const wart=[];
@@ -393,7 +393,9 @@ function weiter(){if(!hf)return;if(hf.warte){hf.warte=false;clearTimeout(dranT)}
   auftr.delete(w.key);dran=w;dranT=setTimeout(()=>ohneHelfer('hängt'),60000);
   let av=w.av||{};if(window.avNorm)av=avNorm(av);av=Trikot.ohne(av,['ts','ju']);
   try{hf.postMessage({key:w.key,av,eq:w.eq,mode:w.mode,pose:w.pose,d:Object.values(w.eq||{}).map(itemOf).filter(Boolean)})}catch{dran=null;clearTimeout(dranT);selbst.add(w.key);nachher();weiter()}}
-function einsetzen(key,url){for(const im of bilder()){const id=+im.dataset.a3p;if(pendImg.get(id)?.key===key){im.src=url;im.removeAttribute('data-a3p');pendImg.delete(id)}}}
+// Derselbe Bildtext darf mehrfach und auch später auf die Seite kommen: Jedes Bild hat eine feste Kennung, und neue Platzhalter werden bemerkt
+let wache=null;function wachen(){if(wache||window.A3D_HELFER||!document.body)return;wache=new MutationObserver(l=>{if(!nachT&&l.some(m=>m.addedNodes.length)&&document.querySelector('img[data-a3p]'))nachher()});wache.observe(document.body,{childList:true,subtree:true})}
+function einsetzen(key,url){for(const im of bilder()){const id=+im.dataset.a3p;if(pendImg.get(id)?.key===key){im.src=url;im.removeAttribute('data-a3p')}}}
 // Nur Geometrie freigeben: Materialien bleiben, sonst verwirft three.js die kompilierten Shader (teures Neukompilieren je Figur)
 function dispose(o){o.traverse(n=>{if(n.geometry&&!n.isSkinnedMesh)n.geometry.dispose();if(n.isSkinnedMesh)n.skeleton?.dispose();
   // Gesichtsbild der runden Figur gehört nur dieser einen Figur, alle anderen Bilder sind geteilt
@@ -450,12 +452,11 @@ function mount(canvas,o){
   st.play=(a,ab=0)=>{st.anim=a;st.ab=ab;st.t0=performance.now()};st.hopsen=()=>{if(sz){const z=zeit_()-sz.TS;if(z>0&&st.rig.hopser==null)st.rig.hopser=sz.JV+z*sz.JF;return}const j=A3D_H?.JUBEL?.[st.anim],t=zeit_();if(j&&(st.rig.hopser==null||t-st.rig.hopser>.30))st.rig.hopser=t%j.T};st.uhr=zeit_;st.stop=stop;
   live.add(st);requestAnimationFrame(loop);return st;
 }
-window.A3D={ok:true,malen,wenn:f=>diskOk?f():wart.push(f),snap,mount,build,POSE,img:(av,eq,mode='bust',cls='',pose='idle')=>{const u=snap(av,eq,mode,pose);if(!u)return null;let pa='';if(u===BLANK){const id=++pendN;pendImg.set(id,Object.assign([av,eq,mode,pose],{key:schluessel(av,eq,mode,pose)}));pa=` data-a3p="${id}"`}return`<img class="av3 ${cls}" src="${u}"${pa} alt="" draggable="false">`}};
+window.A3D={ok:true,malen,wenn:f=>diskOk?f():wart.push(f),snap,mount,build,POSE,img:(av,eq,mode='bust',cls='',pose='idle')=>{const u=snap(av,eq,mode,pose);if(!u)return null;let pa='';if(u===BLANK){const key=schluessel(av,eq,mode,pose);let id=pendId.get(key);if(!id){pendId.set(key,id=++pendN);pendImg.set(id,Object.assign([{...av},{...eq},mode,pose],{key}))}wachen();pa=` data-a3p="${id}"`}return`<img class="av3 ${cls}" src="${u}"${pa} alt="" draggable="false">`}};
 // Platzhalter-Bilder tauschen sich selbst aus, sobald Figur und Texturen geladen sind
 function swapPend(){
   const l=bilder().map(im=>{const y=im.getBoundingClientRect().top;return[im,y>-200&&y<innerHeight+100?0:1]}).sort((a,b)=>a[1]-b[1]);   // was man sieht zuerst
   for(const[im]of l){const id=+im.dataset.a3p,a=pendImg.get(id);if(!a){im.removeAttribute('data-a3p');continue}
-    const u=snap(...a);if(u&&u!==BLANK){im.src=u;im.removeAttribute('data-a3p');pendImg.delete(id)}if(nachT)break}
-  if(pendImg.size>500)for(const id of[...pendImg.keys()])if(!document.querySelector(`img[data-a3p="${id}"]`))pendImg.delete(id)}
+    const u=cache.get(a.key)||snap(...a);if(u&&u!==BLANK){im.src=u;im.removeAttribute('data-a3p')}if(nachT)break}}
 window.addEventListener('a3d-ready',swapPend);
 })();
