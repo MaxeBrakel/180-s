@@ -79,12 +79,11 @@ function wurfbild(n,s){const[X,Y]=n===25?[0,0]:ort(166,W(n)),L=s.punkte||[],m=kl
     h+=`<circle class="tr-mitte" cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="4.6" fill="#e0353c" stroke="#fff" stroke-width="1.8"/>`}
   // Das Ziel liegt immer an derselben Stelle der Bühne
   return`<svg class="tr-sb" style="--sx:${(295-(226+X)/452*950).toFixed(1)};--sy:${(225-(226+Y)/452*950).toFixed(1)}" viewBox="-226 -226 452 452" aria-hidden="true">${boardSvg(boardTheme())}${ziel(n).replace('opacity=".45"','opacity=".25"')}${h}</svg>`}
-// Vorgemacht wird nur, was man von der Seite auch wirklich sieht. Tempo, Blick und Seitenlage zeigt der Film nicht
-const ZEIGBAR=['durch','ruhig','stand'];
-function auswertung(g){const p=g.ps[0],n=g.o.n,s=g.wurfS||Wurf.danach({},Wurf.einheit(g,0,0),wer()),an=stufe()==='an',rec=lastRes?.[0]?.rec,best=prof(p.pid)?.st.prac['df'+n],zahl=s.punkte?.length||0,tipp=Object.values(Wurf.TIPPS).flat().find(t=>t.probier===s.probier)?.id;
+// „Zeig es mir“ gibt es nur, wenn der Film den Tipp auch zeigt (s.zeig aus js/wurf.js)
+function auswertung(g){const p=g.ps[0],n=g.o.n,s=g.wurfS||Wurf.danach({},Wurf.einheit(g,0,0),wer()),an=stufe()==='an',rec=lastRes?.[0]?.rec,best=prof(p.pid)?.st.prac['df'+n],zahl=s.punkte?.length||0;
   return`<section class="tr-erg"><div class="tr-ek"><h1>${g.score} von 30</h1><p>${esc(p.name)} · ${feld(n)}<br>${Math.round(g.score/30*100)} Prozent getroffen</p>${rec?'<span class="chip gold">Neuer Bestwert!</span>':best>g.score?`<span class="chip">Bester Wert ${best}</span>`:''}</div>
     <div class="tr-b tr-bild">${wurfbild(n,s)}<img src="${bild(klar(s)?'gruss':'huefte')}" alt="" draggable="false">${an?`<div class="tr-blase"><b>${s.kopf}</b>${s.klein?`<p>${s.klein}</p>`:''}</div>`:''}${zahl&&!(an&&s.klein?.includes(zahl+' Pfeile'))?`<span class="tr-zahl">${zahl===1?'1 Pfeil':zahl+' Pfeile'} mit Kamera</span>`:''}</div>
-    ${an&&s.probier?`<div class="tr-tipp"><div><span>Probier mal</span><b>${s.probier}</b>${s.id==='eng'&&s.achte?`<p>${s.achte}</p>`:''}${s.vorher?`<p>${s.vorher}</p>`:''}</div>${ZEIGBAR.includes(tipp)&&FILM[s.zeig]?`<button data-act="trZeig" data-v="${s.zeig}">Zeig es mir</button>`:''}</div>`:''}</section>`}
+    ${an&&s.probier?`<div class="tr-tipp"><div><span>Probier mal</span><b>${s.probier}</b>${s.id==='eng'&&s.achte?`<p>${s.achte}</p>`:''}${s.vorher?`<p>${s.vorher}</p>`:''}</div>${FILM[s.zeig]?`<button data-act="trZeig" data-v="${s.zeig}">Zeig es mir</button>`:''}</div>`:''}</section>`}
 const _vs=vSummary;
 vSummary=function(){const h=_vs.apply(this,arguments);if(!mitCoach(G)||G.over===null)return h;try{const t=document.createElement('template');t.innerHTML=h;const k=t.content.querySelector('.hero');if(!k)return h;
     k.insertAdjacentHTML('beforebegin',auswertung(G));k.remove();const d=document.createElement('div');d.append(t.content);return d.innerHTML}catch(e){console.warn('Coach',e);return h}};
