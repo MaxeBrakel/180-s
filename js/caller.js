@@ -148,7 +148,7 @@ function thSay(t,rate,pitch,queue){
   const one=(key,text)=>thPlay([{key,text:text||t,rate,pitch}],queue);
   if(/^Hundert-achtzig/.test(t))return one('s180',en()?'One hundred and eighty':'Hundertachtzig');
   if(/^No score/.test(t))return one('noscore',en()?'No score':'Keine Punkte');
-  if(/^\d+$/.test(t)){const n=+t;if(inScore&&n>=0&&n<=180)return one(n?'s'+p3(n):'noscore');if(!x01){if(en()&&n>0&&TH.man?.clips['s'+p3(n)])return one('s'+p3(n));thPlay([{text:t,rate,pitch}],queue)}return}
+  if(/^\d+$/.test(t)){const n=+t;if(inScore&&n>=0&&n<=180)return one(n?'s'+p3(n):'noscore');if(!x01){if(n>0&&TH.man?.clips['s'+p3(n)])return one('s'+p3(n));thPlay([{text:t,rate,pitch}],queue)}return}
   if(t==='Bull')return one('bull');
   if(/^Game on/.test(t)||G&&t===MODES[G.mode]?.name){TH.leg=G?G.leg:0;return one('start',en()?'Game on':'Spielbeginn')}
   if(/^Game shot/.test(t)||(!x01&&/ gewinnt$/.test(t))){const k=shotKey();try{sfx('leg')}catch(e){}
@@ -162,6 +162,7 @@ function thSay(t,rate,pitch,queue){
     return items.length&&thPlay(items,queue)}
   if(x01&&/^(Triple|Double|Daneben)/.test(t))return;   // einzelne Pfeile sagt ein Caller nicht an
   if(en()){const k=(m=t.match(/^(Triple|Double) (\d+)$/))?(m[1]==='Triple'?'t':'d')+p3(+m[2]):EN[t.replace(/[.!]$/,'')];if(k&&(!TH.man||TH.man.clips[k]))return one(k)}
+  if(TH.man&&G&&G.ps.some(p=>t===p.name))return;   // Namen hat kein Caller aufgenommen: lieber still als eine zweite, fremde Stimme
   thPlay([{text:t,rate,pitch}],queue)}
 
 /* ---------- Aufnahme ---------- */

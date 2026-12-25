@@ -193,7 +193,7 @@ table.ms td.best{color:var(--b-gruen-t)}.shop-head h1{text-transform:uppercase!i
 #legBild .lb-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;color:#bcc7f2}#legBild .lb-n.r{text-align:left}#legBild .s,#legBild .s .lb-n{color:#fff}
 #legBild .lb-z{position:relative;display:inline-block;overflow:hidden;font-size:clamp(40px,6.4vh,62px);line-height:1.16;min-width:.6em;text-align:center}#legBild .lb-d{font-size:clamp(30px,5vh,46px);opacity:.6}
 #legBild .lb-z b,#legBild .lb-z i{display:block;font:inherit;font-style:normal}
-#legBild .neu{color:var(--k-gelb)}#legBild .neu i{position:absolute;inset:0;animation:lbAlt .42s 1.15s cubic-bezier(.6,0,.8,.4) both}#legBild .neu b{animation:lbNeu .5s 1.45s cubic-bezier(.2,1.5,.4,1) both}
+#legBild .neu{color:var(--k-gelb)}#legBild .neu i{position:absolute;inset:0;animation:lbAlt .42s .9s cubic-bezier(.6,0,.8,.4) both}#legBild .neu b{animation:lbNeu .5s 1.15s cubic-bezier(.2,1.5,.4,1) both}
 #legBild .lb-a{margin-top:2px;font-size:clamp(15px,2.1vh,19px);color:#d3dbfa}#legBild .lb-a b{color:#fff}
 #legBild .viele .lb-s{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 22px}#legBild .lb-p{display:inline-flex;align-items:center;gap:8px}#legBild .viele .lb-z{font-size:clamp(28px,4.4vh,42px)}
 #legBild.zu{opacity:0;transform:translateY(-50%) translateX(12vw);transition:transform .36s cubic-bezier(.6,0,.9,.4),opacity .3s}
