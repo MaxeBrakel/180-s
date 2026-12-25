@@ -9,6 +9,7 @@ html body #app #play.fein #scores[data-n="2"] .ps:not(.now) .strip span:not(:fir
   html body #app #play.fein #scores[data-n="2"] .ps.now:not(.sets) .pl{flex-direction:row;justify-self:start;gap:12px}
   html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps.now:not(.sets) .pl>:is(svg,img,img.av3){width:min(64px,18cqh);height:min(64px,18cqh)}
   html body #app #play.fein #scores[data-n="2"] .ps.now .sc{font-size:min(76cqw,66cqh)}
+  html body #app #play.fein #scores[data-n="2"] .ps.now.sets .sc{font-size:min(76cqw,61cqh)}   /* Mit Sätzen steht der Kopf über dem Namen, die Zahl hält Abstand nach unten */
 }
 
 #play.fein #scores .ps{isolation:isolate}
