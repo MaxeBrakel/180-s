@@ -1292,13 +1292,14 @@ function throwDart(d,src){
   const m=MODES[G.mode];
   if(j.win)say(m.multi?(G.mode==='x01'?`Game shot! ${cur().name}`:`${cur().name} gewinnt`):'Geschafft');
   else if(j.bust)say('Überworfen');
-  else if(j.done&&G.mode==='x01')callScore(j.sum,src==='key'||matchMedia('(prefers-reduced-motion:reduce)').matches?0:520);
+  else if(j.done&&G.mode==='x01')callScore(j.sum,src==='key'?-1:matchMedia('(prefers-reduced-motion:reduce)').matches?0:520);
   else say(d.m===3?`Triple ${d.n}`:d.m===2?(d.n===25?'Bull':`Double ${d.n}`):d.m?(d.n===25?'25':String(d.n)):'Daneben');
   saveG();if(view==='game')updPlay();
 }
 // Große Summe: über der Scheibe, dort verdeckt sie weder Restzahlen noch Pfeil-Felder, und erst wenn der Wert des letzten Pfeils angekommen ist (js/runter.js)
 const mitte=()=>{const l=view==='game'?[$('board'),$('pad'),$('pRight')].map(x=>x?.getBoundingClientRect()):[];return l.find(r=>r?.width)||null};
-function callScore(s,nach=0){const wo=mitte();if(s===180){say('Hundert-achtzig!',.95,1.15);flash('180','',wo,nach);confetti(160,wo)}else{say(s>0?String(s):'No score');if(s>=100)flash(s,'goldc',wo,nach)}}
+// nach < 0: keine große Zahl. Beim Tippen läge sie auf den Tasten, wenn schon der Nächste dran ist
+function callScore(s,nach=0){const wo=mitte();if(s===180){say('Hundert-achtzig!',.95,1.15);if(nach>=0)flash('180','',wo,nach);confetti(160,wo)}else{say(s>0?String(s):'No score');if(s>=100&&nach>=0)flash(s,'goldc',wo,nach)}}
 // Knopf und Taste „Weiter“: Ein Doppeltipp darf dem nächsten Spieler keine drei Fehlwürfe geben. Gesperrt ist nur die leere Aufnahme kurz nach dem Wechsel
 let zugT=0;
 const zuFrueh=()=>!!G&&G.over===null&&!G.turn.length&&Date.now()-zugT<800;
@@ -1501,7 +1502,7 @@ function go(v,arg){
 }
 function drawTop(){const p=me();$('me').innerHTML=p?`<span class="coins">${ICON('coin',20)}${p.coins}</span>${avatarSvg(p.av,p.eq)}`:'';drawPill()}
 let modalBack=null;// Fokus kehrt nach dem Schließen zum auslösenden Knopf zurück
-function openModal(h){const m=$('modal');if(m.hidden)modalBack=document.activeElement;m.innerHTML=`<div role="dialog" aria-modal="true" tabindex="-1">${h}</div>`;m.hidden=false;
+function openModal(h){document.querySelectorAll('.flash').forEach(e=>e.remove());const m=$('modal');if(m.hidden)modalBack=document.activeElement;m.innerHTML=`<div role="dialog" aria-modal="true" tabindex="-1">${h}</div>`;m.hidden=false;
   const d=m.firstElementChild,t=d.querySelector('h2');if(t)d.setAttribute('aria-label',t.textContent.trim());d.focus({preventScroll:true})}
 function closeModal(){$('modal').hidden=true;$('modal').innerHTML='';const b=modalBack;modalBack=null;if(b&&b.isConnected&&b.focus)b.focus({preventScroll:true})}
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
