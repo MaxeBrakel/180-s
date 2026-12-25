@@ -193,7 +193,9 @@ const CAM=()=>{const c=document.createElement('canvas'),x=c.getContext('2d');
     if(TEILE.includes('online')){const netz=require('./online-nachbildung.js')(),a=await auf(w,h,{netz}),b=await auf(390,844,{netz});await a.los();await b.los(GAST[1]);
       try{await szene(a,'Online Start',()=>go('online'));await a.E(()=>ACT.onCreate());await a.pg.waitForFunction(()=>Online.state().conn==='on');const code=await a.E(()=>Online.state().code);await a.schau('Warteraum allein',150);
         await b.pg.goto(URL_+'?join='+code);await a.pg.waitForFunction(()=>Online.state().room?.order.length===2,null,{timeout:12000});await a.schau('Warteraum zu zweit',250);
-        await a.E(()=>ACT.onStart());await a.pg.waitForFunction(()=>G?.online,null,{timeout:12000});await a.schau('Online-Spiel',400);await szene(a,'Online Menü',()=>ACT.quitGame())}catch(e){fehler.push(`${K} online: ${e.message.split('\n')[0]}`)}
+        await a.E(()=>ACT.onStart());await a.pg.waitForFunction(()=>G?.online,null,{timeout:12000});await a.schau('Online-Spiel',400);
+        // Wer anfängt, ist Zufall: Der eigene Name muss auch auf der schmalen Karte des Wartenden passen
+        await a.E(()=>{G.cur=1-G.cur;updPlay()});await a.schau('Online-Spiel, andere Karte dran',400);await a.E(()=>{G.cur=1-G.cur;updPlay()});await szene(a,'Online Menü',()=>ACT.quitGame())}catch(e){fehler.push(`${K} online: ${e.message.split('\n')[0]}`)}
       await a.ctx.close();await b.ctx.close()}
     console.log(`${K} fertig (${Math.round((Date.now()-t0)/1000)} s)`)}
   await br.close();
