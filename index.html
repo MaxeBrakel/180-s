@@ -1336,7 +1336,7 @@ function finishGame(){
   lastRes=recordGame(G);
   PAY={t0:G.t0,before,after:Object.fromEntries(ids.map(id=>[id,{coins:prof(id).coins,own:[...prof(id).own]}]))};if(G.tag&&T)tourResult(G);saveG();
   setTimeout(()=>{if(G!==g||!['game','camera','summary'].includes(view))return;   // wer das Ergebnis schon verlassen hat, wird nicht zurückgeholt
-    if(multi){say(`Spiel gewonnen, ${w.name}`,undefined,undefined,true);flash('SIEG','goldc')}else say('Training beendet',undefined,undefined,true);confetti(multi?220:120);if(view!=='summary')go('summary')},900);
+    if(multi){say(`Spiel gewonnen, ${w.name}`,undefined,undefined,true)}else say('Training beendet',undefined,undefined,true);confetti(multi?220:120);if(view!=='summary')go('summary')},900);
 }
 
 /* ---------- Auswertung, Belohnungen ---------- */
