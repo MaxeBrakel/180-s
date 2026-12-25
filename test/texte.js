@@ -186,7 +186,7 @@ const CAM=()=>{const c=document.createElement('canvas'),x=c.getContext('2d');
       await szene(p,'Zweites Handy',()=>CamLink.pair(),null,400);await p.E(()=>{ACT.clEnd?.();closeModal();document.querySelectorAll('#toast>*').forEach(e=>e.remove());go('camera')});
       await p.E(()=>ACT.camOn());try{await p.pg.waitForFunction(()=>/erkannt/.test($('camMsg').textContent),null,{timeout:15000})}catch{}await p.schau('Kamera einrichten',200);
       await szene(p,'Kamera verrutscht',()=>{Cam.st='shift';camDiag()});await szene(p,'Kamera wartet',()=>{Cam.st='init';camDiag()});
-      await szene(p,'Kamera Warnbalken',()=>{closeModal();const e=document.createElement('div');e.id='camAlarm';e.className='rot';e.innerHTML='<div><b>Kamera sieht die Scheibe nicht</b><span>Steht jemand im Bild? Mach die Sicht frei, dann zählt sie weiter.</span></div><button>Neu einrichten</button>';document.body.append(e)});await p.E(()=>document.getElementById('camAlarm')?.remove());
+      await szene(p,'Kamera Warnbalken',()=>{closeModal();const e=document.createElement('div');e.id='camAlarm';e.className='rot';e.innerHTML='<div><b>Kamera sieht die Scheibe nicht</b><span>Steht jemand im Bild? Mach die Sicht frei, dann zählt sie weiter.</span></div><button>Neu einrichten</button>';CamLicht.platz(e)});await p.E(()=>document.getElementById('camAlarm')?.remove());
       await szene(p,'Einwerfen',()=>{Cam.arm();SETUP={...defSetup(),parts:[{kind:'p',pid:me().id,name:me().name}]};go('einwerfen')},null,200);await p.ctx.close();
       const c=await auf(w,h,{cam:1,q:'?cam=123456'});await c.schau('Kamera-Handy',900);await c.ctx.close()}
 
