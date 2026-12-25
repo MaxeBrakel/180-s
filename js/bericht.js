@@ -88,7 +88,7 @@ const bereit=()=>!!datei&&passt(G)&&fuer===stand(G);
 let laeuft=0;
 async function teilen(){
   if(Date.now()-laeuft<1000)return'fehlt';if(!bereit()){nachsehen();return'fehlt'}const f=datei,o={files:[f],text:'Spiel mit: '+location.origin+location.pathname};
-  if(kann){const t=laeuft=Date.now();try{await navigator.share(o);return'geteilt'}catch(e){if(e?.name==='AbortError'||laeuft!==t)return'abgebrochen'}finally{if(laeuft===t)laeuft=0}}
+  if(kann){const t=laeuft=Date.now();try{await navigator.share(o);return'geteilt'}catch(e){if(e?.name==='AbortError'||e?.name==='InvalidStateError'/* das Teilen-Fenster ist noch offen */||laeuft!==t)return'abgebrochen'}finally{if(laeuft===t)laeuft=0}}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);melde();return'gespeichert'}
 
 /* ---------- Knopf im Ergebnis, unter dem Spielstand ---------- */
