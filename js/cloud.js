@@ -26,7 +26,7 @@ function mirror(cp,self){
   let p=P.find(q=>q.cloud===cp.id)||hol(cp.id);
   if(!p){p=newProfile(cp.username,cp.avatar&&Object.keys(cp.avatar).length?cp.avatar:{skin:1,hair:'kurz',hc:0,beard:'ohne',eyes:'ohne'},'sh_black');p.id='c_'+cp.id.slice(0,8)+uid().slice(0,4);p.cloud=cp.id;P.push(p)}
   p.name=cp.username;if(cp.avatar&&Object.keys(cp.avatar).length)p.av=Trikot.zusammen(p.av,cp.avatar,p.trOffen);
-  p.xp=+(cp.xp??p.xp)||0;if(cp.coins!=null)p.coins=+cp.coins||0;
+  p.xp=+(cp.xp??p.xp)||0;const vor=p.coins;if(cp.coins!=null)p.coins=+cp.coins||0;aufgabenHolen(p,cp,vor,self);
   if(Array.isArray(cp.inventory))p.own=[...new Set([...cp.inventory.filter(known)])];
   const lo=cp.loadout||{};for(const t of['shirt','flight','board','title','cel','pants','shoes','head','acc'])if(lo[t]!==undefined)p.eq[t]=lo[t]&&known(lo[t])?lo[t]:t==='title'?null:p.eq[t];
   window.celNach?.(p);
@@ -37,6 +37,25 @@ function mirror(cp,self){
   if(self){for(const q of P)if(q!==p&&q.self)q.self=false;p.self=true;if(p.trOffen)setTimeout(()=>window.trikotSenden?.(p),1500)}
   saveP();return p;
 }
+/* ---------- Aufgaben: Mit Konto gilt die Liste vom Server ---------- */
+// p.sq ist die letzte Liste vom Server (Tag und Woche). Bezahlt wird nur dort, in submit_match. Der Servertag wechselt um Mitternacht in Berlin
+const tagB=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(new Date());
+function wocheB(){const d=new Date(tagB()+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));const j=d.getUTCFullYear();return j+'-'+String(Math.ceil(((d-Date.UTC(j,0,1))/864e5+1)/7)).padStart(2,'0')}
+// Die Texte liegen auf dem Server. Hier bekommen sie die Worte, die der Rest der App benutzt
+const inWorten=t=>String(t??'').replace(/\bDoubles\b/g,'Doppel').replace(/\beine (\d+)\+/g,'$1 oder mehr').replace(/(\d)\+/g,'$1 oder mehr').replace(/\bper Kamera\b/g,'mit Kamera');
+function aufgabenHolen(p,cp,vor,self){
+  if(Array.isArray(cp.quests))p.sq=cp.quests.filter(q=>q&&typeof q==='object').slice(0,20).map(q=>{const g=Math.max(1,+q.goal||1),done=q.done===true;
+    return{id:String(q.id??''),period:String(q.period??''),kind:q.kind==='week'?'week':'day',t:String(q.text??'').slice(0,80),g,v:done?g:Math.max(0,Math.min(g,+q.progress||0)),c:Math.max(0,+q.coins||0),done}});
+  // Bis zum Update führte die App hier eine eigene Liste und schrieb dafür Münzen gut, die der Server nicht kennt. Sinkt der Stand jetzt, steht einmal dabei, warum
+  if(self&&p.q?.day===dayKey()&&p.q.l?.some(q=>q.done)&&p.coins<vor)toast('Deine Tagesaufgaben kommen ab jetzt vom Konto. Münzen gibt es nur für die Aufgaben, die dort stehen.',7000);
+  p.q=null}
+const vomServer=(p,kind)=>{const per=kind==='week'?'W'+wocheB():'D'+tagB();return(p.sq||[]).filter(q=>q.kind===kind&&q.period===per).map(q=>({...q,t:inWorten(q.t)}))};
+const _quests=quests;quests=p=>p?.cloud?vomServer(p,'day'):_quests(p);
+// Drei Wochenaufgaben, gleiche Felder wie quests(). Noch nirgends zu sehen, Platz und Aussehen fehlen
+window.wochenAufgaben=p=>p?.cloud?vomServer(p,'week'):[];
+window.aufgabenHinweis=p=>{if(!p?.cloud)return'';
+  if(!vomServer(p,'day').length)return p.self?'Deine Aufgaben kommen, sobald du verbunden bist.':'Die Aufgaben stehen auf dem eigenen Handy.';
+  const n=CL.queue.filter(j=>j.konto===p.cloud).length;return n?`${n===1?'1 Spiel ist':n+' Spiele sind'} noch nicht übertragen und ${n===1?'zählt':'zählen'} erst danach.`:''};
 const isOwn=p=>!!(p?.cloud&&CL.user&&p.cloud===CL.user.id);
 window.__sb=sb;window.isOwnCloud=isOwn;
 
@@ -152,7 +171,9 @@ async function flush(){
       pause=0;raus(job);r=r||{};
       // dup: Der Server hatte das Spiel schon, nur die Antwort kam nie an. Die Abrechnung von damals bleibt stehen, sonst holt syncPlayers den Kontostand
       if(!(r.dup&&CL.res[job.client_id]?.players))CL.res[job.client_id]=r.dup?{dup:true}:r;
-      for(const pr of r.players||[]){const p=P.find(q=>q.cloud===pr.player);if(p)p.coins=pr.balance;}
+      for(const pr of r.players||[]){const p=P.find(q=>q.cloud===pr.player);if(p)p.coins=pr.balance;
+        // Ist die Ergebnisseite dieses Spiels nicht mehr da, feiert eine Meldung die Aufgaben, sonst steht es dort in der Abrechnung
+        if(p?.self&&G?.cid!==job.client_id&&pr.quests?.length)toast(pr.quests.map(q=>`<b>Aufgabe erledigt:</b> ${esc(inWorten(q.text))} +${+q.coins||0}`).join('<br>'),5000)}
       saveP();await syncPlayers(r.players?.length?r.players.map(x=>x.player):null);
       if(view==='summary'&&G?.cid===job.client_id)go('summary');
     }
@@ -179,6 +200,14 @@ async function syncPlayers(ids){
     if(CL.user&&(!ids||ids.includes(CL.user.id))){CL.me=await rpc('get_me');mirror(CL.me,true)}
   }catch(e){console.warn(e)}
 }
+/* Neuer Tag, App noch offen oder vom Startbildschirm zurückgeholt: Dann fehlt die Liste von heute, und die Startseite holt sie. Höchstens einmal in der Minute */
+CL.frisch=0;
+async function aufgabenFrisch(){
+  const p=me();if(view!=='home'||!p?.self||!CL.ready||CL.busy||vomServer(p,'day').length||Date.now()-CL.frisch<6e4)return;
+  if(!CL.user){if(localStorage.getItem('180.auth')){CL.frisch=Date.now();await refresh()}return}
+  CL.frisch=Date.now();await syncPlayers([CL.user.id]);if(view==='home'&&vomServer(me(),'day').length)go('home')}
+const _vHome=vHome;vHome=function(){setTimeout(aufgabenFrisch,0);return _vHome()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='home'){if(me()?.self&&!vomServer(me(),'day').length)go('home')}});
 const _record=recordGame;
 recordGame=function(G){
   G.cid=G.cid||(crypto.randomUUID?crypto.randomUUID():uid()+uid());
@@ -207,7 +236,7 @@ vSummary=function(){
     r.players.map(pr=>{const p=P.find(q=>q.cloud===pr.player);const b=pr.breakdown||{};
       return`<div class="col" style="gap:6px"><div class="row"><b class="grow">${esc(p?.name||'Spieler')}</b><span class="chip gold">+${pr.coins}</span></div>
       <div class="brk">${Object.entries(b).map(([k,v])=>`<div class="row"><span class="grow soft">${esc(k)}</span><b class="${v<0?'hot':''}">${v>0?'+':''}${v}</b></div>`).join('')||'<small class="soft">Keine Münzen in diesem Spiel.</small>'}
-      ${(pr.quests||[]).map(q=>`<div class="row"><span class="grow soft">Aufgabe: ${esc(q.text)}</span><b>+${q.coins}</b></div>`).join('')}
+      ${(pr.quests||[]).map(q=>`<div class="row"><span class="grow soft">Aufgabe: ${esc(inWorten(q.text))}</span><b>+${q.coins}</b></div>`).join('')}
       ${(pr.achievements||[]).map(a=>`<div class="row"><span class="grow gold">Erfolg: ${esc(a.name)}</span><b>+${a.coins}</b></div>`).join('')}</div>
       <small class="soft">Kontostand ${pr.balance} · ${pr.lv1>pr.lv0?'<b class="acc">Level '+pr.lv1+'!</b>':'Level '+pr.lv1}${pr.streak>1?' · Serie '+pr.streak+' Tage':''}</small></div>`}).join('')+`</section>`;
   }
@@ -381,7 +410,7 @@ Object.assign(ACT,{
   cSync:async()=>{pause=0;await flush();await syncPlayers();accountModal(meine().length?'Server nicht erreichbar. Versuch es später nochmal.':'Abgeglichen.')},
   cPin:()=>openModal(`<h2>PIN</h2><form class="col" data-form="cpinset" style="gap:10px;margin-top:12px"><input id="nPin" type="password" inputmode="numeric" maxlength="4" placeholder="Neue PIN (4 Ziffern)" required aria-label="Neue PIN"><button class="btn-acc">Speichern</button></form><p id="aMsg" class="hot" role="status"></p>`),
   cCode:()=>openModal(`<h2>An Station einchecken</h2><p class="soft" style="margin:6px 0 12px">Code von der Spielstation eingeben. Den Raumcode für ein Online-Spiel gibst du auf der Startseite unter Online ein.</p><form class="col" data-form="ccode" style="gap:10px"><input id="cCode" maxlength="8" placeholder="CODE" autocapitalize="characters" required aria-label="Code" style="text-transform:uppercase;letter-spacing:.15em"><button class="btn-acc">Einchecken</button></form>`),
-  cLedger:()=>{const l=CL.me?.ledger||[];openModal(`<h2>Münz-Verlauf</h2><div class="list" style="margin-top:12px">${l.map(x=>`<div class="li"><div class="grow"><b>${esc(x.r)}</b><small>${new Date(x.t).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}</small></div><b class="${x.a<0?'hot':'gold'}">${x.a>0?'+':''}${x.a}</b></div>`).join('')||'<p class="soft">Noch nichts.</p>'}</div>`)},
+  cLedger:()=>{const l=CL.me?.ledger||[];openModal(`<h2>Münz-Verlauf</h2><div class="list" style="margin-top:12px">${l.map(x=>`<div class="li"><div class="grow"><b>${esc(/^Aufgabe: /.test(x.r)?inWorten(x.r):x.r)}</b><small>${new Date(x.t).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}</small></div><b class="${x.a<0?'hot':'gold'}">${x.a>0?'+':''}${x.a}</b></div>`).join('')||'<p class="soft">Noch nichts.</p>'}</div>`)},
   cStation:async el=>{
     if(!CL.station){try{const name=(CL.me?.username||'Meine')+'s Scheibe';const id=await rpc('register_station',{p_name:name});CL.station={id,name};store.set('station',CL.station)}catch(e){return toast(esc(msg(e)))}}
     stationModal('pin')},
