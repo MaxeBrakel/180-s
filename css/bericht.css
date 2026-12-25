@@ -1,0 +1,7 @@
+/* Knopf „Bild teilen“ im Ergebnis (js/bericht.js) */
+#app .be-knopf{display:flex;width:fit-content;align-items:center;justify-content:center;gap:10px;min-height:48px;min-width:218px;margin:14px auto 0;padding:0 20px;font:600 17px/1 var(--f-body);border:2px solid var(--b-sisal-3)}
+#app .be-knopf[disabled]{color:var(--b-sisal-2);border-color:var(--b-wire)}
+/* Kleine Handys: kleinere Figur, damit der Knopf über der Leiste mit „Revanche“ liegt */
+@media (max-height:640px) and (min-height:481px){#app .hero:has(.be-knopf){padding:14px 18px!important}#app .hero:has(.be-knopf)>div:first-child{width:76px!important;height:84px!important}#app .be-knopf{margin-top:8px}}
+/* Handy quer: Knopf rechts neben dem Namen */
+@media (max-height:480px){#app .hero:has(.be-knopf){padding-right:254px!important}#app .be-knopf{position:absolute;right:18px;top:50%;margin:-24px 0 0}}
