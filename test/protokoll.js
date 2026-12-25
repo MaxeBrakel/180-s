@@ -1,6 +1,6 @@
 // Spielt die Bilder eines echten Kamera-Protokolls nach (liegen nur lokal): richtige Felder, keine erfundenen Pfeile, Ziehen trotz falschem Leerbild erkannt
 const SOLL=['(14|11) 13 12 Z','11 T3','Z','','Z 11 T3 Z (14|11)( Z)?','','11 T3 Z (14|11)( Z)?'];
-const {chromium}=require('playwright'),fs=require('fs'),D=__dirname+'/bench/real/log/';if(!fs.existsSync(D)){console.log('keine echten Bilder vorhanden, übersprungen');process.exit(0)}let bad=0;
+const {chromium}=require('playwright'),fs=require('fs'),D=__dirname+'/bench/real/log/';if(!fs.existsSync(D)){console.log('ÜBERSPRUNGEN: keine echten Bilder vorhanden, nichts geprüft');process.exit(77)}let bad=0;
 const Q=[['A Runde 1',[[985,-78],[1483,736],[809,1389],[208,552]],['04','04','01','02','03','04']],
  ['B 11,T3,oben abgeschnitten,Zittern',[[985,-78],[1483,736],[809,1389],[208,552]],['04','05','06','07','08','09','10','11','12']],
  ['C leer wackelt',[[990,-67],[1485,745],[814,1397],[216,561]],['12','13','14']],

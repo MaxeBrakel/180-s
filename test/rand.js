@@ -1,7 +1,7 @@
 // Pfeile auf der schwarzen Fläche neben dem Double, ein echter Pfeil (Foto) an viele Stellen versetzt, Kamera leicht verrutscht, zügig geworfen.
 // Aufruf: node test/rand.js URL  (Fotos liegen nur lokal: test/bench/real/zoom)
 const fs=require('fs'),path=require('path'),{chromium}=require('playwright');const URL=process.argv[2]||'http://localhost:8099/',R=path.join(__dirname,'bench/real/zoom/');
-if(!fs.existsSync(R+'a3leer.jpg')){console.log('keine echten Fotos vorhanden, übersprungen');process.exit(0)}
+if(!fs.existsSync(R+'a3leer.jpg')){console.log('ÜBERSPRUNGEN: keine echten Fotos vorhanden, nichts geprüft');process.exit(77)}
 (async()=>{const b=await chromium.launch(),us=['a3leer','a3p0','a3p1','a3p2'].map(n=>'data:image/jpeg;base64,'+fs.readFileSync(R+n+'.jpg').toString('base64'));
  const run=async teil=>{const p=await b.newPage();p.on('pageerror',e=>console.log('Seitenfehler',e.message));await p.goto(URL);await p.waitForFunction(()=>typeof Watcher!=='undefined');const o=await p.evaluate(async({us,teil,oben})=>{
   const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true}),im=[];for(const u of us){const i=new Image;i.src=u;await i.decode();im.push(i)}const W=c.width=1440,H=c.height=1080,s=.75;

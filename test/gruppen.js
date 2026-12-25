@@ -134,7 +134,7 @@ async function echte(code){const br=await chromium.launch(),p=await seite(br,cod
   await br.close()}
 
 (async()=>{const T=Date.now();
-  const fehlt=[...new Set([...PFEILE.flatMap(p=>[p.bild,p.leer]),...Object.values(LEER).flat()])].filter(f=>!fs.existsSync(path.join(REAL,f)));if(fehlt.length){console.log('Übersprungen: private Fotos fehlen ('+fehlt.length+')');return}
+  const fehlt=[...new Set([...PFEILE.flatMap(p=>[p.bild,p.leer]),...Object.values(LEER).flat()])].filter(f=>!fs.existsSync(path.join(REAL,f)));if(fehlt.length){console.log('ÜBERSPRUNGEN: private Fotos fehlen ('+fehlt.length+'), nichts geprüft');process.exit(77)}
   try{execFileSync('git',['check-ignore','-q',path.join(ZIEL,'x.jpg')],{cwd:__dirname})}catch(e){console.error('Abbruch: Zielordner ist nicht von git ausgeschlossen');process.exit(2)}
   const html=await(await fetch(URL0)).text(),a=html.indexOf('/* ---------- Scheibe'),e=html.indexOf('/* ---------- ENDE ERKENNUNG');if(a<0||e<a)throw Error('Erkennungsblock nicht gefunden');
   if(A.includes('--echt')){await echte(html.slice(a,e));return}

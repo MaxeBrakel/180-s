@@ -4,7 +4,7 @@
 const fs=require('fs'),path=require('path'),{chromium}=require('playwright');
 const file=process.argv[2]||path.join(__dirname,'..','index.html'),N=+(process.argv[3]||8),SEEDS=(process.argv[4]||'1,2,3').split(',').map(Number);
 const src=fs.readFileSync(file,'utf8'),a=src.indexOf('/* ---------- Scheibe'),b=src.indexOf('/* ---------- ENDE ERKENNUNG');
-const dir=path.join(__dirname,'bench/real');if(!fs.existsSync(dir)){console.log('keine echten Fotos vorhanden, übersprungen');process.exit(0)}
+const dir=path.join(__dirname,'bench/real');if(!fs.existsSync(dir)){console.log('ÜBERSPRUNGEN: keine echten Fotos vorhanden, nichts geprüft');process.exit(77)}
 const sets=fs.readdirSync(dir).filter(f=>f.endsWith('.json')).map(f=>{const j=JSON.parse(fs.readFileSync(path.join(dir,f)));const u=n=>'data:image/jpeg;base64,'+fs.readFileSync(path.join(dir,n)).toString('base64');return{id:f,imgs:[j.leer,...j.pfeile.map(p=>p.bild)].map(u),soll:j.pfeile.map(p=>p.feld)}});
 (async()=>{const br=await chromium.launch();let bad=0;
  const T=(process.env.TEIL||'0/1').split('/').map(Number);for(const[si,set]of sets.entries())if(si%T[1]===T[0])for(const seed of SEEDS)for(const mode of (process.env.MODUS||'ruhig,zittern,licht,schatten,alles').split(',')){

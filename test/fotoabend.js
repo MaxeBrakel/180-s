@@ -1,6 +1,6 @@
 // Aufruf: U=http://localhost:8099/ node test/fotoabend.js [Störung]. Die Fotos liegen nur lokal (test/bench/real).
 // Ganzer Abend mit echten Fotos: Runde für Runde ziehen und wieder werfen, dazwischen Störungen. Zählt geschluckte Pfeile und verpasstes Ziehen.
-const fs=require('fs'),{chromium}=require('playwright'),R=require('path').join(__dirname,'bench/real/');const only=process.argv[2];if(!fs.existsSync(R+'runde2.json')){console.log('keine echten Fotos vorhanden, übersprungen');process.exit(0)}
+const fs=require('fs'),{chromium}=require('playwright'),R=require('path').join(__dirname,'bench/real/');const only=process.argv[2];if(!fs.existsSync(R+'runde2.json')){console.log('ÜBERSPRUNGEN: keine echten Fotos vorhanden, nichts geprüft');process.exit(77)}
 const KIND=['ruhig','schnell','wackelt','licht','verschoben','stoss','reste'];
 (async()=>{const b=await chromium.launch(),js=['runde2','runde3','runde4','runde5'];const jobs=[];for(const r of js)for(const k of KIND)if(!only||k===only)jobs.push([r,k]);const tot={};
 const work=async()=>{const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto(process.env.U||'http://localhost:8099/');await p.waitForFunction(()=>typeof Watcher!=='undefined');

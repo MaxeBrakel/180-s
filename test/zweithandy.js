@@ -5,7 +5,7 @@
 // Aufruf: node test/zweithandy.js http://localhost:8099/ [Ordner für Bilder]
 const fs=require('fs'),path=require('path'),{chromium}=require('playwright');
 const URL=process.argv[2]||'http://localhost:8099/',OUT=process.argv[3],dir=path.join(__dirname,'bench/real');
-if(!fs.existsSync(path.join(dir,'runde3.json'))){console.log('keine echten Fotos vorhanden, übersprungen');process.exit(0)}
+if(!fs.existsSync(path.join(dir,'runde3.json'))){console.log('ÜBERSPRUNGEN: keine echten Fotos vorhanden, nichts geprüft');process.exit(77)}
 const MIN=10,F=[];let bad=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FAIL ')+t);if(!c)bad++},sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const set=n=>{const j=JSON.parse(fs.readFileSync(path.join(dir,n+'.json')));return{leer:j.leer,p:j.pfeile.map(x=>x.bild),w:j.pfeile.map(x=>x.feld)}};
 const CAM=`(()=>{const cv=document.createElement('canvas');cv.width=1080;cv.height=1440;const x=cv.getContext('2d'),I={};let cur=null,hand=0,t=0;

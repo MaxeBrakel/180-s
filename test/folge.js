@@ -1,7 +1,7 @@
 // Schnelles Werfen mit echten Fotos: Mehrere Pfeile landen, bevor die Kamera den vorigen ausgewertet hat, dürfen trotzdem alle zählen.
 // Aufruf: node test/folge.js http://localhost:8099/  (Fotos liegen nur lokal in test/bench/real)
 const fs=require('fs'),path=require('path'),{chromium}=require('playwright');const URL=process.argv[2]||'http://localhost:8099/',R=path.join(__dirname,'bench/real/');
-if(!fs.existsSync(R+'runde2.json')){console.log('keine echten Fotos vorhanden, übersprungen');process.exit(0)}
+if(!fs.existsSync(R+'runde2.json')){console.log('ÜBERSPRUNGEN: keine echten Fotos vorhanden, nichts geprüft');process.exit(77)}
 // n: Bild 0 leer, 1 bis 3 Pfeile, danach Anzahl ruhiger Bilder. h: Hand davor
 const FAELLE={einzeln:[[1,9],[2,9],[3,9],['h',4],[0,14]],doppelt:[[1,9],[3,9],['h',4],[0,14]],vorne2:[[2,9],[3,9],['h',4],[0,14]],alle3:[[3,9],['h',4],[0,14]]};
 (async()=>{const b=await chromium.launch(),jobs=['runde2','runde3','runde4','runde5'],tot={};const work=async()=>{const p=await b.newPage();p.on('pageerror',e=>console.log('Seitenfehler',e.message));await p.goto(URL);await p.waitForFunction(()=>typeof Watcher!=='undefined');
