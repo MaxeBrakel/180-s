@@ -1297,7 +1297,7 @@ function throwDart(d,src){
   saveG();if(view==='game')updPlay();
 }
 // Große Summe: über der Scheibe, dort verdeckt sie weder Restzahlen noch Pfeil-Felder, und erst wenn der Wert des letzten Pfeils angekommen ist (js/runter.js)
-const mitte=()=>{const l=view==='game'?[$('board'),$('pad')].map(x=>x?.getBoundingClientRect()):[];return l.find(r=>r?.width)||null};
+const mitte=()=>{const l=view==='game'?[$('board'),$('pad'),$('pRight')].map(x=>x?.getBoundingClientRect()):[];return l.find(r=>r?.width)||null};
 function callScore(s,nach=0){const wo=mitte();if(s===180){say('Hundert-achtzig!',.95,1.15);flash('180','',wo,nach);confetti(160)}else{say(s>0?String(s):'No score');if(s>=100)flash(s,'goldc',wo,nach)}}
 // Knopf und Taste „Weiter“: Ein Doppeltipp darf dem nächsten Spieler keine drei Fehlwürfe geben. Gesperrt ist nur die leere Aufnahme kurz nach dem Wechsel
 let zugT=0;

@@ -231,3 +231,8 @@ table.ms th[scope=col]{white-space:normal;overflow-wrap:anywhere;text-overflow:c
   #play:not([data-mode="cricket"]) #scores:is([data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]) .ps.now{grid-column:1/-1}
   #play:not([data-mode="cricket"]) #scores:is([data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]) .ps:not(.now) .lg small{display:none}
 }
+/* Kleines iPad hochkant: Figur und Zahl etwas flacher, sonst reicht der Platz für die Scheibe nicht, online lag sie unter den Knöpfen */
+@media (min-width:700px) and (min-height:560px) and (max-height:1060px) and (orientation:portrait){
+  #play[data-mode="x01"]{--tafel:15vh}
+  #play[data-mode="x01"] #scores:is([data-n="1"],[data-n="2"]) .ps:is(.now,:not(.now)) .pl>:is(svg,img,img.av3){width:52px;height:52px}
+}
