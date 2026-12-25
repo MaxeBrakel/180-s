@@ -54,8 +54,10 @@ const _quests=quests;quests=p=>p?.cloud?vomServer(p,'day'):_quests(p);
 // Drei Wochenaufgaben, gleiche Felder wie quests(). Noch nirgends zu sehen, Platz und Aussehen fehlen
 window.wochenAufgaben=p=>p?.cloud?vomServer(p,'week'):[];
 window.aufgabenHinweis=p=>{if(!p?.cloud)return'';
-  if(!vomServer(p,'day').length)return p.self?'Deine Aufgaben kommen, sobald du verbunden bist.':'Die Aufgaben stehen auf dem eigenen Handy.';
-  const n=CL.queue.filter(j=>j.konto===p.cloud).length;return n?`${n===1?'1 Spiel ist':n+' Spiele sind'} noch nicht übertragen und ${n===1?'zählt':'zählen'} erst danach.`:''};
+  // Abgemeldet: Das Profil bleibt mit dem Konto verknüpft, aber von selbst kommt dann nichts. Ohne Netz liegt die Anmeldung noch im Speicher
+  const ab=p.self&&CL.ready&&!CL.user&&!localStorage.getItem('180.auth');
+  if(!vomServer(p,'day').length)return!p.self?'Die Aufgaben stehen auf dem eigenen Handy.':ab?'Melde dich an, dann kommen deine Aufgaben.':'Deine Aufgaben kommen, sobald du verbunden bist.';
+  const n=CL.queue.filter(j=>j.konto===p.cloud).length;return n?`${n===1?'1 Spiel ist':n+' Spiele sind'} noch nicht übertragen und ${n===1?'zählt':'zählen'} erst danach.${ab?' Melde dich dafür an.':''}`:''};
 const isOwn=p=>!!(p?.cloud&&CL.user&&p.cloud===CL.user.id);
 window.__sb=sb;window.isOwnCloud=isOwn;
 

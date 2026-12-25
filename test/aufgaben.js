@@ -56,6 +56,11 @@ await teil('Über Nacht offen',async()=>{const p=await start();const gestern=()=
   await p.evaluate(()=>go('shop'));await gestern();await p.evaluate(()=>go('home'));await p.waitForTimeout(500);ok(/0 von 3 erledigt/.test(await p.innerText('.hub-tasks')),'auch beim Öffnen der Startseite');
   S.netz=false;await gestern();S.holt=0;await heim(p);for(let i=0;i<5;i++)await heim(p);ok(S.holt===1,'ohne Netz fragt sie nicht ständig nach',S.holt);await p.context().close()});
 
+await teil('Abgemeldet',async()=>{const p=await start();const gestern=()=>p.evaluate(()=>{for(const q of me().sq||[])q.period=q.period[0]+'2020-01-01';saveP()});
+  await p.evaluate(()=>ACT.cOut());S.wer=null;await spiel(p,{n:8,m:2});await p.waitForTimeout(300);let t=await heim(p);ok(/1 Spiel ist noch nicht übertragen/.test(t)&&/Melde dich dafür an/.test(t),'das wartende Spiel nennt das Anmelden',t);await bild(p,'abgemeldet_spiel');await gestern();t=await heim(p);ok(/Melde dich an/.test(t)&&!/verbunden|\+\d/.test(t),'am nächsten Tag steht da, dass er sich anmelden muss',t);await bild(p,'abgemeldet');
+  await p.evaluate(()=>localStorage.setItem('180.auth','{}'));t=await heim(p);ok(/sobald du verbunden bist/.test(t)&&!/Melde dich an/.test(t),'mit Anmeldung im Speicher wartet er nur auf das Netz',t);
+  S.wer=A;await p.evaluate(()=>window.__cb('SIGNED_IN'));await ruhe(p);t=await heim(p);ok(/1 von 3 erledigt/.test(t)&&!/Melde dich|verbunden|übertragen/.test(t),'nach dem Anmelden ist die Liste da und das Spiel zählt',t);await p.context().close()});
+
 await teil('Tag des Updates',async()=>{const p=await start();const stelle=()=>p.evaluate(()=>{const q=me();q.q={day:dayKey(),l:[{id:'ton',g:1,v:1,done:true},{id:'prac',v:0,done:false},{id:'win',v:0,done:false}]};q.coins+=60;delete q.sq;saveP();$('toast').innerHTML=''});
   await stelle();const da=await muenzen(p);S.netz=false;await p.reload();await ruhe(p);ok(await muenzen(p)===da,'ohne Netz bleibt der Stand stehen');ok(/sobald du verbunden bist/.test(await heim(p)),'die alte Liste gilt nicht mehr');
   S.netz=true;await p.evaluate(()=>window.__cb('SIGNED_IN'));await ruhe(p);let t=await p.innerText('#toast');ok(/Tagesaufgaben kommen ab jetzt vom Konto/.test(t),'sinkt der Stand, steht dabei warum',t);
