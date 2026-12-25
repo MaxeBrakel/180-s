@@ -200,6 +200,14 @@ async function syncPlayers(ids){
     if(CL.user&&(!ids||ids.includes(CL.user.id))){CL.me=await rpc('get_me');mirror(CL.me,true)}
   }catch(e){console.warn(e)}
 }
+/* Neuer Tag, App noch offen oder vom Startbildschirm zurückgeholt: Dann fehlt die Liste von heute, und die Startseite holt sie. Höchstens einmal in der Minute */
+CL.frisch=0;
+async function aufgabenFrisch(){
+  const p=me();if(view!=='home'||!p?.self||!CL.ready||CL.busy||vomServer(p,'day').length||Date.now()-CL.frisch<6e4)return;
+  if(!CL.user){if(localStorage.getItem('180.auth')){CL.frisch=Date.now();await refresh()}return}
+  CL.frisch=Date.now();await syncPlayers([CL.user.id]);if(view==='home'&&vomServer(me(),'day').length)go('home')}
+const _vHome=vHome;vHome=function(){setTimeout(aufgabenFrisch,0);return _vHome()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='home'){if(me()?.self&&!vomServer(me(),'day').length)go('home')}});
 const _record=recordGame;
 recordGame=function(G){
   G.cid=G.cid||(crypto.randomUUID?crypto.randomUUID():uid()+uid());

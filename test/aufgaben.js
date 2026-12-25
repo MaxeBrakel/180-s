@@ -7,7 +7,7 @@ const woche=()=>{const d=new Date(tag()+'T12:00Z');d.setUTCDate(d.getUTCDate()+4
 const D=(id,text,metric,goal,coins,kind='day')=>({id,text,metric,goal,coins,kind,progress:0,done:false,period:kind==='day'?'D'+tag():'W'+woche()});
 const neueListe=()=>[D('dbl','Triff 15 Doubles','dbl',15,60),D('t140','Wirf eine 140+','v140',1,70),D('cam','Spiele ein Match per Kamera','cam',1,80),D('w_ton','Wirf 20× 100+','v100',20,250,'week'),D('w_darts','Wirf 1.000 Pfeile','darts',1000,250,'week')];
 let S;const neu=()=>S={netz:true,wer:A,coins:300,zahl:40,matches:{},q:neueListe(),ledger:[],bonus:[]};
-const kern=(n,a)=>{if(!S.netz)return{data:null,error:{message:'TypeError: Load failed'},status:0};const gut=data=>({data,error:null,status:200});
+const kern=(n,a)=>{if(n==='get_me')S.holt=(S.holt||0)+1;if(!S.netz)return{data:null,error:{message:'TypeError: Load failed'},status:0};const gut=data=>({data,error:null,status:200});
   if(n==='submit_match'){const p=a.p;if(S.matches[p.client_id])return gut({match:1,dup:true});S.matches[p.client_id]=p;const m=p.players.find(q=>q.player===S.wer);let c=S.zahl;const qd=[];
     if(m)for(const q of S.q){if(q.done)continue;const s=m.summary,v={darts:s.thrown,prac:p.multi?0:1}[q.metric]??s[q.metric]??0;q.progress=Math.min(q.goal,q.progress+v);if(q.progress>=q.goal){q.done=true;c+=q.coins;qd.push({text:q.text,coins:q.coins});S.ledger.push({a:q.coins,r:'Aufgabe: '+q.text,t:Date.now()})}}
     S.coins+=c;return gut({match:1,cam_ratio:0,players:m?[{player:S.wer,coins:c,balance:S.coins,breakdown:{Training:S.zahl},quests:qd,achievements:[],lv0:2,lv1:2,streak:1}]:[]})}
@@ -50,6 +50,11 @@ await teil('Ohne Netz',async()=>{const p=await start();const vor=await heim(p);S
   const m=await p.evaluate(()=>me().coins);await an(p);ok(await muenzen(p)===m,'nochmal verbinden ändert nichts');
   S.netz=false;await p.evaluate(()=>{for(const q of me().sq||[])q.period=q.period[0]+'2020-01-01';saveP();go('home')});t=await heim(p);ok(/sobald du verbunden bist/.test(t)&&!/\+\d/.test(t),'Liste von gestern: ehrlicher Satz, keine Münzen',t);await bild(p,'gestern');
   S.ohneListe=true;await an(p);t=await heim(p);ok(!/\+\d|undefined|NaN/.test(t),'Server ohne Liste: nichts erfunden',t);await p.context().close()});
+
+await teil('Über Nacht offen',async()=>{const p=await start();const gestern=()=>p.evaluate(()=>{for(const q of me().sq)q.period=q.period[0]+'2020-01-01';saveP();CL.frisch=0});
+  await heim(p);await gestern();await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await p.waitForTimeout(500);ok(/0 von 3 erledigt/.test(await p.innerText('.hub-tasks')),'App zurückgeholt: die neue Liste kommt von selbst',await p.innerText('.hub-tasks'));
+  await p.evaluate(()=>go('shop'));await gestern();await p.evaluate(()=>go('home'));await p.waitForTimeout(500);ok(/0 von 3 erledigt/.test(await p.innerText('.hub-tasks')),'auch beim Öffnen der Startseite');
+  S.netz=false;await gestern();S.holt=0;await heim(p);for(let i=0;i<5;i++)await heim(p);ok(S.holt===1,'ohne Netz fragt sie nicht ständig nach',S.holt);await p.context().close()});
 
 await teil('Tag des Updates',async()=>{const p=await start();const stelle=()=>p.evaluate(()=>{const q=me();q.q={day:dayKey(),l:[{id:'ton',g:1,v:1,done:true},{id:'prac',v:0,done:false},{id:'win',v:0,done:false}]};q.coins+=60;delete q.sq;saveP();$('toast').innerHTML=''});
   await stelle();const da=await muenzen(p);S.netz=false;await p.reload();await ruhe(p);ok(await muenzen(p)===da,'ohne Netz bleibt der Stand stehen');ok(/sobald du verbunden bist/.test(await heim(p)),'die alte Liste gilt nicht mehr');
