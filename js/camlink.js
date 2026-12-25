@@ -165,7 +165,9 @@ function devMsg(p){
   if(p.k==='cmd'){if(p.c==='rearm')rearm(true);else if(p.c==='restart')restart(true);else if(p.c==='leer')leer();return}
   if(p.k==='bye'){D.bye=true;devUi()}}
 // Leer und dieselbe Aufnahme: zurückgenommen. Leer und schon die nächste: die alte bleibt stehen, bis die Pfeile gezogen sind
-function devTu(p){if('tu'in p)D.auf=p.tu?.g||null;if(!('tu'in p)||p.ew)D.tu=null;else if(p.tu?.l?.length)D.tu=p.tu.g===D.weg&&Date.now()-D.wegT<3000?null:p.tu;else if(p.tu&&D.tu&&p.tu.g===D.tu.g)D.tu={g:p.tu.g,l:[]};
+// Sieht die Kamera selbst eine leere Scheibe, kommt kein Ziehen mehr: Dann bleibt auch nichts stehen (zurück, geändert, weiter)
+const frei=()=>{const w=D.w;return!w||!w.darts&&!w.voll&&!w.alt&&!w.ad.length};
+function devTu(p){if('tu'in p)D.auf=p.tu?.g||null;if(!('tu'in p)||p.ew)D.tu=null;else if(p.tu?.l?.length)D.tu=p.tu.g===D.weg&&Date.now()-D.wegT<3000?null:p.tu;else if(D.tu&&(p.tu?.g===D.tu.g||frei()))D.tu=p.tu?{g:p.tu.g,l:[]}:null;
   D.mit='tu'in p&&!p.ew&&p.gate==='play';const k=devDarts().join();if(k!==D.tk){D.tk=k;devUi()}}
 function devDarts(){return D.main&&D.tu?D.tu.l.map(String):D.main&&D.mit?[]:D.darts.slice().reverse()}
 function push(e){e.at=Date.now();D.seq++;const m={seq:D.seq,e,sent:0};D.out.push(m);devSave();send(m)}
