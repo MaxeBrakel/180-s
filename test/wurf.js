@@ -56,7 +56,7 @@ console.log('Lernt er, welcher Tipp hilft? Ganzer Ablauf wie in der App, Übung 
   await p.goto(process.argv[2]);await p.waitForSelector('#eName');await p.addScriptTag({url:'js/wurf.js'});
   const o=await p.evaluate(()=>{$('eName').value='Test';ACT.esave();closeModal();const me_=me(),neu=(m,q)=>startGame(m,q,[{kind:'p',pid:me_.id,name:'Test'}]),wirf=(t,x,y,src)=>{const[a,b]=aimPoint(t);throwDart({...hitAt(a+x,b+y)},src)},o={};
     neu('dfocus',{n:16});for(let i=0;i<3;i++){for(const[x,y]of[[2,-12],[-3,-9],[4,-15]])wirf({n:16,m:2},x,y,'cam');if(i<2)next()}o.d16=Wurf.einheit(G,0,5);
-    neu('dfocus',{n:25});wirf({n:25,m:2},6,-8,'cam');wirf({n:25,m:2},1,1,'tap');throwDart({n:0,m:0},'cam');o.bull=Wurf.einheit(G,0,5);
+    neu('dfocus',{n:25});wirf({n:25,m:2},6,-8,'cam');wirf({n:25,m:2},1,1,'tap');throwDart({n:0,m:0},'cam');next();o.bull=Wurf.einheit(G,0,5);
     neu('dfocus',{n:20});for(let i=0;i<4;i++){for(let k=0;k<3;k++)wirf({n:20,m:2},k,5,i===2?'tap':'cam');next()}o.luecke=Wurf.einheit(G,0,5).a.map(w=>w.length);
     neu('seg',{n:20});wirf({n:20,m:3},7,-4,'cam');o.t20=Wurf.einheit(G,0,5);neu('x01',{start:501,out:2,legs:1});wirf({n:20,m:3},6,-8,'cam');o.x01=Wurf.einheit(G,0,5);
     neu('dfocus',{n:20});for(let i=0;i<10;i++){for(let k=0;k<3;k++)wirf({n:20,m:2},k,-20,'cam');if(G.over===null)next()}const q=Wurf.einheit(G,0,5);o.ganz=[q.a.length,q.a.flat().length,G.over!==null];const st={};o.s=[Wurf.danach(st,q,'H'),Wurf.danach(st,q,'H')];return o});await b.close();
