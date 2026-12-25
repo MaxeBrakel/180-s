@@ -77,6 +77,16 @@ body[data-bereich=training] .mode-tile .chip{background:var(--k-mint);color:var(
 /* ---------- Shop und Einstellungen ---------- */
 .shop>.fa-h{grid-column:1/-1;margin:14px 0 0}.shop>.fa-h:first-child{margin-top:0}
 .fa-set{background:none!important;border-radius:0!important}.fa-set>.li{margin-top:0!important;border-radius:0}.fa-set>.li+.li{border-top:1px solid var(--b-wire)!important}
+/* Feste Kopfzeile: Das Kreuz liegt nie über einem Schalter */
+#modal>.fa-einst{padding-top:0;scroll-padding:72px 0 16px}#modal>.fa-einst::before{display:none}
+.fa-fest{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 calc(var(--s3)*-1) 4px;padding:10px var(--s3);background:var(--b-surface);border-bottom:1px solid var(--b-wire)}
+#modal .fa-fest h2{margin:0}#modal .fa-fest .mo-x{position:static;float:none;flex:none;margin:0 -6px 0 0}
+/* Ein Schalter für An und Aus, in jeder Zeile gleich */
+#modal .fa-set .chip.acc:not(.fa-sw){background:var(--b-raise);color:var(--b-sisal-2)}
+#modal .fa-set>.li.on{background:var(--b-surface)}#modal .fa-set>button.li:active{background:var(--b-raise)}
+#modal .fa-set .chip.fa-sw{position:relative;flex:none;display:inline-block;width:48px;height:28px;min-height:0;padding:0;border-radius:14px;background:var(--b-raise);border:1px solid var(--b-sisal-2);font-size:0;color:transparent;overflow:hidden;transition:background-color var(--m-fast) var(--m-ease)}
+#modal .fa-set .chip.fa-sw::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--b-sisal-2);transform:none;transition:none}
+#modal .fa-set [aria-checked=true]>.chip.fa-sw{background:var(--b-green);border-color:var(--b-green)}#modal .fa-set [aria-checked=true]>.chip.fa-sw::after{transform:translateX(20px);background:#fff}
 .fa-set .fa-g{margin:0;padding:26px 0 8px;font:400 22px/1.1 var(--f-disp);text-transform:uppercase;color:var(--fa-titel)}.fa-set .fa-g:first-child{padding-top:4px}
 
 /* ---------- Warteraum, Schriftzug, leeres Profil ---------- */
