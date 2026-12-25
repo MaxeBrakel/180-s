@@ -16,7 +16,7 @@ html body #app #play.fein #scores[data-n="2"] .ps:not(.now) .strip span:not(:fir
 
 /* ---------- Ab drei Spielern: links der Werfer, rechts alle anderen in fester Reihenfolge ---------- */
 html body #app #play.fein3 #scores{--n:3;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-rows:repeat(calc(var(--n) - 1),minmax(0,1fr));grid-auto-rows:0;gap:5px;align-content:stretch;background:none;border-radius:0;overflow:visible;container-type:normal;flex:none;height:clamp(176px,25svh,320px)}
-html body #app #play.fein3 #scores .ps{height:auto!important;min-height:0!important;border:0;border-radius:14px;overflow:hidden;container-type:size;background:var(--b-surface);padding:0 12px;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) auto auto;align-content:stretch;align-items:center}
+html body #app #play.fein3 #scores .ps{height:auto!important;min-height:0!important;border:0;border-radius:14px;overflow:hidden;container-type:size;background:var(--b-surface);padding:0 12px;display:grid;column-gap:8px;grid-template:minmax(0,1fr)/minmax(0,1fr) auto auto;align-content:stretch;align-items:center}
 html body #app #play.fein3 #scores .ps:not(.now){grid-column:2}
 html body #app #play.fein3 #scores .ps .stripe{display:none}
 html body #app #play.fein3 #scores .ps .pl{grid-area:1/1;padding:0;min-width:0;align-self:center}
@@ -25,7 +25,7 @@ html body #app #play.fein3 #scores .ps .who{min-width:0}
 html body #app #play.fein3 #scores .ps .who>b{text-transform:none;font-size:min(30px,46cqh)}
 html body #app #play.fein3 #scores .ps .lg{grid-area:1/2;min-width:0;padding:0 8px;min-height:0;height:auto;align-self:center}
 html body #app #play.fein3 #scores .ps:not(.now) .lg b{font-size:min(24px,42cqh)}
-html body #app #play.fein3 #scores .ps .sc{grid-area:1/3;min-width:0!important;padding:0!important;background:none;line-height:1;align-self:center;font-size:min(110px,84cqh,38cqw)!important}
+html body #app #play.fein3 #scores .ps .sc{grid-area:1/3;min-width:0!important;padding:0!important;background:none;line-height:1;align-self:center;font-size:min(110px,84cqh,31cqw)!important}
 html body #app #play.fein3 #scores .ps:is(.now,.win){grid-area:1/1/-1/2;border-radius:22px;background:var(--b-red);padding:12px 14px 22px;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) auto}
 html body #app #play.fein3 #scores .ps.win{background:var(--b-brass)}
 html body #app #play.fein3 #scores .ps.now.bust{background:var(--b-raise)}
@@ -44,7 +44,7 @@ html body #app #play.fein3 #scores[data-n="4"]{--n:4}html body #app #play.fein3 
 @media (min-width:700px) and (min-height:560px) and (orientation:landscape){html body #app #play.fein3 #scores{flex:1 1 0!important;height:auto}}
 @media (min-width:700px) and (min-height:560px) and (orientation:portrait){html body #app #play.fein3 #scores{height:30svh}}
 @media (max-width:699px){
-  html body #app #play.fein3 #scores .ps{padding:0 9px;border-radius:9px}
+  html body #app #play.fein3 #scores .ps{padding:0 8px;column-gap:4px;border-radius:9px}
   html body #app #play.fein3 #scores .ps:is(.now,.win){padding:8px 8px 14px;border-radius:18px}
   html body #app #play.fein3 #scores .ps:is(.now,.win) .strip span{padding:0 7px 1px}
   html body #app #play.fein3 #scores .ps:is(.now,.win) .strip b{font-size:17px}html body #app #play.fein3 #scores .ps:is(.now,.win) .strip i{font-size:13px}
@@ -94,12 +94,15 @@ html body #app #play.fein #scores .ps:not(.now) .rz-b{height:4px;opacity:.38}
 html body #app #play.fein #turn button[data-ziel]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;box-shadow:inset 0 0 0 2px var(--b-sisal-3);color:var(--b-sisal-2);opacity:1}
 html body #app #play.fein #turn button[data-ziel]:empty::before{content:attr(data-ziel);font:inherit;color:inherit;opacity:1;position:static;transform:none}
 html body #app #play.fein #turn button[data-ziel]::after{content:'Ziel';display:block;position:static;width:auto;height:auto;border:0;background:none;transform:none;animation:none;font:600 14px/1 var(--f-body);color:inherit}
-html body #app #play.fein #turn button.zjetzt{box-shadow:inset 0 0 0 3px var(--k-gelb);color:var(--k-gelb)}
+html body #app #play.fein #turn button.zjetzt{box-shadow:inset 0 0 0 3px var(--b-chalk);color:var(--b-chalk)}
 html body #app #play.fein #turn button.zdop{background:var(--b-brass);box-shadow:none;color:var(--b-night)}
-html body #app #play.fein #turn button[data-f=rot]{background:#c62f27;color:#fff}
-html body #app #play.fein #turn button[data-f=gruen]{background:#17764a;color:#fff}
-html body #app #play.fein #turn button[data-f=hell]{background:#f0dfb4;color:#1a1814}
-html body #app #play.fein #turn button[data-f=schwarz]{background:#1a1814;color:#fff}
+/* Blau bleibt blau, Rot gehört Weiter und dem Werfer (Bedingung Dana). Die Kante unten trägt die Farbe des getroffenen Felds (Idee Ida) */
+html body #app #play.fein #turn button[data-f]{overflow:hidden}
+html body #app #play.fein #turn button[data-f]::after{content:'';display:block;position:absolute;inset:auto 0 0;width:auto;height:9px;border:0;background:var(--feld);transform:none;animation:none}
+html body #app #play.fein #turn button[data-f=rot]{--feld:#e2453b}
+html body #app #play.fein #turn button[data-f=gruen]{--feld:#1fa066}
+html body #app #play.fein #turn button[data-f=hell]{--feld:#f0dfb4}
+html body #app #play.fein #turn button[data-f=schwarz]{--feld:#0b0d18}
 html body #app #play.fein #hint.wm:not(.fern){display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--b-surface)}
 html body #app #play.fein #hint.wm .wf{display:none}
 html body #app #play.fein #hint.wm .wk{flex:none;flex-direction:row;align-items:baseline;gap:7px}
@@ -111,9 +114,12 @@ html body #app #play.fein[data-mode="x01"] #hint.wm.fern{min-height:0;gap:4px;pa
 @media (min-width:700px) and (min-height:560px){html body #app #play.fein #turn button[data-ziel]::after{font-size:19px}
   html body #app #play.fein #turn button[data-ziel]{font-size:64px;gap:0;line-height:1}html body #app #play.fein[data-mode="x01"] #turn button{min-height:108px}html body #app #play.fein #hint.wm .wk b{font-size:30px}}
 
+/* Über 170 gibt es keinen Weg zu zeigen, der Platz bleibt frei, damit nichts springt */
+html body #app #play.fein #hint.wm.fern{visibility:hidden}
+
 /* ---------- 3. Letzte Aufnahme mit „Stimmt nicht“: fester Platz, nichts springt ---------- */
 html body #app #play.fein[data-mode="x01"] #letzte{display:flex;align-items:center;justify-content:space-between;gap:12px;height:44px;min-height:44px;overflow:hidden}
-html body #app #play.fein[data-mode="x01"] #letzte[hidden]{visibility:hidden}
+html body #app #play.fein[data-mode="x01"] #letzte[hidden]{display:flex!important;visibility:hidden}
 html body #app #play.fein #letzte>div{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html body #app #play.fein #letzte span:not(.neu){display:none}
 html body #app #play.fein #letzte .btn-sm{flex:none;min-height:44px;padding:0 16px;border-radius:12px;background:var(--b-raise);color:var(--b-chalk);font-weight:700}
@@ -121,14 +127,34 @@ html body #app #play.fein #letzte .btn-sm{flex:none;min-height:44px;padding:0 16
   html body #app #play.fein[data-mode="x01"] #hint:not(.setup){display:flex;align-items:center;height:44px;padding-block:0;font-size:15px}
   html body #app #play.fein[data-mode="x01"] #hint.wm.fern{align-items:stretch}
   html body #app #play.fein #hint.wm:not(.fern){padding:0 10px;gap:10px}html body #app #play.fein #hint.wm .wk b{font-size:19px}
-  html body #app #play.fein.korr[data-mode="x01"] #hint{display:none}
-  html body #app #play.fein[data-mode="x01"]:not(.korr) #letzte{display:none}
   html body #app #play.fein #letzte{font-size:16px}
   html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps:not(.sets) .pl{flex-direction:row;justify-self:start;gap:7px}
   html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps:not(.sets) .pl>:is(svg,img,img.av3){width:34px;height:34px}
 }
+/* Hochkant teilen sich letzte Aufnahme und Finish-Zeile einen Platz, der Rest geht an die Scheibe */
+@media (orientation:portrait) and (min-height:601px){
+  html body #app #play.fein.korr[data-mode="x01"] #hint{display:none}
+  html body #app #play.fein[data-mode="x01"]:not(.korr) #letzte{display:none!important}
+}
+@media (min-width:700px) and (min-height:560px) and (orientation:portrait){html body #app #play.fein[data-mode="x01"]{--tafel:16vh}html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps.now .sc{font-size:min(66cqw,19vh)}html body #app #play.fein #scores[data-n="2"] .ps{min-height:0}html body #app #play.fein[data-mode="x01"] #turn button{min-height:92px}}
 /* Wenig Höhe: kleine Handys und Handy quer behalten den Platz für die Scheibe */
-@media (max-height:600px){html body #app #play.fein[data-mode="x01"] #letzte{display:none}
+@media (max-height:600px){html body #app #play.fein[data-mode="x01"] #letzte{display:none!important}
   html body #app #play.fein[data-mode="x01"] #hint:not(.setup){height:34px;padding-block:0;font-size:14px}html body #app #play.fein #hint.wm:not(.fern) small{display:block}
   html body #app #play.fein #turn button[data-ziel]::after{display:none}}
 @media (prefers-reduced-motion:reduce){html body #app #play.fein #scores{transition:none!important}}
+
+/* ---------- iPad quer mit Kamera: Tafel groß, Scheibe als Kontrollbild, ein Tipp macht sie groß ---------- */
+#brettGross{display:none}
+@media (min-width:700px) and (min-height:560px) and (orientation:landscape){
+  html body #app #play.feinkam{grid-template-columns:minmax(0,1fr) 232px}
+  html body #app #play.feinkam #pRight{position:relative;align-content:start;padding-top:60px}
+  html body #app #play.feinkam #pRight #board{width:100%;max-width:100%!important}
+  html body #app #play.feinkam #camMini:not([hidden]){max-width:100%;margin-top:12px}
+  html body #app #play.feinkam #brettGross{display:block;position:absolute;inset:60px 0 0;width:100%;min-height:0;padding:0;border:0;background:none;box-shadow:none}
+  /* Name und Werte in einer Zeile, die Zahl nimmt die ganze Höhe darunter */
+  html body #app #play.feinkam[data-mode="x01"] #scores[data-n="2"] .ps.now:not(.sets),html body #app #play.feinkam.fein3 #scores .ps.now{grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto auto}
+  html body #app #play.feinkam[data-mode="x01"] #scores[data-n="2"] .ps.now:not(.sets) .pl,html body #app #play.feinkam.fein3 #scores .ps.now .pl{grid-area:1/1}
+  html body #app #play.feinkam[data-mode="x01"] #scores[data-n="2"] .ps.now:not(.sets) .lg,html body #app #play.feinkam.fein3 #scores .ps.now .lg{position:static;grid-area:1/2;flex-direction:row;align-items:baseline;gap:5px;padding:0 10px}
+  html body #app #play.feinkam[data-mode="x01"] #scores[data-n="2"] .ps.now:not(.sets) .strip,html body #app #play.feinkam.fein3 #scores .ps.now .strip{grid-area:1/3;align-self:center}
+  html body #app #play.feinkam[data-mode="x01"] #scores[data-n="2"] .ps.now:not(.sets) .sc,html body #app #play.feinkam.fein3 #scores .ps.now .sc{grid-area:2/1/3/4;font-size:min(70cqw,84cqh)!important}
+}
