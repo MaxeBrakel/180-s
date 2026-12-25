@@ -58,8 +58,11 @@ await teil('Über Nacht offen',async()=>{const p=await start();const gestern=()=
 
 await teil('Abgemeldet',async()=>{const p=await start();const gestern=()=>p.evaluate(()=>{for(const q of me().sq||[])q.period=q.period[0]+'2020-01-01';saveP()});
   await p.evaluate(()=>ACT.cOut());S.wer=null;await spiel(p,{n:8,m:2});await p.waitForTimeout(300);let t=await heim(p);ok(/1 Spiel ist noch nicht übertragen/.test(t)&&/Melde dich dafür an/.test(t),'das wartende Spiel nennt das Anmelden',t);await bild(p,'abgemeldet_spiel');await gestern();t=await heim(p);ok(/Melde dich an/.test(t)&&!/verbunden|\+\d/.test(t),'am nächsten Tag steht da, dass er sich anmelden muss',t);await bild(p,'abgemeldet');
+  await p.setViewportSize({width:320,height:844});await bild(p,'abgemeldet_320');
+  const kn=await p.evaluate(()=>{const b=document.querySelector('.hub-qh button'),r=b?.getBoundingClientRect();return b&&[b.textContent,r.height,document.documentElement.scrollWidth<=innerWidth]});ok(kn?.[0]==='Anmelden'&&kn[1]>=44&&kn[2],'neben dem Satz steht ein Knopf zum Anmelden',JSON.stringify(kn));
+  await p.click('.hub-qh button');await p.waitForSelector('#modal form[data-form=login]',{timeout:5000}).catch(()=>{});ok(await p.evaluate(()=>!!document.querySelector('#modal form[data-form=login]')),'der Knopf öffnet die Anmeldung');await p.evaluate(()=>closeModal());await p.setViewportSize({width:390,height:844});
   await p.evaluate(()=>localStorage.setItem('180.auth','{}'));t=await heim(p);ok(/sobald du verbunden bist/.test(t)&&!/Melde dich an/.test(t),'mit Anmeldung im Speicher wartet er nur auf das Netz',t);
-  S.wer=A;await p.evaluate(()=>window.__cb('SIGNED_IN'));await ruhe(p);t=await heim(p);ok(/1 von 3 erledigt/.test(t)&&!/Melde dich|verbunden|übertragen/.test(t),'nach dem Anmelden ist die Liste da und das Spiel zählt',t);await p.context().close()});
+  S.wer=A;await p.evaluate(()=>window.__cb('SIGNED_IN'));await ruhe(p);t=await heim(p);ok(/1 von 3 erledigt/.test(t)&&!/Melde dich|verbunden|übertragen/.test(t),'nach dem Anmelden ist die Liste da und das Spiel zählt',t);ok(!await p.$('.hub-qh button'),'angemeldet gibt es den Knopf nicht mehr');await p.context().close()});
 
 await teil('Tag des Updates',async()=>{const p=await start();const stelle=()=>p.evaluate(()=>{const q=me();q.q={day:dayKey(),l:[{id:'ton',g:1,v:1,done:true},{id:'prac',v:0,done:false},{id:'win',v:0,done:false}]};q.coins+=60;delete q.sq;saveP();$('toast').innerHTML=''});
   await stelle();const da=await muenzen(p);S.netz=false;await p.reload();await ruhe(p);ok(await muenzen(p)===da,'ohne Netz bleibt der Stand stehen');ok(/sobald du verbunden bist/.test(await heim(p)),'die alte Liste gilt nicht mehr');
@@ -84,7 +87,7 @@ await teil('Diese Woche: Sonderfälle',async()=>{const p=await start(),da=()=>p.
   S.netz=false;S.wer=null;await p.reload();await ruhe(p);await heim(p);ok(await da()===1&&await p.innerText('.hub-woche')===vor,'Konto ohne Verbindung: die Zeile bleibt mit dem letzten Stand');S.wer=A;
   await p.evaluate(()=>{const q=me();q.wo='kaputt';saveP()});await heim(p);ok(await da()===1,'unlesbarer Merker stört nicht');
   await p.evaluate(()=>{const q=me();delete q.sq;delete q.wo;saveP()});await p.reload();await ruhe(p);await heim(p);ok(await da()===0,'alter Speicher ohne Wochenaufgaben: keine Zeile, kein Fehler');
-  S.q=S.q.filter(q=>q.kind==='day');await an(p);const t=await heim(p);ok(/0 von 3 erledigt/.test(t)&&await da()===0,'leere Wochenliste: Heute steht da, sonst nichts',t);await p.context().close()});
+  S.q=S.q.filter(q=>q.kind==='day');S.netz=true;await p.evaluate(()=>window.__cb('SIGNED_IN'));await ruhe(p);const t=await heim(p);ok(/0 von 3 erledigt/.test(t)&&await da()===0,'leere Wochenliste: Heute steht da, sonst nichts',t);await p.context().close()});
 
 await teil('Freund an der Spielstation',async()=>{const p=await start();const t=await p.evaluate(B=>{const q=newProfile('Fred',{skin:1,hair:'kurz',hc:0,beard:'ohne',eyes:'ohne'},'sh_black');q.cloud=B;q.checked=Date.now()+1e6;P.push(q);active=q.id;saveP();go('home');return document.querySelector('.hub-tasks').innerText},B);ok(!/\+\d/.test(t)&&/eigenen Handy/.test(t),'seine Aufgaben kennt dieses Gerät nicht und sagt es',t);await p.context().close()});
 

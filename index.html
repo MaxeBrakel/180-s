@@ -1596,7 +1596,7 @@ function vHome(){
     <div class="hub-stats">${stat(L.l,'Level')}${stat(last?dec(last.avg):'<i>offen</i>','Schnitt')}${stat(co!=null?co+' %':'<i>offen</i>','Checkout')}${stat([dayKey(),yday()].includes(p.streak.d)?p.streak.n||0:0,'Tage Serie','streak')}</div>
   </section>
   <section class="quests hub-tasks"><div class="hub-sh"><h2>Heute</h2>${ql.length?`<small>${done} von ${ql.length} erledigt</small>`:''}</div>
-    ${ql.map(aufgabe).join('')}${qHin?`<p class="hub-qh">${esc(qHin)}</p>`:''}${wocheHtml(p)}</section>
+    ${ql.map(aufgabe).join('')}${qHin?`<div class="hub-qh"><p>${esc(qHin)}</p>${/Melde dich/.test(qHin)?'<button class="btn-sm" data-act="cloud">Anmelden</button>':''}</div>`:''}${wocheHtml(p)}</section>
   ${row('tab','shop','Kollektion '+esc(C.n),left?`Im Shop, noch ${left} ${left===1?'Tag':'Tage'}`:'Jetzt im Shop',' data-v="shop"')}
   ${p.hist.length?`<section class="hub-hist"><div class="hub-sh"><h2>Letzte Spiele</h2><small>${st.m?`${st.w} von ${st.m} gewonnen`:''}</small></div>${p.hist.slice(0,4).map(game).join('')}</section>`:''}
   </div>`}

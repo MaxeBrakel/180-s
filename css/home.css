@@ -63,7 +63,8 @@
 .hub-task{display:flex;align-items:center;gap:var(--s3);min-height:52px;padding:var(--s2) 0;border-top:1px solid var(--b-wire)}
 .hub-woche{border-top:1px solid var(--b-wire)}.hub-woche .klapp{border-bottom:0}.hub-woche .klapp>summary{min-height:52px;color:var(--b-sisal);font-weight:600}
 .hub-woche .klapp>.col{gap:0;padding:0 0 8px}
-.hub-qh{margin:0;padding:var(--s3) 0;border-top:1px solid var(--b-wire);color:var(--b-sisal-2);font-size:var(--t-small);line-height:1.4}
+.hub-qh p{margin:0;flex:1}.hub-qh button{flex:none;min-height:44px}
+.hub-qh{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) 0;border-top:1px solid var(--b-wire);color:var(--b-sisal-2);font-size:var(--t-small);line-height:1.4}
 .hub-ck{width:18px;height:18px;flex:none;border:2px solid var(--b-sisal-3);border-radius:3px}
 .hub-task.done .hub-ck{background:var(--b-green);border-color:var(--b-green)}
 .hub-task.done b{color:var(--b-sisal-3)}
