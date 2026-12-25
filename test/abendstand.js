@@ -48,7 +48,7 @@ await p.click('[data-act=abendWeiter]');ok(await E(()=>A().s.length)===7,'Weiter
 await E(()=>spiele([ICH,g('Tom')],1));await erg();ok(await E(()=>A().s.length)===8,'danach geht der Abend weiter');
 await p.click('.ab-z');await p.click('.ab-e');await p.waitForTimeout(300);await p.goBack();await p.waitForTimeout(400);ok(await E(()=>view)==='summary','Zurück führt zum Ergebnis');
 await E(()=>go('abend'));await p.waitForTimeout(800);const vor=await E(()=>localStorage.getItem('180.abend')),X='#toast [data-act=abendZurueck]',fertig=async()=>{await E(()=>go('abend'));await p.waitForTimeout(800);await p.click('[data-act=abendFertig]')};
-await p.click('[data-act=abendFertig]');ok(await E(()=>view==='home'&&!A()&&localStorage.getItem('180.abend')===null),'Fertig beendet den Abend');
+await E(()=>{go('abend');document.querySelector('[data-act=abendFertig]').click()});ok(await E(()=>view==='home'&&!A()&&localStorage.getItem('180.abend')===null),'Fertig beendet den Abend beim ersten Tipp, auch wenn die Seite gerade neu gezeichnet wurde');
 const x=await p.$(X);ok(!!x&&/Abend beendet\s*Rückgängig/.test(await p.textContent('#toast')),'auf der Startseite steht „Abend beendet“ mit „Rückgängig“');if(!x)throw Error('kein Rückgängig');
 await p.waitForTimeout(100);await E(()=>ACT.abendZurueck());ok(await E(()=>view==='home'&&!A()),'zweiter Tipp eines Doppeltipps holt nichts zurück');
 await p.waitForTimeout(600);ok((await x.boundingBox()).height>=44,'„Rückgängig“ ist groß genug');await p.click(X);ok(await E(()=>view)==='abend'&&await E(()=>localStorage.getItem('180.abend'))===vor&&!await p.$(X),'Rückgängig holt den Abend genau so zurück');
