@@ -3,7 +3,7 @@
 (()=>{
 const F={gelb:'#ffc44d',mint:'#4fd6a0',himmel:'#7cc0ff',flieder:'#c0a4ff',rot:'#dc343c',weiss:'#fff',tinte:'#121b40',grund:'#22337a',netz:'#ffe03a'},KACHEL=[F.gelb,F.himmel,F.mint,F.flieder],DAUER=2100;
 const ruhig=matchMedia('(prefers-reduced-motion:reduce)');
-let art=null,t0=0,raf=0,neu=true,leise=false,stufe=0,last=0,mittel=0,nr=0;   // stufe: 0 alles, 1 schwaches Gerät
+let art=null,t0=0,raf=0,neu=true,leise=false,stufe=0,last=0,takt=[];   // stufe: 0 alles, 1 schwaches Gerät, 2 sehr schwach: nur Netz und Schild
 const k=(t,a,d)=>Math.min(1,Math.max(0,(t-a)/d)),aus=x=>1-(1-x)**3,ueber=x=>1+2.2*(x-1)**3+1.2*(x-1)**2;
 /* ---------- Ebenen ---------- */
 function ebene(){const box=$('camBox'),v=$('camView');if(!box||!v||box.hidden||!v.clientWidth)return null;
@@ -53,18 +53,24 @@ const A={gross:[kacheln,DAUER],kurz:[kurz,600],ruhe:[sanft,DAUER]};
 function bild(t){try{const e=ebene();if(!e||!Cam.pts||!A[art])return false;const[f,d]=A[art];if(t>=d)return false;f(e,karte(e),t);return true}catch{return false}}
 // Misst beim Zeichnen mit: Ruckelt es, fallen erst Teile weg, bei sehr langsamen Geräten bleibt nur die ruhige Fassung
 function lauf(){if(!art)return;const n=performance.now(),d=n-last;last=n;
-  if(art==='gross'&&nr++){mittel=nr===2?d:mittel*.75+d*.25;if(nr>5&&mittel>32)stufe=1;if(nr>8&&mittel>110){art='ruhe';t0=n}}
+  if(art==='gross'&&d){takt.push(d);const m=takt.slice(-7).sort((a,b)=>a-b)[3];if(takt.length>4&&m>32)stufe=Math.max(stufe,1);
+    if(takt.length>8&&m>45){stufe=2;if(n-t0<1100){art='ruhe';t0=n}}}
   if(view!=='camera'||!Cam.stream||!bild(n-t0))return ende();raf=requestAnimationFrame(lauf)}
 function ende(){cancelAnimationFrame(raf);art=null;$('scanFx')?.remove()}
-function los(a){ende();art=a;t0=last=performance.now();nr=0;lauf()}
+function los(a){ende();art=a;t0=last=performance.now();takt=[];lauf()}
 /* ---------- Suche: reine CSS-Bewegung, läuft weiter, auch während die Erkennung rechnet ---------- */
-// Nach der ersten vergeblichen Suche sucht die App alle paar Sekunden still weiter, dann soll nichts mehr aufblitzen
-function such(an,hand){let s=$('scanSuch');if(!an){s?.remove();return}const box=$('camBox');if(!box||s||leise&&!hand)return;
-  s=document.createElement('div');s.id='scanSuch';s.setAttribute('aria-hidden','true');s.innerHTML='<i></i><i></i>';box.append(s)}
+// Nach der ersten vergeblichen Suche sucht die App alle paar Sekunden still weiter, dann soll nichts mehr aufblitzen.
+// Kommt keine Antwort mehr, hört der Fächer von selbst auf, damit er das Netz nie auf Dauer verdeckt
+let suchT=0,vonHand=false,alt=null;
+function such(an,hand){clearTimeout(suchT);let s=$('scanSuch');if(!an){s?.remove();return}vonHand=!!hand;const box=$('camBox');if(!box||leise&&!hand)return;
+  suchT=setTimeout(such,6000,false);if(s)return;
+  s=document.createElement('div');s.id='scanSuch';s.setAttribute('aria-hidden','true');s.style.setProperty('--d',Math.ceil(Math.hypot(box.clientWidth,box.clientHeight))+'px');s.innerHTML='<i></i><i></i>';box.append(s)}
+// Stilles Nachsuchen leuchtet nur auf, wenn das Netz sichtbar gewandert ist
+function gewandert(){const n=Cam.pts.map(p=>p.slice()),w=vonHand||!alt||n.some((p,i)=>Math.hypot(p[0]-alt[i][0],p[1]-alt[i][1])>work.width*.012);vonHand=false;if(w)alt=n;return w}
 
-const Scan=window.Scan={DAUER,neu(){neu=true;leise=false},such,nichts(){leise=true;such(false)},
+const Scan=window.Scan={DAUER,neu(){neu=true;leise=false;stufe=0},such,nichts(){leise=true;such(false)},
   // art: 'voll' sauber erkannt, 'fast' grob, schief oder am Rand, 'nach' stilles Nachführen
-  da(a){Scan.weg();if(a==='voll'&&neu){neu=false;los(ruhig.matches?'ruhe':'gross');sfx('camda')}else if(a!=='fast')los('kurz')},
+  da(a){Scan.weg();const w=gewandert();if(a==='voll'&&neu){neu=false;los(ruhig.matches||stufe>1?'ruhe':'gross');sfx('camda')}else if(a!=='fast'&&w)los('kurz')},
   weg(){such(false);ende()},gross:()=>!!art&&art!=='kurz',
   stufe:()=>stufe,probe(a,t){cancelAnimationFrame(raf);art=a;return bild(t)}};
 // Solange der große Moment läuft, zeigt die Anzeige darunter nur das Bild, das Netz bringt die Animation mit
