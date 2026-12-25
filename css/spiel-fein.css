@@ -194,3 +194,5 @@ html body #app #play.fein[data-mode="cricket"] #scores[data-n="2"] .ps{column-ga
 @media (max-width:699px){html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps .who{padding-right:5px}}
 /* Handy zu zweit: Beim Wartenden steht nur die Leg-Zahl, das Wort „Legs“ nimmt sonst dem Namen den Platz */
 @media (max-width:699px){html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps:not(.now,.win,.sets) .lg small{display:none}}
+/* Handy quer mit Sätzen: Der Name bleibt zwischen Sätzen und Legs */
+@media (orientation:landscape) and (max-height:500px) and (min-width:560px){html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps.sets .pl{max-width:calc(100% - 92px)}html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps.sets .who{max-width:100%;min-width:0}}
