@@ -122,7 +122,7 @@ function plan(p){const c=cs(p),today=dayKey();if(c.plan?.d===today)return c.plan
   // Startwerte für „Tschüss, 45!“ und „Triple-Jäger“: Ziele für alle mit Luft nach oben, auch ohne Hinweis
   if(a.m.t20n>=AB.t20){if(c.base.nb20==null&&a.m.nb20>=.28)c.base.nb20=a.m.nb20;if(c.base.tr20==null&&a.m.tr20<.12)c.base.tr20=a.m.tr20}
   c.plan={d:today,items:items.map(i=>({...i,done:false})),paid:false};saveP();return c.plan}
-window.coachPlan=plan;window.coachDoppel=worstDouble;
+window.coachPlan=plan;window.coachDoppel=meistDoppel;
 /* Eine Übung zählt für den Plan mit einem Treffer und eigenen Pfeilen in mindestens der Hälfte der Aufnahmen */
 function markDone(p,mode,o,cid){const c=cs(p),pl=plan(p);let hit=false;
   for(const i of pl.items)if(!i.done&&i.mode===mode&&(mode!=='seg'&&mode!=='dfocus'&&mode!=='atc'||i.o.n===o.n&&(mode!=='atc'||i.o.v===o.v))){i.done=true;hit=true;break}
