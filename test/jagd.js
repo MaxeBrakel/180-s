@@ -18,7 +18,7 @@ async function neu(w=390,h=844,set={}){
     localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,shop:1,train:1,pad:1,prof:1}));
     localStorage.setItem('180.settings',JSON.stringify({voice:false,sfx:false,mini:false,pad:false,cheer:false,intro:false,...S}))},set);
   await p.goto(URL_);await p.fill('#eName','Tom');await p.click('[data-act=esave]');await p.waitForFunction(()=>me()?.name==='Tom');
-  p.opt=(k,v)=>p.click(`#app [data-act=setopt][data-k=${k}][data-v="${v}"]`);
+  p.opt=async(k,v)=>{const w=`#app [data-act=setopt][data-k=${k}][data-v="${v}"]`;await p.evaluate(w=>{const d=document.querySelector(w)?.closest('details');if(d)d.open=true},w);await p.click(w)};
   p.gast=async(...l)=>{await p.click('#nav [data-v=play]');for(const n of l){await p.fill('#guest',n);await p.click('[data-form=guest] button')}};
   p.los=async()=>{await p.click('[data-act=start]');await p.waitForFunction(()=>view==='game')};
   p.zu=()=>p.context().close();return p}

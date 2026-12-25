@@ -197,8 +197,8 @@ function vorlagen(){const l=leute(),frei=P.filter(p=>!l.some(q=>q.pid===p.id)),m
 
 /* ---------- Spielen-Seite: Turnier-Einstellungen ---------- */
 const _vPlay=vPlay;
-vPlay=function(){let h=_vPlay.apply(this,arguments);const S=SETUP,i=h.indexOf('</h1>');
-  if(i>=0)h=h.slice(0,i+5)+`<section class="card row on-entry"><div class="grow"><b>Turniervorlagen</b><small class="soft">Fertig eingestellt, ein Tipp und es geht los.</small></div><button class="btn-sm" data-act="turniere">Ansehen</button></section>`+h.slice(i+5);
+vPlay=function(){let h=_vPlay.apply(this,arguments);const S=SETUP,i=h.indexOf('<div class="sp-wege">')+21;
+  if(i>20)h=h.slice(0,i)+`<section class="card row on-entry"><div class="grow"><b>Turniervorlagen</b><small class="soft">Fertig eingestellt, ein Tipp und es geht los.</small></div><button class="btn-sm" data-act="turniere">Ansehen</button></section>`+h.slice(i);
   if(S.mode!=='x01'||S.fmt==='single')return h;
   const opt=(k,vals,lbl)=>`<div class="col" style="gap:6px"><span class="label">${lbl}</span><div class="opts">${vals.map(([v,n])=>`<button data-act="setopt" data-k="${k}" data-v="${v}" aria-pressed="${String(S[k]??vals[0][0])===String(v)}">${n}</button>`).join('')}</div></div>`;
   const n=S.parts.length,ko=S.fmt==='ko';let b='';S.plan=sauber(S.plan);
@@ -209,7 +209,7 @@ vPlay=function(){let h=_vPlay.apply(this,arguments);const S=SETUP,i=h.indexOf('<
   const p2=2**Math.ceil(Math.log2(Math.max(4,n)));
   if(ko&&n<p2||n<3)b+=`<button data-act="tuVoll" data-n="${ko?p2:4}">Mit Bots auf ${ko?p2:4} auffüllen</button>`;
   if(n>=3)b+=`<p class="soft">${n} Spieler, ${spiele(S,n)} Spiele, ungefähr ${zeit(dauer({...S,legs:S.lm==='bo'?Math.ceil(S.ln/2):S.ln},n,S.parts))}.${ko&&n<p2?` ${p2-n===1?'Ein Spieler hat':p2-n+' Spieler haben'} in der ersten Runde ein Freilos.`:''}</p>`;
-  const j=h.indexOf('<section class="card col">',h.indexOf('<section class="card col">')+10);
+  const j=h.indexOf('<section class="card col wer">');
   return h.slice(0,j)+`<section class="card col tu-opt"><h3>Turnier</h3>${b}</section>`+h.slice(j)};
 const _so=ACT.setopt;
 ACT.setopt=function(el){const k=el.dataset.k;if(k==='fmt'&&SETUP.fmt!==el.dataset.v){delete SETUP.tn;if(SETUP.setz==='weg')SETUP.setz='setz'}
@@ -220,7 +220,7 @@ const ersetzen=()=>{if(laeuft())return confirm('Das laufende Turnier wird ersetz
 Object.assign(ACT,{
   turniere:()=>{closeModal();go('turniere')},
   tuStart:el=>{if(ersetzen())los(vorlage(el.dataset.v))},
-  tuEdit:el=>{SETUP=vorlage(el.dataset.v);store.set('setup',SETUP);go('play')},
+  tuEdit:el=>{SETUP=vorlage(el.dataset.v);go('play')},
   tuEigen:()=>{SETUP={...defSetup(),fmt:'ko',parts:leute().map(q=>({...q}))};go('play')},
   tuRaus:el=>{leute().splice(+el.dataset.i,1);if(!LEUTE.length){const p=me();LEUTE=[{kind:'p',pid:p.id,name:p.name}];toast('Einer muss mindestens mitspielen.')}merk();go('turniere')},
   tuRein:el=>{const p=prof(el.dataset.id);if(p)leute().push({kind:'p',pid:p.id,name:p.name});merk();go('turniere')},

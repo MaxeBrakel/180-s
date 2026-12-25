@@ -422,7 +422,7 @@ vProfile=function(){const h=_vProfile(),p=me();
     ${fremd?`<button class="btn-sm btn-acc" data-act="cEigen">Zu ${esc(CL.me.username)}</button>`:`<button class="btn-sm" data-act="cloud">${CL.user?'Konto':'Anmelden'}</button>${CL.me?'<button class="btn-sm" data-act="cCode">Code</button>':''}`}</section>`;
   return h.replace('<div class="seg">',bar+'<div class="seg">')};
 const _vPlay=vPlay;
-vPlay=function(){const h=_vPlay();return h.replace('<div class="row"><button class="grow" data-act="addbot">','<button data-act="checkin" class="btn-ghost">'+ICON('add',20)+'Mit Konto einchecken (PIN / QR)</button><div class="row"><button class="grow" data-act="addbot">')};
+vPlay=function(){const h=_vPlay();return h.replace('<button data-act="newprof">','<button data-act="checkin">'+ICON('add',20)+'Mit Konto einchecken (PIN / QR)</button><button data-act="newprof">')};
 const _set=settingsModal;
 settingsModal=function(){_set();const l=document.querySelector('#modal .list');
   // Das eigene Konto löscht man nicht aus Versehen vom Gerät: dafür gibt es Abmelden
