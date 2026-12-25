@@ -200,3 +200,11 @@ html body #app #play.fein[data-mode="cricket"] #scores[data-n="2"] .ps{column-ga
 /* Handy zu zweit (Vera): „Legs“ steht neben der Zahl statt darunter, quer hält der Name Abstand dazu */
 @media (orientation:portrait) and (max-width:699px){html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps:not(.sets) .pl{grid-area:1/1}html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps:not(.sets) .lg{position:static;flex-direction:row;align-items:baseline;gap:4px}}
 @media (orientation:landscape) and (max-height:500px) and (min-width:560px){html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps:not(.sets) .pl{max-width:calc(100% - 92px)}html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps:not(.sets) .who{max-width:100%;min-width:0}html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps.sets:not(.now) .sc{font-size:46px}}
+
+/* Tablet quer und PC zu zweit: Auch beim Wartenden stehen Bild und Name nebeneinander, so bleibt der Name beim Wechsel auf seiner Höhe. Lange Namen halten Abstand zu „Legs“ */
+@media (min-width:700px) and (min-height:560px) and (orientation:landscape){
+  html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps:not(.now,.sets) .pl{flex-direction:row;justify-self:start;gap:12px}
+  html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps:not(.now,.sets) .pl>:is(svg,img,img.av3){width:min(64px,18cqh);height:min(64px,18cqh)}
+  html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps:not(.sets) .pl{max-width:calc(100% - 60px)}
+  html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps:not(.sets) .who{min-width:0;max-width:100%}
+}
