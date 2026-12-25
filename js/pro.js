@@ -141,7 +141,7 @@ function enter(S,darts){
     if(bust){const P=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]].map(p=>p.map(i=>ds[i]));ds=P.find(o=>!x01run(G,rem,o,out).win)||[{n:0,m:0},{n:0,m:0},{n:0,m:0}]}}
   const s=say;say=()=>{};
   try{for(const d of ds)throwDart({...d},'key')}finally{say=s}
-  const k=judge();if(k.win)say(`Game shot! ${cur().name}`);else if(k.bust||bust)say('Überworfen');else callScore(k.sum);
+  const k=judge();if(k.win)say(`Game shot! ${cur().name}`);else if(k.bust||bust)say('Überworfen');else callScore(k.sum,-1);
   pad='';const g0=G;setTimeout(()=>{if(G!==g0)return;if(G&&G.turn.length&&judge().done&&G.over===null)next();else if(G&&G.over!==null)updPlay()},450)}
 /* Eine Summe ist eine Eingabe: „Rückgängig“ nimmt sie ganz zurück, nicht jeden der angenommenen Pfeile einzeln */
 const _undo=undo;
@@ -159,7 +159,7 @@ function drawPad(){
   if(!el){el=document.createElement('div');el.id='pad';$('pRight').prepend(el)}
   const j=judge(),rem=j.rem,can=!G.turn.length&&cur().kind!=='bot';const bot=cur().kind==='bot',fin=!bot&&rem<=180&&finish(rem,3,G.o.out);   // ohne Double Out gehen auch 171, 174, 177 und 180
   const n=+pad||0,bad=pad&&(n>180||NOPE.has(n));
-  el.innerHTML=`<div class="pdisp ${bad?'bad':''}"><span class="label">${can?'Aufnahme eingeben':bot?esc(cur().name)+' wirft':'Erst diese Aufnahme beenden'}</span><b class="num">${pad||'0'}</b>${pad&&!bad&&n<=rem?`<small>Rest ${rem-n}</small>`:''}</div>
+  el.innerHTML=`<div class="pdisp ${bad?'bad':''}"><span class="label">${can?'Aufnahme eingeben':bot?esc(cur().name)+' wirft':'Erst diese Aufnahme beenden'}</span><b class="num">${pad||'0'}</b>${can&&pad&&!bad&&n<=rem?`<small>Rest ${rem-n}</small>`:''}</div>
   <div class="quick">${[26,41,45,60,81,85,100,140,180].map(v=>`<button data-act="padq" data-v="${v}" ${can&&v<=rem?'':'disabled'}>${v}</button>`).join('')}</div>
   <div class="keys">${[1,2,3,4,5,6,7,8,9].map(v=>`<button data-act="padk" data-v="${v}" ${can?'':'disabled'}>${v}</button>`).join('')}
   <button data-act="padx" ${can?'':'disabled'} aria-label="Löschen">${ICON('backspace',24)}</button><button data-act="padk" data-v="0" ${can?'':'disabled'}>0</button><button class="btn-acc" data-act="padok" ${can?'':'disabled'}>OK</button></div>
