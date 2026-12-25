@@ -171,7 +171,8 @@ window.st=()=>JSON.parse(JSON.stringify(me().st));
       const g=await E(([m,o,k])=>{solo(m,o);again();return G.o[k]},[m,o,k]);eq(g,o[k],m+' Variante bei Nochmal');}
   });
   await run('Training-Ansicht: Bestwerte der Varianten je Modus',async()=>{
-    await E(()=>{closeModal();go('profile')});const txt=await E(()=>document.body.innerText);
+    await E(()=>{closeModal();AUF.add('best');go('profile')});   // Die Bestwerte liegen im Profil in einer Klappzeile
+    const txt=await E(()=>document.body.innerText);
     ok(/Segment-Training · 19er\s*54 P\./.test(txt),'Profil zeigt Segment-Bestwert 19er');
     ok(/Doppel-Fokus · D8\s*12 Treffer/.test(txt),'Profil zeigt Doppel-Fokus-Bestwert');
     await E(()=>{go('train')});await pg.click('[data-act=prac][data-id=seg]');const m=await E(()=>document.querySelector('.modal, #modal')?.innerText||document.body.innerText);
