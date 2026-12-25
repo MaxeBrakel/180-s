@@ -80,6 +80,11 @@ JUBEL.cel_pokal={T:3.2,bild:1.36,kam:[[0,0,1,.12,0],[.45,0,1.02,.2,0],[.62,0,1.1
     for(const[s,k]of[['L',1],['R',-1]])greif(r,s,welt(r,x+k*mix(.74,.40,sst(1.06,1.24,t)*(1-sst(2.0,2.2,t)))*Math.cos(w),mix(1.95,y,g>0.99?1:0)+k*.74*Math.sin(w)+.18,z),g);
     r.danach=()=>{const b=t<.56?null:handOrt(r,'L').add(handOrt(r,'R')).multiplyScalar(.5);p.position.set(b?b.x:x,b?b.y+mix(-.16,.62,sst(1.06,1.24,t)*(1-sst(2.0,2.2,t))):y,b?b.z:z);p.rotation.set(t>2.05&&t<2.85?-.12:0,0,w);p.scale.setScalar(1.2)}}};
 
+/* Standbild für die Siegerehrung (js/abend.js): Der Pokalkuss im höchsten Moment, der Fuß steht auf den Händen statt vor der Stirn.
+   So bleiben Augen und Haaransatz bei jeder Frisur frei. Kein eigener Jubel, steht darum in keiner Liste */
+JUBEL.cel_pokalhoch={T:3.2,bild:1.24,D:JUBEL.cel_pokal.D,f(r){JUBEL.cel_pokal.f(r,1.24);for(const[s,k]of[['L',1],['R',-1]])greif(r,s,welt(r,k*.40,r.base+4.22,.1),1);
+  r.danach=()=>{const p=r.dinge.pokal,b=handOrt(r,'L').add(handOrt(r,'R')).multiplyScalar(.5);p.position.set(b.x,b.y+1.02,b.z);p.rotation.set(0,0,0);p.scale.setScalar(1.2)}}};
+
 /* Mikro: zwei Zeilen singen, langer Ton, Mikro fallen lassen, cooler Blick */
 JUBEL.cel_mikro={T:3.2,bild:1.62,kam:[[0,0,1,0,0],[.5,.30,1.16,.14,.03],[1.0,-.30,1.18,.14,-.03],[1.35,0,1.10,.1,0],[1.62,0,1.40,.30,.04,'hart'],[2.12,0,1.36,.30,-.02],[2.36,0,.88,-.05,0,'hart'],[2.9,0,1.0,0,0],[3.2,0,1,0,0]],
   D:{breit:1.28,hz:[[0,0],[.25,.08],[.55,-.08],[.85,.08],[1.15,-.08],[1.45,.04],[2.2,0],[3.2,0]],x:[[0,0],[.25,-.10],[.55,.10],[.85,-.10],[1.15,.10],[1.5,0],[3.2,0]],y:[[0,0],[.12,-.07],[.25,.02],[.40,-.07],[.55,.02],[.70,-.07],[.85,.02],[1.0,-.07],[1.15,.02],[1.40,-.20],[1.62,.04],[2.1,.02],[2.36,-.05],[3.2,0]],
@@ -113,7 +118,7 @@ JUBEL.cel_trikot={T:3.2,bild:1.34,kam:[[0,0,1,0,0],[.35,0,1.04,0,0],[.78,0,1.12,
 
 const NEU=['cel_prost','cel_ritt','cel_pokal','cel_mikro','cel_tanz','cel_trikot'];
 // In die Tanzliste einhängen. Andere Figuren zeigen einen ähnlichen vorhandenen Jubel
-const PO=A3D.POSE;for(const k of NEU){PO[k]=(r,t)=>r.rund?A3D_H.spiel(r,k,t):PO.cel_crowd(r,t)}
+const PO=A3D.POSE;for(const k of[...NEU,'cel_pokalhoch']){PO[k]=(r,t)=>r.rund?A3D_H.spiel(r,k,t):PO.cel_crowd(r,t)}
 
 /* ---------- Kamera ----------
    Schlüsselbilder: Zeit, Schwenk um die Figur, Nähe, Höhe, Neigung. Die ersten elf bekommen hier ihre Fahrt */

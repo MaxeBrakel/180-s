@@ -41,6 +41,7 @@
 <link rel="stylesheet" href="css/lesbar.css?v=261225134416">
 <link rel="stylesheet" href="css/schnell.css?v=261225134416">
 <link rel="stylesheet" href="css/farben.css?v=261225134416">
+<link rel="stylesheet" href="css/abend.css?v=261225134416">
 <link rel="stylesheet" href="css/bericht.css?v=261225134416">
 </head>
 <body>
@@ -1538,8 +1539,8 @@ function go(v,arg){
   if(v!=='game')Leer.weg();
   if(!P.length&&v!=='camera'&&!window.Start?.zu(v)){view='onboard';EDIT=EDIT||{name:'',av:{skin:1,hair:'kurz',hc:0,beard:'ohne',eyes:'ohne'},shirt:'sh_black'}}
   document.body.classList.toggle('playing',['game','camera','onboard','einwerfen','bull'].includes(view));
-  $('app').innerHTML=({home:vHome,play:vPlay,train:vTrain,shop:vShop,profile:vProfile,game:vGame,summary:vSummary,camera:vCam,tour:vTour,turniere:()=>window.Turnier.vorlagen(),onboard:vOnboard,einwerfen:()=>window.Einwerfen.html(),bull:()=>window.Bull.html()})[view](arg);
-  $('nav').innerHTML=TABS.map(([k,n])=>`<button data-act="tab" data-v="${k}" ${tab===k&&!['game','camera','tour','turniere','summary'].includes(view)?'aria-current="page"':''}>${icon(k)}${n}</button>`).join('');
+  $('app').innerHTML=({home:vHome,play:vPlay,train:vTrain,shop:vShop,profile:vProfile,game:vGame,summary:vSummary,camera:vCam,tour:vTour,turniere:()=>window.Turnier.vorlagen(),onboard:vOnboard,einwerfen:()=>window.Einwerfen.html(),bull:()=>window.Bull.html(),abend:()=>window.Abend.html()})[view](arg);
+  $('nav').innerHTML=TABS.map(([k,n])=>`<button data-act="tab" data-v="${k}" ${tab===k&&!['game','camera','tour','turniere','summary','abend'].includes(view)?'aria-current="page"':''}>${icon(k)}${n}</button>`).join('');
   drawTop();scrollTo(0,0);
   if(view==='game'){if(G&&G.over!==null&&G.rec&&!G.online)zumErgebnis(G);updPlay();botTick()}
   if(view==='camera')drawCam();
@@ -2153,6 +2154,7 @@ window.Start?.einbau();go(P.length?'home':'onboard');
 <script src="js/passt.js?v=261225134416"></script>
 <script src="js/bedienung.js?v=261225134416"></script>
 <script src="js/bericht.js?v=261225134416"></script>
+<script src="js/abend.js?v=261225134416"></script>
 <script src="js/farben.js?v=261225134416"></script>
 <script>/* Zweite Sicherung gegen eingeschleusten Code: ab hier laufen nur noch eigene Dateien, keine Skripte im Text oder in Attributen (onclick="…"), Verbindungen nur zum eigenen Server.
    Steht absichtlich am Ende: Die eingebauten Skripte oben sind schon gelaufen. Fest im Kopf lädt der Browser alle Skripte nacheinander, der Start dauert dann fast dreimal so lang. */

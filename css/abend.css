@@ -1,0 +1,40 @@
+/* 180's Der Abend: Zeile im Ergebnis und Siegerehrung (js/abend.js) */
+.ab{background:var(--b-surface);border-radius:var(--b-r-btn);overflow:hidden}
+#app .ab-z{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 14px;border:0;border-radius:0;background:none;color:var(--b-sisal);font:500 16px/1.25 var(--f-body);text-align:left;text-transform:none;letter-spacing:0;justify-content:flex-start}
+.ab-z>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ab-z b{font-weight:700;color:var(--b-chalk)}
+.ab-z>i{flex:none;width:9px;height:9px;margin:-5px 4px 0 0;border:solid var(--b-sisal-2);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.ab-z[aria-expanded=true]>i{transform:rotate(225deg);margin-top:5px}
+#abAuf p{display:flex;justify-content:space-between;gap:12px;margin:0;padding:9px 14px;border-top:1px solid var(--b-wire);font-size:16px}
+#abAuf p>span{min-width:0;overflow-wrap:anywhere}#abAuf p>b{flex:none;color:var(--b-chalk)}
+#app .ab-e{display:block;width:calc(100% - 28px);min-height:48px;margin:8px 14px 14px;background:var(--b-raise);color:var(--b-chalk)}
+/* Kleinste Handys: Zeile und „Bild teilen“ passen zusammen über „Revanche“ */
+@media (max-height:600px) and (max-width:480px){#app .fa-erg:has(.ab){gap:8px}#app .fa-erg:has(.ab) .hero{padding:8px 14px 10px!important}#app .fa-erg:has(.ab) .hero>div:first-child{width:56px!important;height:62px!important}#app .fa-erg:has(.ab) .hero h1{font-size:42px!important}#app .fa-erg:has(.ab) .sp-los small{display:none}}
+
+#app .eh{display:flex;flex-direction:column;gap:14px;max-width:760px;overflow-x:clip}
+.eh header{text-align:center}.eh header p{margin:0;font-size:16px;color:var(--b-sisal)}#app .eh h1{max-width:none;margin:2px 0 0;font-size:clamp(34px,11vw,64px);line-height:1.05;text-wrap:balance;overflow-wrap:anywhere}
+/* Alle Figuren haben denselben Maßstab: Das Bild ist quadratisch, die Füße stehen immer auf derselben Höhe */
+.eh-r{container-type:inline-size}
+.eh-b{--sp:6px;--s1:92px;--s2:72px;--s3:58px;--q:min(26vh,calc((100cqw - (var(--n) - 1)*var(--sp))/var(--n)*var(--br,2.55)));display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:var(--sp);align-items:end}
+.eh-b>div{--h:var(--s3);min-width:0;display:flex;flex-direction:column;align-items:center}.eh-b>.p1{--h:var(--s1)}.eh-b>.p2{--h:var(--s2)}
+/* Im Bild sind oben 11 und unter den Füßen 8 Prozent leer, die fallen hier weg */
+.eh-f{--g:var(--q);display:block;flex:none;width:var(--g);height:calc(var(--g)*.81);pointer-events:none}.eh-f>img{display:block;width:100%;height:var(--g);margin-top:calc(var(--g)*-.11)}
+/* Mit Pokal ist die Figur im Bild kleiner, damit er noch hineinpasst. Hier wird sie wieder so groß wie die anderen */
+.eins .eh-f{--g:calc(var(--q)*1.16);height:calc(var(--g)*.89)}.eins .eh-f>img{margin-top:calc(var(--g)*-.03)}
+.eh-b>div>div{width:100%;height:var(--h);display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:12px 12px 0 0;background:var(--b-raise);color:var(--b-chalk)}
+.eh-b>.eins>div{background:var(--b-red)}
+.eh-b b{font:400 clamp(26px,8.2vw,52px)/1 var(--f-disp)}.eh-b small{font-size:14px;line-height:1.2}
+#app .eh ul{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.eh li{display:flex;align-items:center;gap:12px;min-height:54px;padding:7px 14px;border-radius:var(--b-r-btn);background:var(--b-surface)}
+.eh li>i{flex:none;width:38px;height:38px}.eh li>i>*{display:block;width:100%;height:100%}
+.eh li>span{flex:1;min-width:0}.eh li>span b{display:block;font-size:17px;line-height:1.2;color:var(--b-chalk);overflow-wrap:anywhere}.eh li>span small{display:block;font-size:14px;line-height:1.35;color:var(--b-sisal)}
+.eh li>strong{flex:none;font:400 26px/1 var(--f-disp);color:var(--b-chalk)}
+#app .eh-k{grid-template-columns:1fr 1.3fr;gap:8px}#app .eh-k button{min-width:0;min-height:56px;padding:0 8px}
+@media (max-height:600px){#app .eh{gap:8px}#app .eh h1.lang{font-size:27px}.eh header p{display:none}.eh-b{--s1:58px;--s2:44px;--s3:34px}.eh-b small{display:none}.eh li{min-height:44px;padding:4px 12px}#app .eh ul{gap:4px}.eh li>strong{font-size:21px}#app .eh-k button{min-height:48px}}
+@media (min-width:700px) and (orientation:landscape){#app .eh{display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:auto 1fr auto;column-gap:28px;align-content:center;max-width:1080px}.eh header{grid-column:1/-1}/* Ist die Liste länger als der Bildschirm, bleibt die Bühne trotzdem ganz über der Leiste stehen */
+.eh-r{grid-row:2/4;align-self:end;position:sticky;bottom:calc(var(--nav) + var(--safe-b) + 8px)}.eh-b{--q:min(47vh,calc((100cqw - (var(--n) - 1)*var(--sp))/var(--n)*var(--br,2.55)*1.09))}#app .eh ul{align-self:end}#app .eh-k{margin:0;padding:10px 0 8px;border:0}}
+@media (min-width:900px) and (min-height:600px) and (orientation:landscape){.eh-b{--s1:150px;--s2:116px;--s3:92px}.eh li{min-height:68px}.eh li>span b{font-size:21px}.eh li>span small{font-size:17px}.eh li>strong{font-size:34px}#app .eh-k button{min-height:64px}}
+/* Handy quer: Die Bühne bleibt ganz im Bild stehen, nur die Liste läuft */
+@media (max-height:600px) and (orientation:landscape){#app .eh h1{font-size:32px}.eh-r{align-self:start;top:76px;bottom:auto}.eh-b{--s1:48px;--s2:40px;--s3:34px;--q:min(calc((100vh - 244px)*.95),calc((100cqw - (var(--n) - 1)*var(--sp))/var(--n)*var(--br,2.55)*1.09))}.eh-b b{font-size:26px}}
+@media (min-width:600px) and (min-height:601px) and (orientation:portrait){.eh-b{--s1:128px;--s2:106px;--s3:90px}}
+/* Kurzer Auftritt: Die Stufen fahren einmal hoch */
+@media (prefers-reduced-motion:no-preference){.eh-b>div{animation:ehHoch .45s var(--m-ease) both}.eh-b>.p2{animation-delay:.08s}.eh-b>.p1{animation-delay:.16s}@keyframes ehHoch{from{transform:translateY(38px);opacity:0}}}
