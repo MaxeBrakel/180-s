@@ -118,9 +118,9 @@ function plan(p){const c=cs(p),today=dayKey();if(c.plan?.d===today)return c.plan
   const a=analyse(p),items=[],seen=new Set();
   for(const w of a.list){if(items.length>=2)break;if(seen.has(w.drill.id))continue;seen.add(w.drill.id);items.push({...w.drill,why:w.title})}
   const day=Math.round(Date.UTC(+today.slice(0,4),+today.slice(5,7)-1,+today.slice(8,10))/864e5);for(let k=0;items.length<3&&k<DEF.length;k++){const d=DEF[(day+k)%DEF.length];if(!seen.has(d.id)){seen.add(d.id);items.push({...d,why:'Grundlagen'})}}
-  for(const w of a.list)if(w.metric&&c.base[w.metric]==null&&sample(a.m,w.metric)>=(FIX[w.metric]?.b||0))c.base[w.metric]=a.m[w.metric];
+  for(const w of a.list)if(w.metric&&c.base[w.metric]==null&&sample(a.m,w.metric)>=(VERGL[w.metric]?.b||0))c.base[w.metric]=a.m[w.metric];
   // Startwerte für „Tschüss, 45!“ und „Triple-Jäger“: Ziele für alle mit Luft nach oben, auch ohne Hinweis
-  if(a.m.t20n>=AB.t20){if(c.base.nb20==null&&drueber(a.m.nb20,a.m.t20n,.25))c.base.nb20=a.m.nb20;if(c.base.tr20==null&&drunter(a.m.tr20,a.m.t20n,.12))c.base.tr20=a.m.tr20}
+  if(a.m.t20n>=AB.t20){if(c.base.nb20==null&&a.m.nb20>=.28)c.base.nb20=a.m.nb20;if(c.base.tr20==null&&a.m.tr20<.12)c.base.tr20=a.m.tr20}
   c.plan={d:today,items:items.map(i=>({...i,done:false})),paid:false};saveP();return c.plan}
 window.coachPlan=plan;
 /* Eine Übung zählt für den Plan mit einem Treffer und eigenen Pfeilen in mindestens der Hälfte der Aufnahmen */
@@ -133,20 +133,21 @@ function markDone(p,mode,o,cid){const c=cs(p),pl=plan(p);let hit=false;
 /* Fortschritt gegenüber Start: Es zählen nur neue Würfe (c.fx), und nur ein Unterschied, den der Zufall kaum erklärt */
 function progress(p){const c=cs(p),m=metrics(p),r=[];
   const L={nb20:['1/5-Anteil auf T20',false],tr20:['Triple-Quote T20',true],db:['Doppelquote',true],co:['Checkout-Quote',true],bull:['Bull-Quote',true]};
-  for(const k in c.base){const b=c.base[k],v=m[k];if(b==null||v==null)continue;const[n,up]=L[k]||[k,true];const f=c.fx?.[k],F=FIX[k];if(!F)continue;const N=f?.n||0;if(N<F.n){r.push({k,n,b,fehlt:Math.ceil(F.n-N)});continue}
+  for(const k in c.base){const b=c.base[k],v=m[k];if(b==null||v==null)continue;const[n,up]=L[k]||[k,true];const f=c.fx?.[k],F=VERGL[k];if(!F)continue;const N=f?.n||0;if(N<F.n){r.push({k,n,b,fehlt:Math.ceil(F.n-N)});continue}
     const w=f.h/N,klar=Math.abs(w-b)>1.96*Math.sqrt(Math.max(.02,b*(1-b))/F.b+Math.max(.02,w*(1-w))/N);r.push({k,n,b,v:w,d:klar?(w-b)*(up?1:-1):0})}
   return r}
+// VERGL: was die Ansicht „Fortschritt seit Start“ vergleicht. Bull gehört dazu, bringt aber keinen Erfolg
 /* Erfolge für Verbesserung: Startwert erst ab b Würfen, danach zählen nur neue Würfe (mindestens n an mindestens drei Tagen).
    So zahlt absichtliches Danebenwerfen am Anfang nicht, und wer ehrlich besser wird, wird nicht von alten Würfen gebremst.
    Höchstens ein solcher Erfolg pro Woche, der nächste kommt danach. */
-const FIX={db:{th:.1,b:40,n:80},co:{th:.1,b:40,n:60},tr20:{th:.05,b:60,n:150},nb20:{th:.1,b:60,n:150}},FIXDAYS=3,FIXGAP=7*864e5,FORMGAP=14*864e5;
+const FIX={db:{th:.1,b:40,n:80},co:{th:.1,b:40,n:60},tr20:{th:.05,b:60,n:150},nb20:{th:.1,b:60,n:150}},VERGL={...FIX,bull:{b:60,n:90}},FIXDAYS=3,FIXGAP=7*864e5,FORMGAP=14*864e5;
 function sample(m,k){return{db:m.dbA,co:m.coA,tr20:m.t20n,nb20:m.t20n,bull:m.bullN}[k]||0}
 const totals=p=>{const m=metrics(p);return{db:[m.dbA,m.dbA?m.db*m.dbA:0],co:[p.st.coA||0,p.st.coH||0]}};
-function addFix(p,t0,arr){const c=cs(p),t1=totals(p),fx=c.fx=isObj(c.fx)?c.fx:{},day=dayKey(),t20=(arr||[]).filter(e=>e[0]==='T20');
-  const got={db:[t1.db[0]-t0.db[0],t1.db[1]-t0.db[1]],co:[t1.co[0]-t0.co[0],t1.co[1]-t0.co[1]],tr20:[t20.length,t20.filter(e=>e[3]).length],nb20:[t20.length,t20.filter(e=>e[5]===1||e[5]===5).length]};
-  for(const k in FIX){const[n,h]=got[k];if(c.base[k]==null||c.fixed[k]||!(n>0))continue;
+function addFix(p,t0,arr){const c=cs(p),t1=totals(p),fx=c.fx=isObj(c.fx)?c.fx:{},day=dayKey(),t20=(arr||[]).filter(e=>e[0]==='T20'),bull=(arr||[]).filter(e=>e[0]==='Bull');
+  const got={db:[t1.db[0]-t0.db[0],t1.db[1]-t0.db[1]],co:[t1.co[0]-t0.co[0],t1.co[1]-t0.co[1]],tr20:[t20.length,t20.filter(e=>e[3]).length],nb20:[t20.length,t20.filter(e=>e[5]===1||e[5]===5).length],bull:[bull.length,bull.filter(e=>e[4]).length]};
+  for(const k in VERGL){const[n,h]=got[k];if(c.base[k]==null||c.fixed[k]||!(n>0))continue;
     const f=fx[k]=isObj(fx[k])?fx[k]:{n:0,h:0,dn:0,d:null};f.n+=n;f.h+=h;if(f.d!==day){f.d=day;f.dn++}
-    const cap=FIX[k].n*2;if(f.n>cap){f.h*=cap/f.n;f.n=cap}}}
+    const cap=VERGL[k].n*2;if(f.n>cap){f.h*=cap/f.n;f.n=cap}}}
 function checkFix(p){const c=cs(p),now=Date.now(),free=()=>!Object.values(c.fixed).some(t=>now-t<FIXGAP&&now>=t);
   for(const k in FIX){const b=c.base[k],f=c.fx?.[k];if(b==null||c.fixed[k]||!f||f.n<FIX[k].n||f.dn<FIXDAYS||!free())continue;
     const v=f.h/f.n;if((k==='nb20'?b-v:v-b)>=FIX[k].th)c.fixed[k]=now}
