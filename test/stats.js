@@ -87,17 +87,17 @@ const HELP=()=>{
     // Profil-Kacheln
     await page.evaluate(()=>{profTab='stats';go('profile')});
     const t=await page.evaluate(()=>__tiles());
-    eq('Kachel Ø',t['Schnitt'][0],'95,1');eq('Kachel F9',t['Erste 9 Pfeile'][0],'93,7');eq('Kachel Checkout',t['Checkout'],['50,0%','2 von 4']);
+    eq('Kachel Ø',t['Schnitt'][0],'95,1');eq('Kachel F9',t['Erste 9 Pfeile'][0],'93,7');eq('Kachel Checkout',t['Checkout'],['50,0\u00a0%','2 von 4']);
     eq('Kachel hiCo',t['Höchstes Finish'][0],'121');eq('Kachel bestes Leg',t['Bestes Leg'][0],'–');eq('Kachel hiV',t['Höchste Aufnahme'][0],'180');
     eq('Kachel 180',t['180er'][0],'2');eq('Kachel 140',t['140+'][0],'2');eq('Kachel 100',t['100+'][0],'3');
-    eq('Kachel Matches',t['Matches'],['1','100% Siege']);eq('Kachel Pfeile',t['Pfeile'][0],'15');eq('Kachel MPR',t['Cricket'][0],'–');eq('Kachel Trainings',t['Trainings'][0],'0');
+    eq('Kachel Matches',t['Matches'],['1','100\u00a0% Siege']);eq('Kachel Pfeile',t['Pfeile'][0],'15');eq('Kachel MPR',t['Cricket'][0],'–');eq('Kachel Trainings',t['Trainings'][0],'0');
     eq('Chart braucht 2 Spiele',await page.evaluate(()=>!!document.querySelector('svg.chart')),false);
     eq('Heat-Punkte',await page.evaluate(()=>document.querySelectorAll('circle[fill="#ffc93c"]').length),15);
     eq('Doppelgitter D20',await page.evaluate(()=>[...document.querySelectorAll('.dgrid > div')].find(d=>d.querySelector('b').textContent==='D20')?.textContent),'D2067%2/3');
     // Profil wechseln: Ben sehen
     await page.evaluate(()=>{active=P[1].id;saveP();go('profile')});
     const tb=await page.evaluate(()=>__tiles());
-    eq('Ben Ø',tb['Schnitt'][0],'80,7');eq('Ben Matches',tb['Matches'],['1','0% Siege']);eq('Ben Checkout',tb['Checkout'],['100,0%','1 von 1']);
+    eq('Ben Ø',tb['Schnitt'][0],'80,7');eq('Ben Matches',tb['Matches'],['1','0\u00a0% Siege']);eq('Ben Checkout',tb['Checkout'],['100,0\u00a0%','1 von 1']);
     await page.evaluate(()=>{active=P[0].id;saveP()});
 
     /* ---------- 2. 501 Neun-Darter gegen Gast ---------- */
