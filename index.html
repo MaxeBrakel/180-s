@@ -1516,12 +1516,14 @@ function vHome(){
   const date=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
   const last=p.hist.find(x=>x.avg!=null),co=st.coA?Math.round(st.coH/st.coA*100):null,pct=Math.round(L.cur/L.need*100);
   const done=ql.filter(q=>q.done).length,fmt=n=>Number(n).toLocaleString('de-DE');
-  const qTitle=su?esc(setupName(su)):'501',qSub=su?(solo?'Allein an der Scheibe. Gegner wählst du unter Spielen.':su.mode==='x01'&&su.fmt!=='single'?`${su.parts.length} Spieler`:esc(nm?gegenWen(su.parts):gegen(su.parts))):'Spieler wählen und loswerfen';
+  const qTitle=su?esc(setupName(su)):'501',qSub=su?(solo?'Allein an der Scheibe':su.mode==='x01'&&su.fmt!=='single'?`${su.parts.length} Spieler`:esc(nm?gegenWen(su.parts):gegen(su.parts))):'Spieler wählen und loswerfen';
+  // Vor dem allerersten Spiel steht in der Kachel, worum es geht
+  const qErst=solo&&su.mode==='x01'?`Du startest bei ${su.start} und zählst auf 0 herunter.${su.out===2?' Der letzte Pfeil muss ein Doppel treffen.':''}`:qSub;
   const gl=run?String(MODES[G.mode].label(G)).split(' · '):[];
   const lead=run
     ?`<button class="hub-lead" data-act="resume"><span class="hub-k">Läuft gerade</span><b class="hub-t">${esc(gl[0])}</b><span class="hub-s">${esc([...gl.slice(1),gegen(G.ps)].join(' · '))}</span><span class="hub-go">Weiterspielen</span></button>`
     :nm?`<section class="hub-start"><button class="hub-lead nochmal" data-act="quick"><span class="hub-k">Nochmal</span><span class="hub-tz"><b class="hub-t">${qTitle}</b><span class="hub-fig" aria-hidden="true">${nm.parts.slice(0,nm.parts.length>4?3:4).map(q=>`<i>${partAv(q)}</i>`).join('')}${nm.parts.length>4?`<i>+${nm.parts.length-3}</i>`:''}</span></span><span class="hub-s"><b>${solo?'Allein an der Scheibe':qSub}</b><small>${esc(spielRegeln(nm))}</small></span><span class="hub-go">Spielen</span></button><button class="hub-anp" data-act="anpassen">Anpassen</button></section>`
-    :`<button class="hub-lead" data-act="quick"><span class="hub-k">Schnellstart</span><b class="hub-t">${qTitle}</b><span class="hub-s">${qSub}</span><span class="hub-go">Spielen</span></button>`;
+    :`<button class="hub-lead" data-act="quick"><span class="hub-k">Schnellstart</span><b class="hub-t">${qTitle}</b><span class="hub-s">${qErst}</span><span class="hub-go">Spielen</span></button>`;
   const row=(act,ico,t,sub,extra='',cls='')=>`<button class="hub-row ${cls}" data-act="${act}"${extra}><span class="hub-ix">${icon(ico)}</span><span class="hub-rt"><b>${t}</b><small>${sub}</small></span></button>`;
   const stat=(v,l,cls='')=>`<div class="${cls}"><b>${v}</b><small>${l}</small></div>`;
   const game=x=>`<div class="hub-game"><span class="hub-rt"><b>${esc(x.label)}</b><small>${new Date(x.t).toLocaleDateString('de-DE',{day:'numeric',month:'short'})}${x.vs?' · gegen '+esc(x.vs):''}${x.avg!=null?' · Schnitt '+dec(x.avg):''}</small></span><span class="hub-res${x.res==='Sieg'?' win':''}">${esc(x.res??'')}</span></div>`;
