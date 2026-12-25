@@ -86,13 +86,15 @@ let laeuft=false;
 async function teilen(){
   if(!bereit()||laeuft)return'fehlt';const f=datei,o={files:[f],text:'Spiel mit: '+location.origin+location.pathname};
   if(kann){laeuft=true;try{await navigator.share(o);return'geteilt'}catch(e){if(e?.name==='AbortError')return'abgebrochen'}finally{laeuft=false}}
-  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);toast('Bild gespeichert.');return'gespeichert'}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);melde();return'gespeichert'}
 
 /* ---------- Knopf im Ergebnis, unter dem Spielstand ---------- */
 const wort=kann?'Bild teilen':'Bild speichern';
-const knopf=()=>`<button class="be-knopf" data-act="bericht"${bereit()?'':' disabled aria-busy="true"'}>${ICON('share',20)}<span>${bereit()?wort:'Bild wird gemacht'}</span></button>`;
+// Rückmeldung im Knopf selbst, damit nichts über „Revanche“ liegt
+let gesp=0,gespUhr=0;const melde=()=>{gesp=1;zeige();clearTimeout(gespUhr);gespUhr=setTimeout(()=>{gesp=0;zeige()},1800)};
+const knopf=()=>`<button class="be-knopf" data-act="bericht"${bereit()?'':' disabled aria-busy="true"'}>${ICON('share',20)}<span role="status">${!bereit()?'Bild wird gemacht':gesp?'Gespeichert':wort}</span></button>`;
 const _vs=vSummary;vSummary=function(){const h=_vs.apply(this,arguments);if(!passt(G)||aus===stand(G))return h;const i=h.indexOf('</section>');return i<0?h:h.slice(0,i)+knopf()+h.slice(i)};
-function zeige(){const b=document.querySelector('.be-knopf');if(!b)return;if(!passt(G)||aus===stand(G))return b.remove();b.outerHTML=knopf()}
+function zeige(){const b=document.querySelector('.be-knopf');if(!b)return;if(!passt(G)||aus===stand(G))return b.remove();const d=document.createElement('div');d.innerHTML=knopf();const n=d.firstChild;b.disabled=n.disabled;n.disabled?b.setAttribute('aria-busy','true'):b.removeAttribute('aria-busy');b.lastElementChild.textContent=n.lastElementChild.textContent}
 // Erst wenn der Jubel fertig ist. Bis dahin steht der Knopf schon an seinem Platz, damit nichts springt
 let uhr=0;
 function plane(){clearTimeout(uhr);if(view!=='summary'||!passt(G)||bereit())return;
