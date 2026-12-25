@@ -108,6 +108,8 @@ const eq=(a,b,msg)=>ok(JSON.stringify(a)===JSON.stringify(b),`${msg}: erwartet $
     for(const [w,h] of [[320,640],[844,390],[375,812]]){
       await pg.setViewportSize({width:w,height:h});
       await E(()=>{closeModal();document.getElementById('pcStage')?.remove();PlayerCard.intro(G,0)});await pg.waitForTimeout(800);
+      // Auf vollem Rechner schieben sich die Karten nach 0,8 s noch herein: erst messen, wenn sie stehen
+      await E(()=>Promise.all(document.getElementById('pcStage').getAnimations({subtree:true}).map(a=>a.finished)).then(()=>1));
       const o=await E(()=>{const s=document.getElementById('pcStage');return[s.scrollWidth,s.clientWidth,document.documentElement.scrollWidth,innerWidth]});
       ok(o[0]<=o[1]&&o[2]<=o[3],`kein waagerechter Überlauf bei ${w}x${h}: ${o}`);
       await shot(`intro-${w}x${h}`);

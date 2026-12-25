@@ -50,12 +50,12 @@ function figures(p){
 
 /* Karte für einen Teilnehmer: Profil, Bot oder Gast */
 function cardData(pt){
-  if(pt&&pt.kind==='bot'){const b=BOTS[pt.bot]||{};return{name:pt.name||b.n,nick:'Stufe '+(b.l||pt.bot),line:b.d||'',kit:'',music:'',av:partAv(pt),
+  if(pt&&pt.kind==='bot'){const b=BOTS[pt.bot]||{};return{name:pt.name||b.n,nick:'Stufe '+(b.l||pt.bot),line:b.d||'',kit:'',music:'',av:partVorab(pt),
     figs:[['Schnitt',String(b.a||'').replace('~','um ')||NONE,true]]}}
   const p=pt&&pt.kind==='p'?prof(pt.pid):pt&&pt.st?pt:null;
-  if(!p)return{name:pt?.name||'Gast',nick:'',line:'',kit:'',music:'',av:partAv(pt||{kind:'g'}),figs:[]};
+  if(!p)return{name:pt?.name||'Gast',nick:'',line:'',kit:'',music:'',av:partVorab(pt||{kind:'g'}),figs:[]};
   const g=gearOf(p);
-  return{name:p.name,nick:g.nick,model:g.model,line:dartLine(g),kit:kitLine(g),music:g.music,av:avatarSvg(p.av,p.eq),figs:figures(p),own:p.id};
+  return{name:p.name,nick:g.nick,model:g.model,line:dartLine(g),kit:kitLine(g),music:g.music,av:prof(p.id)?partVorab({kind:'p',pid:p.id}):avatarSvg(p.av,p.eq),figs:figures(p),own:p.id};
 }
 function card(pt,o={}){
   const c=cardData(pt);if(o.short)c.figs=c.figs.filter(f=>f[2]);   // Einlauf: nur, was es schon gibt
