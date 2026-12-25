@@ -14,10 +14,17 @@ function setze(e,min){e.style.fontSize='';const cs=parseFloat(getComputedStyle(e
   let g=Math.max(min,Math.floor(cs*e.clientWidth/e.scrollWidth*2)/2);
   for(;g>=min;g-=.5){e.style.setProperty('font-size',g+'px','important');if(!w(e))return true}   // important: Cricket setzt die Größe selbst mit !important
   return false}
+const mitZusatz=new WeakMap();   // Textstück mit Zusatz: was gerade dasteht und der volle Name
 function eins(e,l,voll,ganz,min,kurz){
   if(!e.clientWidth)return;if(e.firstElementChild){   // Name mit Zusatz („Du“ im Online-Spiel): erst die Schrift, dann der Name, der Zusatz bleibt
-    const x=e.firstChild;if(setze(e,min)||!kurz||x.nodeType!==3)return;const ganzer=x.data,andere=l.filter(o=>o!==e).map(voll);
-    for(const f of formen(ganzer)){if(andere.some(o=>o.trim()===f||formen(o).includes(f)))continue;x.data=f+' ';if(setze(e,min)){e.setAttribute('aria-label',e.textContent.replace(f,ganzer.trim()));return}}
+    const x=e.firstChild,z=e.firstElementChild;if(x.nodeType!==3)return void setze(e,min);
+    const g=mitZusatz.get(x);if(g&&g.zeigt===x.data)x.data=g.voll;z.style.display='';if(setze(e,min)||!kurz)return;   // erst wieder der volle Name, falls jetzt mehr Platz ist
+    const ganzer=x.data,andere=l.filter(o=>o!==e).map(voll),frei=formen(ganzer).filter(f=>!andere.some(o=>o.trim()===f||formen(o).includes(f)));
+    const passt=f=>{x.data=f+' ';if(!setze(e,min))return false;mitZusatz.set(x,{zeigt:x.data,voll:ganzer});e.setAttribute('aria-label',ganzer.trim()+' '+z.textContent);return true};
+    for(const f of frei)if(passt(f))return;
+    // Schmale Karte des Wartenden: „Du“ weicht dem Namen. „Raus“ und „Getrennt“ sind wichtiger, dort bleibt vom Namen der erste Buchstabe
+    if(z.textContent==='Du'){z.style.display='none';for(const f of[ganzer.trim(),...frei])if(passt(f))return;z.style.display=''}
+    else if(passt(ganzer.trim()[0]+'.'))return;
     x.data=ganzer;return void setze(e,min)}
   const n=voll(e);if(e.textContent!==n)e.textContent=n;
   if(setze(e,kurz?ganz:min)||!kurz)return;
