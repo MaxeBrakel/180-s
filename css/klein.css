@@ -177,9 +177,10 @@
   #play:has(#pad):has(#scores:is([data-n="3"],[data-n="4"],[data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"])) #pad .keys{min-height:148px;grid-auto-rows:minmax(34px,1fr)}
 }
 
-/* Kleinste Handys, ab fünf Spielern: Die Wartenden stehen zu zweit nebeneinander wie beim Zahlenfeld, sonst ist die Scheibe unten abgeschnitten */
+/* Kleinste Handys, ab fünf Spielern: Die Wartenden stehen zu zweit nebeneinander, der Nächste oben links, sonst ist die Scheibe unten abgeschnitten */
 @media (orientation:portrait) and (max-width:360px) and (max-height:600px){
   #play[data-mode="x01"] #scores:is([data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]){grid-template-columns:repeat(2,minmax(0,1fr));background:var(--b-surface)}
-  #play[data-mode="x01"] #scores:is([data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]) .ps.now{grid-column:1/-1;order:-1}
+  #play[data-mode="x01"] #scores:is([data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]) .ps{order:var(--folge)}
+  #play[data-mode="x01"] #scores:is([data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]) .ps.now{grid-column:1/-1}
   #play[data-mode="x01"] #scores:is([data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]) .ps:not(.now) :is(.sc,.lg){padding:0 var(--s2);min-width:0}
 }
