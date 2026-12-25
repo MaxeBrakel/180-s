@@ -43,7 +43,7 @@
   #play #scores.many .ps .strip i{font-size:17px}#play #scores.many .ps .strip b{font-size:22px}
   #play #turn button:empty::before{font-size:26px}
   #play #turn .sum small{font-size:19px}
-  #play #hint.wm .wk i,#play #hint.wm.fern .fernz{font-size:20px}#play #hint.wm small{font-size:19px}
+  #play #hint.wm:not(.fin) .wk i,#play #hint.wm.fern .fernz{font-size:20px}#play #hint.wm small{font-size:19px}
   #play #hint .soft{font-size:18px!important}
   #play #letzte{font-size:19px}#play #letzte small{font-size:17px}#play #letzte .btn-sm{font-size:16px}
   #play #clock b{font-size:30px}#play #clock .clock-bar{height:8px}
