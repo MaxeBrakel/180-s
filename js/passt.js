@@ -8,14 +8,17 @@ const ZIELE=[['#scores .who>b',19,15,1],['#extra .crk .who',15,14,1],['#legBild 
 // Auch ein halber Pixel zu viel bringt schon Auslassungspunkte, darum zusätzlich die genaue Textbreite. Im schrägen Balken (#legBild) gilt sie nicht
 const R=document.createRange();
 const w=e=>{if(e.scrollWidth>e.clientWidth)return true;if(e.closest('#legBild'))return false;R.selectNodeContents(e);const s=getComputedStyle(e),p=parseFloat(s.paddingLeft)+parseFloat(s.paddingRight);
-  return R.getBoundingClientRect().width>e.clientWidth-p+.4};
+  return R.getBoundingClientRect().width>e.getBoundingClientRect().width-p+.005};   // clientWidth ist gerundet, das reichte für Auslassungspunkte
 const formen=n=>{const t=n.trim().split(/\s+/);if(t.length<2)return[];return[`${t.slice(0,-1).join(' ')} ${t.at(-1)[0]}.`,t[0]]};
 function setze(e,min){e.style.fontSize='';const cs=parseFloat(getComputedStyle(e).fontSize);if(!w(e))return true;if(cs<=min)return false;
   let g=Math.max(min,Math.floor(cs*e.clientWidth/e.scrollWidth*2)/2);
-  for(;g>=min;g-=.5){e.style.fontSize=g+'px';if(!w(e))return true}
+  for(;g>=min;g-=.5){e.style.setProperty('font-size',g+'px','important');if(!w(e))return true}   // important: Cricket setzt die Größe selbst mit !important
   return false}
 function eins(e,l,voll,ganz,min,kurz){
-  if(!e.clientWidth)return;if(e.firstElementChild)return void setze(e,min);   // Name mit Zusatz („Du“ im Online-Spiel): nur die Schrift
+  if(!e.clientWidth)return;if(e.firstElementChild){   // Name mit Zusatz („Du“ im Online-Spiel): erst die Schrift, dann der Name, der Zusatz bleibt
+    const x=e.firstChild;if(setze(e,min)||!kurz||x.nodeType!==3)return;const ganzer=x.data,andere=l.filter(o=>o!==e).map(voll);
+    for(const f of formen(ganzer)){if(andere.some(o=>o.trim()===f||formen(o).includes(f)))continue;x.data=f+' ';if(setze(e,min)){e.setAttribute('aria-label',e.textContent.replace(f,ganzer.trim()));return}}
+    x.data=ganzer;return void setze(e,min)}
   const n=voll(e);if(e.textContent!==n)e.textContent=n;
   if(setze(e,kurz?ganz:min)||!kurz)return;
   const andere=l.map(voll).filter(x=>x!==n);
@@ -30,6 +33,8 @@ function lauf(neu){for(const[s,ganz,min,kurz]of ZIELE){const l=[...document.quer
     eins(e,l,x=>namen.get(x),ganz,min,kurz);fertig.set(e,{voll:namen.get(e),zeigt:e.textContent,b:e.clientWidth})}}}
 new MutationObserver(()=>lauf()).observe(document.body,{childList:true,subtree:true,characterData:true});
 let t=0;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>lauf(true),60)});
+// Zu zweit wird die Karte des Werfers mit einer Bewegung breiter: erst an deren Ende steht die Breite fest
+document.addEventListener('transitionend',e=>{if(e.target.id==='scores')lauf()});
 document.fonts?.ready.then(()=>lauf(true));lauf(true);
 window.Passt={lauf};
 })();

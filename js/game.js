@@ -32,7 +32,7 @@ function vorbereiten(){if(!window.A3D_H?.rund||!window.A3D?.wenn||stand===G)retu
   A3D.wenn(()=>setTimeout(weiter,60))}
 function miene(p,i,j,over){
   if(over)return i===G.over?'jubel':'grinsen';
-  if(i===G.cur){if(j.bust)return'entsetzt';if(j.win)return'jubel';if(G.mode==='x01'){if(j.done&&j.sum>=100)return'jubel';const r=j.rem,frei=!j.done&&(G.o.out??2)>1&&(r===50||r>1&&r<=40&&r%2===0);if(frei)return'zittern'}}
+  if(i===G.cur){if(j.bust)return'entsetzt';if(j.win)return window.SiegFrage?.offen()?'zittern':'jubel';if(G.mode==='x01'){if(j.done&&j.sum>=100)return'jubel';const r=j.rem,frei=!j.done&&(G.o.out??2)>1&&(r===50||r>1&&r<=40&&r%2===0);if(frei)return'zittern'}}
   // Die letzte Aufnahme wirkt nach, bis der nächste Pfeil steckt
   const v=G.visits&&G.visits[G.visits.length-1];if(v&&v.p===i&&!G.turn.length){if(v.bust)return'entsetzt';if(v.co||G.mode==='x01'&&v.sum>=100)return'jubel'}
   return'grinsen'}
@@ -45,10 +45,11 @@ window.partVorab=p=>{const h=partAv(p);return h.includes('data-a3p')?h.replace(/
 const kopf=(p,i,j,over)=>koepfe[i]?.[miene(p,i,j,over)]||partVorab(p);
 
 function scoresHtml(m,j,over){vorbereiten();
+  const sieg=j.win&&!window.SiegFrage?.offen();   // Noch nicht bestätigt: Der Legstand bleibt
   return G.ps.map((p,i)=>{const t=m.tile(G,p,i,j),now=!over&&i===G.cur,win=over&&i===G.over;
-    const st=now&&j.bust?' bust':now&&j.win?' out':'';
+    const st=now&&j.bust?' bust':now&&sieg?' out':'';
     const tag=p.kind==='bot'?`<em class="tag">Bot ${String(BOTS[p.bot].a).replace('~','Ø ')}</em>`:'';
-    const legs=G.mode==='x01'&&G.o.legs>1?`<div class="lg"><b>${p.legs+(now&&j.win?1:0)}</b><small>Legs</small></div>`:'';
+    const legs=G.mode==='x01'&&G.o.legs>1?`<div class="lg"><b>${p.legs+(now&&sieg?1:0)}</b><small>Legs</small></div>`:'';
     return`<div class="ps${now?' now':''}${win?' win':''}${st}"><span class="stripe"></span>`+
       `<div class="pl">${kopf(p,i,j,over)}<div class="who"><b>${esc(p.name)}</b></div></div>`+
       `${legs}<div class="sc">${t.big}</div><div class="strip${t.sub.some(([k,v])=>v==='Bust'||v==='Überworfen')?' mitbx':''}">${tag}${stripHtml(t.sub)}</div></div>`}).join('')}

@@ -1,0 +1,78 @@
+/* PC und breite Fenster ab 1200 px. Nur Anordnung und Zustände für Maus und Tastatur, Farben kommen aus den Marken-Variablen.
+   Handy und iPad (bis 1180) laufen hier nie hinein. Das Spiel selbst (body.playing) behält seine eigene Anordnung. */
+@media (min-width:1200px) and (min-height:560px){
+/* ---------- Menü links ---------- */
+body:not(.playing){--nav:0px;--seite:224px;padding-left:var(--seite)}
+body:not(.playing) #top{margin-left:calc(var(--seite) * -1);padding-inline:28px;height:72px;box-sizing:border-box}
+#nav{top:72px;right:auto;bottom:0;height:auto;width:224px;box-sizing:border-box;flex-direction:column;justify-content:flex-start;gap:6px;padding:20px 14px;border-top:0;border-right:1px solid var(--b-wire)}
+#nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:14px;width:100%;min-height:52px;padding:0 16px;border-radius:14px;font-size:17px}
+#nav button[aria-current=page]{background:var(--b-surface)}
+#nav button[aria-current=page]::before{left:0;top:14px;bottom:14px;width:0;height:auto;margin:0;border-top:0;border-left:4px solid var(--b-red);border-radius:2px}
+
+/* ---------- Seiten: Breite nutzen ---------- */
+body:not(.playing) .wrap{max-width:1360px;padding:32px 40px 48px}
+body:not(.playing) #toast{left:calc(50% + var(--seite) / 2)}
+
+/* Start: links losspielen, rechts deine Form und der Tag */
+body:not(.playing) .hub{max-width:1360px;grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);gap:14px 32px;grid-auto-rows:auto}
+.hub>.hub-lead,.hub>.hub-start{grid-column:1;grid-row:2/span 2;align-self:stretch}
+.hub>.hub-lead+.hub-row,.hub>.hub-start+.hub-row{grid-column:1;grid-row:4;margin-top:0}
+.hub>.hub-rows{grid-column:1;grid-row:5/span 4}
+.hub>.hub-card{grid-column:2;grid-row:2}
+.hub>.coachcard{grid-column:2;grid-row:3}
+.hub>.hub-tasks{grid-column:2;grid-row:5}
+.hub>.hub-rows~.hub-row{grid-column:2;grid-row:6}
+.hub>.hub-hist{grid-column:2;grid-row:7}
+.hub>button:not(.hub-lead,.hub-row){grid-row:12}
+
+/* Spielen: links das Spiel, in der Mitte die Leute, rechts der Start. Der Startknopf bleibt beim Scrollen stehen */
+.wrap.sp-seite{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) 300px;grid-template-rows:auto auto auto 1fr;gap:20px 24px;align-items:start}
+.sp-seite>*{grid-column:1/-1}
+.sp-seite>.seg{grid-column:1/3}
+.sp-seite>.card.col{grid-column:1}
+.sp-seite>.card.wer{grid-column:2;grid-row:3/span 2}
+.sp-seite>.sp-wege{grid-column:1;grid-template-columns:1fr}
+.sp-seite>.sp-los{grid-column:3;grid-row:2/span 4;top:104px;bottom:auto;margin:0;padding:22px;grid-template-columns:minmax(0,1fr);gap:18px;border:1px solid var(--b-wire);border-radius:18px;background:var(--b-surface)}
+.sp-seite .sp-was .sp-p{display:none}.sp-seite .sp-was{font-size:18px}.sp-seite .sp-was b{display:block;font:400 56px/1 var(--f-disp)}.sp-seite .sp-was small{font-size:16px;margin-top:8px}
+.sp-seite .sp-los .btn-acc{min-width:0;width:100%;min-height:64px;font-size:26px}
+
+/* Training: Plan links, Übungen rechts. Online: Raum öffnen links, Ablauf rechts */
+body:not(.playing) .wrap:has(>.coachplan){display:grid;grid-template-columns:380px minmax(0,1fr);gap:16px 24px;align-items:start}
+body:not(.playing) .wrap:has(>.coachplan)>*{grid-column:1/-1}
+body:not(.playing) .wrap:has(>.coachplan)>.coachplan{grid-column:1}
+body:not(.playing) .wrap:has(>.coachplan)>.coachplan+.grid2{grid-column:2}
+body:not(.playing) .wrap:has(>.on-h1){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;align-items:start}
+body:not(.playing) .wrap:has(>.on-h1)>*{grid-column:1/-1}
+body:not(.playing) .wrap:has(>.on-h1)>.on-card:nth-of-type(-n+2){grid-column:1}
+body:not(.playing) .wrap:has(>.on-h1)>.on-card:nth-of-type(3):last-child{grid-column:2;grid-row:3/span 2}
+}
+
+/* Kleine Laptops: schmaleres Menü und Startfeld, damit lange Namen neben "Vorgabe" passen */
+@media (min-width:1200px) and (max-width:1399px) and (min-height:560px){
+body:not(.playing){--seite:196px}
+#nav{width:196px}
+body:not(.playing) .wrap{padding-inline:24px}
+.wrap.sp-seite{grid-template-columns:minmax(0,.75fr) minmax(0,1fr) 236px;column-gap:20px}
+}
+
+/* Große Bildschirme: alles eine Stufe größer */
+@media (min-width:1600px) and (min-height:860px){
+body:not(.playing) .wrap{zoom:1.15}
+#nav button{min-height:58px;font-size:19px}
+}
+
+/* ---------- Maus und Tastatur ---------- */
+@media (min-width:1200px) and (hover:hover) and (pointer:fine){
+button:not(:disabled),[role=button],summary{cursor:pointer}
+body:not(.playing) button{transition:background-color .12s,border-color .12s}
+#nav button:hover{background:var(--b-surface)}
+body:not(.playing) .btn-acc:not(:disabled):hover,.hub-rows .hub-row:hover,.hub-lead:hover{filter:brightness(1.08)}
+.hub-lead:hover .hub-go{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+body:not(.playing) :is(.opts,.seg) button[aria-pressed=false]:hover{border-color:var(--b-sisal-2);background:var(--b-raise)}
+body:not(.playing) :is(.btn-sm,.btn-ghost):hover{border-color:var(--b-sisal-2)}
+.klapp>summary:hover,.kl-zeile:hover{color:var(--b-sisal);background:none}
+.klapp>summary:hover::after,.kl-zeile:hover::after{border-color:var(--b-sisal)}
+body:not(.playing) :is(.item,button.li):hover{background:var(--b-raise)}
+body:not(.playing) :focus-visible{outline:3px solid var(--b-sisal);outline-offset:3px}
+}
+@media (prefers-reduced-motion:reduce){body:not(.playing) button{transition:none}}

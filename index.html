@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="build" content="261225145919">
-<meta name="figur" content="9d95f96cdd">
+<meta name="figur" content="x">
 <title>180's</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#22337a">
@@ -43,6 +43,9 @@
 <link rel="stylesheet" href="css/farben.css?v=261225145919">
 <link rel="stylesheet" href="css/abend.css?v=261225145919">
 <link rel="stylesheet" href="css/bericht.css?v=261225145919">
+<link rel="stylesheet" href="css/spiel-fein.css">
+<link rel="stylesheet" href="css/siegfrage.css?v=261225145919">
+<link rel="stylesheet" href="css/pc.css?v=261225145919">
 </head>
 <body>
 <header id="top">
@@ -1335,7 +1338,8 @@ function throwDart(d,src){
   snap();G.turn.push({...d,src});const j=judge();
   sfx(d.m?'hit':'miss');
   const m=MODES[G.mode];
-  if(j.win)say(m.multi?(G.mode==='x01'?`Game shot! ${cur().name}`:`${cur().name} gewinnt`):'Geschafft');
+  if(j.win&&window.SiegFrage?.offen())SiegFrage.ton();   // Letzter Pfeil unsicher: erst fragen, dann ansagen
+  else if(j.win)say(m.multi?(G.mode==='x01'?`Game shot! ${cur().name}`:`${cur().name} gewinnt`):'Geschafft');
   else if(j.bust)say('Überworfen');
   else if(j.done&&G.mode==='x01')callScore(j.sum,src==='key'?-1:matchMedia('(prefers-reduced-motion:reduce)').matches?0:520);
   else say(d.m===3?`Triple ${d.n}`:d.m===2?(d.n===25?'Bull':`Double ${d.n}`):d.m?(d.n===25?'25':String(d.n)):'Daneben');
@@ -1652,7 +1656,7 @@ function vPlay(){
     ${S.parts.length>1&&(S.mode!=='x01'||S.fmt==='single')?klapp('first','Wer fängt an',S.first==='bull'?'Ausbullen':'Erster der Liste',opt('first',[['list','Erster der Liste'],['bull','Ausbullen']],'Wer fängt an')):''}</div>
   </section>
   <div class="sp-wege"></div>
-  <div class="sp-los"><p id="setMsg" class="hot" role="status"></p><p class="sp-was"><b>${esc(setupName(S))}</b> · <span>${esc(S.parts.length>4?S.parts.length+' Spieler':S.parts.length?gegen(S.parts):'Noch niemand dabei')}</span><small>${esc(spielRegeln(S))}</small></p><button class="btn-acc" data-act="start">Anwerfen</button></div>
+  <div class="sp-los"><p id="setMsg" class="hot" role="status"></p><p class="sp-was"><b>${esc(setupName(S))}</b><span class="sp-p"> · </span><span>${esc(S.parts.length>4?S.parts.length+' Spieler':S.parts.length?gegen(S.parts):'Noch niemand dabei')}</span><small>${esc(spielRegeln(S))}</small></p><button class="btn-acc" data-act="start">Anwerfen</button></div>
   </div>`}
 /* Selten Gebrauchtes klappt zu, die Zeile sagt immer, was eingestellt ist. Offen bleibt offen, auch wenn die Seite neu gezeichnet wird */
 const AUF=new Set();
@@ -2155,12 +2159,15 @@ window.Start?.einbau();go(P.length?'home':'onboard');
 <script src="js/runter.js?v=261225145919"></script>
 <script src="js/camlicht.js?v=261225145919"></script>
 <script src="js/legbild.js?v=261225145919"></script>
+<script src="js/siegfrage.js?v=261225145919"></script>
 <script src="js/nav.js?v=261225145919"></script>
 <script src="js/passt.js?v=261225145919"></script>
 <script src="js/bedienung.js?v=261225145919"></script>
 <script src="js/bericht.js?v=261225145919"></script>
 <script src="js/abend.js?v=261225145919"></script>
 <script src="js/farben.js?v=261225145919"></script>
+<script src="js/zielfeld.js?v=261225145919"></script>
+<script src="js/spiel-fein.js"></script>
 <script>/* Zweite Sicherung gegen eingeschleusten Code: ab hier laufen nur noch eigene Dateien, keine Skripte im Text oder in Attributen (onclick="…"), Verbindungen nur zum eigenen Server.
    Steht absichtlich am Ende: Die eingebauten Skripte oben sind schon gelaufen. Fest im Kopf lädt der Browser alle Skripte nacheinander, der Start dauert dann fast dreimal so lang. */
 {const m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://asubokxviovyxrfuygil.supabase.co wss://asubokxviovyxrfuygil.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'";document.head.append(m)}</script>
