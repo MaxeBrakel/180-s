@@ -84,7 +84,7 @@ body.playing:has(#play) #me{display:none}
 }
 @media (min-width:700px) and (min-height:560px) and (orientation:portrait){
   #play{--tafel:26vh}
-  #play .pbar{padding-right:170px}
+  #play .pbar{padding-right:262px} /* Platz für das längste Kamera-Schild */
   #play #scores:is([data-n="1"],[data-n="2"]) .ps{min-height:25vh}
   #play .ctl{margin:0;padding:0}
 }
@@ -95,8 +95,11 @@ body.playing:has(#play) #me{display:none}
   #play:not(:has(#pad))>section.col>*{flex:none}
   #play:not(:has(#pad)) #pRight{flex:1 1 0;min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;container-type:size}
   #play:not(:has(#pad)) #pRight #board,#play[data-mode="cricket"]:not(:has(#pad)) #pRight #board{flex:none;width:min(100cqw,100cqh);height:min(100cqw,100cqh);max-width:none}
-  #play:not(:has(#pad)) #pRight:has(#camMini:not([hidden])){container-type:inline-size;flex:none}
-  #play:not(:has(#pad)) #pRight:has(#camMini:not([hidden])) #board{width:min(100cqw,34svh);height:auto}
+  /* Kamerabild: klein in der Ecke neben der runden Scheibe, die ihre Größe behält. Wo es passt, rechnet js/camlicht.js */
+  #play #pRight{position:relative}
+  #play #pRight #camMini:not([hidden]){position:absolute;right:0;bottom:var(--mu,0px);width:var(--mw,44px);height:var(--mh,44px)}
+  #play #camMini .chip{display:none}
+  #play #camMini canvas{height:100%;object-fit:cover}
   #play:not(:has(#pad)) .ctl{align-self:stretch}
 }
 @media (orientation:portrait) and (max-width:699px){
@@ -130,6 +133,12 @@ body.playing:has(#play) #me{display:none}
   #play[data-mode="cricket"] #scores:is([data-n="1"],[data-n="2"]) .ps .sc{grid-area:1/3}
   #play[data-mode="cricket"] #scores[data-n="2"] .ps{display:grid!important}
 }
+/* Kamerabild antippen: groß im Fenster. Ohne freie Ecke steht nur ein Kameraknopf in der Kopfzeile */
+#play #camMini{padding:0;min-height:0;color:inherit;cursor:pointer}#play #camMini .ci{display:none}
+#play .pbar.mitcam{display:flex;align-items:center}#play .pbar.mitcam .info{flex:1 1 0;min-width:0}@media (max-width:360px){#play .pbar.mitcam .info{font-size:12px;line-height:1.05}}
+#play .pbar #camMini:not([hidden]){display:grid;place-items:center;flex:none;width:44px;height:44px;background:var(--b-surface);border:0;border-radius:14px;color:var(--b-sisal)}
+#play .pbar #camMini canvas,#play .pbar #camMini .chip{display:none}#play .pbar #camMini .ci{display:grid}
+.cam-g{display:block;width:100%;padding:0;border:0;border-radius:var(--b-r);overflow:hidden;background:var(--b-night)}.cam-g canvas{display:block;width:100%;max-height:62svh;object-fit:contain}
 /* ---------- Tablet quer mit Kamerabild: Scheibe und Bild teilen sich die Spalte ---------- */
 @media (min-width:700px) and (min-height:560px) and (orientation:landscape){
   #play #pRight:has(#camMini:not([hidden])) #board{max-width:min(100%,46svh)!important}
@@ -160,17 +169,18 @@ body.playing:has(#play) #me{display:none}
 /* Stellen: dunkel, nur das nächste Ziel leuchtet */
 #play #hint.wm.stell .wf.jetzt{background:var(--b-sisal);color:var(--b-night)}
 #play #hint.wm.stell .wk b{color:var(--b-brass)}
-/* Weit weg: Zähler und Bahn bis zum Finish-Bereich */
+/* Ohne Zusatzzeile nutzen die Felder deren Platz, die Leiste bleibt gleich hoch */
+#play #hint.wm.gross .wf{height:calc(var(--weg,40px) + 26px)}#play #hint.wm.gross .wf:is(.ziel,.frei) b{font-size:calc(var(--weg,40px) * 1.05)}#play #hint.wm.fin .wk i{font:400 20px/1 var(--f-disp)}
+/* Weit weg: Bahn bis zum Finish-Bereich */
 #play #hint.wm.fern{display:flex;flex-direction:column;justify-content:center;gap:7px;padding:6px var(--s3);min-height:calc(var(--weg,40px) + 29px)}
-#play #hint.wm.fern .fernz{display:flex;align-items:baseline;gap:8px;font:600 15px/1 var(--f-body);color:var(--b-sisal-2)}
-#play #hint.wm.fern .fernz b{font:800 calc(var(--weg,40px) * .74)/1 var(--f-disp);color:var(--b-sisal);font-variant-numeric:tabular-nums}
-#play #hint.wm.fern .bahn{height:6px;background:var(--b-wire);border-radius:3px;overflow:hidden}
+#play #hint.wm.fern .fernz{display:flex;align-items:center;gap:12px;font:600 15px/1 var(--f-body);color:var(--b-sisal-2)}
+#play #hint.wm.fern .bahn{flex:1;height:8px;background:var(--b-wire);border-radius:3px;overflow:hidden}
 #play #hint.wm.fern .bahn i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--b-red),var(--b-brass))}
 #play #hint.wm.fern small{padding:0}
 #play #hint.wm .um{animation:wegUm .42s var(--m-ease) both;animation-delay:calc(var(--i) * 70ms)}
 @keyframes wegUm{0%{transform:rotateX(90deg);opacity:0}60%{transform:rotateX(-12deg);opacity:1}100%{transform:none}}
-@media (min-width:700px) and (min-height:560px){#play{--weg:68px}#play #hint.wm small{font-size:17px;padding:5px var(--s3) 6px}#play #hint.wm .wk i,#play #hint.wm.fern .fernz{font-size:17px}#play #hint.wm.fern .bahn{height:9px}}
-@media (orientation:landscape) and (max-height:500px) and (min-width:560px),(orientation:portrait) and (max-height:600px){#play{--weg:32px}#play #hint.wm small{display:none}#play #hint.wm.fern{min-height:38px;gap:4px;padding:4px var(--s2)}}
+@media (min-width:700px) and (min-height:560px){#play{--weg:68px}#play #hint.wm small{font-size:17px;padding:5px var(--s3) 6px}#play #hint.wm .wk i,#play #hint.wm.fern .fernz{font-size:17px}#play #hint.wm.fern .bahn{height:12px}#play #hint.wm.gross .wf{height:calc(var(--weg,40px) + 37px)}#play #hint.wm.fin .wk i{font-size:30px}}
+@media (orientation:landscape) and (max-height:500px) and (min-width:560px),(orientation:portrait) and (max-height:600px){#play{--weg:32px}#play #hint.wm small{display:none}#play #hint.wm.gross .wf{height:var(--weg)}#play #hint.wm.gross .wf b{font-size:28px!important}#play #hint.wm.fern{min-height:38px;gap:4px;padding:4px var(--s2)}}
 @media (prefers-reduced-motion:reduce){#play #hint.wm .um{animation:none}}
 
 /* ---------- Wiederholung (js/nah.js) ---------- */

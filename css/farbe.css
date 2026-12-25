@@ -66,7 +66,7 @@
 #play #turn button.next{box-shadow:inset 0 0 0 3px var(--k-gelb)}#play #turn button.next::after{display:none}
 /* Mehr als zwei Spieler: schmaler Balken in der Zeile */
 #play #scores .ps{position:relative}
-#play #scores:not([data-n="1"],[data-n="2"]) .rz-b{height:4px}
+#play #scores:not([data-n="1"],[data-n="2"]) .rz-b{height:4px}#play #scores:not([data-n="1"],[data-n="2"]) .ps:not(.now) .rz-b i{background:rgba(255,255,255,.28)}#play #scores:not([data-n="1"],[data-n="2"]) .ps:not(.now) .rz-b s{display:none}
 #play #hint.wm .wf.ja::after{border-color:var(--b-gruen-t)}#play #hint.wm.fin .wf.ja::after{border-color:#fff}
 #play .crk svg{color:inherit}#play #extra .crk .shut svg{stroke:var(--b-gruen-t)}
 #play #hint.wm{flex:none}
@@ -193,7 +193,7 @@ table.ms td.best{color:var(--b-gruen-t)}.shop-head h1{text-transform:uppercase!i
 #legBild .lb-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;color:#bcc7f2}#legBild .lb-n.r{text-align:left}#legBild .s,#legBild .s .lb-n{color:#fff}
 #legBild .lb-z{position:relative;display:inline-block;overflow:hidden;font-size:clamp(40px,6.4vh,62px);line-height:1.16;min-width:.6em;text-align:center}#legBild .lb-d{font-size:clamp(30px,5vh,46px);opacity:.6}
 #legBild .lb-z b,#legBild .lb-z i{display:block;font:inherit;font-style:normal}
-#legBild .neu{color:var(--k-gelb)}#legBild .neu i{position:absolute;inset:0;animation:lbAlt .42s 1.15s cubic-bezier(.6,0,.8,.4) both}#legBild .neu b{animation:lbNeu .5s 1.45s cubic-bezier(.2,1.5,.4,1) both}
+#legBild .neu{color:var(--k-gelb)}#legBild .neu i{position:absolute;inset:0;animation:lbAlt .42s .9s cubic-bezier(.6,0,.8,.4) both}#legBild .neu b{animation:lbNeu .5s 1.15s cubic-bezier(.2,1.5,.4,1) both}
 #legBild .lb-a{margin-top:2px;font-size:clamp(15px,2.1vh,19px);color:#d3dbfa}#legBild .lb-a b{color:#fff}
 #legBild .viele .lb-s{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 22px}#legBild .lb-p{display:inline-flex;align-items:center;gap:8px}#legBild .viele .lb-z{font-size:clamp(28px,4.4vh,42px)}
 #legBild.zu{opacity:0;transform:translateY(-50%) translateX(12vw);transition:transform .36s cubic-bezier(.6,0,.9,.4),opacity .3s}
@@ -223,4 +223,16 @@ table.ms td.best{color:var(--b-gruen-t)}.shop-head h1{text-transform:uppercase!i
 #camAlarm .x{position:absolute;right:6px;top:8px;width:44px;min-height:44px;padding:0;background:none;color:inherit;display:grid;place-items:center}
 @keyframes caRein{from{transform:translateY(-120%)}}
 @media (min-width:700px){#camAlarm b{font-size:30px}#camAlarm span{font-size:19px}}
+/* Im Spiel steht der Balken in der Seite und verdeckt nichts */
+#play #camAlarm{position:relative;z-index:auto;inset:auto;order:1;align-self:start;flex:none;width:100%;max-width:none;margin:0;flex-wrap:nowrap;gap:8px;padding:8px 48px 8px 14px;border-radius:16px;box-shadow:inset 0 0 0 2px #fff;animation:caDa .25s ease-out both}
+#play #camAlarm.gut{padding-right:14px}#play #camAlarm.gelb{box-shadow:none}
+#play #camAlarm>div{flex:1 1 0;min-width:0}#play #camAlarm b{font-size:19px;line-height:1.1}#play #camAlarm span{font-size:14px;line-height:1.25;margin-top:2px}
+#play #camAlarm button{flex:none;min-height:44px;padding:0 12px;font-size:15px;white-space:normal}
+#play #camAlarm .x{right:2px;top:50%;margin-top:-22px;padding:0}
+/* Hochkant und auf niedrigen Bildschirmen steht er statt der Hinweiszeile, so bleibt die Scheibe zum Antippen groß */
+@media (orientation:portrait),(max-height:500px){#play #camAlarm~#hint{display:none!important}}
+@keyframes caDa{from{opacity:0}}
+@media (min-width:700px) and (min-height:560px){#play #camAlarm{padding:12px 56px 12px 18px}#play #camAlarm b{font-size:26px}#play #camAlarm span{font-size:18px}#play #camAlarm button{font-size:17px;padding:0 16px}#play #camAlarm .x{right:6px;padding:0}}
+@media (orientation:portrait) and (max-height:600px),(max-height:500px){#play #camAlarm{min-height:38px;padding-block:0}#play #camAlarm span{display:none}#play #camAlarm b{font-size:16px;line-height:1.05}#play #camAlarm .x{margin-top:-19px}#play #camAlarm button{min-height:38px;background:none;text-decoration:underline;color:inherit}}
+@media (min-width:700px) and (min-height:560px) and (orientation:landscape){#play #camAlarm{order:-1;padding-block:10px}#play #camAlarm b{font-size:22px}#play #camAlarm span{font-size:16px}#play #camAlarm~#camMini:not([hidden]){max-width:min(100%,26svh)}#play #camAlarm~#board{max-width:min(100%,62svh)}}
 @media (prefers-reduced-motion:reduce){#camAlarm,#camPill::before{animation:none!important}}

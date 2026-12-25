@@ -212,6 +212,15 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
   await m.evaluate(()=>{closeModal();startGame('x01',{start:301,out:1,legs:1},[{kind:'p',pid:me().id,name:me().name}])});
   ok(await until(c,()=>CamLink.devState.wst==='voll',8000)&&await until(m,()=>$('camPill').textContent.includes('ziehen'),5000),'Pfeil steckt: nicht übernommen, Hauptgerät zeigt „ziehen“');
   await show([]);ok(await ready(),'gezogen: von selbst übernommen');
+  console.log('7c) Netz auf dem Kamera-Handy verzogen, Scheibe leer: Rückfrage auf dem Spielhandy');
+  const schief=()=>c.evaluate(()=>{const w=CamLink.devState.w,k=w.cal;w.sure=false;w.cal=Vision.calibrate(Vision.ref.map(([x,y],i)=>{const q=Vision.map(k.H,x,y);return[q[0]+(i%2?5:-5),q[1]+(i<2?5:-5)]}),k.w,k.h);w.merk(false);w.reset()});
+  await schief();ok(await until(m,()=>Frei.offen(),20000),'Spielhandy fragt „Ist die Scheibe leer?“');
+  await m.click('#modal [data-act=closeM]');await sleep(4000);ok(!await m.evaluate(()=>Frei.offen())&&await c.evaluate(()=>CamLink.devState.w.voll),'Nein: Kamera wartet, keine zweite Frage');
+  await c.evaluate(()=>CamLink.devState.w.reset());await sleep(3000);await schief();ok(await until(m,()=>Frei.offen(),20000),'neuer Anlass: neue Frage');
+  await m.click('#modal [data-c=leer]');ok(await until(c,()=>CamLink.devState.wst==='ready',8000)&&await until(m,()=>!Frei.offen(),4000),'Ja am Spielhandy: Kamera-Handy ist bereit');
+  await schief();await c.evaluate(()=>{CamLink.devState.locked=false;CamLink.devState.lockT=Date.now()+60000});ok(await until(c,()=>Frei.offen(),20000),'entsperrtes Kamera-Handy fragt auch');
+  await c.click('#modal [data-act=camLeer]');ok(await until(c,()=>CamLink.devState.wst==='ready',8000)&&await until(m,()=>!Frei.offen(),4000),'Ja am Kamera-Handy: bereit, Frage am Spielhandy geht zu');
+  await c.evaluate(()=>{CamLink.devState.w.sure=Cam.sure=false;CamLink.devState.locked=true});
   await dart(20,1,0,'20');
   await m.reload();await sleep(1500);
   ok(await until(m,()=>CamLink.main.peer&&CamLink.main.conn==='on',10000),'nach Neuladen wieder verbunden');
@@ -236,6 +245,19 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
   ok(await c.evaluate(()=>{const b=document.querySelector('[data-act=camLogGo]'),r=b.getBoundingClientRect(),o=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return o===b||b.contains(o)}),'Fenster mit der Kamera-Datei liegt sichtbar über dem Kamerabild');await c.evaluate(()=>closeModal());await shot(c,'5-kamera-datei');
   // Gelernter Versatz gilt auch für das zweite Handy: 6 mm nach rechts macht aus einem Rand-Treffer der 20 eine 1
   ok(await m.evaluate(p=>{const M=CamLink.main,n=G.turn.length;store.set('camShift',{k:store.get('ewSetup',0),dx:4,dy:0,n:12,up:2});const want=lab(hitAt(p[0]+4,p[1])),raw=lab(hitAt(...p));M.link=M.link;CamLink.inject({t:'dart',x:p[0],y:p[1],conf:.9,at:Date.now()});store.set('camShift',null);return raw!==want&&G.turn.length===n+1&&lab(G.turn[n])===want},at(20,1,8)),'gelernter Versatz wirkt');
+
+  console.log('8a) Gezogen, dann zurück, Pfeil geändert und weiter: Das Kamera-Handy zeigt nicht die alte Aufnahme');
+  {const punkte=()=>c.evaluate(()=>[...document.querySelectorAll('#clDDarts .has')].map(x=>x.textContent).join()),g=()=>m.evaluate(()=>[G.log.length,G.cur]+'');const g0=await g();
+  await c.evaluate(()=>{CamLink.devState.locked=true});await m.evaluate(()=>go('game'));await show([]);ok(await until(m,`[G.log.length,G.cur]+''!=='${g0}'`,12000),'gezogen: der Nächste ist dran');await sleep(3600);
+  await m.evaluate(()=>undo());const drei=await m.evaluate(()=>G.turn.map(d=>lab(d)).join());ok(await until(c,`[...document.querySelectorAll('#clDDarts .has')].map(x=>x.textContent).join()==='${drei}'`,6000),'zurück: Kamera zeigt wieder '+drei);
+  await m.evaluate(p=>{ACT.sel({dataset:{i:1}});throwDart(hitAt(...p),'tap');next()},at(7,1,0));let l='x';for(let i=0;i<30&&l;i++){await sleep(200);l=await punkte()}ok(!l,'weiter: Kamera zeigt eine leere Aufnahme ('+l+')')
+  // Dasselbe gegen den Bot (zurück, während er wirft) und nach dem Neuladen des Spielhandys
+  for(const neu of[false,true]){const wie=neu?'Bot, Spielhandy neu geladen':'Bot';await m.evaluate(()=>{closeModal();clearTimeout(botTimer);startGame('x01',{start:501,out:2,legs:1},[{kind:'p',pid:me().id,name:me().name},botPart(1)])});await show([]);await ready();
+    for(const[n,d]of[[20,0],[5,0],[1,0]])await dart(n,1,d,String(n));await show([]);ok(await until(m,()=>G.cur===1||G.log.length>=3,12000),wie+': gezogen, der Bot ist dran');await sleep(1200);
+    if(neu){await m.reload();await until(m,()=>window.CamLink?.main.peer&&CamLink.main.conn==='on',15000);await m.evaluate(()=>go('game'));await sleep(800)}
+    await m.evaluate(()=>undo());ok(await m.evaluate(()=>G.cur===0&&G.turn.length===3),wie+': zurück in der eigenen Aufnahme');await sleep(3500);await m.evaluate(p=>{ACT.sel({dataset:{i:1}});throwDart(hitAt(...p),'tap');next()},at(7,1,0));
+    let l='x';for(let i=0;i<20&&l;i++){await sleep(200);l=await punkte()}ok(!l,wie+': während der Bot wirft, keine alten Pfeile ('+l+')');await until(m,()=>G.cur===0&&!G.turn.length,40000);await sleep(1500);l=await punkte();ok(!l,wie+': nach dem Bot eine leere Aufnahme ('+l+')')}
+  await m.evaluate(()=>{clearTimeout(botTimer);startGame('x01',{start:301,out:1,legs:1},[{kind:'p',pid:me().id,name:me().name}])});await sleep(1500)}
 
   console.log('8b) Hand an der Scheibe, nichts erkannt: Frage kommt auf dem Spielhandy an');
   await m.evaluate(()=>{go('game');next();if(!human())next()});await sleep(4300);const cur0=await m.evaluate(()=>G.cur);

@@ -20,7 +20,8 @@ async function neu(w=390,h=844,set={}){
   await p.goto(URL_);await p.fill('#eName','Tom');await p.click('[data-act=esave]');await p.waitForFunction(()=>me()?.name==='Tom');
   p.opt=async(k,v)=>{const w=`#app [data-act=setopt][data-k=${k}][data-v="${v}"]`;await p.evaluate(w=>{const d=document.querySelector(w)?.closest('details');if(d)d.open=true},w);await p.click(w)};
   p.gast=async(...l)=>{await p.click('#nav [data-v=play]');for(const n of l){await p.fill('#guest',n);await p.click('[data-form=guest] button')}};
-  p.los=async()=>{await p.click('[data-act=start]');await p.waitForFunction(()=>view==='game')};
+  // Danach 500 ms Pause: So lange ist die Stelle von Anwerfen gegen Doppeltipps gesperrt, und der Test springt schneller zurück als ein Mensch
+  p.los=async()=>{await p.click('[data-act=start]');await p.waitForFunction(()=>view==='game');await p.waitForTimeout(500)};
   p.zu=()=>p.context().close();return p}
 // Alles Wichtige im Bild? Liste der Teile, die unten oder rechts herausragen
 const raus=(p,l)=>p.evaluate(l=>l.filter(s=>{const r=document.querySelector(s).getBoundingClientRect();return r.bottom>innerHeight+1||r.right>innerWidth+1||r.width<20||r.top<0}),l);
@@ -67,7 +68,7 @@ for(const[w,h]of[[360,640],[390,844]]){const p=await neu(w,h,{pad:true});for(con
 console.log('5) Single und Master Out: höchste Finishes');
 {const p=await neu();const f=(out,rem)=>p.evaluate(([out,rem])=>{startGame('x01',{start:501,out,legs:1},[{kind:'g',name:'A'},{kind:'g',name:'B'}]);G.ps[0].rem=rem;updPlay();return $('hint').innerText.replace(/\s+/g,' ')},[out,rem]);
   for(const out of[1,3])for(const rem of[171,180]){const t=await f(out,rem);ok(/^T20 T20 T\d+ FINISH|T20 .*Finish/i.test(t)&&!/Noch/.test(t),`Out ${out}, Rest ${rem}: Finish-Weg`,t)}
-  ok(/Dann Rest/i.test(await f(2,180)),'Double Out, Rest 180: kein Finish, sondern Stellen');ok(/Noch 121 bis/.test(await f(1,301)),'Single Out, Rest 301: noch 121');await p.zu()}
+  ok(/Dann Rest/i.test(await f(2,180)),'Double Out, Rest 180: kein Finish, sondern Stellen');ok(/^Finish$/i.test((await f(1,301)).trim()),'Single Out, Rest 301: nur die Bahn, kein Weg');await p.zu()}
 
 console.log('6) Vorgabe lässt sich auch allein wieder entfernen');
 {const p=await neu();await p.gast('Uwe');await p.click('[data-act=hcp][data-i="0"]');await p.click('[data-act=rmpart][data-i="1"]');for(let i=0;i<4;i++)await p.click('[data-act=hcp][data-i="0"]');await p.los();eq(await p.evaluate(()=>G.ps[0].rem),501,'Start bei 501');await p.zu()}
@@ -95,7 +96,8 @@ console.log('7) Zufallsmatch gegen eigenes Modell (Startzahl '+seed+')');
     const s=await p.evaluate(()=>{const B=$('legBild'),b=B&&!B.classList.contains('zu')?B:null;return{l:[G.cur,G.turn.map(d=>[d.n,d.m]),G.ps.map(q=>[q.rem,q.legs,q.sets||0,q.darts,q.pts])],t:[...document.querySelectorAll('#scores .ps')].map(e=>[+(e.querySelector('.rz-t')||e.querySelector('.sc')).textContent,[...e.querySelectorAll('.lg')].map(x=>x.textContent).join(' '),e.classList.contains('now')]),
       b:b&&{n:b.querySelector('strong').textContent,p:b.querySelector('.lb-i').textContent,c:+b.querySelector('.lb-c b').textContent,satz:/Satz/.test(b.querySelector('.lb-w').textContent),stand:[...b.querySelectorAll('.lb-z b')].map(x=>+x.textContent),a:b.querySelector('.lb-a').textContent}}});
     const q=run(m.ps[m.cur].rem,m.turn),pr=(a,b,t)=>{if(JSON.stringify(a)!==JSON.stringify(b)&&!schlecht)schlecht=`${t}: ist ${JSON.stringify(a)}, soll ${JSON.stringify(b)}`};
-    pr(s.l,[m.cur,m.turn.map(d=>[d.n,d.m]),m.ps.map(q=>[q.rem,q.legs,q.sets,q.d,q.p])],'Stand');pr(s.t,m.ps.map((x,i)=>[i===m.cur?q.rem:x.rem,`${x.sets}Sätze ${x.legs}Legs`,i===m.cur]),'Tafel');
+    // Der Legstand auf der Tafel springt schon mit dem letzten Pfeil um, gebucht wird erst mit „Weiter“
+    pr(s.l,[m.cur,m.turn.map(d=>[d.n,d.m]),m.ps.map(q=>[q.rem,q.legs,q.sets,q.d,q.p])],'Stand');pr(s.t,m.ps.map((x,i)=>[i===m.cur?q.rem:x.rem,`${x.sets}Sätze ${x.legs+(i===m.cur&&q.win?1:0)}Legs`,i===m.cur]),'Tafel');
     if(leg&&A.at(-2)==='zurück'){if(s.b)pr(s.b,leg,'Leg-Balken')}   // Weiter zurückgenommen und wieder gedrückt: der Balken lief schon einmal
     else if(leg)pr(s.b,leg,'Leg-Balken');else if(un||m.turn.length&&!q.win)pr(s.b,null,'Balken weg')}
   ok(!schlecht&&m.over!=null,`${n} Schritte ohne Abweichung`,[schlecht,A.slice(-10)]);

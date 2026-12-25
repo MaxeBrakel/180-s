@@ -54,7 +54,7 @@ const own=()=>SET.own&&NEED.some(k=>clips[k]);
 
 /* ---------- Ansagen übernehmen ---------- */
 let inScore=false;
-const _cs=callScore;callScore=function(s){inScore=true;try{_cs(s)}finally{inScore=false}};
+const _cs=callScore;callScore=function(){inScore=true;try{_cs.apply(this,arguments)}finally{inScore=false}};
 const _say=say,_hush=hush;
 hush=function(){stop();_hush()};
 // Fehlt ein Clip, spricht die Computerstimme – lieber gemischt als stumm. Läuft noch ein Clip, wartet sie bei Anschluss-Ansagen.
@@ -148,7 +148,7 @@ function thSay(t,rate,pitch,queue){
   const one=(key,text)=>thPlay([{key,text:text||t,rate,pitch}],queue);
   if(/^Hundert-achtzig/.test(t))return one('s180',en()?'One hundred and eighty':'Hundertachtzig');
   if(/^No score/.test(t))return one('noscore',en()?'No score':'Keine Punkte');
-  if(/^\d+$/.test(t)){const n=+t;if(inScore&&n>=0&&n<=180)return one(n?'s'+p3(n):'noscore');if(!x01){if(en()&&n>0&&TH.man?.clips['s'+p3(n)])return one('s'+p3(n));thPlay([{text:t,rate,pitch}],queue)}return}
+  if(/^\d+$/.test(t)){const n=+t;if(inScore&&n>=0&&n<=180)return one(n?'s'+p3(n):'noscore');if(!x01){if(n>0&&TH.man?.clips['s'+p3(n)])return one('s'+p3(n));thPlay([{text:t,rate,pitch}],queue)}return}
   if(t==='Bull')return one('bull');
   if(/^Game on/.test(t)||G&&t===MODES[G.mode]?.name){TH.leg=G?G.leg:0;return one('start',en()?'Game on':'Spielbeginn')}
   if(/^Game shot/.test(t)||(!x01&&/ gewinnt$/.test(t))){const k=shotKey();try{sfx('leg')}catch(e){}
@@ -162,6 +162,7 @@ function thSay(t,rate,pitch,queue){
     return items.length&&thPlay(items,queue)}
   if(x01&&/^(Triple|Double|Daneben)/.test(t))return;   // einzelne Pfeile sagt ein Caller nicht an
   if(en()){const k=(m=t.match(/^(Triple|Double) (\d+)$/))?(m[1]==='Triple'?'t':'d')+p3(+m[2]):EN[t.replace(/[.!]$/,'')];if(k&&(!TH.man||TH.man.clips[k]))return one(k)}
+  if(TH.man&&G&&G.ps.some(p=>t===p.name))return;   // Namen hat kein Caller aufgenommen: lieber still als eine zweite, fremde Stimme
   thPlay([{text:t,rate,pitch}],queue)}
 
 /* ---------- Aufnahme ---------- */
@@ -249,6 +250,7 @@ const SFX={
   miss:(a,t)=>knock(a,t,{f:420,q:.8,len:.09,body:85,drop:.6,gain:.4,bodyGain:.3}),
   leg:(a,t)=>{[0,.085,.17].forEach((dt,i)=>knock(a,t+dt,{f:1700+i*350,q:1.6,len:.035,body:140+i*40,drop:.5,gain:.42+i*.08,bodyGain:.3}))},
   camweg:(a,t)=>[[0,660],[.2,440],[.55,660],[.75,440]].forEach(([d,f])=>ton(a,t+d,f,.17)),
+  frage:(a,t)=>[[0,587],[.16,880]].forEach(([d,f])=>ton(a,t+d,f,.14)),
   camda:(a,t)=>[[0,523],[.13,784]].forEach(([d,f])=>ton(a,t+d,f,.14))};
 function ton(a,t,f,len){const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0008,t);g.gain.exponentialRampToValueAtTime(.4,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g).connect(a.destination);o.start(t);o.stop(t+len+.02)}
 sfx=function(k){if(!SET.sfx)return;const f=SFX[k];if(!f)return;try{const a=actx();if(a.state==='suspended')a.resume();f(a,a.currentTime+.005)}catch(e){}};

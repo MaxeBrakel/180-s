@@ -186,7 +186,7 @@ let pass=0,fail=0;const ok=(c,m,x)=>{if(c)pass++;else{fail++;console.log('  FAIL
   let q=await sp();ok(q.c.length===3&&q.c.every(x=>x[2])&&q.c[0][1]==='true'&&q.c[2][1]==='false'&&q.breit<=320,'320 px: Runden stehen über dem Plan',q);
   if(BILD)await pg.screenshot({path:BILD+'/schmal-Plan1.png'});await pg.click('.tu-sprung button:last-child');await pg.waitForTimeout(1200);
   q=await sp();ok(q.fin&&q.c[2][1]==='true','320 px: Finale ganz zu sehen',q);await pg.evaluate(()=>go('tour'));q=await sp();ok(q.fin&&q.c[2][1]==='true','320 px: Neuzeichnen springt nicht zurück',q);if(BILD)await pg.screenshot({path:BILD+'/schmal-Plan2.png'});
-  await pg.setViewportSize({width:1024,height:768});await pg.waitForTimeout(300);ok(await pg.evaluate(()=>document.querySelector('.tu-sprung').hidden),'Tablet: alles passt, keine Leiste');await pg.context().close();
+  await pg.setViewportSize({width:1024,height:768});/* Die Leiste geht mit dem Größenwechsel weg. Der kommt auf vollen Rechnern später als nach festen 300 ms */ok(await warte(pg,()=>innerWidth===1024&&document.querySelector('.tu-sprung').hidden,null,5000),'Tablet: alles passt, keine Leiste');await pg.context().close();
 
   console.log('7) Aussehen');
   for(const[n,vp]of[['handy',{width:390,height:844}],['klein',{width:360,height:640}],['tablet',{width:1024,height:768}]]){

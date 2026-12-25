@@ -38,7 +38,7 @@
 form.row[data-form=guest]{flex-wrap:nowrap}form.row[data-form=guest] input{flex:1 1 0;min-width:0}form.row[data-form=guest] button{flex:none;padding:0 14px}
 @media (min-width:700px){.sp-wege{grid-template-columns:1fr 1fr}.sp-los .btn-acc{min-width:220px}}
 
-@media (max-height:480px){.wrap:has(>.sp-los){padding-top:8px;gap:8px}.wrap:has(>.sp-los)>h1{font-size:26px!important}.sp-los{padding-block:6px}.sp-los .btn-acc{min-height:44px}}
+@media (max-height:480px){.wrap.sp-seite{padding-top:8px;gap:8px}.wrap.sp-seite>h1{font-size:26px!important}.sp-los{padding-block:6px}.sp-los .btn-acc{min-height:44px}}
 
 /* ---------- Tipps ---------- */
 #coach{position:relative;inset:auto;z-index:1;display:flex;align-items:center;gap:var(--s2) var(--s3);width:auto;max-width:none;margin:0;padding:8px 8px 8px 14px;border-radius:14px;background:var(--b-sisal);color:var(--b-night);box-shadow:none;opacity:1;transform:none;transition:none}
@@ -48,5 +48,9 @@ form.row[data-form=guest]{flex-wrap:nowrap}form.row[data-form=guest] input{flex:
 #coach.hoch::before{top:-6px;bottom:auto}
 .hub>#coach{margin-top:-8px}
 body.playing #coach{order:4;top:auto;bottom:auto;flex:none;padding:3px 3px 3px 12px}
-#play:has(#coach) #hint{display:none}
+#play #coach+#hint{display:none}
 body.playing #coach p{line-height:1.25}
+
+/* Kleine Handys: „Vorgabe“ rückt unter den Namen, sonst bricht ein langer Name mitten im Wort um */
+@media (max-width:350px){.li.mit-hcp{flex-wrap:wrap;row-gap:0}.li.mit-hcp>.grow{flex:1 1 calc(100% - 140px)}.li>[data-act=hcp]{order:2;margin-left:48px}}
+.klapp:is([data-k=format],[data-k=first])>.col .label{display:none}   /* steht schon in der Zeile darüber */

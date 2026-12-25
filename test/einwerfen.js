@@ -18,7 +18,9 @@ const SLOW=+(process.env.SLOW||2.5);
   const until=async(f,ms=8000)=>{const t0=Date.now();while(Date.now()-t0<ms*SLOW){if(await E(f))return true;await nap(100)}return false};
   const shot=async n=>SHOTS?(await E(()=>{$('toast').style.visibility='hidden'}),await nap(200),await p.screenshot({path:path.join(SHOTS,`einwerfen_${n}.png`)})):0;
   const text=()=>E(()=>$('app').innerText.replace(/\s+/g,' '));
-  const start=async()=>{await E(()=>go('play'));await nap(200);await E(()=>ACT.start())};
+  // Starten wie ein Mensch: echter Tipp auf Anwerfen, dann eine halbe Sekunde. So lange ist dieselbe Stelle gegen Doppeltipps gesperrt.
+  // Ein Start ohne Finger (ACT.start) sperrte sonst die zuletzt getippte Stelle, zum Beispiel "15 Pfeile"
+  const start=async()=>{await E(()=>go('play'));await nap(200);await p.tap('#app [data-act=start]');await nap(500)};
   const setup=(names=[])=>E(n=>{G=null;saveG();SETUP={...defSetup(),start:301,parts:[{kind:'p',pid:me().id,name:me().name},...n]};go('home')},names).then(()=>nap(400));// der Verlauf springt verzögert zurück
   const dart=(n,m,x={})=>E(([xy,x])=>Cam.w.cb.dart({x:xy[0],y:xy[1],img:[100,100],conf:.95,...x}),[at(n,m),x]);
   const pull=()=>E(()=>Cam.w.cb.takeout());
@@ -107,6 +109,11 @@ const SLOW=+(process.env.SLOW||2.5);
   await pull();ok(await until(()=>Einwerfen.state()?.i===1,5000),'nach dem Ziehen ist Tom dran');
   await dart(20,1);await p.click('[data-act=ewSkip]');await nap(200);
   r=await E(()=>({v:view,ps:G.ps.length,sets:G.o.sets,legs:G.o.legs,n:me().ew.n}));ok(r.v==='game'&&r.ps===3&&r.sets===2&&r.legs===3,'Spiel mit allen und richtigem Format',r);
+
+  console.log('6b) Anwerfen antippen, nach einer halben Sekunde 15 Pfeile antippen');
+  {const v=p.viewportSize();for(const[w,h]of[[320,568],[390,844],[768,1024],[1180,820]]){await p.setViewportSize({width:w,height:h});await setup();await rearm();await start();const f='[data-act=ewGo][data-n="15"]';await p.locator(f).scrollIntoViewIfNeeded();
+    const b=await p.locator(f).boundingBox();await p.touchscreen.tap(b.x+b.width/2,b.y+b.height/2);await nap(150);const z=await E(()=>{const q=Einwerfen.state();return[view,q?.phase,q?.len]});ok(JSON.stringify(z)==='["einwerfen","throw",15]',`${w}x${h}: 15 Pfeile läuft`,z)}
+    await p.setViewportSize(v);await E(()=>go('home'));await nap(400)}
 
   console.log('7) Einlernen mit Zwischenstand');
   await setup();await rearm();await start();const d0=await E(()=>me().ew.d);await until(()=>Cam.st==='ready');await p.click('[data-act=ewGo][data-n="15"]');
