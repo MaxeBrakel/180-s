@@ -54,6 +54,7 @@ function allowed(v){
   if(v==='onboard')return'home';
   if(v==='einwerfen')return window.Einwerfen?.active()?'einwerfen':'home';
   if(v==='bull')return window.Bull?.aktiv()?'bull':'home';
+  if(v==='abend')return window.Abend?.da()?'abend':'home';
   return v||'home'}
 function show(v,i){N.silent++;try{N.I=i;N.S.length=Math.max(N.S.length,i+1);
   if(v==='camera'){const below=N.S[i-1];camFrom=below&&below!=='camera'?below:'home'}
