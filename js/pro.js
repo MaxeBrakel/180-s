@@ -153,7 +153,7 @@ function checkModal(rem){const opts=[1,2,3].filter(n=>finish(rem,n,G.o.out));
 const padOk=()=>{if(pad||!zuFrueh())enter(+pad||0)};
 function drawPad(){
   let el=document.getElementById('pad');const brd=$('board');
-  const auf=padOn()&&!G.turn.length&&cur().kind!=='bot';$('bNext')?.classList.toggle('ruhig',auf);   // Solange man tippt, ist nur OK rot
+  const auf=!!padOn()&&!G.turn.length&&cur().kind!=='bot';$('bNext')?.classList.toggle('ruhig',auf);   // Solange man tippt, ist nur OK rot
   if(!padOn()){if(el)el.remove();if(brd)brd.style.display='';return}
   if(brd)brd.style.display='none';
   if(!el){el=document.createElement('div');el.id='pad';$('pRight').prepend(el)}
