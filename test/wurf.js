@@ -29,21 +29,24 @@ ok(lies(G3.map(e=>({...e,ohne:9}))).grund==='unklar','zu viele Pfeile ohne Ort: 
 console.log('Worte');
 const alle=[];for(const w of['H','J']){for(const id of Object.keys(TEXT))alle.push(satz({reif:true,n:90,muster:[{id,wert:14,...(TEXT[id].kopf?{}:{ri:id})}]},w));for(const ri of['tief','hoch','links','rechts'])alle.push(satz({reif:true,n:90,muster:[{id:'eng',ri,wert:14}]},w));alle.push(satz({reif:true,n:90,muster:[]},w));
   for(const q of[{grund:'tippen'},{grund:'leer'},{grund:'wenig',fehlt:1},{grund:'tage',fehlt:1},{grund:'unklar'}])alle.push(satz({reif:false,...q},w));for(const stand of['besser','schlechter','offen','frueh','unklar'])alle.push(satzDanach({stand,fehlt:12,davor:14,jetzt:5},'tief',null,w))}
-const T=JSON.stringify(alle);ok(!/[–—]|undefined|null|\bNaN\b|\bdu machst\b|dein Ellbogen (fällt|sinkt|geht)/i.test(T.replace(/"ri":null/g,'')),'keine Striche, keine Lücken, keine Behauptung über den Körper',alle.length);
+const T=JSON.stringify(alle);ok(!/[–—]|undefined|null|\bNaN\b|\bdu machst\b|dein Ellbogen (fällt|sinkt|geht)/i.test(T.replace(/"(ri|zeig)":null/g,'')),'keine Striche, keine Lücken, keine Behauptung über den Körper',alle.length);
 ok(alle.every(q=>q.kopf&&q.klein!=null&&(!q.kann||q.kann.length<=2&&q.achte))&&Object.values(Wurf.TIPPS).flat().every(q=>q.probier.split(' ').length<=8),'ein Muster, höchstens zwei Gründe, eine Sache mit höchstens acht Wörtern');
 console.log('  '+['tief','eng'].map(id=>{const q=satz({reif:true,n:84,muster:[{id,ri:'tief',wert:14}]});return[q.kopf,q.klein,q.achte].join(' | ')}).join('\n  '));
 console.log('Lernt er, welcher Tipp hilft? Ganzer Ablauf wie in der App, Übung für Übung. Zahl: mm, die der gewählte Tipp im Schnitt wirklich bringt');
 {const{danach,tipp,TIPPS,sauber}=Wurf,ids=TIPPS.tief.map(q=>q.id),U=40;
  // wirk: was die drei Tipps bei diesem Spieler bringen. Der Tipp wirkt nur in den Aufnahmen, in denen er gilt
- const spiel=(wirk,art,b,N)=>{const sum=Array(U).fill(0),anz=Array(U).fill(0);let sagt=0,falsch=0;for(let i=0;i<N;i++){const W=wirk(),st={},K=[g()*2,g()*2],o={...B,...b};let u=0,s1=0;for(let v=0;v<150&&u<U;v++){const t=tipp(st),e=einh(o,K);
-   if(t&&st.wurf.h.id==='tief'){const w=W[ids.indexOf(t.id)];e.a=e.a.map((a,k)=>k>=5?a.map(([x,y,p])=>[x,y+w,p]):a);sum[u]+=w;anz[u]++;u++}if(t)e.t=t.id;
-   const s=danach(st,e,'H',r),h=st.wurf.h;if(!s1&&h?.id==='tief'&&/^Bei dir hilft/.test(s.kopf)){s1=1;sagt++;const n=TIPPS.tief.map((x,k)=>[s.kopf.indexOf(x.name),W[k]]).filter(x=>x[0]>=0).sort((x,y)=>x[0]-y[0]);if(n[0][1]<=n[1][1])falsch++}
+ const spiel=(wirk,art,b,N)=>{const sum=Array(U).fill(0),anz=Array(U).fill(0);let sagt=0,falsch=0,ges=0,gut=0,urt=0,bes=0;for(let i=0;i<N;i++){const W=wirk(),st={},K=[g()*2,g()*2],o={...B,...b};let u=0,s1=0;for(let v=0;v<150&&u<U;v++){const t=tipp(st),e=einh(o,K);
+   if(t&&st.wurf.h.id==='tief'){const w=W[ids.indexOf(t.id)];e.a=e.a.map((a,k)=>k>=5?a.map(([x,y,p])=>[x,y+w,p]):a);sum[u]+=w;anz[u]++;u++;if(u>20){ges++;if(w===Math.max(...W))gut++}}if(t)e.t=t.id;const tief=t&&st.wurf.h.id==='tief';
+   if(b.warm)e.a=e.a.map((a,k)=>k>=5?a.map(([x,y,p])=>[x,y+b.warm,p]):a);
+   const s=danach(st,e,'H',r),h=st.wurf.h;if(tief){urt++;if(s.stand==='besser')bes++}if(!s1&&h?.id==='tief'&&/^Bei dir hilft/.test(s.kopf)){s1=1;sagt++;const n=TIPPS.tief.map((x,k)=>[s.kopf.indexOf(x.name),W[k]]).filter(x=>x[0]>=0).sort((x,y)=>x[0]-y[0]);if(n[0][1]<=n[1][1])falsch++}
    if(h?.id==='tief'&&!h.z){if(art==='fest')h.t=ids[0];if(art==='zufall')h.t=ids[Math.floor(r()*3)]}}}
-  const av=(a,z)=>+(sum.slice(a,z).reduce((x,y)=>x+y,0)/Math.max(1,anz.slice(a,z).reduce((x,y)=>x+y,0))).toFixed(1);return{'1-10':av(0,10),'11-20':av(10,20),'21-40':av(20,40),sagt:+(sagt/N*100).toFixed(0),falsch:+(falsch/N*100).toFixed(1)}};
+  const av=(a,z)=>+(sum.slice(a,z).reduce((x,y)=>x+y,0)/Math.max(1,anz.slice(a,z).reduce((x,y)=>x+y,0))).toFixed(1);return{'1-10':av(0,10),'11-20':av(10,20),'21-40':av(20,40),sagt:+(sagt/N*100).toFixed(0),falsch:+(falsch/N*100).toFixed(1),richtig:Math.round(gut/ges*100),besser:+(bes/urt*100).toFixed(1)}};
  // Wo der Tipp aus den Quellen meist schon stimmt, kostet das Ausprobieren in den ersten zehn Übungen etwas. Mit echter Streuung lohnt es sich dann erst ab Übung 21 (gemessen, nicht versteckt)
  const mix=(l,p)=>()=>{const k=r()<p?0:r()<.5?1:2,o=l.slice(1);o.splice(k,0,l[0]);return o};
  for(const[n,b]of[['Streuung 16',{my:-20}],['echte Streuung',{my:-30,sd:25,auf:10}]])for(const[l,p]of[[[10,0,0],1/3],[[10,0,0],.6],[[10,5,-3],.6]]){const e={};for(const a of['fest','zufall','lern'])e[a]=spiel(mix(l,p),a,b,300);
   const knapp=b.sd&&l[1];ok((knapp||e.lern['11-20']>e.fest['11-20'])&&e.lern['21-40']>e.fest['21-40']&&e.lern['21-40']>e.zufall['21-40'],`${n}, Nutzen ${l}, erster Tipp stimmt bei ${Math.round(p*100)}: ab Übung ${knapp?21:11} besser als fest und Zufall`,e);ok(e.lern.falsch<=1,'fast nie falsch „bei dir hilft“',e.lern.falsch)}
+ // Warmwerfen: Die zweite Hälfte ist von allein um so viele mm besser. Darf weder als Erfolg gelten noch den ersten Tipp festhalten
+ for(const w of[0,4,8]){const e=spiel(()=>[0,8,0],'lern',{my:-20,warm:w},300),k=spiel(()=>[0,0,0],'lern',{my:-20,warm:w},300);ok(e.richtig>=70&&k.besser<=3,`Warmwerfen ${w} mm: der zweite Tipp hilft, ab Übung 21 mindestens 70 von 100 richtig. Hilft keiner, höchstens 3 von 100 „besser“`,[e.richtig,k.besser])}
  const f=spiel(()=>[0,0,0],'lern',{my:-20},500);ok(f.sagt<=5,'hilft gar kein Tipp, behauptet er es in höchstens 5 von 100',f.sagt);
  // Rückfall zum Mittel: Hinweis nur nach zufällig schlechten Tagen, der Tipp bringt nichts
  let d=0,n=0;for(let i=0;i<4000;i++){const o={...B,my:-10,tag:12},e=einh(o,[0,0]).a.flat();if(e.reduce((x,q)=>x+q[1],0)/e.length>-20)continue;const z=Wurf.nutzen(einh(o,[0,0]),'tief');if(z){d+=z.d;n++}}ok(Math.abs(d/n)<1,'nach schlechten Tagen kein geschenktes Lob, mm',+(d/n).toFixed(2));
@@ -54,10 +57,11 @@ console.log('Lernt er, welcher Tipp hilft? Ganzer Ablauf wie in der App, Übung 
   const o=await p.evaluate(()=>{$('eName').value='Test';ACT.esave();closeModal();const me_=me(),neu=(m,q)=>startGame(m,q,[{kind:'p',pid:me_.id,name:'Test'}]),wirf=(t,x,y,src)=>{const[a,b]=aimPoint(t);throwDart({...hitAt(a+x,b+y)},src)},o={};
     neu('dfocus',{n:16});for(let i=0;i<3;i++){for(const[x,y]of[[2,-12],[-3,-9],[4,-15]])wirf({n:16,m:2},x,y,'cam');if(i<2)next()}o.d16=Wurf.einheit(G,0,5);
     neu('dfocus',{n:25});wirf({n:25,m:2},6,-8,'cam');wirf({n:25,m:2},1,1,'tap');throwDart({n:0,m:0},'cam');o.bull=Wurf.einheit(G,0,5);
+    neu('dfocus',{n:20});for(let i=0;i<4;i++){for(let k=0;k<3;k++)wirf({n:20,m:2},k,5,i===2?'tap':'cam');next()}o.luecke=Wurf.einheit(G,0,5).a.map(w=>w.length);
     neu('seg',{n:20});wirf({n:20,m:3},7,-4,'cam');o.t20=Wurf.einheit(G,0,5);neu('x01',{start:501,out:2,legs:1});wirf({n:20,m:3},6,-8,'cam');o.x01=Wurf.einheit(G,0,5);
     neu('dfocus',{n:20});for(let i=0;i<10;i++){for(let k=0;k<3;k++)wirf({n:20,m:2},k,-20,'cam');if(G.over===null)next()}const q=Wurf.einheit(G,0,5);o.ganz=[q.a.length,q.a.flat().length,G.over!==null];const st={};o.s=[Wurf.danach(st,q,'H'),Wurf.danach(st,q,'H')];return o});await b.close();
   ok(JSON.stringify(o.d16?.a)===JSON.stringify(Array(3).fill([[2,-12,1],[-3,-9,2],[4,-15,3]]))&&o.d16.z[0]==='D16','D16: unten auf der Scheibe bleibt unten, Aufnahmen und Plätze stimmen',o.d16);
   ok(JSON.stringify(o.bull?.a)==='[[[6,-8,1]]]'&&o.bull.tipp===1&&o.bull.ohne===1,'Bull: getippt zählt getrennt, Pfeil ohne Ort auch',o.bull);
-  ok(o.t20===null&&o.x01===null,'andere Spiele zählen nicht');ok(JSON.stringify(o.ganz)==='[10,30,true]','ganze Übung: 10 Aufnahmen, 30 Pfeile',o.ganz);
+  ok(JSON.stringify(o.luecke)==='[3,3,0,3]','Aufnahme 3 nur getippt: die vierte bleibt die vierte',o.luecke);ok(o.t20===null&&o.x01===null,'andere Spiele zählen nicht');ok(JSON.stringify(o.ganz)==='[10,30,true]','ganze Übung: 10 Aufnahmen, 30 Pfeile',o.ganz);
   ok(o.s[0].kopf==='Noch zu früh.'&&!o.s[0].probier&&o.s[1].ri==='tief'&&o.s[1].probier&&o.s[0].punkte.length===30&&o.s[1].punkte.length===60&&o.s[1].mitte[1]===-20,'erste Übung schweigt, zweite nennt das Muster mit allen Pfeilen',o.s.map(q=>[q.kopf,q.probier,q.mitte]))}
 console.log(fails?`\n${fails} FEHLER`:'\nALLES GRÜN');process.exit(fails?1:0)})();
