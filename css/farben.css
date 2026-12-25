@@ -107,5 +107,6 @@ body[data-bereich] #app .shop-head h1{font-size:40px}
 .sp-was.lv small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--b-chalk)}
 #app .sp-was.lv-neu b{animation:lvRein .45s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes lvRein{from{transform:scale(.5);opacity:0}}
+@media (max-width:360px){#app .sp-was.lv b{font-size:19px}}
 @media (max-width:480px){#app .sp-was.lv-zwei b{font-size:17px}}
 @media (prefers-reduced-motion:reduce){#app .sp-was.lv-neu b{animation:none}}
