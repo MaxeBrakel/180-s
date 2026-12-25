@@ -1,4 +1,5 @@
 // Prüfstand Spielerkarte: Setup speichern, Werte nach einem 501 gegen Bot über die Zahleneingabe,
+// Die Spielerkarte liegt im Profil in einer Klappzeile, darum klappt der Test sie vorher auf (AUF).
 // Einlauf mit Überspringen, altes Profil ohne Setup, Escaping von Namen.
 // Aufruf: python3 -m http.server 8135 &  dann  node test/playercard.js [url] [screenshot-ordner]
 let pw;try{pw=require('playwright')}catch{pw=require('/opt/node22/lib/node_modules/playwright')}
@@ -25,7 +26,7 @@ const eq=(a,b,msg)=>ok(JSON.stringify(a)===JSON.stringify(b),`${msg}: erwartet $
   await pg.waitForFunction(()=>typeof me==='function'&&me());
 
   await run('Setup eintragen, neu laden, Daten bleiben',async()=>{
-    await E(()=>{closeModal();go('profile')});
+    await E(()=>{closeModal();(AUF.add('karte'),go('profile'))});
     ok(await pg.isVisible('#pcSlot .pc'),'Karte oben im Profil');
     await pg.click('#pcSlot [data-act=pcEdit]');
     await pg.fill('#pcNick','Der Kalibrierer');await pg.fill('#pcModel','Eigenbau Nr. 7');await pg.fill('#pcW','23');
@@ -33,7 +34,7 @@ const eq=(a,b,msg)=>ok(JSON.stringify(a)===JSON.stringify(b),`${msg}: erwartet $
     await pg.fill('#pcShaftMat','Alu');await pg.selectOption('#pcFlight','kite');await pg.selectOption('#pcHand','l');await pg.fill('#pcMusic','Unser Lied vom Board');
     await shot('setup-form');
     await pg.click('.pc-form [type=submit]');
-    await pg.reload({waitUntil:'domcontentloaded'});await pg.waitForFunction(()=>typeof me==='function'&&me());await E(()=>go('profile'));
+    await pg.reload({waitUntil:'domcontentloaded'});await pg.waitForFunction(()=>typeof me==='function'&&me());await E(()=>(AUF.add('karte'),go('profile')));
     const g=await E(()=>me().gear);
     eq(g,{model:'Eigenbau Nr. 7',w:23,mat:'w90',form:'torpedo',shaft:'medium',shaftMat:'Alu',flight:'kite',nick:'Der Kalibrierer',hand:'l',music:'Unser Lied vom Board'},'gespeichertes Setup');
     const t=await pg.textContent('#pcSlot');
@@ -61,7 +62,7 @@ const eq=(a,b,msg)=>ok(JSON.stringify(a)===JSON.stringify(b),`${msg}: erwartet $
     await myTurn();await type('141');
     await pg.waitForFunction(()=>view==='summary',null,{timeout:10000});
     const st=await E(()=>me().st);eq(st.hiCo,141,'höchstes Finish im Profil');eq(st.v180,2,'180er im Profil');eq(st.best,9,'bestes Leg');
-    await E(()=>go('profile'));
+    await E(()=>(AUF.add('karte'),go('profile')));
     const figs=await pg.$$eval('#pcSlot .pc-figs>div',l=>l.map(d=>[d.querySelector('dt').textContent,d.querySelector('dd').textContent]));
     const F=Object.fromEntries(figs);
     eq(F['Höchstes Finish'],'141','Karte: höchstes Finish');eq(F['180er'],'2','Karte: 180er');eq(F['Bestes Leg'],'9 Pfeile','Karte: bestes Leg');
@@ -84,14 +85,14 @@ const eq=(a,b,msg)=>ok(JSON.stringify(a)===JSON.stringify(b),`${msg}: erwartet $
 
   await run('Altes Profil ohne Setup lädt',async()=>{
     await E(()=>{const ps=JSON.parse(localStorage.getItem('180.profiles'));delete ps[0].gear;localStorage.setItem('180.profiles',JSON.stringify(ps))});
-    await pg.reload({waitUntil:'domcontentloaded'});await pg.waitForFunction(()=>typeof me==='function'&&me());await E(()=>go('profile'));
+    await pg.reload({waitUntil:'domcontentloaded'});await pg.waitForFunction(()=>typeof me==='function'&&me());await E(()=>(AUF.add('karte'),go('profile')));
     ok(await pg.isVisible('#pcSlot .pc'),'Karte ohne gear');eq(await E(()=>me().gear),undefined,'kein gear angelegt');
     ok((await pg.textContent('#pcSlot')).includes('Trag deine Pfeile ein'),'Hinweis zum Eintragen');
   });
 
   await run('Name mit <script> wird als Text gezeigt',async()=>{
     const bad='<script>window.__pwn=1</script><img src=x onerror="window.__pwn=2">';
-    await E(b=>{const p=newProfile(b,{skin:1,hair:'kurz',hc:0,beard:'ohne',eyes:'ohne'},'sh_red');p.gear={nick:'<b>fett</b>',model:'<i>x</i>',music:'"><svg onload=window.__pwn=3>'};P.push(p);active=p.id;saveP();go('profile')},bad);
+    await E(b=>{const p=newProfile(b,{skin:1,hair:'kurz',hc:0,beard:'ohne',eyes:'ohne'},'sh_red');p.gear={nick:'<b>fett</b>',model:'<i>x</i>',music:'"><svg onload=window.__pwn=3>'};P.push(p);active=p.id;saveP();(AUF.add('karte'),go('profile'))},bad);
     await pg.waitForTimeout(200);
     eq(await E(()=>window.__pwn),undefined,'kein Code ausgeführt');
     eq(await pg.textContent('#pcSlot .pc-name'),bad,'Name als Text');
@@ -110,7 +111,7 @@ const eq=(a,b,msg)=>ok(JSON.stringify(a)===JSON.stringify(b),`${msg}: erwartet $
       const o=await E(()=>{const s=document.getElementById('pcStage');return[s.scrollWidth,s.clientWidth,document.documentElement.scrollWidth,innerWidth]});
       ok(o[0]<=o[1]&&o[2]<=o[3],`kein waagerechter Überlauf bei ${w}x${h}: ${o}`);
       await shot(`intro-${w}x${h}`);
-      await E(()=>{PlayerCard.close();go('profile')});await pg.waitForTimeout(300);
+      await E(()=>{PlayerCard.close();(AUF.add('karte'),go('profile'))});await pg.waitForTimeout(300);
       const p=await E(()=>{const c=document.querySelector('#pcSlot .pc');return[c.scrollWidth,c.clientWidth,c.getBoundingClientRect().right,innerWidth]});ok(p[0]<=p[1]&&p[2]<=p[3],`Profilkarte ohne Überlauf bei ${w}x${h}: ${p}`);
       await shot(`profile-${w}x${h}`);
     }

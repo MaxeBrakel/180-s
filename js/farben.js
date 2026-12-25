@@ -21,6 +21,7 @@ const tausend=e=>{const w=document.createTreeWalker(e,4);while(w.nextNode()){con
 // Lange Namen auf schmalen Karten: Trennstelle statt Umbruch mitten in der Silbe
 const TRENN=/(Weihnachts|Hundert|Kneipen|Legenden|Rechen|Schnee|Schweiß|Sieger|Sonnen|Strand|Trainings)(?=[a-zäöü]{5,})/g;
 const trenne=c=>c.querySelectorAll('.item b,.title-tag').forEach(b=>{for(const n of b.childNodes)if(n.nodeType===3)n.data=n.data.replace(TRENN,'$1\u00ad')});
+const prozent=e=>{const w=document.createTreeWalker(e,4);while(w.nextNode()){const n=w.currentNode;if(/\d%/.test(n.data)&&!n.parentElement.closest('.dgrid'))n.data=n.data.replace(/(\d)%/g,'$1\u00a0%')}};
 const kopf=t=>`<h2 class="fa-h">${t}</h2>`;
 
 /* ---------- Profil ---------- */
@@ -31,14 +32,14 @@ function ordne(h){const c=teil(h),w=c.querySelector('.wrap'),p=me(),st=p.st,L=lv
   const karte=w.querySelector('#pcSlot'),dot=w.querySelector('#cloudDot'),konto=dot?.closest('section'),kern=new Set([karte,oben,konto,seg]);
   const rest=[...w.children].filter(e=>!kern.has(e));
   w.querySelectorAll('.tiles,.pc-figs').forEach(tausend);
-  trenne(w);
+  trenne(w);prozent(w);
   const T=n=>(+n||0).toLocaleString('de-DE');
   oben.classList.add('pro-kopf');oben.querySelector('.bar')?.insertAdjacentHTML('afterend',`<small class="pro-xp">${T(Math.round(L.cur))} von ${T(Math.round(L.need))} XP</small>`);
   const z=(k,v,s)=>`<div><small>${k}</small><b>${v}</b><i>${s}</i></div>`;
-  if(st.xd||st.coA||st.m)oben.querySelector('.prof-head').insertAdjacentHTML('afterend',`<div class="pro-z">${z('Schnitt',st.xd?dec(st.pts/st.xd*3):'–',st.xd?'3 Pfeile':'noch offen')}${z('Checkout',st.coA?Math.round(st.coH/st.coA*100)+'%':'–',st.coA?`${T(st.coH)} von ${T(st.coA)}`:'noch offen')}${z('Siege',st.m?T(st.w):'–',st.m?`von ${T(st.m)}`:'noch offen')}</div>`);
+  if(st.xd||st.coA||st.m)oben.querySelector('.prof-head').insertAdjacentHTML('afterend',`<div class="pro-z">${z('Schnitt',st.xd?dec(st.pts/st.xd*3):'–',st.xd?'3 Pfeile':'noch offen')}${z('Checkout',st.coA?Math.round(st.coH/st.coA*100)+'\u00a0%':'–',st.coA?`${T(st.coH)} von ${T(st.coA)}`:'noch offen')}${z('Siege',st.m?T(st.w):'–',st.m?`von ${T(st.m)}`:'noch offen')}</div>`);
   // Konto und Spielerkarte: je eine Zeile, die schon sagt, was los ist
-  // Schaut man gerade ein fremdes Profil an, bleibt der Hinweis mit dem Rückweg offen stehen
-  let ks='',hin='';if(konto){if(konto.querySelector('[data-act=cEigen]'))hin=html(konto);else ks=klapp('konto','Konto',dot.classList.contains('off')?'Nicht angemeldet':esc(konto.querySelector('b')?.textContent||''),html(konto))}
+  // Offen bleibt das Konto, wenn der Knopf „Code“ darin ist (die App schickt einen dorthin) oder der Rückweg vom fremden Profil
+  let ks='',hin='';if(konto){if(konto.querySelector('[data-act=cEigen],[data-act=cCode]'))hin=html(konto);else ks=klapp('konto','Konto',dot.classList.contains('off')?'Nicht angemeldet':esc(konto.querySelector('b')?.textContent||''),html(konto))}
   const g=p.gear||{};
   const zeilen=leiste([ks,karte&&klapp('karte','Spielerkarte und Setup',esc(g.nick||g.model||'')||'Ansehen',html(karte))]);
   const m=profTab==='stats'?statistik(rest,p):profTab==='ach'?erfolge(rest):profTab==='ward'?garderobe(rest):rest.map(html).join('');
@@ -86,6 +87,11 @@ settingsModal=function(){const r=_e.apply(this,arguments);try{const m=document.q
     K.forEach((k,i)=>k[1].sort((a,b)=>GR[i][1].indexOf(sinn(a))-GR[i][1].indexOf(sinn(b))));if(x.length)K.push(['Weiteres',x]);
     L[0].textContent='';L[0].classList.add('fa-set');L.slice(1).forEach(l=>l.remove());
     for(const[t,l]of K)if(l.length){const u=document.createElement('h3');u.className='fa-g';u.textContent=t;L[0].append(u,...l)}}catch(e){console.warn('Einstellungen',e)}return r};
+/* ---------- Kleinigkeiten ---------- */
+// „Fertig“ heißt der Knopf in der Kamera erst, wenn sie zählt. Vorher ist es der Weg zurück
+const _dp=drawPill;drawPill=function(){const r=_dp.apply(this,arguments),b=view==='camera'&&document.querySelector('#app [data-act=camBack]');if(b)b.textContent=Cam.on?'Fertig':'Zurück';return r};
+// Hinweise verdecken keine Knöpfe: Ist ein Fenster offen, kommen sie von oben
+const _t=toast;toast=function(){const e=document.getElementById('toast');e?.classList.toggle('oben',!!document.querySelector('#modal:not([hidden]) [role=dialog]'));return _t.apply(this,arguments)};
 window.Farben={B,faerbe,alt:{profil:_p,shop:_s,einst:_e}};
 if(typeof view!=='undefined'&&P.length&&view!=='game'&&view!=='onboard'&&!document.body.classList.contains('playing'))faerbe();
 })();
