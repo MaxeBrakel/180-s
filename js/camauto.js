@@ -19,19 +19,20 @@ async function find(manual){
   if(edits&&Cam.pts){const g=Cam.guess();if(Cam.pts.every((p,i)=>Math.hypot(p[0]-g[i][0],p[1]-g[i][1])<1))edits=0}
   // Von Hand gesetzte Punkte nicht ungefragt überschreiben
   if(!manual&&edits){drawCam('Deine Punkte bleiben. Liegt das Netz noch auf den Drähten? Sonst „Einrasten“ oder „Automatisch finden“ tippen.');return}
-  busy=true;const e0=edits;drawCam('Suche die Scheibe …');
+  busy=true;const e0=edits;drawCam('Suche die Scheibe …');if(manual||!located)window.Scan?.such(true,manual);
   await new Promise(r=>setTimeout(r,40));
   let r;try{r=Vision.auto(wx.getImageData(0,0,work.width,work.height).data,work.width,work.height)}catch(e){r={ok:false,why:'Ellipse'}}
   busy=false;if(view!=='camera')return;
-  if(!manual&&edits!==e0){drawCam();return}// Während der Suche wurde von Hand geschoben
+  if(!manual&&edits!==e0){window.Scan?.such(false);drawCam();return}// Während der Suche wurde von Hand geschoben
   if(r.ok){prev=manual&&Cam.pts?Cam.pts.map(p=>p.slice()):null;Cam.pts=r.pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]);if(Cam.on){Cam.on=false;drawPill()}sel=-1;located=true;edits=0;
     window.CamZoom?.found();const f=await(window.CamZoom?.fit(Cam.pts,manual)||{s:'ok'});if(view!=='camera')return;
     if(f.s==='zoom'){located=false;drawCam('Scheibe gefunden. Ich stelle den Zoom ein …');return r}
     drawCam(f.s==='raus'&&hint(f)||(Math.abs(r.roll)>12?'Scheibe erkannt, aber das Handy steht schief. Steht die 20 im Netz auf der echten 20? Sonst unten die Zahlen drehen.':'')||(f.s==='mitte'?`Scheibe erkannt, aber sie sitzt zu weit ${Math.abs(f.dx)>Math.abs(f.dy)?f.dx<0?'links':'rechts':f.dy<0?'oben':'unten'} im Bild. Dreh das Handy ein Stück dorthin, dann kann ich näher heranzoomen und lese die Pfeile genauer.`
       :f.s==='max'?'Scheibe erkannt, aber sie ist klein im Bild. Stell das Handy näher heran, bis die Scheibe das Bild fast ausfüllt. Dann liest die Kamera die Pfeilspitzen deutlich genauer.':r.fine?'Scheibe erkannt. Liegt das gelbe Netz auf den Drähten und steht die 20 oben? Dann „Leere Scheibe übernehmen“ tippen.':'Scheibe grob erkannt. Bitte die vier Punkte prüfen und genau auf den äußeren Doppeldraht setzen.'));
+    window.Scan?.da(!r.fine||Math.abs(r.roll)>12||f.s==='raus'||f.s==='mitte'?'fast':'voll');
     if(f.s==='raus'||f.s==='mitte'||f.s==='max')recheck()}
   else if(await(window.CamZoom?.scan(manual,r.side)||false)){drawCam('Suche die Scheibe mit anderem Zoom …')}
-  else{if(r.side)drawCam(`Die Scheibe ragt ${r.side} aus dem Bild. ${turn(r.side)}`);else if(manual)drawCam(TIP[r.why]||TIP['Ellipse']);
+  else{window.Scan?.nichts();if(r.side)drawCam(`Die Scheibe ragt ${r.side} aus dem Bild. ${turn(r.side)}`);else if(manual)drawCam(TIP[r.why]||TIP['Ellipse']);
   else drawCam('Ich finde die Scheibe noch nicht. Richte das Handy so aus, dass sie ganz im Bild ist, ich suche weiter. Du kannst die vier Punkte auch von Hand ziehen.');
     recheck()}
   return r}
@@ -43,13 +44,13 @@ let reT=0;function recheck(){clearTimeout(reT);reT=setTimeout(()=>{if(view==='ca
 
 // Beim Start automatisch suchen, wenn keine passende Einrichtung gespeichert ist
 const _start=Cam.start.bind(Cam);
-Cam.start=async function(){edits=0;sel=-1;prev=null;const r=await _start();const c=store.get('cal',null);located=!!(c&&c.w===work.width&&c.h===work.height);drawPill();if(!located)soon(1000);
+Cam.start=async function(){edits=0;sel=-1;prev=null;const r=await _start();const c=store.get('cal',null);located=!!(c&&c.w===work.width&&c.h===work.height);drawPill();window.Scan?.neu();if(!located){soon(1000);window.Scan?.such(true)}
   // Gespeicherte Einrichtung: passt sie noch zum Bild? Sonst neu suchen (Stativ steht heute woanders)
   else setTimeout(()=>{if(!Cam.stream||Cam.on||edits||view!=='camera'||!Cam.pts)return;const k=Cam.check();if(k==='neu'||k==='schief'||window.CamZoom?.small(Cam.pts)||window.CamZoom?.big?.(Cam.pts))soon(1200);if(k==='neu'||k==='schief'){if(k==='schief')located=false;drawCam(k==='neu'?'Die Kamera steht anders als beim letzten Mal. Scheibe neu gefunden. Steht die 20 oben?':'Die Scheibe ist nicht gut zu erkennen. Ganze Scheibe ins Bild bringen und „Automatisch finden“ tippen.')}
     else if(k==='ok'){const w=where(Vision.cut(Cam.pts,work.width,work.height));drawCam(w?`Die Scheibe ist ${w} abgeschnitten. Dreh das Handy dorthin oder stell es weiter weg.`:'Die Einrichtung von vorhin passt noch. Liegt das gelbe Netz auf den Drähten? Dann „Leere Scheibe übernehmen“ tippen.')}},1000);
   return r};
-const _stop=Cam.stop.bind(Cam);Cam.stop=function(){clearTimeout(soonT);clearTimeout(reT);clearInterval(rep);sel=-1;located=false;prev=null;_stop()};
-const _reset=ACT.camReset;ACT.camReset=function(){edits=0;sel=-1;prev=null;located=false;_reset.apply(this,arguments)};
+const _stop=Cam.stop.bind(Cam);Cam.stop=function(){clearTimeout(soonT);clearTimeout(reT);clearInterval(rep);sel=-1;located=false;prev=null;window.Scan?.weg();_stop()};
+const _reset=ACT.camReset;ACT.camReset=function(){window.Scan?.weg();window.Scan?.neu();edits=0;sel=-1;prev=null;located=false;_reset.apply(this,arguments)};
 // Jede Handänderung merken: automatische Suche lässt sie dann in Ruhe
 function edit(){edits++;located=true;if(prev){prev=null;panel()}if(Cam.on){Cam.on=false;drawPill()}steps()}
 

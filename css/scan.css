@@ -1,0 +1,14 @@
+/* Suche und Erkennen der Scheibe: liegt nur über dem Kamerabild und fängt keine Tipps ab */
+#scanFx{position:absolute;pointer-events:none}
+#scanSuch{position:absolute;inset:0;overflow:hidden;pointer-events:none;animation:sc-ein .3s both}
+#scanSuch i{position:absolute;left:50%;top:50%;will-change:transform}
+@keyframes sc-ein{from{opacity:0}}
+@keyframes sc-dreh{to{transform:rotate(1turn)}}
+/* Der Strahlenfächer unserer Kacheln dreht sich über dem Bild */
+#scanSuch i{width:160vmax;height:160vmax;margin:-80vmax}
+#scanSuch i:first-child{background:repeating-conic-gradient(from -9deg,rgba(34,51,122,.42) 0 18deg,rgba(82,105,189,.16) 18deg 36deg);animation:sc-dreh 9s linear infinite}
+#scanSuch i:nth-child(2){background:conic-gradient(rgba(255,196,77,.3) 0 18deg,transparent 18deg 90deg,rgba(124,192,255,.3) 90deg 108deg,transparent 108deg 180deg,rgba(79,214,160,.3) 180deg 198deg,transparent 198deg 270deg,rgba(192,164,255,.3) 270deg 288deg,transparent 288deg);animation:sc-dreh 3s linear infinite reverse}
+@media (prefers-reduced-motion:reduce){#scanSuch,#scanSuch i{animation:none!important}#scanSuch i{display:none}}
+/* Der Hinweis wechselt zwischen einer und drei Zeilen. Fester Platz, damit das Bild im Moment des Erkennens nicht springt */
+@media (max-width:1000px){.wrap:has(>#camBox:not([hidden]))>#camMsg{min-height:3.1em}}
+@media (max-width:600px){.wrap:has(>#camBox:not([hidden]))>#camMsg{min-height:4.6em}}
