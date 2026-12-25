@@ -8,6 +8,9 @@ const G=[[1024,700],[1366,650],[1536,730],[1133,744],[1024,768],[1440,789],[1280
   for(const mode of['cricket','x01'])for(let N=2;N<9;N++){await p.evaluate(([mode,N])=>startGame(mode,mode==='x01'?{start:501,out:2,legs:3}:{rounds:20},['Lena','Tom','Maximilian','Kim','Uli','Ben','Anna','Jo'].slice(0,N).map(name=>({kind:'g',name}))),[mode,N]);
     for(const[w,h]of G){await p.setViewportSize({width:w,height:h});
       // Kurz warten, bis die Seite für diese Größe fertig gerechnet ist
-      const zu=()=>p.evaluate(()=>Math.round(Math.max(...['bUndo','bMiss','bNext'].map(i=>$(i).getBoundingClientRect().bottom))-innerHeight));let u=1;for(const t=Date.now();Date.now()-t<1500&&u>0;){await p.waitForTimeout(90);u=await zu()}
-      n++;if(u>0){f++;console.log(`  FEHLER ${mode} zu ${N}, ${w}x${h}: Knöpfe ${u} px unter dem Rand`)}}}
+      // Ausgeblendet zählt als Fehler: Der Knopf muss eine Fläche haben und auf allen vier Seiten im Fenster liegen
+      const zu=()=>p.evaluate(()=>['bUndo','bMiss','bNext'].map(i=>{const e=$(i),r=e?.getBoundingClientRect();if(!r||r.width<1||r.height<1||!e.checkVisibility({visibilityProperty:true}))return i+' ist nicht zu sehen';
+        const raus=Math.round(Math.max(r.bottom-innerHeight,-r.top,r.right-innerWidth,-r.left));return raus>0?`${i} liegt ${raus} px neben dem Fenster`:''}).filter(Boolean).join(', '));
+      let u='?';for(const t=Date.now();Date.now()-t<1500&&u;){await p.waitForTimeout(90);u=await zu()}
+      n++;if(u){f++;console.log(`  FEHLER ${mode} zu ${N}, ${w}x${h}: ${u}`)}}}
   console.log(`${n} Stände geprüft, ${f} Fehler`);await b.close();process.exit(f?1:0)})().catch(e=>{console.log('  FEHLER Abbruch',e.message);process.exit(1)});
