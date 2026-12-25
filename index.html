@@ -43,6 +43,7 @@
 <link rel="stylesheet" href="css/farben.css?v=261225092749">
 <link rel="stylesheet" href="css/spiel-fein.css">
 <link rel="stylesheet" href="css/siegfrage.css?v=261225092749">
+<link rel="stylesheet" href="css/pc.css?v=261225092749">
 </head>
 <body>
 <header id="top">
@@ -1646,7 +1647,7 @@ function vPlay(){
     ${S.parts.length>1&&(S.mode!=='x01'||S.fmt==='single')?klapp('first','Wer fängt an',S.first==='bull'?'Ausbullen':'Erster der Liste',opt('first',[['list','Erster der Liste'],['bull','Ausbullen']],'Wer fängt an')):''}</div>
   </section>
   <div class="sp-wege"></div>
-  <div class="sp-los"><p id="setMsg" class="hot" role="status"></p><p class="sp-was"><b>${esc(setupName(S))}</b> · <span>${esc(S.parts.length>4?S.parts.length+' Spieler':S.parts.length?gegen(S.parts):'Noch niemand dabei')}</span><small>${esc(spielRegeln(S))}</small></p><button class="btn-acc" data-act="start">Anwerfen</button></div>
+  <div class="sp-los"><p id="setMsg" class="hot" role="status"></p><p class="sp-was"><b>${esc(setupName(S))}</b><span class="sp-p"> · </span><span>${esc(S.parts.length>4?S.parts.length+' Spieler':S.parts.length?gegen(S.parts):'Noch niemand dabei')}</span><small>${esc(spielRegeln(S))}</small></p><button class="btn-acc" data-act="start">Anwerfen</button></div>
   </div>`}
 /* Selten Gebrauchtes klappt zu, die Zeile sagt immer, was eingestellt ist. Offen bleibt offen, auch wenn die Seite neu gezeichnet wird */
 const AUF=new Set();
