@@ -103,7 +103,7 @@ async function schaerfen(){const o=window.A3D?.gross&&lies();if(!o)return;const 
   for(const s of document.querySelectorAll('.eh-f')){const x=L.find(y=>y.k===s.dataset.k);if(!x)continue;const f=figur(x,o),u=await A3D.gross(f.av,f.eq,640,'jubel',s.dataset.p);if(!s.isConnected)return;
     if(u){const b=new Image();b.src=u;b.alt='';b.className='av3';b.draggable=false;try{await b.decode()}catch{continue}s.replaceChildren(b)}}}
 const _go=go;let auf=0;
-go=function(v){const y=v==='summary'&&view===v&&istAuf()?scrollY:0,r=_go.apply(this,arguments);if(view==='abend')auf=Date.now();if(view!=='home')vergiss();if(view==='summary')ja(passe);if(y&&view==='summary')scrollTo(0,y);if(view==='abend')schaerfen().catch(e=>console.warn('Abend',e));return r};
+go=function(v){const y=v==='summary'&&view===v&&istAuf()?scrollY:0,war=view,r=_go.apply(this,arguments);if(view==='abend'&&war!==view)auf=Date.now();if(view!=='home')vergiss();if(view==='summary')ja(passe);if(y&&view==='summary')scrollTo(0,y);if(view==='abend')schaerfen().catch(e=>console.warn('Abend',e));return r};
 const ruhig=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 ACT.abendAuf=el=>{const a=el.getAttribute('aria-expanded')!=='true',d=$('abAuf');offen=a&&G?G.t0:null;el.setAttribute('aria-expanded',a);if(d)d.hidden=!a;ja(passe);
   // Der Knopf darunter soll nicht hinter der Leiste mit „Revanche“ liegen
