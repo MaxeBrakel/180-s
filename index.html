@@ -1866,7 +1866,7 @@ function vSummary(){
     ${r.newA.map(a=>`<div class="li" style="border-color:rgba(255,201,60,.5)"><div class="grow"><b class="gold">Erfolg: ${a.n}</b><small>${a.d}${a.ti?' · Titel freigeschaltet':''}${a.paid!=null&&a.paid<a.c?` · ${a.paid} Münzen, mit Kamera wären es ${a.c}`:''}</small></div><span class="chip gold">+${a.paid??a.c}</span></div>`).join('')}
     ${r.qDone.map(q=>`<div class="li"><div class="grow"><b>Aufgabe erledigt</b><small>${esc(q.t)}</small></div><span class="chip gold">+${q.c}</span></div>`).join('')}</section>`}).join('')}
   <div class="grid2">${G.tag&&T?`<button class="btn-acc" data-act="tour" style="grid-column:1/-1">Zum Turnier</button>`:`<button class="btn-acc" data-act="again" style="grid-column:1/-1">${multi&&G.ps.length>1?'Revanche':'Nochmal'}</button>`}<button data-act="tab" data-v="home">Startseite</button><button data-act="tab" data-v="profile">Statistik</button></div></div>`}
-function animSummary(){requestAnimationFrame(()=>setTimeout(()=>document.querySelectorAll('.xpbar').forEach(b=>b.style.width=b.dataset.w+'%'),120));if(lastRes?.some(r=>r.lv1>r.lv0)){setTimeout(()=>{flash('Neues Level','');confetti(120)},700)}}
+function animSummary(){requestAnimationFrame(()=>setTimeout(()=>document.querySelectorAll('.xpbar').forEach(b=>b.style.width=b.dataset.w+'%'),120));window.aufstieg?.()}   // Aufstieg: js/farben.js
 function again(){const g=G;const ps=g.ps.map(p=>({kind:p.kind,pid:p.pid,bot:p.bot,name:p.name,hc:p.hc||0}));if(MODES[g.mode].multi)ps.push(ps.shift());startGame(g.mode,{start:g.o.start,out:g.o.out,legs:g.o.legs,rounds:g.o.rounds,v:g.o.v,n:g.o.n},ps)}
 
 /* Turnier: Ansicht, Vorlagen und Ablauf in js/turnier.js */

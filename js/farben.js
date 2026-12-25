@@ -78,6 +78,20 @@ vSummary=function(){const h=_erg.apply(this,arguments);try{const c=teil(h),w=c.q
     const l=document.createElement('div'),t=k.dataset.act==='tour';l.className='sp-los';l.innerHTML=`<p class="sp-was"><b>${t?'Weiter im Turnier':'Noch eine Runde?'}</b><small>${t?'Tabelle und nächstes Spiel':G.ps.length>1?'Gleiche Spieler, gleiche Regeln':'Gleiches Spiel noch einmal'}</small></p>`;
     w.classList.add('fa-erg');k.removeAttribute('style');l.append(k);w.append(l);const d=document.createElement('div');d.append(c);return d.innerHTML}catch(e){console.warn('Ergebnis',e);return h}};
 
+// Aufstieg: steht fünf Sekunden in der Leiste anstelle von „Noch eine Runde?“, so bleiben Name, Spielstand und Knöpfe frei.
+// Das Ergebnis wird manchmal neu gezeichnet (Figuren fertig, Antwort vom Server). Gefeiert wird je Spiel nur einmal, die Zeile bleibt dabei stehen
+const LV={spiel:null,bis:0};
+// Bei Konten zählt das Level vom Server. Bis er antwortet, steht keine Zahl da
+const steiger=()=>{const A=window.CL?.res?.[G?.cid],S=A?.players||[];return(lastRes||[]).flatMap(r=>{const p=r.p&&prof(r.p),s=p?.cloud&&S.find(x=>x.player===p.cloud);if(!p||p.cloud&&A?.err)return[];   // Vom Server abgelehnt: kein Aufstieg
+  return s?s.lv1>s.lv0?[{n:p.name,l:s.lv1}]:[]:r.lv1>r.lv0?[{n:p.name,l:p.cloud?0:r.lv1}]:[]})};
+function levelZeile(neu){const L=steiger(),w=document.querySelector('.fa-erg .sp-was');if(!w||!L.length||w.classList.contains('lv'))return;const alt=w.innerHTML,n=L.map(x=>`<span class="n">${esc(x.n)}</span>`),e=L[0],
+    viele=L.length>2||L.length===2&&(L[0].n+L[1].n).length>8;   // Zwei lange Namen passen nicht nebeneinander, sie stehen dann in der Zeile darunter
+  w.classList.add('lv');w.classList.toggle('lv-neu',!!neu);w.classList.toggle('lv-zwei',L.length===2&&!viele);w.setAttribute('role','status');
+  w.innerHTML=`<b>${viele?`${L.length} steigen auf`:L.length===2?n.join('<i>und</i>')+'<i>steigen auf</i>':n[0]+(e.l?`<i class="lz">: Level ${e.l}</i>`:'<i>steigt auf</i>')}</b><small>${viele?esc(L.map(x=>x.n).join(', ')):'Neues Level'}</small>`;
+  const uhr=setInterval(()=>{if(Date.now()<LV.bis&&steiger().length)return;clearInterval(uhr);w.classList.remove('lv','lv-neu','lv-zwei');w.removeAttribute('role');w.innerHTML=alt},100)}
+window.aufstieg=()=>{const k=G?.t0;if(!k||!steiger().length)return;if(LV.spiel===k)return void(Date.now()<LV.bis&&levelZeile());
+  setTimeout(()=>{if(view!=='summary'||G?.t0!==k||LV.spiel===k||!steiger().length)return;LV.spiel=k;LV.bis=Date.now()+5000;levelZeile(true);confetti(120)},700)};
+
 /* ---------- Einstellungen in Gruppen ---------- */
 const GR=[['Ton und Ansage',['tonTest','voice','callerPick','voicePick','volPick','sfx','tonLaut']],['Im Spiel',['padtogS','wegeArt','cheer','intro','warm','clock','tipreset']],['Kamera',['mini','nah','onBild','ggSehenAn','camLog','testspiel','sammel']],['App und Daten',['navHow','backup','restore','dienstAus','delprof']]];
 const _e=settingsModal;
