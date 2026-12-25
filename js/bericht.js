@@ -48,7 +48,7 @@ function zeichne(c,D,fig,beispiel){
   // Kacheln: nur was es in diesem Spiel wirklich gab. Schrift mindestens 40 px, das sind 12 px auf einem 320 px breiten Chatbild
   const n=D.k.length,L=20,w=(B-L*(n-1))/n,y=T+H+20,h=1294-y;D.k.forEach((k,i)=>{const a=M+i*(w+L);rund(x,a,y,w,h,40,F[k.f]);
     text(x,String(k.z),a+26,y+150,{d:1,g:138,f:F.tinte,max:w-52});k.t.forEach((t,j)=>text(x,t,a+26,y+206+j*46,{g:44,f:F.tinte,max:w-44}));
-    const W=k.w.slice(0,2);x.font='400 42px BildFigtree';const g=Math.min(42,...W.map(t=>42*(w-44)/x.measureText(t).width))|0;/* zwei Namen immer gleich groß */W.forEach((t,j)=>text(x,t,a+26,y+(W.length>1?306:316)+j*46,{g,w:400,f:F.tinte}))});
+    let W=k.w.slice(0,2);x.font='400 42px BildFigtree';const gr=l=>Math.min(42,...l.map(t=>42*(w-44)/x.measureText(t).width))|0,nur=W.map(t=>t.replace(/, \d+ Mal$/,''));/* „2 Mal“ fällt weg, wenn die Namen dadurch kleiner würden. Zwei Namen immer gleich groß */if(gr(W)<gr(nur))W=nur;const g=gr(W);W.forEach((t,j)=>text(x,t,a+26,y+(W.length>1?306:316)+j*46,{g,w:400,f:F.tinte}))});
 }
 
 /* ---------- Wann es einen Bericht gibt ---------- */
