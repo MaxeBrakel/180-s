@@ -8,12 +8,11 @@
 .tr-kopf h1{font-size:34px;margin:0}
 .tr-sw{display:flex;align-items:center;gap:8px;font:600 15px/1 var(--f-body)}
 .tr-sw>div{display:flex;background:rgba(10,18,56,.45);border-radius:14px;padding:0 3px}
-.tr-sw button{min-width:44px;min-height:44px;padding:0 10px;border:0;background:none;box-shadow:none;color:var(--b-sisal-2);font:600 15px/1 var(--f-body);letter-spacing:0;text-transform:none;border-radius:14px;position:relative;isolation:isolate}
-.tr-sw button[aria-pressed=true]{color:var(--k-tinte)}
-.tr-sw button[aria-pressed=true]::before{content:"";position:absolute;inset:3px 0;border-radius:11px;background:#fff;z-index:-1}
+.tr-sw button{min-width:44px;min-height:44px;padding:0 10px;border:solid transparent;border-width:3px 0;background:none;box-shadow:none;color:var(--b-sisal-2);font:600 15px/1 var(--f-body);letter-spacing:0;text-transform:none;border-radius:14px}
+.tr-sw button[aria-pressed=true]{color:var(--k-tinte);background:#fff padding-box}
 .tr-start{display:grid;gap:12px}
 /* Alle Maße der Bühne hängen an ihrer Höhe. Sie wird auf niedrigen Bildschirmen kleiner, damit „Los“ sichtbar bleibt */
-.tr-gruss{--h:clamp(300px,100svh - 392px,452px);--u:calc(var(--h)/452);height:var(--h);container-type:size}
+.tr-gruss{--h:clamp(304px,100svh - 392px,452px);--u:calc(var(--h)/452);height:var(--h);container-type:size}
 .tr-f{position:absolute;inset:0;--x:max(8px,(100cqw - 350*var(--u))/2)}
 .tr-f img{height:calc(300*var(--u));left:var(--x);bottom:calc(14*var(--u))}
 .tr-sb{position:absolute;width:calc(270*var(--u));height:calc(270*var(--u));left:calc(var(--x) + var(--sx)*var(--u));top:calc(var(--sy)*var(--u));filter:drop-shadow(0 8px 14px rgba(18,27,64,.35))}
@@ -29,10 +28,10 @@
 .tr-plan{background:var(--b-surface);border-radius:16px;padding:0 16px}
 .tr-plan .klapp{border:0}.tr-plan .klapp>summary{min-height:52px}
 .tr-plan .coachplan{margin:0 -4px 12px}
-@media (min-width:760px){.tr-start{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}.tr-start:has(.klapp[open]){align-items:start}.tr-gruss{--h:clamp(300px,100svh - 200px,452px)}}
+@media (min-width:760px){.tr-start{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}.tr-start:has(.klapp[open]){align-items:start}.tr-gruss{--h:clamp(304px,100svh - 200px,452px)}}
 
 @media (max-width:359px){.tr-kopf h1{font-size:25px}.tr-sw{gap:6px}.tr-sw button{padding:0 6px}}
-@media (max-height:600px) and (max-width:759px){.tr-gruss{--h:284px}.tr-neben>p{order:1}.tr-plan{order:2}}
+@media (max-height:600px) and (max-width:759px){.tr-kopf{margin:-10px 0 -6px}#app .tr-los{min-height:52px}.tr-gruss{--h:304px}.tr-neben>p{order:1}.tr-plan{order:2}}
 
 /* ---------- Doppel-Fokus ---------- */
 #play.mit-coach #scores{position:relative;overflow:visible;background:none}
