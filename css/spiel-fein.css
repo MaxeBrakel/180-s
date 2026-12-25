@@ -133,7 +133,7 @@ html body #app #play.fein #letzte .btn-sm{flex:none;min-height:44px;padding:0 16
 }
 /* Hochkant teilen sich letzte Aufnahme und Finish-Zeile einen Platz, der Rest geht an die Scheibe */
 @media (orientation:portrait) and (min-height:601px){
-  html body #app #play.fein.korr[data-mode="x01"] #hint{display:none}
+  html body #app #play.fein.zeilefrei[data-mode="x01"] #hint{display:none}
   html body #app #play.fein[data-mode="x01"]:not(.korr) #letzte{display:none!important}
 }
 @media (min-width:700px) and (min-height:560px) and (orientation:portrait){html body #app #play.fein[data-mode="x01"]{--tafel:16vh}html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps.now .sc{font-size:min(66cqw,19vh)}html body #app #play.fein #scores[data-n="2"] .ps{min-height:0}html body #app #play.fein[data-mode="x01"] #turn button{min-height:92px}}

@@ -48,6 +48,8 @@ updPlay=function(){const r=_upd.apply(this,arguments),p=$('play'),sc=$('scores')
   if(b){b.textContent='Stimmt nicht';b.onclick=()=>{FRAGE=true}}
   if(!G.turn.length)FRAGE=false;else if(FRAGE&&sel===null&&!$('hint').querySelector('.btn-sm'))$('hint').innerHTML='<span><b>Pfeil antippen</b>, der nicht stimmt. Sonst Weiter.</span>';
   p.classList.toggle('korr',!!b);
+  // Die Finish-Zeile weicht nur, wenn sie nichts Wichtiges sagt. „Kein Finish möglich“ und alle anderen Hinweise bleiben immer stehen
+  const h=$('hint');p.classList.toggle('zeilefrei',!!b&&h.classList.contains('wm')&&!/kein finish/i.test(h.textContent));
   return r};
 // Die Kamera meldet nicht, wenn sie bereit ist: zwischen zwei Aufnahmen kurz nachsehen
 setInterval(()=>{const p=$('play');if(!G||view!=='game'||!p||G.turn.length||!(Cam.on||p.classList.contains('feinkam')))return;const v=p.classList.contains('feinkam');kamera(p);if(v!==p.classList.contains('feinkam'))window.Passt?.lauf(true)},1000);
