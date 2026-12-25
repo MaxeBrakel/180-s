@@ -86,7 +86,11 @@ settingsModal=function(){const r=_e.apply(this,arguments);try{const m=document.q
     for(const e of alle){const i=GR.findIndex(g=>g[1].includes(sinn(e)));(i<0?x:K[i][1]).push(e)}
     K.forEach((k,i)=>k[1].sort((a,b)=>GR[i][1].indexOf(sinn(a))-GR[i][1].indexOf(sinn(b))));if(x.length)K.push(['Weiteres',x]);
     L[0].textContent='';L[0].classList.add('fa-set');L.slice(1).forEach(l=>l.remove());
-    for(const[t,l]of K)if(l.length){const u=document.createElement('h3');u.className='fa-g';u.textContent=t;L[0].append(u,...l)}}catch(e){console.warn('Einstellungen',e)}return r};
+    for(const[t,l]of K)if(l.length){const u=document.createElement('h3');u.className='fa-g';u.textContent=t;L[0].append(u,...l)}
+    // An und Aus ist überall derselbe Schalter, der Text bleibt für Vorleseprogramme stehen
+    for(const e of alle){const c=e.querySelector(':scope>.chip'),t=c?.textContent;if(t==='An'||t==='Aus'){c.classList.add('fa-sw');e.setAttribute('role','switch');e.setAttribute('aria-checked',t==='An')}}
+    // Titel und Schließen stehen in einer festen Kopfzeile, die Liste läuft darunter durch
+    const h=m.querySelector(':scope>h2'),x2=m.querySelector(':scope>.mo-x');if(h&&x2){const f=document.createElement('div');f.className='fa-fest';f.append(h,x2);m.prepend(f);m.classList.add('fa-einst')}}catch(e){console.warn('Einstellungen',e)}return r};
 /* ---------- Kleinigkeiten ---------- */
 // „Fertig“ heißt der Knopf in der Kamera erst, wenn sie zählt. Vorher ist es der Weg zurück
 const _dp=drawPill;drawPill=function(){const r=_dp.apply(this,arguments),b=view==='camera'&&document.querySelector('#app [data-act=camBack]');if(b)b.textContent=Cam.on?'Fertig':'Zurück';return r};
