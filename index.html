@@ -1569,7 +1569,7 @@ function vPlay(){
   SETUP=SETUP||defSetup();const S=SETUP;S.first=S.first||'list';S.din=S.din||0;S.parts=S.parts.filter(q=>q.kind!=='p'||prof(q.pid));S.parts.forEach(q=>{if(q.kind==='p')q.name=prof(q.pid).name});if(window.botNamen)S.parts=botNamen(S.parts);
   const opt=(k,vals,lbl)=>`<div class="col" style="gap:6px"><span class="label">${lbl}</span><div class="opts">${vals.map(([v,n])=>`<button data-act="setopt" data-k="${k}" data-v="${v}" aria-pressed="${S[k]==v}">${n}</button>`).join('')}</div></div>`;
   const free=P.filter(p=>!S.parts.some(q=>q.pid===p.id));
-  return`<div class="wrap col">
+  return`<div class="wrap col sp-seite">
   <h1 style="font-size:40px">Spielen</h1>
   <div class="seg">${[['x01','X01'],['cricket','Cricket']].map(([v,n])=>`<button data-act="setopt" data-k="mode" data-v="${v}" aria-pressed="${S.mode===v}">${n}</button>`).join('')}</div>
   <section class="card col">
@@ -1580,7 +1580,7 @@ function vPlay(){
   </section>
   <section class="card col wer">
     <div class="row"><h3 class="grow">Wer spielt mit?</h3><button class="btn-sm" data-act="shuffle">Auslosen</button></div>
-    <div class="list">${S.parts.map((q,i)=>`<div class="li"><span style="width:44px;height:44px;flex:none">${partAv(q)}</span><div class="grow"><b>${esc(q.name)}</b><small>${q.kind==='bot'?'Bot · Schnitt '+String(BOTS[q.bot].a).replace('~','etwa '):q.kind==='p'?'Level '+lvl(prof(q.pid).xp).l+' · '+lvl(prof(q.pid).xp).rank:'Gast'}${S.mode==='x01'&&q.hc?` · <b style="color:var(--k-gelb)">startet bei ${Math.max(101,S.start-q.hc)}</b>`:''}</small></div>${S.mode==='x01'&&(S.parts.length>1||q.hc)?`<button class="btn-sm btn-ghost" data-act="hcp" data-i="${i}" title="Vorgabe: schwächere Spieler starten mit weniger Punkten" style="padding:0 10px;white-space:nowrap">${q.hc?'−'+q.hc:'Vorgabe'}</button>`:''}<button class="btn-sm btn-ghost" data-act="rmpart" data-i="${i}" aria-label="${esc(q.name)} entfernen" style="width:44px;padding:0">${ICON('close',20)}</button></div>`).join('')||'<p class="soft">Noch niemand dabei.</p>'}</div>
+    <div class="list">${S.parts.map((q,i)=>`<div class="li${S.mode==='x01'&&(S.parts.length>1||q.hc)?' mit-hcp':''}"><span style="width:44px;height:44px;flex:none">${partAv(q)}</span><div class="grow"><b>${esc(q.name)}</b><small>${q.kind==='bot'?'Bot · Schnitt '+String(BOTS[q.bot].a).replace('~','etwa '):q.kind==='p'?'Level '+lvl(prof(q.pid).xp).l+' · '+lvl(prof(q.pid).xp).rank:'Gast'}${S.mode==='x01'&&q.hc?` · <b style="color:var(--k-gelb)">startet bei ${Math.max(101,S.start-q.hc)}</b>`:''}</small></div>${S.mode==='x01'&&(S.parts.length>1||q.hc)?`<button class="btn-sm btn-ghost" data-act="hcp" data-i="${i}" title="Vorgabe: schwächere Spieler starten mit weniger Punkten" style="padding:0 10px;white-space:nowrap">${q.hc?'−'+q.hc:'Vorgabe'}</button>`:''}<button class="btn-sm btn-ghost" data-act="rmpart" data-i="${i}" aria-label="${esc(q.name)} entfernen" style="width:44px;padding:0">${ICON('close',20)}</button></div>`).join('')||'<p class="soft">Noch niemand dabei.</p>'}</div>
     ${free.length?`<div class="opts">${free.map(p=>`<button data-act="addprof" data-id="${p.id}">${ICON('add',20)}${esc(p.name)}</button>`).join('')}</div>`:''}
     <form class="row" data-form="guest"><input id="guest" class="grow" placeholder="Gast" maxlength="16" autocomplete="off" aria-label="Gastname" style="width:auto"><button>Hinzufügen</button></form>
     <div class="klapps"><button class="kl-zeile" data-act="addbot"><span>Gegen einen Bot</span><b>Stufe wählen</b></button>

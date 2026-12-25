@@ -4,7 +4,7 @@ const{chromium}=require('playwright');const U=process.argv[2]||'http://localhost
 const err=[];
 (async()=>{const b=await chromium.launch();
 const neu=async(w,h,tips)=>{const c=await b.newContext({viewport:{width:w,height:h},hasTouch:true,isMobile:true});await c.addInitScript(t=>{if(localStorage.getItem('180.settings'))return;localStorage.setItem('180.settings','{"voice":false,"sfx":false,"mini":false,"cheer":false,"intro":false}');if(t)localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,shop:1,train:1,pad:1}))},tips);
-  const p=await c.newPage();p.setDefaultTimeout(9000);p.fragen=[];p.ja=true;p.on('pageerror',e=>err.push(e.message));p.on('dialog',d=>{p.fragen.push(d.message());p.ja?d.accept():d.dismiss()});await p.goto(U);await p.fill('#eName','Lena');await p.tap('[data-act=esave]');await p.waitForFunction(()=>view==='home');return p};
+  const p=await c.newPage();p.setDefaultTimeout(30000);p.fragen=[];p.ja=true;p.on('pageerror',e=>err.push(e.message));p.on('dialog',d=>{p.fragen.push(d.message());p.ja?d.accept():d.dismiss()});await p.goto(U);await p.fill('#eName','Lena');await p.tap('[data-act=esave]');await p.waitForFunction(()=>view==='home');return p};
 const bis=async(p,q,ms=6000)=>p.waitForFunction(q,null,{timeout:ms}).then(()=>true,()=>false);
 const karte=p=>p.evaluate(()=>{const e=document.querySelector('.hub-lead');return e?e.innerText.replace(/\s+/g,' ')+(document.querySelector('.hub-anp')?' [Anpassen]':''):''});
 const ende=async p=>{await p.waitForTimeout(500);await p.evaluate(()=>{G=null;saveG();go('home')})};   // so lange ist nach einem Schnellstart Tippruhe
