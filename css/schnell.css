@@ -50,3 +50,7 @@ form.row[data-form=guest]{flex-wrap:nowrap}form.row[data-form=guest] input{flex:
 body.playing #coach{order:4;top:auto;bottom:auto;flex:none;padding:3px 3px 3px 12px}
 #play:has(#coach) #hint{display:none}
 body.playing #coach p{line-height:1.25}
+
+/* Kleine Handys: „Vorgabe“ rückt unter den Namen, sonst bricht ein langer Name mitten im Wort um */
+@media (max-width:350px){.li:has([data-act=hcp]){flex-wrap:wrap;row-gap:0}.li:has([data-act=hcp])>.grow{flex:1 1 calc(100% - 140px)}.li>[data-act=hcp]{order:2;margin-left:48px}}
+.klapp:is([data-k=format],[data-k=first])>.col .label{display:none}   /* steht schon in der Zeile darüber */
