@@ -163,7 +163,7 @@ function playerLook(pt,a=0){
   if(pt.kind==='bot'){const b=BOTS[pt.bot];return{av:b.av,eq:{shirt:b.sh},cel:'cel_fist'}}
   // Gegner im Onlinespiel: seine Jubelwahl kommt mit der Figur, geprüft in cleanAv
   const p=pt.kind==='p'?prof(pt.pid):null,nl=!p&&window.OnBild?.look(pt);if(nl){const l=plaetze(nl.av);return{...nl,cel:l[a]||l[0]||'cel_fist'}}
-  return p?{av:p.av,eq:p.eq,cel:jubelVon(p,a)}:{av:{skin:1,hair:'cap',hc:0,beard:'ohne',eyes:'ohne'},eq:{shirt:'sh_white'},cel:'cel_nod'};
+  return p?{av:p.av,eq:p.eq,cel:jubelVon(p,a)}:{...Gaeste.figur(pt),cel:'cel_nod'};
 }
 /* Publikum als Schattenriss am unteren Rand. --laut (0 bis 1) hebt es an */
 const volk=(()=>{let h='';for(let i=0;i<17;i++){const x=i*25+(i*7%5)*2,k=.85+(i*5%4)*.1,l=i%3?-.5-(i%4)*.12:-.15,q=i%4?.45+(i%3)*.14:.12;const arm=w=>`<path d="M${x+Math.sign(w)*7} 58Q${x+Math.sign(w)*13} 44 ${(x+Math.sin(w)*34*k).toFixed(1)} ${(58-Math.cos(w)*44*k).toFixed(1)}" fill="none" stroke-width="7" stroke-linecap="round"/>`;h+=`<g style="animation-delay:-${(i*37%52)/100}s"><circle cx="${x}" cy="48" r="${(9*k).toFixed(1)}"/><path d="M${x-14} 110V72Q${x-14} 58 ${x} 58Q${x+14} 58 ${x+14} 72V110Z" stroke="none"/>${arm(l)}${arm(q)}</g>`}const g=`<svg viewBox="0 0 400 100" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${h}</svg>`;return`<div class="volk">${g+g}</div>`})();

@@ -57,6 +57,7 @@
 <script src="js/icons.js?v=261225003619"></script>
 <script src="js/coins.js?v=261225003619"></script>
 <script src="js/trikot.js?v=261225003619"></script>
+<script src="js/gaeste.js?v=261225003619"></script>
 <script src="js/start.js?v=261225003619"></script>
 <script>
 /* ---------- Scheibe ---------- */
@@ -1037,7 +1038,7 @@ P=P.filter((p,i)=>P.findIndex(q=>q.id===p.id)===i);if(typeof active!=='string'||
 const me=()=>P.find(p=>p.id===active)||P[0]||null;
 const prof=id=>P.find(p=>p.id===id);
 const saveP=()=>{store.set('profiles',P);store.set('active',active)};
-const partAv=pt=>pt.kind==='bot'?avatarSvg(BOTS[pt.bot].av,{shirt:BOTS[pt.bot].sh}):pt.kind==='p'&&prof(pt.pid)?avatarSvg(prof(pt.pid).av,prof(pt.pid).eq):window.OnBild?.look(pt)?avatarSvg(OnBild.look(pt).av,OnBild.look(pt).eq):avatarSvg({skin:1,hair:'cap',hc:0,beard:'ohne',eyes:'ohne'},{shirt:'sh_white'});
+const partAv=pt=>pt.kind==='bot'?avatarSvg(BOTS[pt.bot].av,{shirt:BOTS[pt.bot].sh}):pt.kind==='p'&&prof(pt.pid)?avatarSvg(prof(pt.pid).av,prof(pt.pid).eq):window.OnBild?.look(pt)?avatarSvg(OnBild.look(pt).av,OnBild.look(pt).eq):(g=>avatarSvg(g.av,g.eq))(Gaeste.figur(pt));
 const titleOf=p=>p?.eq?.title?item(p.eq.title)?.n:null;
 
 /* ---------- Tagesaufgaben, Erfolge ---------- */

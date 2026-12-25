@@ -15,8 +15,8 @@ function stripHtml(sub){
 /* ---------- Mienen auf der Punktetafel (runde Figur) ----------
    Vier Kopfbilder je Spieler entstehen, wenn das Spiel auf den Bildschirm kommt. Danach werden nur fertige Bilder getauscht,
    während eines Wurfs wird nie gezeichnet: Die Kamera-Erkennung braucht die Rechenleistung. */
-const MIENEN=['grinsen','jubel','zittern','entsetzt'],GAST={skin:1,hair:'cap',hc:0,beard:'ohne',eyes:'ohne'};let koepfe=[],fuer=null,stand=null;
-const figur=p=>{if(p.kind==='bot'){const b=BOTS[p.bot];return[b.av,{shirt:b.sh}]}const q=p.kind==='p'&&prof(p.pid);return q?[q.av,q.eq]:[GAST,{shirt:'sh_white'}]};
+const MIENEN=['grinsen','jubel','zittern','entsetzt'];let koepfe=[],fuer=null,stand=null;
+const figur=p=>{if(p.kind==='bot'){const b=BOTS[p.bot];return[b.av,{shirt:b.sh}]}const q=p.kind==='p'&&prof(p.pid);if(q)return[q.av,q.eq];const n=window.OnBild?.look(p)||Gaeste.figur(p);return[n.av,n.eq]};
 function vorbereiten(){if(!window.A3D_H?.rund||!window.A3D?.wenn||stand===G)return;const g=stand=G,k=JSON.stringify(g.ps.map(figur));
   // Rückgängig baut G neu auf: bei denselben Figuren bleiben die Bilder stehen
   if(fuer===k)return;fuer=k;koepfe=[];
