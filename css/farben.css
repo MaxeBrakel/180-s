@@ -13,15 +13,15 @@ body[data-bereich=shop]{--bf:var(--k-orange);--bt:var(--k-tinte);--ba:var(--k-or
 body[data-bereich=kamera]{--bf:#fff;--bt:var(--k-tinte)}
 
 /* ---------- Seitenkopf als Kachel ---------- */
-body[data-bereich]:not(.x) #app .wrap>h1:first-of-type,body[data-bereich] #app .shop-head,body[data-bereich] #app .tu-kopf,body[data-bereich] #app .on-wrap>.row:first-child{position:relative;overflow:hidden;isolation:isolate;width:100%;max-width:none;min-height:76px;margin:0;padding:12px 104px 12px 18px;display:flex;align-items:center;border:0;border-radius:22px;color:var(--bt);
+body[data-bereich] #app .wrap>h1:first-of-type,body[data-bereich] #app .shop-head,body[data-bereich] #app .tu-kopf,body[data-bereich] #app .on-wrap>.row:first-child{position:relative;overflow:hidden;isolation:isolate;width:100%;max-width:none;min-height:76px;margin:0;padding:12px 104px 12px 18px;display:flex;align-items:center;border:0;border-radius:22px;color:var(--bt);
   background:var(--strahl),var(--bf)}
-#app :is(.wrap>h1:first-of-type,.shop-head,.tu-kopf,.on-wrap>.row:first-child)::after{content:"";position:absolute;z-index:-1;right:-6px;bottom:-16px;width:92px;height:92px;transform:rotate(-12deg);background:var(--bt);-webkit-mask:var(--kopf-bild) center/contain no-repeat;mask:var(--kopf-bild) center/contain no-repeat}
-#app :is(.shop-head,.tu-kopf,.on-wrap>.row:first-child)>h1{color:inherit;margin:0;padding:0;border:0}
+body[data-bereich] #app :is(.wrap>h1:first-of-type,.shop-head,.tu-kopf,.on-wrap>.row:first-child)::after{content:"";position:absolute;z-index:-1;right:-6px;bottom:-16px;width:92px;height:92px;transform:rotate(-12deg);background:var(--bt);-webkit-mask:var(--kopf-bild) center/contain no-repeat;mask:var(--kopf-bild) center/contain no-repeat}
+body[data-bereich] #app :is(.shop-head,.tu-kopf,.on-wrap>.row:first-child)>h1{color:inherit;margin:0;padding:0;border:0}
 #app .tu-kopf{flex-wrap:wrap;column-gap:12px}#app .tu-kopf>:not(h1){color:inherit}
 body[data-bereich] #app .shop-head{padding-right:18px}#app .shop-head::after{display:none}
 #app .shop-head .purse{margin-left:auto;padding:8px 14px;border-radius:99px;background:var(--k-tinte);color:#fff}#app .shop-head .purse :is(b,small){color:#fff}
-#app .wrap>h1:first-of-type+.soft{color:var(--b-sisal-2)}
-@media (max-height:480px){body[data-bereich]:not(.x) #app .wrap>h1:first-of-type,body[data-bereich] #app .shop-head,body[data-bereich] #app .tu-kopf{min-height:52px;padding-block:6px;border-radius:16px}#app .wrap>h1:first-of-type::after,#app .tu-kopf::after{width:64px;height:64px}}
+body[data-bereich] #app .wrap>h1:first-of-type+.soft{color:var(--b-sisal-2)}
+@media (max-height:480px){body[data-bereich] #app .wrap>h1:first-of-type,body[data-bereich] #app .shop-head,body[data-bereich] #app .tu-kopf{min-height:52px;padding-block:6px;border-radius:16px}#app .wrap>h1:first-of-type::after,#app .tu-kopf::after{width:64px;height:64px}}
 
 /* ---------- Aktiver Zustand ---------- */
 body[data-bereich] #nav button[aria-current=page]{color:#fff}
@@ -77,3 +77,12 @@ body[data-bereich=training] .mode-tile .chip{background:var(--k-mint);color:var(
 .shop>.fa-h{grid-column:1/-1;margin:14px 0 0}.shop>.fa-h:first-child{margin-top:0}
 .fa-set{background:none!important;border-radius:0!important}.fa-set>.li{margin-top:0!important;border-radius:0}.fa-set>.li+.li{border-top:1px solid var(--b-wire)!important}
 .fa-set .fa-g{margin:0;padding:26px 0 8px;font:400 22px/1.1 var(--f-disp);text-transform:uppercase;color:var(--fa-titel)}.fa-set .fa-g:first-child{padding-top:4px}
+
+/* ---------- Warteraum, Schriftzug, leeres Profil ---------- */
+#app .on-wrap>#onBildS{border:0;border-radius:var(--b-r);padding:16px}
+#app .on-wrap .sp-los .btn-acc{width:auto}
+h1.wortmarke{line-height:0;color:var(--b-sisal)}h1.wortmarke svg{height:64px;width:auto;max-width:100%}
+.pro-neu{gap:12px}.pro-neu h2{font:400 28px/1.1 var(--f-disp);text-transform:uppercase}.pro-neu p{margin:0;color:var(--b-sisal-2)}
+#app .sp-los .on-wait{text-align:left;padding:0;margin:2px 0 0}
+#app .on-invite{border-top:0}
+@media (max-height:480px){#app .fa-erg .hero{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:20px;padding:10px 18px!important;text-align:left!important}#app .fa-erg .hero>div:first-child{grid-row:1/9;width:84px!important;height:92px!important;margin:0!important}#app .fa-erg .hero h1{font-size:32px!important}}
