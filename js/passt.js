@@ -15,7 +15,10 @@ function setze(e,min){e.style.fontSize='';const cs=parseFloat(getComputedStyle(e
   for(;g>=min;g-=.5){e.style.setProperty('font-size',g+'px','important');if(!w(e))return true}   // important: Cricket setzt die Größe selbst mit !important
   return false}
 function eins(e,l,voll,ganz,min,kurz){
-  if(!e.clientWidth)return;if(e.firstElementChild)return void setze(e,min);   // Name mit Zusatz („Du“ im Online-Spiel): nur die Schrift
+  if(!e.clientWidth)return;if(e.firstElementChild){   // Name mit Zusatz („Du“ im Online-Spiel): erst die Schrift, dann der Name, der Zusatz bleibt
+    const x=e.firstChild;if(setze(e,min)||!kurz||x.nodeType!==3)return;const ganzer=x.data,andere=l.filter(o=>o!==e).map(voll);
+    for(const f of formen(ganzer)){if(andere.some(o=>o.trim()===f||formen(o).includes(f)))continue;x.data=f+' ';if(setze(e,min)){e.setAttribute('aria-label',e.textContent.replace(f,ganzer.trim()));return}}
+    x.data=ganzer;return void setze(e,min)}
   const n=voll(e);if(e.textContent!==n)e.textContent=n;
   if(setze(e,kurz?ganz:min)||!kurz)return;
   const andere=l.map(voll).filter(x=>x!==n);
