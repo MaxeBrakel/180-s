@@ -225,3 +225,9 @@ table.ms th[scope=col]{white-space:normal;overflow-wrap:anywhere;text-overflow:c
 #tw .tw-mu small{font-size:13px;line-height:1.15}
 @media (max-width:420px){#tw .tw-mu{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #modal .ju-wahl button:not([aria-pressed=true]){background:color-mix(in srgb,var(--c) 22%,#2a3f8a)}
+/* Handy quer, ab fünf Spielern: Die Wartenden stehen zu zweit nebeneinander, sonst rutschen die Pfeil-Felder unter die Knöpfe */
+@media (orientation:landscape) and (max-height:500px) and (min-width:560px){
+  #play:not([data-mode="cricket"]) #scores:is([data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]){grid-template-columns:repeat(2,minmax(0,1fr));background:var(--b-surface)}
+  #play:not([data-mode="cricket"]) #scores:is([data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]) .ps.now{grid-column:1/-1}
+  #play:not([data-mode="cricket"]) #scores:is([data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]) .ps:not(.now) .lg small{display:none}
+}
