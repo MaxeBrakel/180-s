@@ -203,11 +203,11 @@ button.li:active,.li[data-state=pressed]{background:var(--b-raise)}
   font:600 15px/1.35 var(--f-body);box-shadow:var(--b-shadow)}
 #toast div b{font-weight:800}
 /* Frage bleibt stehen, bis sie beantwortet ist */
-#leerFrage,#prallFrage{pointer-events:auto;display:grid;gap:4px}
-#leerFrage .lf,#prallFrage .lf{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);background:none;box-shadow:none;padding:var(--s2) 0 0;animation:none}
-#leerFrage button,#prallFrage button{min-height:48px}
-#leerFrage button,#prallFrage button{height:100%;margin:0;border:2px solid var(--b-night)}#leerFrage .btn-acc,#prallFrage .btn-acc{border-color:transparent}
-#leerFrage button:not(.btn-acc),#prallFrage button:not(.btn-acc){background:#fff;color:var(--b-night)}
+#leerFrage{pointer-events:auto;display:grid;gap:4px}
+#leerFrage .lf{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);background:none;box-shadow:none;padding:var(--s2) 0 0;animation:none}
+#leerFrage button{min-height:48px}
+#leerFrage button{height:100%;margin:0;border:2px solid var(--b-night)}#leerFrage .btn-acc{border-color:transparent}
+#leerFrage button:not(.btn-acc){background:#fff;color:var(--b-night)}
 
 /* Erklär-Tipps: helles Blatt mit roter Marke */
 #coach{background:var(--b-sisal);color:var(--b-night);border-radius:var(--b-r);box-shadow:var(--b-shadow);padding:var(--s3) 18px}

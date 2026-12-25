@@ -134,14 +134,14 @@ console.log('9) Siegpfeil der Kamera berichtigen: Der Leg-Balken verdeckt die Au
   await p.click('#fixSheet .fx-ok');await p.waitForSelector('#legBild:not(.zu)',{timeout:5000}).catch(()=>{});eq(await da(),1,'bestätigt: Balken kommt');
   await p.click('#turn [data-i="0"]');await p.waitForTimeout(200);eq(await da(),0,'Balken zu sehen, dann angetippt: Balken geht weg');await p.zu()}
 console.log('10) Abgeprallt: fragen, nie von selbst eintragen');
-{const p=await neu();await p.gast('Uwe');await p.opt('ln',2);await p.los();const zeig=()=>p.evaluate(()=>{Leer.t=0;wurfT=0;Prall.zeig()}),st=()=>p.evaluate(()=>[G.cur,G.turn.map(lab).join()]),da=()=>p.locator('#prallFrage').count(),ja=()=>p.click('[data-act=prallJa]');
+{const p=await neu();await p.gast('Uwe');await p.opt('ln',2);await p.los();const zeig=()=>p.evaluate(()=>{Leer.t=0;wurfT=0;Prall.zeig()}),st=()=>p.evaluate(()=>[G.cur,G.turn.map(lab).join()]),da=()=>p.locator('#prallFrage').count(),ja=async()=>{await p.waitForTimeout(450);await p.click('[data-act=prallJa]')};
   await zeig();eq([await da(),...await st()],[1,0,''],'Frage steht da, nichts eingetragen');
   await p.waitForTimeout(600);eq(await p.evaluate(()=>{const r=document.querySelector('[data-act=prallJa]').getBoundingClientRect(),o=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return!!o?.closest('[data-act=prallJa]')&&r.height>=44}),true,'Knopf ist frei und groß genug');
   await p.evaluate(()=>throwDart({n:20,m:1,x:0,y:130,conf:1},'cam'));eq([await da(),...await st()],[0,0,'20'],'weitergeworfen: Frage weg, Pfeil zählt');
-  await zeig();await p.click('[data-act=prallNein]');eq([await da(),...await st()],[0,0,'20'],'Nein: nichts eingetragen');
+  await zeig();await p.click('[data-act=prallJa]');eq(await st(),[0,'20'],'Tipp im ersten Augenblick zählt nicht');await p.waitForTimeout(450);await p.click('[data-act=prallNein]');eq([await da(),...await st()],[0,0,'20'],'Nein: nichts eingetragen');
   await zeig();await ja();eq([await da(),...await st()],[0,0,'20,0'],'Ja: ein Pfeil zählt 0');
   await zeig();await ja();eq(await st(),[0,'20,0,0'],'es steckt noch ein Pfeil: weiter geht es erst beim Ziehen');
-  await p.evaluate(()=>next());await zeig();await zeig();eq(/^2 Pfeile/.test(await p.innerText('#prallFrage')),true,'zwei Abpraller hintereinander: eine Frage für beide');await ja();eq(await st(),[1,'0,0'],'beide zählen 0');
+  await p.evaluate(()=>next());await zeig();await zeig();eq(/^2 abgeprallt/i.test(await p.innerText('#prallFrage')),true,'zwei Abpraller hintereinander: eine Frage für beide');await ja();eq(await st(),[1,'0,0'],'beide zählen 0');
   await zeig();await ja();eq((await st())[0],0,'alle drei daneben: der Nächste ist dran');
   await zeig();await p.evaluate(()=>next());eq(await da(),0,'Spieler gewechselt: Frage weg');
   await p.evaluate(()=>{Leer.t=0;Leer.zeig();Prall.zeig()});eq(await da(),0,'nie zwei Fragen auf einmal');await p.zu()}

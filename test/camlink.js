@@ -208,7 +208,7 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
   console.log('7b) Leere Scheibe übernehmen, obwohl noch ein Pfeil steckt');
   await add(20,1,0);await sleep(900);await m.click('[data-act=clCmd][data-c=rearm]');
   ok(await until(c,()=>CamLink.devState.voll===true,6000),'Kamera-Gerät bemerkt den Pfeil');
-  ok(await m.evaluate(()=>{const M=CamLink.main,f=M.fix,r=M.room;M.fix=null;startGame('x01',{start:301,out:1,legs:1},[{kind:'p',pid:me().id,name:me().name}]);CamLink.inject({t:'blind'});Leer.t=0;wurfT=0;CamLink.inject({t:'prall'});ACT.prallJa();const n=JSON.stringify(M.fix),g=G.turn.length;M.fix=f;return g===1&&n==='null'}),'Abpraller „zählt 0“ beschriftet nicht den vorher unlesbaren Pfeil');
+  ok(await m.evaluate(()=>{const M=CamLink.main,f=M.fix,r=M.room;M.fix=null;startGame('x01',{start:301,out:1,legs:1},[{kind:'p',pid:me().id,name:me().name}]);CamLink.inject({t:'blind'});Leer.t=0;wurfT=0;CamLink.inject({t:'prall'});Prall.seit=0;ACT.prallJa();const n=JSON.stringify(M.fix),g=G.turn.length;M.fix=f;return g===1&&n==='null'}),'Abpraller „zählt 0“ beschriftet nicht den vorher unlesbaren Pfeil');
   console.log('8) Zweites Leg nach Neuladen des Hauptgeräts: keine alten Pfeile');
   await m.evaluate(()=>{closeModal();startGame('x01',{start:301,out:1,legs:1},[{kind:'p',pid:me().id,name:me().name}])});
   ok(await until(c,()=>CamLink.devState.wst==='voll',8000)&&await until(m,()=>$('camPill').textContent.includes('ziehen'),5000),'Pfeil steckt: nicht übernommen, Hauptgerät zeigt „ziehen“');
@@ -270,7 +270,7 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
   console.log('8c) Abpraller: Frage kommt auf dem Spielhandy an und trägt nichts von selbst ein');
   await m.evaluate(()=>{Leer.t=0;wurfT=0});const vor=await m.evaluate(()=>G.turn.length);await c.evaluate(()=>CamLink.devState.w.cb.prall());
   ok(await until(m,()=>!!document.querySelector('#prallFrage'),5000),'Frage erscheint auf dem Spielhandy');ok(await m.evaluate(v=>G.turn.length===v,vor),'nichts eingetragen');
-  await m.click('[data-act=prallJa]');ok(await m.evaluate(v=>G.turn.length===v+1&&G.turn[v].m===0,vor),'Ja: ein Pfeil zählt 0');
+  await m.waitForTimeout(450);await m.click('[data-act=prallJa]');ok(await m.evaluate(v=>G.turn.length===v+1&&G.turn[v].m===0,vor),'Ja: ein Pfeil zählt 0');
 
   console.log('9) Trennen');
   await m.evaluate(()=>{ACT.clPair();ACT.clEnd()});
