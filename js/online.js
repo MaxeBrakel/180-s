@@ -102,7 +102,9 @@ window.OnBild={prueft:()=>prueft(),live:()=>{if(live())sendLive()},
   frist:()=>{if(myTurn())luft()},
   senden:m=>send({...m,gid:R()?.gid}),dran:()=>myTurn(),wer:()=>curId(),name:id=>nameOf(id),stand:()=>ON.log.length,
   // Figur eines Mitspielers von einem anderen Gerät
-  look:pt=>{if(pt?.kind!=='net'||!G?.online)return null;const i=G.ps.findIndex(p=>p===pt||p.name===pt.name),id=G.online.seats?.[i],m=id&&(ON.pres[id]||R()?.meta?.[id]);return m?.av?{av:m.av,eq:{shirt:m.sh}}:null}};
+  look:pt=>{if(pt?.kind!=='net')return null;if(!G?.online)return pt.bild||null;const i=G.ps.findIndex(p=>p===pt||p.name===pt.name),id=G.online.seats?.[i],m=id&&(ON.pres[id]||R()?.meta?.[id]);return m?.av?{av:m.av,eq:{shirt:m.sh}}:pt.bild||null}};
+// Das Aussehen der anderen am Spiel merken: Nach dem Verlassen des Raums zeigt das Ergebnis weiter ihre eigene Figur
+const merkBild=()=>G.ps.forEach(p=>{const b=window.OnBild.look(p);if(b)p.bild=b});
 function hello(){const r=R();send({t:'hello',gid:r?.gid||null,have:ON.log.length,h:abdruck(ON.log),ver:r?r.ver:-1,nr:r?.nr||0,von:r?.von||null,neu:!ON.sync||!r,meta:meMeta()})}
 /* Nach Verbinden oder Aufwachen: erst den Stand der anderen holen. Antwortet niemand, gilt der eigene. */
 function abgleich(){ON.sync=false;clearTimeout(syncT);const t0=Date.now();
@@ -283,6 +285,7 @@ function rebuild(keepTurn){
     for(const e of ON.log){if(G.over===null&&e.k!=='r'&&r.seats[G.cur]!==e.by){gut=false;break}if(e.k==='r')G.online.out=[...new Set([...G.online.out,e.by])];else if(G.over===null)step(e.d);settle();G.online.n++}
   });
   if(!gut){if(keepTurn)return false;ON.log=ON.log.slice(0,G.online.n);save()}   // passt nicht zum Spiel: nur bis zur Bruchstelle
+  merkBild();
   if(old){if(old.dbl)G.dbl=old.dbl;if(old.co)G.co=old.co}  // Doppelquote und Coach-Daten stehen nicht im Protokoll
   if(G.over!==null)G.rec=recd().includes(r.gid)||!seated();
   if(keepTurn&&old&&old.n===ON.log.length&&G.over===null&&Array.isArray(old.turn))G.turn=old.turn;
@@ -410,6 +413,7 @@ function suchen(jetzt,schlief){
   ON.err=leer?`Kein Raum mit dem Code ${code} gefunden. Prüf den Code. Stimmt er, muss dein Mitspieler die App offen haben.`:'Keine Verbindung zum Server. Prüf dein Internet und versuch es noch einmal.';
   if(view==='online')go('online');else toast(ON.err,5000)}
 function leave(silent,stumm){
+  if(G?.online)merkBild();
   if(ON.code&&ON.tp&&!stumm)send({t:'bye'});ON.left=true;clearTimeout(retryT);clearTimeout(syncT);antwortWeg();ON.suche=null;
   if(ON.tp){const tp=ON.alt=ON.tp;setTimeout(()=>{if(ON.alt===tp)ON.alt=null;try{tp.close()}catch{}},300)}
   ON.tp=null;ON.code=null;ON.room=null;ON.log=[];ON.pend=null;ON.pres={};ON.gone={};ON.hoer={};ON.sync=ON.frisch=false;ON.will=null;ON.conn='off';save();
