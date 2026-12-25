@@ -66,9 +66,9 @@ for(const[w,h]of[[360,640],[390,844]]){const p=await neu(w,h,{pad:true});for(con
   return[document.documentElement.scrollHeight<=innerHeight+1,r('#pad [data-act=padok]').bottom<=r('#pad .bustbtn').top,r('#pad .checkbtn').bottom<=r('#bNext').top]},n);eq(r,[true,true,true],`${w}x${h} ${n} Spieler`)}await p.zu()}
 
 console.log('5) Single und Master Out: höchste Finishes');
-{const p=await neu();const f=(out,rem)=>p.evaluate(([out,rem])=>{startGame('x01',{start:501,out,legs:1},[{kind:'g',name:'A'},{kind:'g',name:'B'}]);G.ps[0].rem=rem;updPlay();return $('hint').innerText.replace(/\s+/g,' ')},[out,rem]);
+{const p=await neu();const f=(out,rem)=>p.evaluate(([out,rem])=>{startGame('x01',{start:501,out,legs:1},[{kind:'g',name:'A'},{kind:'g',name:'B'}]);G.ps[0].rem=rem;updPlay();return([...document.querySelectorAll('#turn [data-ziel]')].map(e=>e.dataset.ziel).join(' ')+' '+$('hint').innerText).replace(/\s+/g,' ').trim()},[out,rem]);   // Die Ziele stehen in den Pfeil-Feldern, die Zeile sagt den Rest
   for(const out of[1,3])for(const rem of[171,180]){const t=await f(out,rem);ok(/^T20 T20 T\d+ FINISH|T20 .*Finish/i.test(t)&&!/Noch/.test(t),`Out ${out}, Rest ${rem}: Finish-Weg`,t)}
-  ok(/Dann Rest/i.test(await f(2,180)),'Double Out, Rest 180: kein Finish, sondern Stellen');ok(/^Finish$/i.test((await f(1,301)).trim()),'Single Out, Rest 301: nur die Bahn, kein Weg');await p.zu()}
+  ok(/Dann Rest/i.test(await f(2,180)),'Double Out, Rest 180: kein Finish, sondern Stellen');eq(await f(1,301),'','Single Out, Rest 301: kein Ziel, die Zeile bleibt leer');await p.zu()}
 
 console.log('6) Vorgabe lässt sich auch allein wieder entfernen');
 {const p=await neu();await p.gast('Uwe');await p.click('[data-act=hcp][data-i="0"]');await p.click('[data-act=rmpart][data-i="1"]');for(let i=0;i<4;i++)await p.click('[data-act=hcp][data-i="0"]');await p.los();eq(await p.evaluate(()=>G.ps[0].rem),501,'Start bei 501');await p.zu()}
