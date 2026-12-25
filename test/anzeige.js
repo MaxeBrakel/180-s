@@ -22,6 +22,13 @@ for(const[w,h]of[[844,390],[740,360],[667,375],[320,568],[393,852],[1440,900]]){
     await p.evaluate(()=>spiel([ICH,g('Tom')],[1,0,0]));await erg(p);ok(await p.textContent('.mscore')==='2 : 1','Spieler 1 gewinnt: auch vorn');await p.evaluate(()=>spiel([ICH,g('Tom'),g('Mia')],[0,1,1]));await erg(p);ok(await p.textContent('.mscore')==='1 : 2 : 0','zu dritt bleibt die Reihenfolge der Spieler')}
   await zu(p)}
 
+console.log('Neues Level');
+for(const[w,h]of[[320,568],[393,852],[844,390],[1440,900]]){const p=await neu(w,h);
+  await p.evaluate(()=>{window.ueber=[];const f=()=>{const e=document.querySelector('.flash b,.lv-neu');if(e){const R=document.createRange();R.selectNodeContents(e);const q=R.getBoundingClientRect();for(const s of['.hero h1','.mscore','.be-knopf','.ab-z','.sp-los .btn-acc','#nav','#zurueck']){const y=document.querySelector(s)?.getBoundingClientRect();if(y?.width&&q.left<y.right-1&&q.right>y.left+1&&q.top<y.bottom-1&&q.bottom>y.top+1&&!ueber.includes(s))ueber.push(s)}if(q.left<0||q.right>innerWidth)ueber.push('Rand')}window.LV=document.querySelector('.fa-erg .sp-was')?.innerText;window.LH=document.querySelector('.fa-erg .sp-los')?.offsetHeight;(window.H??=new Set).add(view==='summary'?LH:0);requestAnimationFrame(f)};f();spiel([ICH,g('Tom')],[0])});await erg(p);await p.waitForTimeout(3200);
+  await p.evaluate(()=>{H.clear();ueber.length=0;spiel([ICH,g('Tom')],[0])});const da=await p.waitForFunction(()=>document.querySelector('.lv-neu'),null,{timeout:6000}).then(()=>true,()=>false);await p.waitForTimeout(500);await shot(p,`level-${w}`);
+  const t=await p.evaluate(()=>document.querySelector('.sp-was')?.textContent);await p.waitForTimeout(3600);const m=await p.evaluate(()=>({ueber,h:[...H].filter(Boolean),danach:document.querySelector('.sp-was').textContent}));
+  ok(da&&/Lena ist jetzt Level \d/.test(t),`${w}x${h}: der Aufstieg wird gezeigt`,t);ok(!m.ueber.length,`${w}x${h}: er verdeckt weder Name, Stand noch Knöpfe`,m.ueber);ok(m.h.length===1&&/^Noch eine Runde/.test(m.danach),`${w}x${h}: die Leiste bleibt gleich hoch und zeigt danach wieder ihren Text`,m);await zu(p)}
+
 console.log('Kleinstes Handy, drei bis acht Spieler');
 {const p=await neu(320,568);for(const k of[3,4,5,6,7,8])for(const[t,start]of[['Start',501],['mit Finish',101]]){
   await p.evaluate(([k,s])=>{startGame('x01',{start:s,out:2,legs:3},['Lena','Tom','Mia','Jonas','Kim','Ben','Sina','Paul'].slice(0,k).map(g));zug([[1,1],[1,1],[1,1]])},[k,start]);await p.waitForTimeout(500);
@@ -29,9 +36,11 @@ console.log('Kleinstes Handy, drei bis acht Spieler');
   ok(m.frei.every(Boolean)&&m.breit>=168&&!m.zeilen&&m.werfer==='Tom',`${k} Spieler, ${t}: Scheibe ganz zu sehen und zu treffen`,m);if(k===5||k===8)await shot(p,`klein-${k}-${start}`)}
   for(const k of[5,6,8]){await p.evaluate(k=>startGame('x01',{start:1001,out:2,legs:3},['Maximilian Lange','Wolfgang Schmidt','Christopher Wamm','Bernadette Moor','Ommo Winnewumme','Annegret Hammer','Willy','Jo'].slice(0,k).map(g)),k);await p.waitForTimeout(500);
     const m=await p.evaluate(()=>[...document.querySelectorAll('#scores .who b')].filter(b=>b.scrollWidth>b.clientWidth).map(b=>b.textContent));ok(!m.length,`${k} Spieler, 1001, lange Namen: keiner ist abgeschnitten`,m)}
-  for(const k of[5,8]){await p.evaluate(k=>startGame('x01',{start:501,out:2,legs:3},['Lena','Tom','Mia','Jonas','Kim','Ben','Sina','Paul'].slice(0,k).map(g)),k);const falsch=[];for(let z=0;z<=k;z++){await p.waitForTimeout(150);
+  await zu(p)}
+for(const[w,h,pad,K]of[[320,568,false,[5,8]],[320,568,true,[4,8]],[360,640,true,[4,5,8]],[393,852,true,[4,5,8]]]){const p=await neu(w,h);await p.evaluate(x=>{SET.pad=x},pad);
+  for(const k of K){await p.evaluate(k=>startGame('x01',{start:501,out:2,legs:3},['Lena','Tom','Mia','Jonas','Kim','Ben','Sina','Paul'].slice(0,k).map(g)),k);const falsch=[];for(let z=0;z<=k;z++){await p.waitForTimeout(150);
     const m=await p.evaluate(()=>({soll:G.ps.map((_,i)=>G.ps[(G.cur+i)%G.ps.length].name),ist:[...document.querySelectorAll('#scores .ps')].map(e=>({n:e.querySelector('.who b').textContent,r:e.getBoundingClientRect()})).sort((a,b)=>Math.abs(a.r.top-b.r.top)>4?a.r.top-b.r.top:a.r.left-b.r.left).map(x=>x.n)}));if(m.soll.join()!==m.ist.join())falsch.push(m);await p.evaluate(()=>zug([[1,1],[1,1],[1,1]]))}
-    ok(!falsch.length,`${k} Spieler: nach dem Werfer stehen alle in Wurfreihenfolge, eine ganze Runde lang`,falsch[0])}await zu(p)}
+    ok(!falsch.length,`${w}x${h}${pad?' mit Zahlenfeld':''}, ${k} Spieler: nach dem Werfer stehen alle in Wurfreihenfolge, eine ganze Runde lang`,falsch[0])}await zu(p)}
 
 console.log('Namen am PC und auf dem Tablet quer');
 for(const[w,h]of[[1440,900],[1280,720],[1920,1080],[1180,820]]){const p=await neu(w,h);for(const ps of[['Kim','Maximilian Lautenschläger'],['Maximilian Lautenschläger','Kim'],['Kim','Alexandra Berg']])for(const cur of[0,1]){
