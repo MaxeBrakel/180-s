@@ -96,7 +96,8 @@ console.log('7) Zufallsmatch gegen eigenes Modell (Startzahl '+seed+')');
     const s=await p.evaluate(()=>{const B=$('legBild'),b=B&&!B.classList.contains('zu')?B:null;return{l:[G.cur,G.turn.map(d=>[d.n,d.m]),G.ps.map(q=>[q.rem,q.legs,q.sets||0,q.darts,q.pts])],t:[...document.querySelectorAll('#scores .ps')].map(e=>[+(e.querySelector('.rz-t')||e.querySelector('.sc')).textContent,[...e.querySelectorAll('.lg')].map(x=>x.textContent).join(' '),e.classList.contains('now')]),
       b:b&&{n:b.querySelector('strong').textContent,p:b.querySelector('.lb-i').textContent,c:+b.querySelector('.lb-c b').textContent,satz:/Satz/.test(b.querySelector('.lb-w').textContent),stand:[...b.querySelectorAll('.lb-z b')].map(x=>+x.textContent),a:b.querySelector('.lb-a').textContent}}});
     const q=run(m.ps[m.cur].rem,m.turn),pr=(a,b,t)=>{if(JSON.stringify(a)!==JSON.stringify(b)&&!schlecht)schlecht=`${t}: ist ${JSON.stringify(a)}, soll ${JSON.stringify(b)}`};
-    pr(s.l,[m.cur,m.turn.map(d=>[d.n,d.m]),m.ps.map(q=>[q.rem,q.legs,q.sets,q.d,q.p])],'Stand');pr(s.t,m.ps.map((x,i)=>[i===m.cur?q.rem:x.rem,`${x.sets}Sätze ${x.legs}Legs`,i===m.cur]),'Tafel');
+    // Der Legstand auf der Tafel springt schon mit dem letzten Pfeil um, gebucht wird erst mit „Weiter“
+    pr(s.l,[m.cur,m.turn.map(d=>[d.n,d.m]),m.ps.map(q=>[q.rem,q.legs,q.sets,q.d,q.p])],'Stand');pr(s.t,m.ps.map((x,i)=>[i===m.cur?q.rem:x.rem,`${x.sets}Sätze ${x.legs+(i===m.cur&&q.win?1:0)}Legs`,i===m.cur]),'Tafel');
     if(leg&&A.at(-2)==='zurück'){if(s.b)pr(s.b,leg,'Leg-Balken')}   // Weiter zurückgenommen und wieder gedrückt: der Balken lief schon einmal
     else if(leg)pr(s.b,leg,'Leg-Balken');else if(un||m.turn.length&&!q.win)pr(s.b,null,'Balken weg')}
   ok(!schlecht&&m.over!=null,`${n} Schritte ohne Abweichung`,[schlecht,A.slice(-10)]);
