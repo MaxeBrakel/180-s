@@ -5,20 +5,23 @@
    Aufruf nach der Übung: Wurf.danach(p.st, Wurf.einheit(G,i,tag), 'H'). Alles bleibt in p.st.wurf auf dem Gerät.
    Grenzen nachgerechnet mit erfundenen Spielern, Streuung von echten Aufnahmen: test/wurf.js */
 (function(W){
+// kam und tag sind Annahmen: Wie weit die Kamera im Ganzen danebenliegt, hat noch niemand an echten Scheiben gemessen
 const AB={n:50,tage:2,z:3.3,tag:4,kam:2,mm:8,streu:1.4,zs:3.6,eng:1.5,engmm:10,ohne:.15,weit:.3,fenster:150},RING=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
 
 /* ---------- Eine Einheit aus dem laufenden Spiel ----------
    Liest G.co (js/coach.js): [Ziel, quer, hoch, genau, richtige Zahl, Zahl, Platz 1 bis 3, Ziel sicher, Stelle im Verlauf, aus der Kamera].
-   Ergebnis: {d Tag, z Ziele, a Aufnahmen [[x, y, Platz], …], ohne Pfeile ohne Ort, tipp getippte Pfeile, t Tipp dieser Übung} */
+   Ergebnis: {d Tag, z Ziele, a Aufnahmen [[x, y, Platz], …], auch leere, ohne Pfeile ohne Ort, tipp getippte Pfeile, t Tipp dieser Übung} */
 function einheit(G,i,tag){if(G?.mode!=='dfocus')return null;const a=new Map(),z=new Set();let tipp=0,n=0;
+  // Jede Aufnahme behält ihren Platz, auch wenn die Kamera keinen Pfeil davon hat. Sonst rutscht die Hälfte mit Tipp nach vorn. Eine Aufnahme hat immer drei Einträge im Verlauf
+  const eig=k=>(G.log||[]).slice(0,k).filter(d=>d.p===i).length;
   for(const e of G?.co?.[i]||[]){if(!isFinite(e[1])||!isFinite(e[2]))continue;if(!e[9]){tipp++;continue}
     const k=/^([TD]?)(\d+)$/.exec(e[0]),w=k&&+k[2]!==25?RING.indexOf(+k[2])*Math.PI/10:null;if(k&&w<0)continue;
     // Bull: dort ist quer schon links/rechts und hoch schon oben/unten. Sonst zeigt „hoch“ nach außen und muss gedreht werden
     const s=w==null?0:Math.sin(w),c=w==null?1:Math.cos(w),x=w==null?e[1]:e[2]*s+e[1]*c,y=w==null?e[2]:e[2]*c-e[1]*s;
-    if(!a.has(e[8]))a.set(e[8],[]);a.get(e[8]).push([+x.toFixed(1),+y.toFixed(1),e[6]]);z.add(e[0]);n++}
+    const v=Math.round(eig(e[8])/3);if(!a.has(v))a.set(v,[]);a.get(v).push([+x.toFixed(1),+y.toFixed(1),e[6]]);z.add(e[0]);n++}
   if(!n&&!tipp)return null;
-  const alle=(G.log||[]).filter(d=>d.p===i&&d.src!=='tap'&&d.src!=='key').length;
-  return{d:tag,z:[...z],a:[...a.values()],ohne:Math.max(0,alle-n),tipp,...(G.wurfTipp?{t:G.wurfTipp}:{})}}
+  const m=Math.max(Math.ceil(eig(Infinity)/3),...[...a.keys()].map(k=>k+1),0),alle=(G.log||[]).filter(d=>d.p===i&&d.src!=='tap'&&d.src!=='key').length;
+  return{d:tag,z:[...z],a:Array.from({length:m},(_,k)=>a.get(k)||[]),ohne:Math.max(0,alle-n),tipp,...(G.wurfTipp?{t:G.wurfTipp}:{})}}
 
 /* ---------- Rechnen ---------- */
 const mw=l=>l.reduce((a,b)=>a+b,0)/l.length,med=l=>{const s=[...l].sort((a,b)=>a-b),h=s.length>>1;return s.length%2?s[h]:(s[h-1]+s[h])/2};
@@ -95,8 +98,8 @@ function satzDanach(v,id,ri,wer='H'){const H=wer!=='J',r=ri||(WAS[id]&&id),z=r&&
    schiefe Kamera stecken in beiden Hälften und heben sich auf. Dass es nach einem schlechten Tag von allein besser wird, zählt darum nicht als Lob für den Tipp.
    So wird gewählt: Thompson Sampling, mit halbierter Neugier (nachgerechnet: findet den besten Tipp genauso sicher und verschenkt weniger Übungen). Je Tipp eine Glockenkurve für „wie viel hilft er“, Startwissen aus Trainerquellen, danach zählt immer mehr die eigene Messung. */
 const TP=(id,probier,name,zeig)=>({id,probier,name,zeig}),STAND=TP('stand','Such dir einen festen Stand und bleib dabei.','der feste Stand','stand'),
-  RUHIG=TP('ruhig','Ellbogen ruhig, bis der Pfeil weg ist.','der ruhige Ellbogen','ellbogen'),GERADE=TP('gerade','Führ den Ellbogen gerade zum Ziel.','der gerade Ellbogen','ellbogen'),
-  DURCH=TP('durch','Zieh den Arm ganz durch, bis zum Ziel.','der lange Arm','durchziehen'),TEMPO=TP('tempo','Wirf jeden Pfeil im gleichen Tempo.','das gleiche Tempo','durchziehen'),BLICK=TP('blick','Schau aufs Ziel, bis der Pfeil steckt.','der ruhige Blick','stand');
+  RUHIG=TP('ruhig','Ellbogen ruhig, bis der Pfeil weg ist.','der ruhige Ellbogen','ellbogen'),GERADE=TP('gerade','Führ den Ellbogen gerade zum Ziel.','der gerade Ellbogen',null),
+  DURCH=TP('durch','Zieh den Arm ganz durch, bis zum Ziel.','der lange Arm','durchziehen'),TEMPO=TP('tempo','Wirf jeden Pfeil im gleichen Tempo.','das gleiche Tempo',null),BLICK=TP('blick','Schau aufs Ziel, bis der Pfeil steckt.','der ruhige Blick',null);
 // Der erste Tipp ist der, den die Quellen am häufigsten nennen. Er bekommt einen kleinen Vorsprung, mehr nicht
 const TIPPS={tief:[DURCH,RUHIG,TEMPO],hoch:[RUHIG,TEMPO,DURCH],links:[STAND,GERADE,BLICK],rechts:[STAND,GERADE,BLICK],hochkant:[TEMPO,DURCH,RUHIG],quer:[STAND,GERADE,BLICK]};
 // Startwissen: m erwarteter Nutzen, s wie unsicher das ist. Lage in mm, Streuung als Anteil (0,1 ist rund 10 Prozent enger)
@@ -112,7 +115,12 @@ function nutzen(e,id,ab=5){if(!TIPPS[id]||!e||e.a.length<=ab)return null;const P
 
 /* Gedächtnis je Spieler: M[muster][tipp]=[Übungen, Summe der Gewichte, Summe Gewicht mal Nutzen]. Alte Messungen verblassen langsam, weil sich ein Wurf ändert */
 function merke(M,id,tipp,u){if(!u||!isFinite(u.d)||!(u.se>0)||!TIPPS[id]?.some(t=>t.id===tipp))return M;const m=M[id]=M[id]||{};for(const k in m)m[k]=m[k].map(v=>v*.98);const e=m[tipp]=m[tipp]||[0,0,0],w=1/u.se**2;m[tipp]=[e[0]+1,e[1]+w,e[2]+w*u.d];return M}
-function stand(M,id){const v=VOR[art(id)];return TIPPS[id].map((t,i)=>{const e=M?.[id]?.[t.id]||[0,0,0],p=1/v.s**2,w=p+e[1];return{t,n:e[0],m:(p*v.m[i]+e[2])/w,s:Math.sqrt(1/w)}})}
+/* Wer sich erst warm werfen muss, ist in der zweiten Hälfte immer besser, auch ohne Tipp. Darum misst er das aus Übungen ohne Tipp (M.warm) und zieht es ab.
+   Vorher weiß er es nicht: Startwert 0, unsicher um 4 mm oder ein Zehntel */
+const ACHSE={tief:['tief',1],hoch:['tief',-1],links:['links',1],rechts:['links',-1],hochkant:['hochkant',1],quer:['quer',1]};
+function merkeWarm(M,e){for(const id of['tief','links','hochkant','quer']){const u=nutzen(e,id);if(!u)continue;const o=M.warm=M.warm||{},v=(o[id]||[0,0,0]).map(q=>q*.98),w=1/u.se**2;o[id]=[v[0]+1,v[1]+w,v[2]+w*u.d]}return M}
+function warm(M,id){const[k,z]=ACHSE[id],e=M?.warm?.[k]||[0,0,0],w=1/(art(id)==='lage'?16:.01)+e[1];return{m:z*e[2]/w,v:1/w}}
+function stand(M,id){const v=VOR[art(id)],b=warm(M,id);return TIPPS[id].map((t,i)=>{const e=M?.[id]?.[t.id]||[0,0,0],p=1/v.s**2,q=e[1]?1/(1/e[1]+b.v):0,w=p+q;return{t,n:e[0],m:(p*v.m[i]+(q?q*(e[2]/e[1]-b.m):0))/w,s:Math.sqrt(1/w)}})}
 const glocke=r=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r());
 function waehle(M,id,r=Math.random){if(!TIPPS[id])return null;let b=null,bw=-Infinity;for(const q of stand(M,id)){const w=q.m+.5*q.s*glocke(r);if(w>bw){bw=w;b=q.t}}return b}
 /* Was er gelernt hat. Nur wenn der beste Tipp mindestens viermal und der Vergleichstipp mindestens zweimal dran war, der Unterschied spürbar ist und der Zufall ihn kaum erklärt */
@@ -129,6 +137,7 @@ function sauber(o){const ob=q=>q&&typeof q==='object'&&!Array.isArray(q),r={e:[]
   r.nr=Math.max(z(o.nr)?o.nr:0,...r.e.map(e=>e.nr));
   if(ob(o.h)&&z(o.h.nr)&&(TIPPS[o.h.id]?.some(t=>t.id===o.h.t)||o.h.id==='eng'&&WAS[o.h.ri]))r.h={id:o.h.id,ri:WAS[o.h.ri]?o.h.ri:null,t:o.h.t||null,nr:o.h.nr,z:o.h.z===1?1:0};
   if(ob(o.m))for(const id in TIPPS)for(const t of TIPPS[id]){const v=o.m[id]?.[t.id];if(Array.isArray(v)&&v.length===3&&v.every(z)&&v[0]>=0&&v[1]>=0)(r.m[id]=r.m[id]||{})[t.id]=v}
+  if(ob(o.m?.warm))for(const id of['tief','links','hochkant','quer']){const v=o.m.warm[id];if(Array.isArray(v)&&v.length===3&&v.every(z)&&v[0]>=0&&v[1]>=0)(r.m.warm=r.m.warm||{})[id]=v}
   return r}
 const tippVon=(id,t)=>TIPPS[id]?.find(q=>q.id===t)||null;
 /* Vor der Übung: Läuft ein Hinweis, gilt der Tipp ab der sechsten Aufnahme. Die ersten fünf bleiben wie immer, sonst fehlt der Vergleich.
@@ -138,12 +147,12 @@ function tipp(st,wer='H'){const h=sauber(st?.wurf).h,q=h&&tippVon(h.id,h.t);retu
 function danach(st,e,wer='H',r=Math.random){const w=st.wurf=sauber(st.wurf);
   // punkte und mitte gehören immer zum Satz: beim Muster alle Pfeile, aus denen es kommt, beim Vergleich nur die mit Tipp, sonst die von heute
   const mit=(s,L,q)=>{const P=sammle(L).P;return{...s,...(q?{probier:q.probier,zeig:q.zeig}:{}),punkte:P.map(p=>[p.x,p.y]),mitte:P.length?[+mw(P.map(p=>p.x)).toFixed(1),+mw(P.map(p=>p.y)).toFixed(1)]:null}};
-  if(!e||!e.a.length)return mit(satz({reif:false,grund:e?.tipp?'tippen':'leer'},wer),[]);
-  w.e.push({d:e.d||0,nr:++w.nr,a:e.a,ohne:e.ohne||0,tipp:e.tipp||0,...(e.t?{t:e.t}:{})});w.e=w.e.slice(-MAX);
+  if(!e?.a.some(q=>q.length))return mit(satz({reif:false,grund:e?.tipp?'tippen':'leer'},wer),[]);
+  w.e.push({d:e.d||0,nr:++w.nr,a:e.a,ohne:e.ohne||0,tipp:e.tipp||0,...(e.t?{t:e.t}:{})});w.e=w.e.slice(-MAX);if(!e.t)merkeWarm(w.m,e);
   const h=w.h;
   if(h){const q=tippVon(h.id,h.t);if(q&&e.t===q.id)merke(w.m,h.id,q.id,nutzen(e,h.id));
-    // Verglichen werden nur Aufnahmen mit dem Tipp, der gerade läuft. Er bleibt zwei Übungen, erst dann fällt ein Urteil oder ein neuer kommt
-    const l=w.e.filter(x=>x.nr>h.nr&&(!q||x.t===q.id)).slice(-2),neu=q?l.map(x=>({...x,a:x.a.slice(5),ohne:x.ohne*Math.max(0,x.a.length-5)/x.a.length})):l,v=vergleich(w.e.filter(x=>x.nr<=h.nr),neu,h.id,h.ri),s={...satzDanach(v,h.id,h.ri,wer),stand:v.stand};
+    // Verglichen werden nur Aufnahmen mit dem Tipp, der gerade läuft, mit den zweiten Hälften von davor. Sonst sähe das Warmwerfen wie Erfolg aus. Er bleibt zwei Übungen, erst dann fällt ein Urteil oder ein neuer kommt
+    const l=w.e.filter(x=>x.nr>h.nr&&(!q||x.t===q.id)).slice(-2),halb=q?L=>L.map(x=>({...x,a:x.a.slice(5),ohne:x.ohne*Math.max(0,x.a.length-5)/x.a.length})):L=>L,neu=halb(l),v=vergleich(halb(w.e.filter(x=>x.nr<=h.nr)),neu,h.id,h.ri),s={...satzDanach(v,h.id,h.ri,wer),stand:v.stand};
     if(v.stand==='besser'||w.nr-h.nr>=8){w.h=null;w.e=w.e.filter(x=>x.nr>h.nr);if(v.stand==='besser')return mit(s,neu)}
     else{if(q&&e.t===q.id&&(h.z=(h.z||0)+1)>=2){h.t=waehle(w.m,h.id,r).id;h.z=0}
       const g=gelernt(w.m,h.id),neues=g&&w.g!==h.id+g.besser;if(neues)w.g=h.id+g.besser;   // Gelerntes sagt er einmal, nicht nach jeder Übung
@@ -151,5 +160,5 @@ function danach(st,e,wer='H',r=Math.random){const w=st.wurf=sauber(st.wurf);
   const l=lies(w.e),s=satz(l,wer),m=l.muster[0];if(!m)return mit(s,l.reif?w.e:[e]);
   const n=m.id==='eng'?null:waehle(w.m,m.id,r);w.h={id:m.id,ri:m.ri||null,t:n?.id||null,nr:w.nr,z:0};return mit(s,w.e,n)}
 
-W.Wurf={AB,TIPPS,TEXT,einheit,lies,vergleich,satz,satzDanach,nutzen,merke,stand,waehle,gelernt,sauber,tipp,danach};
+W.Wurf={AB,TIPPS,TEXT,warm,merkeWarm,einheit,lies,vergleich,satz,satzDanach,nutzen,merke,stand,waehle,gelernt,sauber,tipp,danach};
 })(typeof window!=='undefined'?window:globalThis);
