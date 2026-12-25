@@ -35,7 +35,7 @@ function ordne(h){const c=teil(h),w=c.querySelector('.wrap'),p=me(),st=p.st,L=lv
   const T=n=>(+n||0).toLocaleString('de-DE');
   oben.classList.add('pro-kopf');oben.querySelector('.bar')?.insertAdjacentHTML('afterend',`<small class="pro-xp">${T(Math.round(L.cur))} von ${T(Math.round(L.need))} XP</small>`);
   const z=(k,v,s)=>`<div><small>${k}</small><b>${v}</b><i>${s}</i></div>`;
-  oben.querySelector('.prof-head').insertAdjacentHTML('afterend',`<div class="pro-z">${z('Schnitt',st.xd?dec(st.pts/st.xd*3):'–',st.xd?'3 Pfeile':'noch offen')}${z('Checkout',st.coA?Math.round(st.coH/st.coA*100)+'%':'–',st.coA?`${T(st.coH)} von ${T(st.coA)}`:'noch offen')}${z('Siege',st.m?T(st.w):'–',st.m?`von ${T(st.m)}`:'noch offen')}</div>`);
+  if(st.xd||st.coA||st.m)oben.querySelector('.prof-head').insertAdjacentHTML('afterend',`<div class="pro-z">${z('Schnitt',st.xd?dec(st.pts/st.xd*3):'–',st.xd?'3 Pfeile':'noch offen')}${z('Checkout',st.coA?Math.round(st.coH/st.coA*100)+'%':'–',st.coA?`${T(st.coH)} von ${T(st.coA)}`:'noch offen')}${z('Siege',st.m?T(st.w):'–',st.m?`von ${T(st.m)}`:'noch offen')}</div>`);
   // Konto und Spielerkarte: je eine Zeile, die schon sagt, was los ist
   // Schaut man gerade ein fremdes Profil an, bleibt der Hinweis mit dem Rückweg offen stehen
   let ks='',hin='';if(konto){if(konto.querySelector('[data-act=cEigen]'))hin=html(konto);else ks=klapp('konto','Konto',dot.classList.contains('off')?'Nicht angemeldet':esc(konto.querySelector('b')?.textContent||''),html(konto))}
@@ -45,6 +45,9 @@ function ordne(h){const c=teil(h),w=c.querySelector('.wrap'),p=me(),st=p.st,L=lv
   return`<div class="${w.className} pro">${html(oben)}${hin}${zeilen}${html(seg)}${m}</div>`}
 function statistik(rest,p){const st=p.st,da=new Set(rest),nimm=t=>{for(const e of da){const x=titel(e,t);if(!x)continue;
     if(e.classList.contains('grid2')){const s=x.closest('section');s.remove();if(!e.children.length)da.delete(e);return s}da.delete(e);return e}return null};
+  // Ganz neu: ein Satz und ein Weg zum ersten Spiel statt lauter Striche
+  if(!['xd','m','darts','coA','prN','hiV','v180','cm'].some(k=>st[k])&&!['heat','avgs'].some(k=>st[k]?.length)&&!['seg','dbl','prac'].some(k=>Object.keys(st[k]||{}).length)&&!p.hist?.length)
+    return`<section class="card col pro-neu"><h2>Dein erstes Spiel</h2><p>Nach dem ersten Spiel stehen hier dein Schnitt, dein Trefferbild und deine besten Doppel.</p><button class="btn-acc" data-act="tab" data-v="play">Spiel auswählen</button></section>`;
   const tl=rest.find(e=>e.classList.contains('tiles'));let vier='',mehr='';if(tl){da.delete(tl);const a=[...tl.children],l=e=>e.querySelector('.label')?.textContent||'',V=['Erste 9 Pfeile','Höchstes Finish','Bestes Leg','Höchste Aufnahme'];
     vier=`<div class="tiles">${a.filter(e=>V.includes(l(e))).map(html).join('')}</div>`;mehr=klapp('zahlen','Mehr Zahlen','180er, Matches, Pfeile',`<div class="tiles">${a.filter(e=>!V.includes(l(e))).map(html).join('')}</div>`)}
   const sch=nimm('Dein Schnitt'),tr=nimm('Trefferbild'),au=nimm('Aufnahmen'),fe=nimm('Häufigste Felder'),be=nimm('Trainings-Bestwerte'),dq=nimm('Doppelquote'),bd=nimm('Deine besten Doppel');
@@ -67,6 +70,12 @@ vShop=function(){const h=_s.apply(this,arguments);try{const c=teil(h),s=c.queryS
     const f=COLLS[FEATURED[new Date().getMonth()]].n;a.forEach(e=>e.remove());
     for(const[t,l]of[['Neu: '+f,neu],['Im Shop',uebrig],['Gehört dir',eigen]])if(l.length){const x=document.createElement('h2');x.className='fa-h';x.textContent=t;s.append(x,...l)}
     return fertig()}catch(e){console.warn('Shop',e);return h}};
+
+/* ---------- Ergebnis: Der nächste Schritt klebt unten, statt hinter der Statistik zu liegen ---------- */
+const _erg=vSummary;
+vSummary=function(){const h=_erg.apply(this,arguments);try{const c=teil(h),w=c.querySelector('.wrap'),k=[...c.querySelectorAll('.grid2>.btn-acc')].find(b=>['again','tour'].includes(b.dataset.act));if(!w||!k)return h;
+    const l=document.createElement('div'),t=k.dataset.act==='tour';l.className='sp-los';l.innerHTML=`<p class="sp-was"><b>${t?'Weiter im Turnier':'Noch eine Runde?'}</b><small>${t?'Tabelle und nächstes Spiel':G.ps.length>1?'Gleiche Spieler, gleiche Regeln':'Gleiches Spiel noch einmal'}</small></p>`;
+    w.classList.add('fa-erg');k.removeAttribute('style');l.append(k);w.append(l);const d=document.createElement('div');d.append(c);return d.innerHTML}catch(e){console.warn('Ergebnis',e);return h}};
 
 /* ---------- Einstellungen in Gruppen ---------- */
 const GR=[['Ton und Ansage',['tonTest','voice','callerPick','voicePick','volPick','sfx','tonLaut']],['Im Spiel',['padtogS','wegeArt','cheer','intro','warm','clock','tipreset']],['Kamera',['mini','nah','onBild','ggSehenAn','camLog','testspiel','sammel']],['App und Daten',['navHow','backup','restore','dienstAus','delprof']]];
