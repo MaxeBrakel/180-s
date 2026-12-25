@@ -204,7 +204,7 @@ vPlay=function(){let h=_vPlay.apply(this,arguments);const S=SETUP,i=h.indexOf('<
   const n=S.parts.length,ko=S.fmt==='ko';let b='';S.plan=sauber(S.plan);
   if(ko){const plan=S.lj==='plan';if(plan&&!S.plan.length)S.plan=[{legs:3,sets:0},{legs:2,sets:0},{legs:1,sets:0}];
     b=opt('setz',[['zufall','Zufall'],['setz','Nach Stärke'],...(S.setz==='weg'?[['weg','Von leicht nach schwer']]:[])],'Auslosung')+opt('lj',[['gleich','Alle Runden gleich'],['plan','Je Runde anders']],'Länge');
-    if(plan){const N=Math.max(1,Math.ceil(Math.log2(Math.max(2,n))));while(S.plan.length<Math.min(4,N))S.plan.push({...S.plan[S.plan.length-1]});b+=S.plan.slice(0,Math.min(4,N)).map((x,d)=>stepper(d===3&&N>4?'Alles davor':RN[d],x,d,'tuPlan')).join('');h=h.replace('<div class="wrap col">','<div class="wrap col mitplan">')}}
+    if(plan){const N=Math.max(1,Math.ceil(Math.log2(Math.max(2,n))));while(S.plan.length<Math.min(4,N))S.plan.push({...S.plan[S.plan.length-1]});b+=S.plan.slice(0,Math.min(4,N)).map((x,d)=>stepper(d===3&&N>4?'Alles davor':RN[d],x,d,'tuPlan')).join('');h=h.replace('<div class="wrap col','<div class="wrap col mitplan')}}
   else{b=opt('end',[[0,'Tabelle entscheidet'],[1,'Endspiel der ersten zwei']],'Am Ende');if(S.end){if(!S.plan.length)S.plan=[{legs:3,sets:0}];b+=stepper('Endspiel',S.plan[0],0,'tuPlan')}}
   const p2=2**Math.ceil(Math.log2(Math.max(4,n)));
   if(ko&&n<p2||n<3)b+=`<button data-act="tuVoll" data-n="${ko?p2:4}">Mit Bots auf ${ko?p2:4} auffüllen</button>`;
