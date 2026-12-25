@@ -77,4 +77,7 @@ await A.evaluate(()=>{jubelAus();G.ps;window.__darts=[]});await B.evaluate(()=>j
 await fix(A,2,20,3);await B.waitForSelector('#nah',{timeout:3000}).catch(()=>0);ok(/139/.test(await B.getAttribute('#nah .ns','data-soll').catch(()=>''))&&!!await A.$('#nah'),'Online korrigiert: beide sehen den Zoom');
 await fix(A,2,5,1);await B.waitForTimeout(3600);ok(await B.evaluate(()=>judge().sum===84&&G.turn.length===3),'Stand beim Gegner stimmt nach Rückkorrektur');
 ok(await B.evaluate(()=>{const v=Nah.bild;Nah.fremd({d:'javascript:alert(1)',q:[[0,0],[1,0],[1,1],[0,1]]},'x');Nah.neu({d:'data:text/html;base64,AAAA',q:[]});return Nah.bild===v}),'fremde Daten ohne gültiges Bild werden verworfen');
+// Abpraller und „Nichts erkannt“: online nur bei dem, der wirklich dran ist
+await A.evaluate(()=>next());await B.waitForFunction(()=>Online.state().mine);await A.waitForTimeout(600);const fr=p=>p.evaluate(()=>{closeModal();document.getElementById('nah')?.click();Leer.t=0;wurfT=0;Prall.zeig();const a=!!Prall.el;Prall.weg();Leer.zeig();const l=!!Leer.el;Leer.weg();return[a,l]+''});
+ok(await fr(A)==='false,false','Gegner dran: keine Frage nach Abpraller oder Daneben');ok(await fr(B)==='true,true','Ben ist dran: beide Fragen kommen');
 ok(getippt>0,'Antippen wirklich geprüft: '+getippt+' von 7 Mal');ok(!errs.length,'keine Seitenfehler '+errs.slice(0,3));await b.close();process.exit(fails?1:0)})().catch(e=>{console.log('  FEHLER  Abbruch',e.message.slice(0,300));process.exit(1)});

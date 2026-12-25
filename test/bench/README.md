@@ -42,6 +42,7 @@ in 1280×720 (so groß ist das Arbeitsbild der App).
 | verdeckt | zweiter Pfeil verdeckt die Spitze des ersten bzw. landet hinter ihm |
 | t20-gruppe | drei Pfeile dicht im Triple 20 |
 | abpraller | Pfeil prallt ab oder steckt kurz und fällt heraus (darf nicht zählen) |
+| (eigenes Skript) abpraller.js | Abpraller mit Flugbahn, normale Würfe, Hand, Schatten, Wackeln, Licht: Wie oft kommt die Frage „Abgeprallt?“ |
 | hand | Hand im Bild beim Herausziehen, auch langsam |
 | licht | Dämmerung, Gegenlicht, Farbstich, Flackern, Belichtungssprünge |
 | wackeln | Stativ verrutscht beim Einschlag um 1–3 px, leichtes Zittern |

@@ -33,7 +33,7 @@ const NETZ=`(()=>{__netzNeu();const f=()=>({createClient:()=>({auth:{getSession:
   const p=await neu(390,844,!ZWEI),k=ZWEI?await neu(844,390,true):p;
   const until=async(q,f,ms=20000,a)=>{const t=Date.now();while(Date.now()-t<ms){if(await q.evaluate(f,a).catch(()=>false))return Date.now()-t+1;await sleep(120)}return 0};
   let brett=[],fehl=0,n=0;const V_=[];const log=t=>{V_.push(t);if(process.env.LAUT)console.log('   ',t)};
-  const zeig=async d=>{brett=d;await k.evaluate(s=>__cam.show(s),scene(d))};
+  const zeig=async(d,ohne)=>{brett=d;await k.evaluate(([s,o])=>__cam.show(s,o),[scene(d),ohne])};   // ohne: kein Arm und kein Schatten beim Wechsel
   const st=()=>p.evaluate(()=>({cur:G.cur,turn:G.turn.map(lab),src:G.turn.map(d=>d.src),rem:G.ps.map(q=>q.rem),legs:G.ps.map(q=>q.legs),over:G.over,view,n:G.log.length,sel,frage:document.querySelector('#leerFrage')?.textContent||'',toast:$('toast').textContent.slice(0,160),modal:$('modal').hidden?'':$('modal').textContent.slice(0,80),schild:$('camPill').textContent,f:$('camPill').dataset.f,alarm:document.getElementById('camAlarm')?.textContent||'',cam:Cam.on?Cam.st:Cam.lost?'lost':Cam.stream?'an':'aus',bot:G.ps[G.cur].kind==='bot'}));
   const kst=()=>ZWEI?k.evaluate(()=>({w:CamLink.devState.wst,gate:CamLink.devState.gate,view,on:Cam.on,out:CamLink.devState.out.length,d:CamLink.devState.w?.darts,voll:CamLink.devState.w?.voll})).catch(()=>null):k.evaluate(()=>({w:Cam.st,on:Cam.on,d:Cam.w?.darts,voll:Cam.w?.voll})).catch(()=>null);
   const melde=async t=>{fehl++;console.log('FEHLER',t,'\n   Spiel',JSON.stringify(await st().catch(()=>0)),'\n   Kamera',JSON.stringify(await kst()),'\n   Verlauf',V_.slice(-14).join(' | '));if(OUT){fs.mkdirSync(OUT,{recursive:true});await p.screenshot({path:path.join(OUT,`f${fehl}.png`)}).catch(()=>{});if(ZWEI)await k.screenshot({path:path.join(OUT,`f${fehl}k.png`)}).catch(()=>{})}};
@@ -62,8 +62,8 @@ const NETZ=`(()=>{__netzNeu();const f=()=>({createClient:()=>({auth:{getSession:
   const steck=async d=>{const q=frei(d);await zeig([...brett,q])};
   // Ein Pfeil, die Kamera muss ihn melden
   const wurf=async(d,t='Pfeil')=>{const v=m.turn.length;log(`wirft ${lab(d)}`);await steck(d);const ok=await until(p,v=>G.turn.length>v||G.over!==null,14000,v);if(!ok){await melde(`${t} ${lab(d)} kam nicht an`);return false}
-    m.turn.push(d);await sleep(250);const s=await st();if(s.turn[v]!==lab(d)&&s.turn.length===v+1){log(`Kamera las ${s.turn[v]} statt ${lab(d)}`);lese++;m.turn[v]=await p.evaluate(i=>({n:G.turn[i].n,m:G.turn[i].m}),v)}n++;return soll('nach dem Wurf')};
-  let lese=0,knapp=0;
+    if(R()<.5){await sleep(900);if(await p.locator('#prallFrage').count()){falsch++;log('falsche Frage')}}m.turn.push(d);await sleep(250);const s=await st();if(s.turn[v]!==lab(d)&&s.turn.length===v+1){log(`Kamera las ${s.turn[v]} statt ${lab(d)}`);lese++;m.turn[v]=await p.evaluate(i=>({n:G.turn[i].n,m:G.turn[i].m}),v)}n++;return soll('nach dem Wurf')};
+  let lese=0,knapp=0,prall=0,gefragt=0,falsch=0;
   const zieh=async(ms=9000)=>{log('zieht');const g=await p.evaluate(()=>G.log.length+'|'+G.leg);await zeig([]);return until(p,g=>G.over!==null||G.log.length+'|'+G.leg!==g,ms,g)};
   const schild=async(was)=>{const ok=await until(p,()=>['gruen'].includes($('camPill').dataset.f)&&!document.querySelector('#camAlarm:not(.gut)'),12000);if(!ok)await melde('Kamera-Schild nach '+was+' nicht grün')};
   /* ---------- Zwischenfälle ---------- */
@@ -92,6 +92,9 @@ const NETZ=`(()=>{__netzNeu();const f=()=>({createClient:()=>({auth:{getSession:
       if(m.over)return false;await sleep(5000);if(!await soll('alte Pfeile stecken noch'))return false;log('zieht die alten Pfeile');await zeig([]);await sleep(4000);if(!await soll('alte Pfeile gezogen'))return false;await schild('Ziehen der alten Pfeile');return wurf(ziel(),'erster Pfeil danach')},
     // Handy mit eigener Kamera kurz gedreht: Das Bildformat wechselt, danach muss es mit steckenden Pfeilen genau da weitergehen
     async kameraDrehen(){if(ZWEI)return true;log('dreht das Handy mit der Kamera hin und zurück');await k.evaluate(()=>__cam.rotate(true));await sleep(1500);await k.evaluate(()=>__cam.rotate(false));if(!await until(k,()=>Cam.on&&Cam.st==='ready',15000)){await melde('nach dem Drehen nicht bereit');return false}await sleep(1500);return soll('nach dem Drehen')},
+    // Ein Pfeil prallt ab und fällt: Die Frage darf kommen, eingetragen wird nur auf Tipp. Mal antworten, mal einfach weiterwerfen
+    async abpraller(){if(m.bot&&m.cur||run(m.rem[m.cur],m.turn).done)return true;log('Pfeil prallt ab');const alt=brett,q=frei({n:1+ri(20),m:1});let t0=Date.now();await zeig([...alt,q],1);await sleep(90);const tv=Date.now();await zeig([...alt,[q[0]+8,q[1]-55]],1);const t1=Date.now();await sleep(100);await zeig([...alt,[q[0]+14,q[1]-150]],1);await sleep(90);await zeig(alt,1);prall++;log(`  stand höchstens ${t1-t0} ms, Flug insgesamt ${Date.now()-t0} ms`);
+      const da=await until(p,()=>!!document.getElementById('prallFrage'),3500);if(da)gefragt++;if(!await soll('nach dem Abpraller'))return false;if(da&&R()<.6){log('antwortet: zählt 0');const alle=m.turn.every(d=>!d.m);await sleep(450);await p.click('[data-act=prallJa]');m.turn.push({n:0,m:0});if(m.turn.length>2&&alle){wechsel();return false}return soll('nach der Antwort')}return true},
     // Knapp am Draht: Die Kamera fragt nach, der Spieler zieht aber einfach
     async knapp(){if(run(m.rem[m.cur],m.turn).done)return true;const d={n:1+ri(20),m:1},q=at(d.n,1,R()<.5?8.5:-8.5);if(brett.some(b=>Math.hypot(b[0]-q[0],b[1]-q[1])<14))return true;log(`wirft ${lab(d)} knapp am Draht`);const v=m.turn.length;await zeig([...brett,q]);
       if(!await until(p,v=>G.turn.length>v||G.over!==null,14000,v)){await melde('Pfeil am Draht kam nicht an');return false}m.turn.push(await p.evaluate(i=>({n:G.turn[i].n,m:G.turn[i].m}),v));knapp++;return true},
@@ -126,4 +129,4 @@ const NETZ=`(()=>{__netzNeu();const f=()=>({createClient:()=>({auth:{getSession:
     else{if(!await zieh()){await melde('Ziehen schaltet nicht weiter');await neuesSpiel();continue}wechsel()}
     if(!m.over&&!m.bot)if(!await soll('nach dem Wechsel'))await neuesSpiel()
     }catch(e){if(e)await melde('Abbruch '+String(e.message||e).slice(0,160));await neuesSpiel()}}
-  console.log(`${spiele} Spiele, ${n} Kamera-Pfeile, ${lese} anders gelesen, ${knapp} am Draht, ${fehl} Fehler, ${err.length} Seitenfehler`);await br.close();process.exit(fehl||err.length?1:0)})().catch(e=>{console.error(e);process.exit(2)});
+  console.log(`${spiele} Spiele, ${n} Kamera-Pfeile, ${lese} anders gelesen, ${knapp} am Draht, ${gefragt} von ${prall} Abprallern gefragt, ${falsch} falsche Fragen, ${fehl} Fehler, ${err.length} Seitenfehler`);await br.close();process.exit(fehl||err.length?1:0)})().catch(e=>{console.error(e);process.exit(2)});
