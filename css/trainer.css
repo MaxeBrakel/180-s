@@ -47,5 +47,43 @@
 .tr-txt span{font:400 min(10.2cqw,16.5cqh)/1.08 var(--f-disp)}
 @container (min-width:500px){.tr-wurf img{height:86cqh;left:4cqw;top:9cqh}}
 .tr-ziel{pointer-events:none}
+.tr-wurf.lang b.satz{font-size:min(12cqw,20cqh);white-space:normal}.tr-wurf.lang span{font:600 min(5.6cqw,12.5cqh)/1.2 var(--f-body);white-space:normal;padding-right:8px}
+
+/* ---------- Auswertung ---------- */
+.tr-erg{display:grid;gap:12px}
+.tr-ek{display:flex;align-items:center;gap:4px 16px;flex-wrap:wrap}
+#app .tr-ek h1{font-size:44px;line-height:1;margin:0;max-width:none}
+.tr-ek p{margin:0;font:500 16px/1.35 var(--f-body);color:var(--b-sisal-2);flex:1 1 150px}
+.tr-bild{--h:min(430px,132vw - 74px,max(284px,100svh - 390px));--u:calc(var(--h)/430);height:var(--h)}
+.tr-bild .tr-sb{width:calc(950*var(--u));height:calc(950*var(--u));left:calc(50% + (var(--sx) - 179)*var(--u));top:calc(var(--sy)*var(--u))}
+.tr-bild img{height:calc(238*var(--u));left:calc(50% - 177*var(--u));bottom:calc(12*var(--u))}
+.tr-bild .tr-blase{left:14px;right:auto;max-width:min(420px,100% - 28px)}
+.tr-blase p{margin:4px 0 0;font:500 15px/1.35 var(--f-body);color:#33406f}
+.tr-zahl{position:absolute;right:12px;bottom:12px;padding:7px 12px;border-radius:99px;background:var(--k-tinte);color:#fff;font:600 14px/1 var(--f-body)}
+.tr-tipp{display:grid;gap:12px;background:var(--b-surface);border-radius:20px;padding:14px 18px}
+.tr-tipp span{font:600 15px/1.2 var(--f-body);color:var(--b-sisal-2)}
+.tr-tipp b{display:block;font:400 24px/1.15 var(--f-disp);margin-top:2px}
+.tr-tipp p{margin:6px 0 0;font:500 15px/1.35 var(--f-body);color:var(--b-sisal-2)}
+#app .tr-tipp button{min-height:52px;border:0;border-radius:14px;background:#fff;color:var(--k-tinte);font:400 20px/1 var(--f-disp);letter-spacing:0;text-transform:none}
+@media (max-width:359px){#app .tr-ek h1{font-size:34px}.tr-tipp b{font-size:20px}.tr-bild .tr-blase b{font-size:22px}.tr-blase p{font-size:14px}}
+@media (min-width:700px){.tr-tipp{grid-template-columns:1fr auto;align-items:center}#app .tr-tipp button{padding:0 26px}}
+
+/* ---------- Vormachen: Maße in einer Bühne von 358 mal 470 ---------- */
+.tr-vor{max-width:560px}
+.tr-film{--h:min(470px,131vw - 42px,max(220px,100svh - 400px));--u:calc(var(--h)/470);height:var(--h);background:linear-gradient(#2aa878,#2aa878) 0 100%/100% 12% no-repeat,repeating-conic-gradient(from 8deg at 62% 62%,rgba(255,255,255,.13) 0 18deg,transparent 18deg 36deg),#45d39b}
+.tr-film .tr-f{inset:0 auto auto 50%;width:calc(358*var(--u));height:100%;margin-left:calc(-179*var(--u))}
+.tr-film .tr-sb{left:calc(291.5*var(--u));top:calc(178*var(--u));width:calc(55*var(--u));height:calc(130*var(--u))}
+.tr-bogen{position:absolute;left:0;top:calc(128*var(--u));width:calc(214*var(--u));height:calc(320*var(--u));overflow:hidden}
+.tr-film .tr-bogen img{left:0;bottom:auto;top:0;width:800%;height:calc(var(--rei)*100%);max-width:none}
+.tr-film .tr-pfeil{width:calc(80*var(--u));height:calc(30*var(--u));left:calc((var(--px) - 40)*var(--u));top:calc((var(--py) - 15)*var(--u));bottom:auto}
+.tr-film .tr-pfeil[hidden],.tr-ell[hidden]{display:none}
+.tr-ell{position:absolute;left:calc((var(--mx) - 21)*var(--u));top:calc((var(--my) - 21)*var(--u));width:calc(42*var(--u));height:calc(42*var(--u));border:calc(4*var(--u)) solid #fff;border-radius:50%;box-shadow:0 0 0 2px var(--k-tinte),inset 0 0 0 2px var(--k-tinte)}
+.tr-linie{position:absolute;left:calc(107*var(--u));top:calc(417*var(--u));width:calc(6*var(--u));height:calc(53*var(--u));background:#fff;transform:skewX(-18deg);border-radius:2px}
+.tr-film .tr-blase{left:14px;right:14px;max-width:none}
+.tr-film .tr-blase::after{display:none}
+.tr-film .tr-blase b{font-size:max(21px,calc(29*var(--u)))}
+.tr-knopf{display:grid;gap:10px;grid-template-columns:1fr 1fr}.tr-knopf .btn-acc{grid-column:1/-1}.tr-knopf button{min-height:52px;margin:0}
+@media (max-height:480px) and (min-width:600px){.tr-vor{max-width:760px;grid-template-columns:minmax(0,1fr) 200px;display:grid;align-items:center}.tr-vor h1{position:absolute!important;width:1px!important;height:1px;min-height:0!important;padding:0!important;overflow:hidden;clip-path:inset(50%)}.tr-film{--h:max(210px,100svh - 150px)}.tr-knopf,.tr-knopf .btn-acc{grid-template-columns:1fr;grid-column:auto}}
+
 @media (prefers-reduced-motion:no-preference){.tr-wurf img.nickt{animation:tr-nick .55s ease-out}}
 @keyframes tr-nick{0%,100%{transform:none}35%{transform:translateY(2.5%) rotate(2.5deg)}70%{transform:translateY(-.5%)}}
