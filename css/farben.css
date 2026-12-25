@@ -67,7 +67,7 @@ body[data-bereich=training] .mode-tile .chip{background:var(--k-mint);color:var(
 .pro-z :is(small,i){font:500 14px/1.25 var(--f-body);font-style:normal;color:#d3dbfa}.pro-z b{font:400 clamp(26px,8.4vw,36px)/1.15 var(--f-disp);font-variant-numeric:tabular-nums}
 #app .pro-kopf .grid3{gap:8px}#app .pro-kopf .grid3 button{padding-inline:4px;min-height:44px;background:#fff;color:var(--k-tinte);border-color:transparent}
 .fa-klapps .tiles,.fa-klapps .ach{border-radius:14px}
-@media (max-width:359px){body[data-bereich] #app .seg button{padding:0 9px}#app .pro-kopf{padding:12px}.pro-kopf .prof-head{gap:10px}.pro-kopf .prof-head h1{font-size:30px!important}.pro-kopf .title-tag{font-size:15px}
+@media (max-width:359px){body[data-bereich] #app .seg button{padding:0 9px}body[data-bereich=profil] #app .seg{gap:2px;padding:3px}body[data-bereich=profil] #app .seg button{padding:0 5px}#app .pro-kopf{padding:12px}.pro-kopf .prof-head{gap:10px}.pro-kopf .prof-head h1{font-size:30px!important}.pro-kopf .title-tag{font-size:15px}
   .pro-kopf .prof-head>.col{gap:5px!important}.pro-z{gap:6px;margin-top:8px}.pro-z div{padding:8px}#app .pro-kopf .grid3{grid-template-columns:auto auto auto;gap:6px;margin-top:10px}#app .pro-kopf .grid3 button{padding-inline:2px}
   #app .shop-head .purse small{display:none}}
 @media (min-width:900px){.pro .fa-h,.pro>*{max-width:none}}
