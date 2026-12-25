@@ -4,6 +4,13 @@
 
 /* ---------- Laufendes Spiel ---------- */
 #play .pbar .info{text-wrap:balance}
+/* Sehr schmale Handys: Schnitt und letzte Aufnahme ohne Kapsel, dann passen beide Zahlen ganz */
+@media (max-width:340px){#play #scores[data-n="2"] .ps .strip{gap:4px}#play #scores[data-n="2"] .ps .strip span{background:none;padding:0;gap:4px}}
+/* Überworfen: Das Wort bekommt die Zeile für sich, abgekürzt wird es nie */
+@media (max-width:699px),(max-height:500px){
+  #play #scores .ps .strip.mitbx{justify-content:center}
+  #play #scores .ps .strip.mitbx>span:not(.bx),#play #scores .ps .strip.mitbx .bx i{display:none!important}
+}
 /* Vier Werte (121 Checkout, Finish-Training): Bezeichnung über dem Wert, dann passen sie nebeneinander */
 @media (max-width:699px),(max-height:500px){
   #play #scores[data-n="1"] .ps .strip:has(span:nth-child(4)) span{flex-direction:column;align-items:center;gap:2px;border-radius:12px;padding:3px 8px 4px}

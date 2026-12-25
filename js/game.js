@@ -41,7 +41,7 @@ function scoresHtml(m,j,over){vorbereiten();
     const legs=G.mode==='x01'&&G.o.legs>1?`<div class="lg"><b>${p.legs}</b><small>Legs</small></div>`:'';
     return`<div class="ps${now?' now':''}${win?' win':''}${st}"><span class="stripe"></span>`+
       `<div class="pl">${kopf(p,i,j,over)}<div class="who"><b>${esc(p.name)}</b></div></div>`+
-      `${legs}<div class="sc">${t.big}</div><div class="strip">${tag}${stripHtml(t.sub)}</div></div>`}).join('')}
+      `${legs}<div class="sc">${t.big}</div><div class="strip${t.sub.some(([k,v])=>v==='Bust'||v==='Überworfen')?' mitbx':''}">${tag}${stripHtml(t.sub)}</div></div>`}).join('')}
 
 function cricketHtml(m,j,over){
   const live=G.ps.map((p,i)=>i===G.cur&&!over?j.mk:p.mk);
