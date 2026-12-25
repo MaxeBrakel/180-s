@@ -66,6 +66,7 @@ for(const[w,h,ruhig]of[[320,568],[390,844,1],[844,390],[1180,820],[1440,900]])fo
   ok(await p.evaluate(()=>{const b=document.querySelector('.tr-bild').getBoundingClientRect(),t=document.querySelector('.tr-blase').getBoundingClientRect(),i=document.querySelector('.tr-bild img').getBoundingClientRect();return t.right<=b.right&&t.bottom<i.y+20&&i.x>=b.x&&document.documentElement.scrollWidth<=innerWidth}),`${w}x${h} ${coachTyp}: Auswertung passt`);
   for(const z of['durchziehen','ellbogen','stand']){await p.evaluate(z=>ACT.trZeig({dataset:{v:z}}),z);const w1=await p.innerText('.tr-film .tr-blase');await p.waitForFunction(()=>document.querySelector('.tr-film').dataset.fertig);
     ok(await p.evaluate(()=>{const f=document.querySelector('.tr-film').getBoundingClientRect(),q=document.querySelector('.tr-pfeil'),r=q.getBoundingClientRect(),s=document.querySelector('.tr-film .tr-sb').getBoundingClientRect(),i=document.querySelector('.tr-bogen img');return!q.hidden&&r.right>s.x&&r.right<s.right&&r.y>s.y&&r.bottom<s.bottom+8&&i.naturalWidth>2000&&f.right<=innerWidth&&document.documentElement.scrollWidth<=innerWidth}),`${w}x${h} ${coachTyp} ${z}: Pfeil steckt in der Scheibe`);ok(w1!==await p.innerText('.tr-film .tr-blase'),'Worte wechseln')}
+  await p.evaluate(()=>go('summary'));ok(await p.$('.tr-film'),'Neuzeichnen durch den Abgleich lässt den Film stehen');
   await p.click('[data-act=trWeg]');ok(await p.$('.tr-erg'),'Zurück zur Auswertung');await p.context().close()}
 
 // Gleiche Scheibe mit und ohne Coach, nichts läuft über
