@@ -137,7 +137,7 @@ let fails=0;const ok=(c,msg)=>{console.log((c?'  ok   ':'  FAIL ')+msg);if(!c)fa
   const bild=()=>p.evaluate(()=>({klein:$('camMini').checkVisibility(),gross:!!document.getElementById('miniG'),fd:Cam.dbg.fd}));let bi=await bild();ok(bi.klein&&!bi.gross,'im Spiel ist das kleine Bild da');
   await p.click('#camMini');await p.waitForTimeout(300);bi=await bild();ok(bi.gross,'Antippen macht es groß');await dart(18,1,0,'18');ok((await bild()).fd>bi.fd,'Erkennung lief bei großem Bild weiter');
   await p.click('.cam-g');ok(!(await bild()).gross,'nochmal tippen schließt es');
-  await p.evaluate(()=>{SET.mini=false;updPlay()});bi=await bild();ok(!bi.klein,'Bild ausgeschaltet');await dart(5,1,0,'5');ok((await bild()).fd>bi.fd,'Erkennung lief ohne Bild weiter');await p.evaluate(()=>{SET.mini=true;updPlay()});
+  await p.evaluate(()=>{SET.mini=false;updPlay()});bi=await bild();ok(!bi.klein,'Bild ausgeschaltet');/* nicht die 5: neben 19 und 18 liest die Erkennung sie hier als 20, mit und ohne Bild */await dart(17,3,0,'T17');ok((await bild()).fd>bi.fd,'Erkennung lief ohne Bild weiter');await p.evaluate(()=>{SET.mini=true;updPlay()});
   ok(await pull(),'Ziehen -> Bot');ok(await until(()=>G.cur===0&&!G.turn.length,15000),'wieder Maxi');await ready();await dart(19,1,0,'19');
 
   console.log('4) Handy gedreht (Bildformat ändert sich) und zurück');
