@@ -182,5 +182,6 @@
   #play[data-mode="x01"] #scores:is([data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]){grid-template-columns:repeat(2,minmax(0,1fr));background:var(--b-surface)}
   #play[data-mode="x01"] #scores:is([data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]) .ps{order:var(--folge)}
   #play[data-mode="x01"] #scores:is([data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]) .ps.now{grid-column:1/-1}
+  #play[data-mode="x01"] #scores[data-n="5"] .ps:not(.now) .sc{font-size:20px!important}
   #play[data-mode="x01"] #scores:is([data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]) .ps:not(.now) :is(.sc,.lg){padding:0 var(--s2);min-width:0}
 }
