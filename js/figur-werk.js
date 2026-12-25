@@ -14,9 +14,9 @@ try{
   schrift=Promise.all(['Sofia Sans Extra Condensed','Anton 180','Figtree 180'].map(n=>self.fonts.load(`900 60px "${n}"`,'AZ180')));schrift.catch(()=>{});
   const v=self.location.search;importScripts('../vendor/three.min.js','trikot.js'+v,'avatar3d.js'+v,'rund.js'+v,'zahlen.js'+v,'jubel.js'+v);
   if(!self.A3D||!self.A3D_H?.rund)throw new Error('Figur fehlt');
-  self.onmessage=async e=>{const{key,av,eq,mode,pose,d}=e.data;try{
+  self.onmessage=async e=>{const{key,av,eq,mode,pose,gr,d}=e.data;try{
     await schrift;for(const i of d)dinge.set(i.id,i);
-    const c=A3D.malen(av,eq,mode,pose);if(!c)throw new Error('kein Bild');
+    const c=A3D.malen(av,eq,mode,pose,gr);if(!c)throw new Error('kein Bild');
     const url=await new Promise(async(ja,nein)=>{const r=new FileReader();r.onload=()=>ja(r.result);r.onerror=nein;try{r.readAsDataURL(await c.convertToBlob({type:'image/png'}))}catch(x){nein(x)}});
     antwort({key,url})}catch(x){antwort({key,fehler:String(x&&x.message||x).slice(0,140)})}};
   antwort({bereit:true});

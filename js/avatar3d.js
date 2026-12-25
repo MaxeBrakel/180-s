@@ -380,19 +380,23 @@ function snap(av,eq,mode='bust',pose='idle'){
 const WERK=window.A3D_HELFER?null:document.currentScript?.src.replace(/avatar3d\.js/,'figur-werk.js'),auftr=new Map(),selbst=new Set();let hf,dran=null,dranT=0;
 function helfer(key){if(hf===undefined){hf=null;if(WERK&&window.FIGUR==='rund'&&window.Worker&&window.OffscreenCanvas&&window.Trikot)try{
     hf=new Worker(WERK);hf.onerror=()=>ohneHelfer('lädt nicht');hf.onmessage=e=>{const m=e.data;if(m.nein)return ohneHelfer(m.nein);if(m.bereit)return weiter();
-      const a=dran;if(!a||m.key!==a.key)return;dran=null;clearTimeout(dranT);if(m.url){merken(m.key,m.url,true);einsetzen(m.key,m.url)}else{console.warn('Figur',m.fehler);selbst.add(m.key);nachher()}weiter()};
+      const a=dran;if(!a||m.key!==a.key)return;dran=null;clearTimeout(dranT);if(a.fertig){if(m.url)cache.set(m.key,m.url);a.fertig(m.url||null)}else if(m.url){merken(m.key,m.url,true);einsetzen(m.key,m.url)}else{console.warn('Figur',m.fehler);selbst.add(m.key);nachher()}weiter()};
     dranT=setTimeout(()=>ohneHelfer('antwortet nicht'),30000);hf.warte=true}catch{hf=null}}
   return!!hf&&!selbst.has(key)}
-function ohneHelfer(g){if(!hf)return;console.warn('Zeichenhelfer aus:',g);try{hf.terminate()}catch{}hf=null;dran=null;clearTimeout(dranT);auftr.clear();nachher()}
+function ohneHelfer(g){if(!hf)return;console.warn('Zeichenhelfer aus:',g);try{hf.terminate()}catch{}hf=null;for(const a of[dran,...auftr.values()])a?.fertig?.(null);dran=null;clearTimeout(dranT);auftr.clear();nachher()}
 function auftrag(key,av,eq,mode,pose){const a=auftr.get(key);if(a){a.t=performance.now();return}if(dran?.key===key)return;auftr.set(key,{key,av:{...av},eq:{...eq},mode,pose,t:performance.now()});if(!hf.warte&&!dran)weiter()}
 const bilder=()=>[...document.querySelectorAll('img[data-a3p]')];
 function weiter(){if(!hf)return;if(hf.warte){hf.warte=false;clearTimeout(dranT)}if(dran||!auftr.size)return;
   // Was man sieht zuerst, dann der Rest der Seite. Aufträge ohne Bild auf der Seite verfallen nach kurzer Zeit
   let w=null,rest=null;for(const im of bilder()){const a=auftr.get(pendImg.get(+im.dataset.a3p)?.key);if(!a)continue;const y=im.getBoundingClientRect();if(y.width&&y.top>-200&&y.top<innerHeight+100){w=a;break}rest=rest||a}
-  w=w||rest;if(!w){const j=performance.now();for(const a of auftr.values()){if(j-a.t<1500){w=a;break}auftr.delete(a.key)}}if(!w)return;
+  w=w||rest;if(!w){const j=performance.now();for(const a of auftr.values()){if(a.fertig||j-a.t<1500){w=a;break}auftr.delete(a.key)}}if(!w)return;
   auftr.delete(w.key);dran=w;dranT=setTimeout(()=>ohneHelfer('hängt'),60000);
   let av=w.av||{};if(window.avNorm)av=avNorm(av);av=Trikot.ohne(av,['ts','ju']);
-  try{hf.postMessage({key:w.key,av,eq:w.eq,mode:w.mode,pose:w.pose,d:Object.values(w.eq||{}).map(itemOf).filter(Boolean)})}catch{dran=null;clearTimeout(dranT);selbst.add(w.key);nachher();weiter()}}
+  try{hf.postMessage({key:w.key,av,eq:w.eq,mode:w.mode,pose:w.pose,gr:w.gr,d:Object.values(w.eq||{}).map(itemOf).filter(Boolean)})}catch{dran=null;clearTimeout(dranT);if(w.fertig)w.fertig(null);else{selbst.add(w.key);nachher()}weiter()}}
+// Großer Kopf für den Spielbericht (js/bericht.js). Nur über den Helfer, nie in der App selbst, damit nichts stockt. null: geht hier nicht
+function gross(av,eq,gr=640){return new Promise(ja=>{const key=schluessel(av,eq,'bust','idle')+' '+gr;if(cache.has(key))return ja(cache.get(key));if(!helfer(key))return ja(null);
+  const a=auftr.get(key)||(dran?.key===key?dran:null);if(a){const f=a.fertig;a.fertig=u=>{f(u);ja(u)};return}
+  auftr.set(key,{key,av:{...av},eq:{...eq},mode:'bust',pose:'idle',gr,fertig:ja,t:performance.now()});if(!hf.warte&&!dran)weiter()})}
 // Derselbe Bildtext darf mehrfach und auch später auf die Seite kommen: Jedes Bild hat eine feste Kennung, und neue Platzhalter werden bemerkt
 let wache=null;function wachen(){if(wache||window.A3D_HELFER||!document.body)return;wache=new MutationObserver(l=>{if(!nachT&&l.some(m=>m.addedNodes.length)&&document.querySelector('img[data-a3p]'))nachher()});wache.observe(document.body,{childList:true,subtree:true})}
 function einsetzen(key,url){for(const im of bilder()){const id=+im.dataset.a3p;if(pendImg.get(id)?.key===key){im.src=url;im.removeAttribute('data-a3p')}}}
@@ -452,7 +456,7 @@ function mount(canvas,o){
   st.play=(a,ab=0)=>{st.anim=a;st.ab=ab;st.t0=performance.now()};st.hopsen=()=>{if(sz){const z=zeit_()-sz.TS;if(z>0&&st.rig.hopser==null)st.rig.hopser=sz.JV+z*sz.JF;return}const j=A3D_H?.JUBEL?.[st.anim],t=zeit_();if(j&&(st.rig.hopser==null||t-st.rig.hopser>.30))st.rig.hopser=t%j.T};st.uhr=zeit_;st.stop=stop;
   live.add(st);requestAnimationFrame(loop);return st;
 }
-window.A3D={ok:true,malen,wenn:f=>diskOk?f():wart.push(f),snap,mount,build,POSE,img:(av,eq,mode='bust',cls='',pose='idle')=>{const u=snap(av,eq,mode,pose);if(!u)return null;let pa='';if(u===BLANK){const key=schluessel(av,eq,mode,pose);let id=pendId.get(key);if(!id){pendId.set(key,id=++pendN);pendImg.set(id,Object.assign([{...av},{...eq},mode,pose],{key}))}wachen();pa=` data-a3p="${id}"`}return`<img class="av3 ${cls}" src="${u}"${pa} alt="" draggable="false">`}};
+window.A3D={ok:true,malen,gross,wenn:f=>diskOk?f():wart.push(f),snap,mount,build,POSE,img:(av,eq,mode='bust',cls='',pose='idle')=>{const u=snap(av,eq,mode,pose);if(!u)return null;let pa='';if(u===BLANK){const key=schluessel(av,eq,mode,pose);let id=pendId.get(key);if(!id){pendId.set(key,id=++pendN);pendImg.set(id,Object.assign([{...av},{...eq},mode,pose],{key}))}wachen();pa=` data-a3p="${id}"`}return`<img class="av3 ${cls}" src="${u}"${pa} alt="" draggable="false">`}};
 // Platzhalter-Bilder tauschen sich selbst aus, sobald Figur und Texturen geladen sind
 function swapPend(){
   const l=bilder().map(im=>{const y=im.getBoundingClientRect().top;return[im,y>-200&&y<innerHeight+100?0:1]}).sort((a,b)=>a[1]-b[1]);   // was man sieht zuerst
