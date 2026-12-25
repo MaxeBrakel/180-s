@@ -20,7 +20,7 @@ function weg(j){
     return{art:'fin',ziel:f[0],sieg:f.length===1,felder,kopf:'Finish',fuss}}
   const s=out===2&&j.rem<=230&&j.rem>1&&window.stellTipp?.(j.rem,left);
   if(s){const st=window.Stil?.statt(j.rem,left),felder=[...alt,{t:lab(s.d),k:'ziel jetzt'}];while(felder.length<3)felder.push({t:'',k:'frei'});
-    return{art:'stell',felder,kopf:'Dann Rest',zahl:s.l,fuss:(j.rem<=hoch&&left===3?'Kein Finish möglich. ':'')+(st?`Dein Weg, üblich ist <b>${lab(st)}</b>`:s.r?`Danach: <b>${names(s.r.r)}</b>`:'')}}
+    return{art:'stell',felder,kopf:'Dann Rest',zahl:s.l,fuss:(j.rem<=hoch&&left===3?'<span class="kf">Kein Finish möglich.</span> ':'')+(st?`<span class="dn">Dein Weg, üblich ist <b>${lab(st)}</b></span>`:s.r?`<span class="dn">Danach: <b>${names(s.r.r)}</b></span>`:'')}}
   if(j.rem>hoch){const p=G.ps[G.cur],start=p.hc?Math.max(101,G.o.start-p.hc):G.o.start;
     return{art:'fern',voll:Math.max(0,Math.min(1,(start-j.rem)/Math.max(1,start-hoch)))}}
   return null}

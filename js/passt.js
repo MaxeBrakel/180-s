@@ -8,11 +8,11 @@ const ZIELE=[['#scores .who>b',19,15,1],['#extra .crk .who',15,14,1],['#legBild 
 // Auch ein halber Pixel zu viel bringt schon Auslassungspunkte, darum zusätzlich die genaue Textbreite. Im schrägen Balken (#legBild) gilt sie nicht
 const R=document.createRange();
 const w=e=>{if(e.scrollWidth>e.clientWidth)return true;if(e.closest('#legBild'))return false;R.selectNodeContents(e);const s=getComputedStyle(e),p=parseFloat(s.paddingLeft)+parseFloat(s.paddingRight);
-  return R.getBoundingClientRect().width>e.clientWidth-p+.4};
+  return R.getBoundingClientRect().width>e.getBoundingClientRect().width-p+.05};   // clientWidth ist gerundet, das reichte für Auslassungspunkte
 const formen=n=>{const t=n.trim().split(/\s+/);if(t.length<2)return[];return[`${t.slice(0,-1).join(' ')} ${t.at(-1)[0]}.`,t[0]]};
 function setze(e,min){e.style.fontSize='';const cs=parseFloat(getComputedStyle(e).fontSize);if(!w(e))return true;if(cs<=min)return false;
   let g=Math.max(min,Math.floor(cs*e.clientWidth/e.scrollWidth*2)/2);
-  for(;g>=min;g-=.5){e.style.fontSize=g+'px';if(!w(e))return true}
+  for(;g>=min;g-=.5){e.style.setProperty('font-size',g+'px','important');if(!w(e))return true}   // important: Cricket setzt die Größe selbst mit !important
   return false}
 function eins(e,l,voll,ganz,min,kurz){
   if(!e.clientWidth)return;if(e.firstElementChild)return void setze(e,min);   // Name mit Zusatz („Du“ im Online-Spiel): nur die Schrift
@@ -30,6 +30,8 @@ function lauf(neu){for(const[s,ganz,min,kurz]of ZIELE){const l=[...document.quer
     eins(e,l,x=>namen.get(x),ganz,min,kurz);fertig.set(e,{voll:namen.get(e),zeigt:e.textContent,b:e.clientWidth})}}}
 new MutationObserver(()=>lauf()).observe(document.body,{childList:true,subtree:true,characterData:true});
 let t=0;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>lauf(true),60)});
+// Zu zweit wird die Karte des Werfers mit einer Bewegung breiter: erst an deren Ende steht die Breite fest
+document.addEventListener('transitionend',e=>{if(e.target.id==='scores')lauf()});
 document.fonts?.ready.then(()=>lauf(true));lauf(true);
 window.Passt={lauf};
 })();
