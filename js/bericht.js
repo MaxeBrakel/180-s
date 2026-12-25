@@ -84,7 +84,7 @@ const kann=(()=>{try{return!!navigator.canShare?.({files:[new File([''],'a.png',
 const bereit=()=>!!datei&&passt(G)&&fuer===stand(G);
 let laeuft=false;
 async function teilen(){
-  if(!bereit()||laeuft)return'fehlt';const f=datei,o={files:[f],text:'Spiel mit: '+location.origin+location.pathname};
+  if(laeuft)return'fehlt';if(!bereit()){nachsehen();return'fehlt'}const f=datei,o={files:[f],text:'Spiel mit: '+location.origin+location.pathname};
   if(kann){laeuft=true;try{await navigator.share(o);return'geteilt'}catch(e){if(e?.name==='AbortError')return'abgebrochen'}finally{laeuft=false}}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);melde();return'gespeichert'}
 
@@ -98,7 +98,10 @@ function zeige(){const b=document.querySelector('.be-knopf');if(!b)return;if(!pa
 // Erst wenn der Jubel fertig ist. Bis dahin steht der Knopf schon an seinem Platz, damit nichts springt
 let uhr=0;
 function plane(){clearTimeout(uhr);if(view!=='summary'||!passt(G)||bereit())return;
-  uhr=setTimeout(async()=>{if(view!=='summary'||!passt(G))return;if(document.getElementById('cheer'))return plane();const g=G;await vor(g);if(view==='summary'&&G===g)zeige()},500)}
+  uhr=setTimeout(async()=>{if(view!=='summary'||!passt(G))return;if(document.getElementById('cheer'))return plane();await vor(G);nachsehen()},500)}
+// Online legt nach einer Netzunterbrechung das Spiel neu an oder ändert den Stand, während das Ergebnis offen ist: Knopf anpassen und das Bild bei Bedarf neu machen
+function nachsehen(){if(view!=='summary'||!G)return;zeige();if(passt(G)&&!bereit()&&aus!==stand(G))plane()}
+const _set=store.set;store.set=function(k){const r=_set.apply(this,arguments);if(k==='game'&&view==='summary')nachsehen();return r};
 const _go=go;go=function(v){const r=_go.apply(this,arguments);clearTimeout(uhr);if(v==='summary')plane();else if(G&&G.over===null){datei=null;fuer=''}return r};
 ACT.bericht=()=>{teilen()};
 window.Bericht={vor,teilen,bereit,passt,zahlen,datei:()=>datei};
