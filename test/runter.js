@@ -6,7 +6,7 @@ const p=await neu({});
 let r=await p.evaluate(()=>{w(20,3);return[sc(0),document.querySelectorAll('.rz').length,document.querySelectorAll('.rz-f').length,document.querySelector('.rz-f')?.textContent]});ok(r[0]==='441'&&r[1]===1&&r[2]===1&&r[3]==='−60','T20: Text sofort 441, −60 fliegt '+r);
 await p.waitForTimeout(300);r=await p.evaluate(()=>{updPlay();return[sc(0),document.querySelectorAll('.rz').length,document.querySelectorAll('.rz-f').length]});ok(r[0]==='441'&&r[1]===1&&r[2]===1,'neu gezeichnet mitten in der Bewegung: läuft weiter, fliegt nicht doppelt');
 await p.waitForTimeout(1500);r=await p.evaluate(()=>[document.querySelector('#scores .sc').innerHTML,document.querySelectorAll('.rz,.rz-f').length]);ok(r[0]==='441'&&r[1]===0,'danach aufgeräumt');
-r=await p.evaluate(()=>{w(1,1);w(5,1);w(20,1);return sc(0)});ok(r==='435','drei schnelle Pfeile: Text stimmt '+r);
+r=await p.evaluate(()=>{w(1,1);w(5,1);return[sc(0),[...document.querySelectorAll('.rz-f')].map(e=>e.textContent).join()]});ok(r[0]==='435'&&r[1]==='−6','zwei Pfeile auf einmal: Text stimmt, eine einzige Summe fliegt '+r);
 r=await p.evaluate(()=>{sel=1;w(20,3);return[sc(0)]});ok(r[0]==='376','Korrektur '+r);
 r=await p.evaluate(()=>{undo();undo();return sc(0)});ok(r==='440','Rückgängig '+r);
 r=await p.evaluate(()=>{while(G.turn.length<3)w(0,0);next();return[sc(0),sc(1),document.querySelectorAll('.rz-b').length]});ok(r[1]==='501'&&r[2]===2,'nächster Spieler, beide Balken da '+r);
