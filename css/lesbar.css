@@ -200,6 +200,8 @@ table.ms th[scope=col]{white-space:normal;overflow-wrap:anywhere;text-overflow:c
 #tw .tw-tabs :not([aria-selected=true])>i{color:color-mix(in srgb,var(--t) 70%,#fff)}
 @media (max-width:360px){.tw-sw{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}}
 @media (orientation:portrait) and (max-width:699px) and (min-height:601px){#play:has(#pad) #pad .quick button{min-height:40px}}
+/* Sehr kleine Handys: sieben Schnelltasten statt neun, dafür trifft man sie. 41 und 81 tippt man */
+@media (orientation:portrait) and (max-width:340px) and (max-height:600px){#play:has(#pad) #pad .quick{grid-template-columns:repeat(7,minmax(0,1fr))}#play:has(#pad) #pad .quick button{min-height:40px}#play:has(#pad) #pad .quick :is([data-v="41"],[data-v="81"]){display:none}}
 #camSteps span,#camFine .soft{font-size:13px!important}
 @media (min-width:700px) and (min-height:560px) and (orientation:portrait){#play #onBar{margin-right:140px}}
 #camSteps span{padding-inline:3px}
