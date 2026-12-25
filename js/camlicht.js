@@ -33,6 +33,7 @@ function sicht(w,dran,akt,akku){
   return akku||z('gruen','läuft')}
 let seit=0,war='',an='',gemeldet=false,zu='';
 function takt(){
+  if(view==='game')ort();
   const l=lage(),k=l?l.f+l.kurz:'';if(k!==war){war=k;seit=Date.now()}
   schild(l);
   const spiel=G&&view==='game'&&G.over===null,zeig=spiel&&l&&l.t&&Date.now()-seit>=l.warte&&zu!==k;
@@ -50,6 +51,19 @@ function platz(e){const r=$('pRight'),k=document.querySelector('#play .pbar');if
 quer.addEventListener('change',()=>{const e=document.getElementById('camAlarm');if(e)platz(e)});
 function balken(l){let e=document.getElementById('camAlarm');if(!e){e=document.createElement('div');e.id='camAlarm';e.setAttribute('role','alert')}platz(e);
   e.className=l.f;e.innerHTML=`<div><b>${esc(l.t)}</b><span>${esc(l.u)}</span></div>${l.akt?`<button data-act="${l.akt[0]}"${l.akt[2]?` data-c="${l.akt[2]}"`:''}>${esc(l.akt[1])}</button>`:''}<button class="x" data-act="camZu" aria-label="Hinweis schließen">${window.ICON?.('close',20)||'×'}</button>`}
+// Kamerabild im Spiel hochkant: so groß, wie es neben der runden Scheibe Platz hat, ohne ihren Zahlenring zu berühren.
+// Passt nicht einmal ein Tippfeld von 44 Punkten oder ist das Zahlenfeld offen, bleibt ein Kameraknopf in der Kopfzeile
+const hoch=matchMedia('(orientation:portrait)');
+function ort(){const m=$('camMini'),r=$('pRight'),b=$('board');if(!m||!r||!b||m.hidden)return;let mw=0,mh=0;
+  if(hoch.matches){const q=r.getBoundingClientRect(),k=b.getBoundingClientRect(),R=k.width/2+3,cx=k.left+k.width/2,cy=k.top+k.height/2,a=work.height/work.width||.75,un=Math.min(q.bottom,document.querySelector('#play .ctl').getBoundingClientRect().top-2);   // un: nie unter den Knöpfen
+    m.style.setProperty('--mu',Math.max(0,q.bottom-un)+'px');
+    if(k.width)for(let w=Math.min(240,q.width*.34);w>=40&&!mw;w-=2){const W=Math.max(44,Math.round(w)),H=Math.max(44,Math.round(w*a)),x=Math.max(0,q.right-W-cx),y=Math.max(0,un-H-cy);if(H<=un-q.top&&Math.hypot(x,y)>=R){mw=W;mh=H}}
+    if(!mw){const v=$('vBtn');if(m.nextElementSibling!==v)v.before(m);v.parentNode.classList.add('mitcam');return}
+    m.style.setProperty('--mw',mw+'px');m.style.setProperty('--mh',mh+'px')}
+  if(m.parentNode!==r){m.parentNode.classList.remove('mitcam');r.append(m)}}
+ACT.camGross=()=>{openModal('<h2>Kamerabild</h2><button class="cam-g" data-act="closeM" aria-label="Kamerabild schließen"><canvas id="miniG"></canvas></button>');drawMini()};
+const _upd=updPlay;updPlay=function(){const r=_upd.apply(this,arguments);if(view==='game'&&$('camMini')&&!$('camMini').hidden){ort();requestAnimationFrame(ort)}return r};
+addEventListener('resize',()=>requestAnimationFrame(ort));
 function schild(l){const b=$('camPill');if(!b)return;b.dataset.f=l?l.f:'';if(!l)return;const t='Kamera '+l.kurz;
   b.hidden=false;if(l.kurz==='Pfeile ziehen')b.textContent=l.kurz;else if(b.textContent!==t)b.textContent=t}
 const _pill=drawPill;drawPill=function(){_pill.apply(this,arguments);schild(lage())};

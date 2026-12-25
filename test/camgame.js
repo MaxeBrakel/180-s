@@ -133,6 +133,13 @@ let fails=0;const ok=(c,msg)=>{console.log((c?'  ok   ':'  FAIL ')+msg);if(!c)fa
   await dart(19,1,0,'19');
   s=await st();ok(s.on&&s.turn.length===1,`Kamera zählt nach Rückkehr weiter (${s.turn})`);
 
+  console.log('3b) Kamerabild klein, groß und aus: die Erkennung läuft immer weiter');
+  const bild=()=>p.evaluate(()=>({klein:$('camMini').checkVisibility(),gross:!!document.getElementById('miniG'),fd:Cam.dbg.fd}));let bi=await bild();ok(bi.klein&&!bi.gross,'im Spiel ist das kleine Bild da');
+  await p.click('#camMini');await p.waitForTimeout(300);bi=await bild();ok(bi.gross,'Antippen macht es groß');await dart(18,1,0,'18');ok((await bild()).fd>bi.fd,'Erkennung lief bei großem Bild weiter');
+  await p.click('.cam-g');ok(!(await bild()).gross,'nochmal tippen schließt es');
+  await p.evaluate(()=>{SET.mini=false;updPlay()});bi=await bild();ok(!bi.klein,'Bild ausgeschaltet');await dart(5,1,0,'5');ok((await bild()).fd>bi.fd,'Erkennung lief ohne Bild weiter');await p.evaluate(()=>{SET.mini=true;updPlay()});
+  ok(await pull(),'Ziehen -> Bot');ok(await until(()=>G.cur===0&&!G.turn.length,15000),'wieder Maxi');await ready();await dart(19,1,0,'19');
+
   console.log('4) Handy gedreht (Bildformat ändert sich) und zurück');
   await p.evaluate(()=>__cam.rotate(true));await p.waitForTimeout(1500);
   s=await st();console.log('     hoch:',s.pill,'on',s.on);

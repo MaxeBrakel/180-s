@@ -95,8 +95,11 @@ body.playing:has(#play) #me{display:none}
   #play:not(:has(#pad))>section.col>*{flex:none}
   #play:not(:has(#pad)) #pRight{flex:1 1 0;min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;container-type:size}
   #play:not(:has(#pad)) #pRight #board,#play[data-mode="cricket"]:not(:has(#pad)) #pRight #board{flex:none;width:min(100cqw,100cqh);height:min(100cqw,100cqh);max-width:none}
-  #play:not(:has(#pad)) #pRight:has(#camMini:not([hidden])){container-type:inline-size;flex:none}
-  #play:not(:has(#pad)) #pRight:has(#camMini:not([hidden])) #board{width:min(100cqw,34svh);height:auto}
+  /* Kamerabild: klein in der Ecke neben der runden Scheibe, die ihre Größe behält. Wo es passt, rechnet js/camlicht.js */
+  #play #pRight{position:relative}
+  #play #pRight #camMini:not([hidden]){position:absolute;right:0;bottom:var(--mu,0px);width:var(--mw,44px);height:var(--mh,44px)}
+  #play #camMini .chip{display:none}
+  #play #camMini canvas{height:100%;object-fit:cover}
   #play:not(:has(#pad)) .ctl{align-self:stretch}
 }
 @media (orientation:portrait) and (max-width:699px){
@@ -130,6 +133,12 @@ body.playing:has(#play) #me{display:none}
   #play[data-mode="cricket"] #scores:is([data-n="1"],[data-n="2"]) .ps .sc{grid-area:1/3}
   #play[data-mode="cricket"] #scores[data-n="2"] .ps{display:grid!important}
 }
+/* Kamerabild antippen: groß im Fenster. Ohne freie Ecke steht nur ein Kameraknopf in der Kopfzeile */
+#play #camMini{padding:0;min-height:0;color:inherit;cursor:pointer}#play #camMini .ci{display:none}
+#play .pbar.mitcam{display:flex;align-items:center}#play .pbar.mitcam .info{flex:1 1 0;min-width:0}@media (max-width:360px){#play .pbar.mitcam .info{font-size:12px;line-height:1.05}}
+#play .pbar #camMini:not([hidden]){display:grid;place-items:center;flex:none;width:44px;height:44px;background:var(--b-surface);border:0;border-radius:14px;color:var(--b-sisal)}
+#play .pbar #camMini canvas,#play .pbar #camMini .chip{display:none}#play .pbar #camMini .ci{display:grid}
+.cam-g{display:block;width:100%;padding:0;border:0;border-radius:var(--b-r);overflow:hidden;background:var(--b-night)}.cam-g canvas{display:block;width:100%;max-height:62svh;object-fit:contain}
 /* ---------- Tablet quer mit Kamerabild: Scheibe und Bild teilen sich die Spalte ---------- */
 @media (min-width:700px) and (min-height:560px) and (orientation:landscape){
   #play #pRight:has(#camMini:not([hidden])) #board{max-width:min(100%,46svh)!important}
