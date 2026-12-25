@@ -39,10 +39,11 @@ openModal=function(){
   if(alt&&t===d.querySelector('h2')?.textContent){d.style.animation='none';d.scrollTop=y;queueMicrotask(()=>{if(d.isConnected&&!d.contains(document.activeElement?.closest?.('input')))d.scrollTop=y})}   // manche Zeilen kommen erst nach dem Öffnen dazu
   return r};
 
-/* Doppeltipp: Der erste Tipp schließt das Fenster, der zweite träfe sonst „Daneben“ oder die Scheibe darunter. Es zählt die Zeit des Fingers, nicht die der Bearbeitung */
+/* Doppeltipp: Der erste Tipp schließt das Fenster, der zweite träfe sonst „Daneben“ oder die Scheibe darunter. Es zählt die Zeit des Fingers, nicht die der Bearbeitung.
+   Nur im Spiel und am Spielende: In Menüs und Werkstatt richtet ein zweiter Tipp nichts an, dort soll ein schneller Finger nie ins Leere gehen */
 let oben=null;
 window.addEventListener('click',e=>{if(!e.isTrusted)return;const f=e.target.closest?.('#modal,#toast,#nah,#cheer,#legBild,#pcStage'),v=oben;
-  if(v&&!f&&e.timeStamp-v.t<400&&Math.hypot(e.clientX-v.x,e.clientY-v.y)<24){e.stopImmediatePropagation();e.preventDefault();return}
+  if(v&&!f&&(view==='game'||view==='summary')&&e.timeStamp-v.t<400&&Math.hypot(e.clientX-v.x,e.clientY-v.y)<24){e.stopImmediatePropagation();e.preventDefault();return}
   oben=f?{t:e.timeStamp,x:e.clientX,y:e.clientY}:null},true);
 
 /* Verschluckte Tipps nachholen */

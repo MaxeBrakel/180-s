@@ -20,7 +20,8 @@ async function neu(w=390,h=844,set={}){
   await p.goto(URL_);await p.fill('#eName','Tom');await p.click('[data-act=esave]');await p.waitForFunction(()=>me()?.name==='Tom');
   p.opt=async(k,v)=>{const w=`#app [data-act=setopt][data-k=${k}][data-v="${v}"]`;await p.evaluate(w=>{const d=document.querySelector(w)?.closest('details');if(d)d.open=true},w);await p.click(w)};
   p.gast=async(...l)=>{await p.click('#nav [data-v=play]');for(const n of l){await p.fill('#guest',n);await p.click('[data-form=guest] button')}};
-  p.los=async()=>{await p.click('[data-act=start]');await p.waitForFunction(()=>view==='game')};
+  // Danach 500 ms Pause: So lange ist die Stelle von Anwerfen gegen Doppeltipps gesperrt, und der Test springt schneller zurück als ein Mensch
+  p.los=async()=>{await p.click('[data-act=start]');await p.waitForFunction(()=>view==='game');await p.waitForTimeout(500)};
   p.zu=()=>p.context().close();return p}
 // Alles Wichtige im Bild? Liste der Teile, die unten oder rechts herausragen
 const raus=(p,l)=>p.evaluate(l=>l.filter(s=>{const r=document.querySelector(s).getBoundingClientRect();return r.bottom>innerHeight+1||r.right>innerWidth+1||r.width<20||r.top<0}),l);
