@@ -47,7 +47,7 @@ function cricketHtml(m,j,over){
   const live=G.ps.map((p,i)=>i===G.cur&&!over?j.mk:p.mk);
   const head=CR.map(n=>{const dead=live.every(mk=>mk[n]>=3);return`<span class="h${dead?' dead':''}">${n===25?'B':n}</span>`}).join('')+'<span class="h p">Pkt</span>';
   const rows=G.ps.map((p,i)=>{const now=!over&&i===G.cur;
-    return`<span class="who${now?' now':''}">${esc(p.name)}</span>`+CR.map(n=>{const k=live[i][n];return`<span class="c${k>=3?' shut':''}" aria-label="${n===25?'Bull':n}: ${k>=3?'zu':k+' von 3'}">${markSvg(k)}</span>`}).join('')+
+    return`<span class="who${now?' now':''}${p.name.length>8?' lang':''}">${esc(p.name)}</span>`+CR.map(n=>{const k=live[i][n];return`<span class="c${k>=3?' shut':''}" aria-label="${n===25?'Bull':n}: ${k>=3?'zu':k+' von 3'}">${markSvg(k)}</span>`}).join('')+
       // Punkte-Spalte: nur auf kleinen Handys sichtbar (css/klein.css), dort ersetzt sie die Zeilen im Scoreboard
       `<span class="p${now?' now':''}${over&&i===G.over?' win':''}" aria-label="Punkte: ${m.tile(G,p,i,j).big}">${m.tile(G,p,i,j).big}</span>`}).join('');
   return`<div class="crk" role="table" aria-label="Cricket"><span class="h"></span>${head}${rows}</div>`}

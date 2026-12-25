@@ -79,6 +79,8 @@
   #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk .who{font-size:28px;line-height:var(--reihe)}
   #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk svg{width:44px;width:var(--zif);height:44px;height:var(--zif)}
   #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk>.h:not(.p){font-size:var(--zif)}
+  #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk .c:not(.shut) svg{transform:scale(1.3)}
+  #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk .who.lang{font-size:21px}
   #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk>.p{font-size:min(8cqw,calc(var(--reihe)*.7))!important}
   #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk>.h.p{font-size:22px!important}
 }
