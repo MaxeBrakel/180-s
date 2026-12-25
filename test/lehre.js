@@ -8,6 +8,7 @@ await p.evaluate(()=>{$('eName').value='Test';ACT.esave();closeModal();
   // Statistik eines Spielers: n Kamera-Pfeile auf T20 mit Streuung sd und Versatz mx/my, D Doppelversuche und C Chancen mit Quote q
   window.spieler=(n,sd,mx=0,my=0,D=0,q=0)=>{const e={n:0,ex:0,sg:0,st:0,sr:0,st2:0,sr2:0,nb:{},pts:[]};for(let i=0;i<n;i++){const x=mx+g()*sd,y=my+g()*sd,d=hitAt(x,103+y);e.n++;e.st+=x;e.sr+=y;e.st2+=x*x;e.sr2+=y*y;e.nb[d.n]=(e.nb[d.n]||0)+1;if(d.n===20&&d.m){e.sg++;if(d.m===3)e.ex++}e.pts.push([Math.round(x),Math.round(y),1,1,0,1]);if(e.pts.length>80)e.pts.shift()}
     let h=0;for(let i=0;i<D;i++)if(r()<q)h++;return{id:'x',st:{co:n?{T20:e}:{},dbl:D?{20:[D,h]}:{},coA:D,coH:h,avgs:[]}}};
+  window.normal=g;
   window.anteil=(L,f,...a)=>{let k=0;for(let i=0;i<L;i++)if(f(coachAnalyse(spieler(...a)).list))k++;return k/L}});
 const F=await p.evaluate(()=>{const zug=l=>l.some(w=>w.id==='side'||w.id==='vert'),o={falsch:[],n24:[]};
   for(const sd of[9,12,16,22,30]){o.n24.push(anteil(400,l=>l.length>0,24,sd,0,0,24,.2));for(const n of[30,80,300])o.falsch.push([sd,n,anteil(600,zug,n,sd)])}
@@ -22,9 +23,9 @@ const F=await p.evaluate(()=>{const zug=l=>l.some(w=>w.id==='side'||w.id==='vert
   o.getippt=[zug(tipp.list),tipp.m.zug.n,tipp.list.some(w=>w.id==='dbl')&&tipp.list.some(w=>w.id==='co')];o.alt=[2,5].map(k=>zug(her(q=>q.slice(0,k)).list));
   o.misch=[zug(her((q,i)=>i<29?q:[...q.slice(0,5),0]).list),her((q,i)=>i<40?[0,0,1,1,0,1]:[q[0]*3,q[1],1,1,0,0]).m.zug.x,zug(her((q,i)=>i<40?q:[14,0,1,1,0,0]).list)];
   // 45er-Hinweis je Spielstärke: a Schnitt, Streuung passend dazu wie bei den Bots, zehn Matches mit Tagesform. quer: Streuung zur Seite mal so groß
-  const eng=(a,n,L,mx=0,matches=10,id='nb20')=>{let k=0;for(let i=0;i<L;i++){const w=spieler(n,Stil.sigma(a),mx);w.st.avgs=Array.from({length:matches},(_,i)=>[i,a+g()*8]);if(coachAnalyse(w).list.some(q=>q.id===id))k++}return k/L};
+  const eng=(a,n,L,mx=0,matches=10,id='nb20')=>{let k=0;for(let i=0;i<L;i++){const w=spieler(n,Stil.sigma(a),mx);w.st.avgs=Array.from({length:matches},(_,i)=>[i,a+normal()*8]);if(coachAnalyse(w).list.some(q=>q.id===id))k++}return k/L};
   o.eng=[35,45,55,65,75].flatMap(a=>[80,300].map(n=>[a,n,eng(a,n,400)]));o.engZug=[eng(65,300,300,12),eng(55,300,300,16)];o.engOhne=eng(55,300,100,16,4);
-  o.tri=[35,45,55,65,75].flatMap(a=>[80,300].map(n=>[a,n,eng(a,n,400,0,10,'tr20')]));o.triZug=[eng(65,300,300,26,10,'tr20'),eng(55,300,300,26,10,'tr20')];let t19=0;for(let i=0;i<200;i++){const w=spieler(150,Stil.sigma(75));w.st.co.T20.n*=2;w.st.avgs=Array.from({length:10},(_,i)=>[i,75+g()*8]);if(coachAnalyse(w).list.some(q=>q.id==='tr20'))t19++}o.tri19=t19/200;o.triOhne=eng(55,300,100,22,4,'tr20');
+  o.tri=[35,45,55,65,75].flatMap(a=>[80,300].map(n=>[a,n,eng(a,n,400,0,10,'tr20')]));o.triZug=[eng(65,300,300,26,10,'tr20'),eng(55,300,300,26,10,'tr20')];let t19=0;for(let i=0;i<200;i++){const w=spieler(150,Stil.sigma(75));w.st.co.T20.n*=2;w.st.avgs=Array.from({length:10},(_,i)=>[i,75+normal()*8]);if(coachAnalyse(w).list.some(q=>q.id==='tr20'))t19++}o.tri19=t19/200;o.triOhne=eng(55,300,100,22,4,'tr20');
   const w5=spieler(300,Stil.sigma(60),14);w5.st.avgs=Array.from({length:10},(_,i)=>[i,60]);o.engText=coachAnalyse(w5).list.find(q=>q.id==='nb20');
   const w6=spieler(300,Stil.sigma(65),30);w6.st.avgs=w5.st.avgs.map(([i])=>[i,65]);o.triText=coachAnalyse(w6).list.find(q=>q.id==='tr20');return o});
 ok(F.n24.every(v=>v===0),'nach 24 Pfeilen und 24 Doppelversuchen: kein Urteil',F.n24);

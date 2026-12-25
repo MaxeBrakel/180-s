@@ -141,7 +141,8 @@ const close=pg=>pg.ctx.close();
   console.log('Tageswechsel, Mitternacht, Sommerzeit, Determinismus');
   {const pg=await fresh(b,Date.UTC(2026,2,28,22,59,0)); // 28.03.2026 23:59 MEZ, Nacht der Zeitumstellung
     const r=await pg.evaluate(()=>{const o={},p=me();
-      o.k1=dayKey();const q1=quests(p).map(q=>q.id);setQ(q1);solo('scoring');play();o.prog1=qv().map(q=>q.v);
+      // Feste Aufgaben: In rund 12 von 100 Fällen zieht ein Einsteiger drei, die Würfe auf die 20 nicht füllen (Checkout, Doppel, Bull, Sieg, Bot)
+      o.k1=dayKey();setQ(['darts','prac','trip']);solo('scoring');play();o.prog1=qv().map(q=>q.v);
       __setNow(Date.UTC(2026,2,28,23,0,30));o.k2=dayKey();o.y2=yday();const q2=qv();o.q2=q2;
       __setNow(Date.UTC(2026,2,29,0,59,0));o.k3=dayKey();o.same3=qv().map(q=>q.id).join()===q2.map(q=>q.id).join(); // 01:59 MEZ
       __setNow(Date.UTC(2026,2,29,1,1,0));o.k4=dayKey();o.same4=qv().map(q=>q.id).join()===q2.map(q=>q.id).join(); // 03:01 MESZ
@@ -149,16 +150,19 @@ const close=pg=>pg.ctx.close();
       __setNow(Date.UTC(2026,2,29,22,0,30));o.k6=dayKey();o.y6=yday();o.new6=qv();
       // Gleicher Tag = gleiche Auswahl (auch neu erzeugt), verschiedene Tage nicht immer gleich
       const a=qv().map(q=>q.id).join();delete p.q;o.det=qv().map(q=>q.id).join()===a;
-      const sets=new Set();const d=new Date(2026,9,1);for(let i=0;i<31;i++){__setNow(+d+12*36e5);delete p.q;sets.add(quests(p).map(q=>q.id).sort().join());d.setDate(d.getDate()+1)}o.distinct=sets.size;
+      // 40 feste Spieler: Ein einzelner liegt auch bei fairer Auslosung in 18 von 100 Fällen unter 25 (im Mittel 26 von 31)
+      const pid=p.id;let summe=0;o.je={};for(let k=0;k<40;k++){p.id='spieler'+k;const sets=new Set();const d=new Date(2026,9,1);for(let i=0;i<31;i++){__setNow(+d+12*36e5);delete p.q;const l=quests(p).map(q=>q.id);l.forEach(q=>o.je[q]=(o.je[q]||0)+1);sets.add(l.sort().join());d.setDate(d.getDate()+1)}summe+=sets.size}
+      p.id=pid;delete p.q;o.distinct=summe/40;o.anteil=Object.values(o.je).map(v=>v/1240);
       // Herbst-Umstellung (25.10.): Vortag korrekt
       __setNow(Date.UTC(2026,9,25,23,30));o.k7=dayKey();o.y7=yday();
       return o});
-    ok(r.k1==='2026-03-28'&&r.prog1.some(v=>v>0),'Tag 1: Fortschritt gesammelt',[r.k1,r.prog1]);
+    ok(r.k1==='2026-03-28'&&r.prog1.every(v=>v>0),'Tag 1: Fortschritt gesammelt',[r.k1,r.prog1]);
     ok(r.k2==='2026-03-29'&&r.y2==='2026-03-28'&&r.q2.every(q=>q.v===0&&!q.done),'Nach Mitternacht: neue Aufgaben, Fortschritt nicht übernommen',r.q2);
     ok(r.k3===r.k2&&r.k4===r.k2&&r.k5===r.k2&&r.same3&&r.same4&&r.same5,'Zeitumstellung (02:00 -> 03:00): gleicher Tag, gleiche Aufgaben',[r.k3,r.k4,r.k5]);
     ok(r.k6==='2026-03-30'&&r.y6==='2026-03-29'&&r.new6.every(q=>q.v===0),'Nächster Tag nach der Umstellung erkannt',[r.k6,r.y6]);
     ok(r.det,'Gleicher Tag liefert dieselbe Auswahl');
-    ok(r.distinct>=25,'Verschiedene Tage, verschiedene Auswahl ('+r.distinct+' von 31)');
+    ok(r.distinct>=25,'Verschiedene Tage, verschiedene Auswahl (im Mittel '+r.distinct+' von 31)');
+    ok(r.anteil.length===9&&r.anteil.every(v=>v>.28&&v<.39),'Jede Aufgabe kommt gleich oft dran, etwa an jedem dritten Tag',r.je);
     ok(r.k7==='2026-10-26'&&r.y7==='2026-10-25','Herbst-Umstellung: Tag und Vortag korrekt',[r.k7,r.y7]);
     await close(pg)}
 
