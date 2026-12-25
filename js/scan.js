@@ -62,7 +62,7 @@ function los(a){ende();art=a;t0=last=performance.now();takt=[];lauf()}
 // Nach der ersten vergeblichen Suche sucht die App alle paar Sekunden still weiter, dann soll nichts mehr aufblitzen.
 // Kommt keine Antwort mehr, hört der Fächer von selbst auf, damit er das Netz nie auf Dauer verdeckt
 let suchT=0,vonHand=false,alt=null;
-function such(an,hand){clearTimeout(suchT);let s=$('scanSuch');if(!an){s?.remove();return}vonHand=!!hand;const box=$('camBox');if(!box||leise&&!hand)return;
+function such(an,hand){clearTimeout(suchT);let s=$('scanSuch');if(!an){s?.remove();return}vonHand=!!hand;const box=$('camBox');if(!box||leise&&!hand&&!s)return;
   suchT=setTimeout(such,6000,false);if(s)return;
   s=document.createElement('div');s.id='scanSuch';s.setAttribute('aria-hidden','true');s.style.setProperty('--d',Math.ceil(Math.hypot(box.clientWidth,box.clientHeight))+'px');s.innerHTML='<i></i><i></i>';box.append(s)}
 // Stilles Nachsuchen leuchtet nur auf, wenn das Netz sichtbar gewandert ist
