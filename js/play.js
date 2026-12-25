@@ -53,7 +53,8 @@ function legList(G){
 const _vs=vSummary;
 vSummary=function(){let h=_vs.apply(this,arguments);if(!G||G.mode!=='x01')return h;
   h=h.replace(/<section class="card tscroll">[\s\S]*?<\/section>/,()=>statTable(G)+legList(G));
-  if(MODES.x01.multi&&G.ps.length>1){const sc=G.o.sets?G.ps.map(q=>q.sets||0):G.ps.map(q=>q.legs);
+  if(MODES.x01.multi&&G.ps.length>1){const sc=G.o.sets?G.ps.map(q=>q.sets||0):G.ps.map(q=>q.legs);if(sc.length===2&&G.over===1)sc.reverse();   // Zu zweit steht der Sieger vorn, wie im Bild zum Teilen
+    
     h=h.replace('</h1>',()=>`</h1>${sc.length<5?`<div class="mscore num">${sc.join(' : ')}</div>`:''}<small class="soft">${esc(MODES.x01.label(G))}</small>`)}
   return h};
 
