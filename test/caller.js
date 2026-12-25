@@ -23,6 +23,11 @@ k=await sag(()=>callScore(180),1);ok(k.join()==='s180','180 wird angesagt',k);
 k=await sag(()=>callScore(0),1);ok(k.join()==='noscore','keine Punkte: No score',k);
 k=await sag(()=>{Caller.thorsten.state.leg=G.leg;callScore(85);say(cur().name+', du brauchst 121',undefined,undefined,true)},2);ok(k.join()==='s085,n121','nach der Punktzahl folgt You require 121',k);
 const t=await p.evaluate(()=>Caller.thorsten.played.map(x=>[x.start,x.end]));ok(t.length===2&&t[1][0]>=t[0][1],'beide überlappen nicht',t);
+// Die 180 ist länger als die anderen Ansagen: der Rest wartet, die nächste Punktzahl bricht sie sofort ab
+k=await sag(()=>{Caller.thorsten.state.leg=G.leg;callScore(180);say(cur().name+', du brauchst 121',undefined,undefined,true)},2);ok(k.join()==='s180,n121','nach der 180 folgt You require 121',k);
+{const z=await p.evaluate(()=>Caller.thorsten.played.map(x=>[x.start,x.end]));ok(z.length===2&&z[1][0]>=z[0][1]&&z[0][1]-z[0][0]>4,'die 180 läuft ganz aus, erst dann die nächste Ansage',z)}
+k=await sag(async()=>{callScore(180);await new Promise(r=>setTimeout(r,1500));callScore(60)},2);
+{const z=await p.evaluate(()=>Caller.thorsten.played.map(x=>[x.start,x.end]));ok(k.join()==='s180,s060'&&z[1][0]>=z[0][1]&&z[0][1]-z[0][0]<2.5,'schnelles Weiter: die nächste Punktzahl löst die 180 ab',[k,z])}
 k=await sag(()=>say('Überworfen'),1);ok(k.join()==='bust','Bust',k);
 k=await sag(()=>say('Game shot! Tom'),1);ok(k.join()==='leg1','erstes Leg',k);
 k=await sag(()=>{G.ps[1].legs=1;say('Game shot! Tom')},1);ok(k.join()==='leg2','zweites Leg',k);

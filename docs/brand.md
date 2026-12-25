@@ -82,3 +82,4 @@ Neue Knöpfe prüft `node test/springen.js`, verschluckte Tipps und schnelle Wec
 
 ## Stimme
 Standard ist der englische Caller George (`audio/caller/george`, erzeugt mit `tools/caller_george.py`), Deutsch mit Thorsten bleibt wählbar.
+Die 180 (`s180.mp3`) ist eine eigene Mischung aus Stimme, Hall und Publikum und kommt nicht aus dem Skript. Nicht neu erzeugen. Stimme: Qwen3-TTS (Apache 2.0), keine echte Person. Publikum: nur CC0 von Freesound. Die App spielt zur 180 kein weiteres Publikum, sonst wäre es doppelt.
