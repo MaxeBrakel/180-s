@@ -830,7 +830,7 @@ class Watcher{
       // Ein dunkler Ärmel vor dunkler Scheibe ändert nur wenig: Von dem Fleck aus auch schwächeren Änderungen folgen. Führen sie zum Rand, war es ein Arm
       if(!nah){const q=b.q;for(const i of q)v[i]=4;for(let h=0;h<q.length&&!nah;h++){const x=q[h]%nx,y=q[h]/nx|0;nah=rand(x,y);for(let d=-1;d<=1;d++)for(let c=-1;c<=1;c++){const u=x+c,w=y+d,i=w*nx+u;if(u>=0&&w>=0&&u<nx&&w<ny&&v[i]&&v[i]!==4){v[i]=4;q.push(i)}}}}
       return{t:T/pf,m,y:b.y,rand:nah,seite:b.r&2}})}
-  out(){this.ad=[];this.wait=false;this.cb.takeout()}
+  out(){this.ad=[];this.prQ=null;this.wait=false;this.cb.takeout()}
   // Weiterer Umkreis um die Scheibe
   weit(){const cal=this.cal;
     if(this.oC!==cal){this.oC=cal;let x0=cal.w,x1=0,y0=cal.h,y1=0;for(let i=0;i<36;i++){const a=i*Math.PI/18,p=Vision.map(cal.H,340*Math.sin(a),340*Math.cos(a));x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
@@ -879,7 +879,7 @@ class Watcher{
       // Feinabgleich der umgerechneten Leerreferenz mit dem aktuellen Bild
       S.track(S.level(w0));if(S.ok){B=Stab.mul(B,S.H);B=B.map(v=>v/B[8])}S.H=H0;S.hist=[];S.disp=0;S.ok=true;
       this.empty=Stab.warp(this.empty,old.w,old.h,B,this.cal.roi);this.refI=d.slice();this.softE=true;this.softR=false}
-    this.quiet=0;this.cb.state(this.pull?'pull':'ready')}
+    this.quiet=0;this.pa=this.prQ=this.ruhG=null;this.dRuh=0;this.cb.state(this.pull?'pull':'ready')}   // Ruhebild und Bewegung stammen aus der alten Lage, daran lässt sich kein Abpraller erkennen
 }
 // Einhängepunkte für die Kamera-Steuerung: Einrichtung nachgeführt / Scheibe nach Stoß neu suchen
 Watcher.recal=null;Watcher.relocate=null;Watcher.note=null;
