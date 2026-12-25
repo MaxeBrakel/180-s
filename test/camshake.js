@@ -101,7 +101,7 @@ let fails=0;const res={};const ok=(c,msg,key)=>{console.log((c?'  ok   ':'  FAIL
   await newGame();await jitter([]);await p.evaluate(()=>Cam.rearm());
   const tr=await ready(2000/SLOW*1.0+2000);console.log('     Bereit nach',tr,'ms');ok(tr!==false&&tr<=2600,'unter Zittern schnell „Bereit“',"a");
   {const q=[];for(let i=0;i<15;i++){await p.waitForTimeout(200);q.push(await p.evaluate(()=>Cam.st+'/'+JSON.stringify(Cam.w.last)))}ok(q.every(x=>x.startsWith('ready')),'bleibt „Bereit“ '+q.join(' '),'a')}
-  if(process.env.ONLY_A)process.exit(0);
+  if(process.env.ONLY_A)process.exit(fails?1:0);
   await throwAt(20,3,-4,'T20','a',{});await throwAt(20,3,0,'T20','a',{});await throwAt(5,1,0,'5','a',{});
   ok(await pull({}),'Ziehen unter Zittern schaltet weiter','a');let s=await st();ok(s.rem[0]===176&&s.cur===1,`Rest 176 (${s.rem})`,'a');
 

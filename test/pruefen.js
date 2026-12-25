@@ -1,6 +1,6 @@
 // Testmodus: ganze Aufnahmen speichern, stumme Bilder, Prüfen am Foto, Datei. Mit echten Fotos (nur lokal). Aufruf: node test/pruefen.js URL [datei.json]
 const fs=require('fs'),path=require('path'),{chromium}=require('playwright');const URL=process.argv[2]||'http://localhost:8099/',R=path.join(__dirname,'bench/real/zoom/');
-if(!fs.existsSync(R+'a3leer.jpg')){console.log('keine echten Fotos vorhanden, übersprungen');process.exit(0)}
+if(!fs.existsSync(R+'a3leer.jpg')){console.log('ÜBERSPRUNGEN: keine echten Fotos vorhanden, nichts geprüft');process.exit(77)}
 let bad=0;const ok=(b,t)=>{console.log(b?'  ok  ':'  FEHLER',t);if(!b)bad++};
 (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:2});p.on('pageerror',e=>{console.log('Seitenfehler',e.message);bad++});await p.goto(URL);await p.waitForFunction(()=>window.Pruefen&&window.CamLog);
  const us=['a3leer','a3p0','a3p1','a3p2'].map(n=>'data:image/jpeg;base64,'+fs.readFileSync(R+n+'.jpg').toString('base64'));

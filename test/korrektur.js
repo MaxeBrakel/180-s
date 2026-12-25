@@ -1,6 +1,7 @@
 // Spielt eine Kamera-Datei aus der App nach: was wurde gelesen, was war richtig, was liest der heutige Stand?
 // Aufruf: U=http://localhost:8099/ node test/korrektur.js datei.json [--bilder ordner]
 const fs=require('fs'),path=require('path'),{chromium}=require('playwright');
+if(!process.argv[2]||/^https?:/.test(process.argv[2])){console.log('ÜBERSPRUNGEN: keine Kamera-Datei angegeben, nichts geprüft');process.exit(77)}
 (async()=>{const o=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),k=process.argv.indexOf('--bilder'),dir=k>0?process.argv[k+1]:null;
  if(!o||o.art!=='180s-kamera'||!Array.isArray(o.aufnahmen))throw Error('keine Kamera-Datei');
  console.log(`Stand ${o.build}, Bild ${o.bild.join('x')}, ${o.aufnahmen.length} Aufnahmen`);
