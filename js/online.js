@@ -471,12 +471,14 @@ function vOnline(){
   const pres=ids.filter(here).length;
   const opt=(k,vals,lbl)=>`<div class="col on-opt"><span class="label">${lbl}</span><div class="opts">${vals.map(([v,n])=>`<button data-act="onOpt" data-k="${k}" data-v="${v}" aria-pressed="${o[k]==v}" ${host&&!running?'':'disabled'}>${n}</button>`).join('')}</div></div>`;
   const row=id=>{const m=id===myId?cleanMeta(meMeta()):(ON.pres[id]||r.meta[id]);const on=here(id);
-    return`<div class="li on-p ${on?'':'off'}"><span class="on-av">${m?avatarSvg(m.av,{shirt:m.sh}):''}</span><div class="grow"><b>${esc(id===myId?cleanName(me()?.name):nameOf(id))}${id===myId?' <span class="on-tag">Du</span>':''}</b><small>${id===r.host?'Gastgeber · ':''}${m?'LV '+m.lv+' · ':''}${on?'verbunden':'getrennt'}</small></div></div>`};
+    return`<div class="li on-p ${on?'':'off'}"><span class="on-av">${m?avatarSvg(m.av,{shirt:m.sh}):''}</span><div class="grow"><b>${esc(id===myId?cleanName(me()?.name):nameOf(id))}${id===myId?' <span class="on-tag">Du</span>':''}</b><small>${id===r.host?'Gastgeber · ':''}${m?'Level '+m.lv+' · ':''}${on?'verbunden':'getrennt'}</small></div></div>`};
   const link=location.origin+location.pathname+'?join='+r.code;
   let qr='';try{const q=qrcode(0,'M');q.addData(link);q.make();qr=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch{}
   const startBtn=r.status==='bull'?`<button class="btn-acc" data-act="onBull">${r.bull?.order.includes(myId)?'Zum Ausbullen':'Beim Ausbullen zuschauen'}</button>`:running?`<button class="btn-acc" data-act="onToGame">${seated()?'Zum Spiel':'Zuschauen'}</button>`
-    :auth?`<button class="btn-acc" data-act="onStart" ${pres>=2?'':'disabled'}>${inGame?'Revanche':'Anwurf'}</button>${pres<2?'<p class="soft on-wait">Warte auf mindestens einen Mitspieler.</p>':''}`
-    :`<p class="soft on-wait">Warte, bis ${esc(nameOf(authority()))} ${inGame?'die Revanche':'das Spiel'} startet.</p>`;
+    :auth?`<button class="btn-acc" data-act="onStart" ${pres>=2?'':'disabled'}>${inGame?'Revanche':'Anwerfen'}</button>`
+    :'';
+  // Was gespielt wird, wie viele da sind und worauf gewartet wird, klebt wie auf der Seite Spielen unten
+  const art=o.mode==='x01'?`${o.start} · ${{1:'Single',2:'Double',3:'Master'}[o.out]||'Double'} Out`:'Cricket',warte=r.status==='bull'||running?'':!auth?`Warte, bis ${esc(nameOf(authority()))} ${inGame?'die Revanche':'das Spiel'} startet`:pres<2?'Warte auf einen Mitspieler':`${pres} Spieler dabei`;
   return`<div class="wrap col on-wrap">
   <div class="row"><h1 class="on-h1 grow">Warteraum</h1><span class="cdot ${ON.conn==='on'?'ok':'wait'}" title="${ON.conn==='on'?'verbunden':'verbindet'}"></span></div>
   <section class="card col on-card on-invite"><span class="label">Einladungscode</span>
@@ -491,8 +493,8 @@ function vOnline(){
     ${opt('clock',CLOCKS.map(c=>[c,c?c+' s':'Aus']),'Wurfuhr je Aufnahme')}
     ${opt('first',[['rand','Zufall'],['list','Liste'],['bull','Ausbullen']],'Wer fängt an')}</section>
   <button id="onBildS" class="li ${SET.onBild?'on':''}" data-act="nahAn" data-k="onBild"><div class="grow"><b>Meine Scheibe zeigen</b><small>Mit Kamera: Die anderen sehen nach jedem Pfeil ein Foto deiner Scheibe. Nichts wird gespeichert.</small></div><span class="chip ${SET.onBild?'acc':''}">${SET.onBild?'An':'Aus'}</span></button>
-  ${startBtn}
-  <button class="btn-ghost" data-act="onLeave">Raum verlassen</button></div>`}
+  <button class="btn-ghost" data-act="onLeave">Raum verlassen</button>
+  <div class="sp-los"><p class="sp-was"><b>${art}</b><small class="on-wait" role="status">${warte||(running?'Das Spiel läuft':'Ausbullen')}</small></p>${startBtn}</div></div>`}
 
 Object.assign(ACT,{
   onOpen:()=>go('online'),

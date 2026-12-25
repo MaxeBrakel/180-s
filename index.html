@@ -2,8 +2,8 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="261225092749">
-<meta name="figur" content="4bf53220bd">
+<meta name="build" content="261225104212">
+<meta name="figur" content="718f66e3a6">
 <title>180's</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#22337a">
@@ -15,31 +15,32 @@
 <meta name="description" content="180's: Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
 <link rel="preload" href="css/fonts/Figtree-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="css/fonts/Anton.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/brand.css?v=261225092749">
-<link rel="stylesheet" href="css/fonts.css?v=261225092749">
-<link rel="stylesheet" href="css/app.css?v=261225092749">
-<link rel="stylesheet" href="css/components.css?v=261225092749">
-<link rel="stylesheet" href="css/play.css?v=261225092749">
-<link rel="stylesheet" href="css/playercard.css?v=261225092749">
-<link rel="stylesheet" href="css/home.css?v=261225092749">
-<link rel="stylesheet" href="css/icons.css?v=261225092749">
-<link rel="stylesheet" href="css/game.css?v=261225092749">
-<link rel="stylesheet" href="css/caller.css?v=261225092749">
-<link rel="stylesheet" href="css/shop.css?v=261225092749">
-<link rel="stylesheet" href="css/werkstatt.css?v=261225092749">
-<link rel="stylesheet" href="css/online.css?v=261225092749">
-<link rel="stylesheet" href="css/camlink.css?v=261225092749">
-<link rel="stylesheet" href="css/einwerfen.css?v=261225092749">
-<link rel="stylesheet" href="css/klein.css?v=261225092749">
-<link rel="stylesheet" href="css/tafel.css?v=261225092749">
-<link rel="stylesheet" href="css/bull.css?v=261225092749">
-<link rel="stylesheet" href="css/start.css?v=261225092749">
-<link rel="stylesheet" href="css/quote.css?v=261225092749">
-<link rel="stylesheet" href="css/turnier.css?v=261225092749">
-<link rel="stylesheet" href="css/farbe.css?v=261225092749">
-<link rel="stylesheet" href="css/jubel.css?v=261225092749">
-<link rel="stylesheet" href="css/lesbar.css?v=261225092749">
-<link rel="stylesheet" href="css/schnell.css?v=261225092749">
+<link rel="stylesheet" href="css/brand.css?v=261225104212">
+<link rel="stylesheet" href="css/fonts.css?v=261225104212">
+<link rel="stylesheet" href="css/app.css?v=261225104212">
+<link rel="stylesheet" href="css/components.css?v=261225104212">
+<link rel="stylesheet" href="css/play.css?v=261225104212">
+<link rel="stylesheet" href="css/playercard.css?v=261225104212">
+<link rel="stylesheet" href="css/home.css?v=261225104212">
+<link rel="stylesheet" href="css/icons.css?v=261225104212">
+<link rel="stylesheet" href="css/game.css?v=261225104212">
+<link rel="stylesheet" href="css/caller.css?v=261225104212">
+<link rel="stylesheet" href="css/shop.css?v=261225104212">
+<link rel="stylesheet" href="css/werkstatt.css?v=261225104212">
+<link rel="stylesheet" href="css/online.css?v=261225104212">
+<link rel="stylesheet" href="css/camlink.css?v=261225104212">
+<link rel="stylesheet" href="css/einwerfen.css?v=261225104212">
+<link rel="stylesheet" href="css/klein.css?v=261225104212">
+<link rel="stylesheet" href="css/tafel.css?v=261225104212">
+<link rel="stylesheet" href="css/bull.css?v=261225104212">
+<link rel="stylesheet" href="css/start.css?v=261225104212">
+<link rel="stylesheet" href="css/quote.css?v=261225104212">
+<link rel="stylesheet" href="css/turnier.css?v=261225104212">
+<link rel="stylesheet" href="css/farbe.css?v=261225104212">
+<link rel="stylesheet" href="css/jubel.css?v=261225104212">
+<link rel="stylesheet" href="css/lesbar.css?v=261225104212">
+<link rel="stylesheet" href="css/schnell.css?v=261225104212">
+<link rel="stylesheet" href="css/farben.css?v=261225104212">
 </head>
 <body>
 <header id="top">
@@ -54,10 +55,11 @@
 <div id="toast" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 <video id="video" playsinline muted autoplay disablepictureinpicture style="position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none"></video>
-<script src="js/icons.js?v=261225092749"></script>
-<script src="js/coins.js?v=261225092749"></script>
-<script src="js/trikot.js?v=261225092749"></script>
-<script src="js/start.js?v=261225092749"></script>
+<script src="js/icons.js?v=261225104212"></script>
+<script src="js/coins.js?v=261225104212"></script>
+<script src="js/trikot.js?v=261225104212"></script>
+<script src="js/gaeste.js?v=261225104212"></script>
+<script src="js/start.js?v=261225104212"></script>
 <script>
 /* ---------- Scheibe ---------- */
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -1101,7 +1103,7 @@ P=P.filter((p,i)=>P.findIndex(q=>q.id===p.id)===i);if(typeof active!=='string'||
 const me=()=>P.find(p=>p.id===active)||P[0]||null;
 const prof=id=>P.find(p=>p.id===id);
 const saveP=()=>{store.set('profiles',P);store.set('active',active)};
-const partAv=pt=>pt.kind==='bot'?avatarSvg(BOTS[pt.bot].av,{shirt:BOTS[pt.bot].sh}):pt.kind==='p'&&prof(pt.pid)?avatarSvg(prof(pt.pid).av,prof(pt.pid).eq):window.OnBild?.look(pt)?avatarSvg(OnBild.look(pt).av,OnBild.look(pt).eq):avatarSvg({skin:1,hair:'cap',hc:0,beard:'ohne',eyes:'ohne'},{shirt:'sh_white'});
+const partAv=pt=>pt.kind==='bot'?avatarSvg(BOTS[pt.bot].av,{shirt:BOTS[pt.bot].sh}):pt.kind==='p'&&prof(pt.pid)?avatarSvg(prof(pt.pid).av,prof(pt.pid).eq):window.OnBild?.look(pt)?avatarSvg(OnBild.look(pt).av,OnBild.look(pt).eq):(g=>avatarSvg(g.av,g.eq))(Gaeste.figur(pt));
 const titleOf=p=>p?.eq?.title?item(p.eq.title)?.n:null;
 
 /* ---------- Tagesaufgaben, Erfolge ---------- */
@@ -1756,7 +1758,7 @@ function avgChart(a){if(a.length<2)return'<p class="soft">Ab zwei X01-Spielen si
 function heatDots(h){if(!h.length)return'<text y="8" text-anchor="middle" fill="#fff" font-size="30">Noch keine Treffer</text>';return h.slice(-800).map(([x,y])=>`<circle cx="${x}" cy="${-y}" r="7" fill="#ff3d5e" opacity=".22"/>`).join('')+h.slice(-800).map(([x,y])=>`<circle cx="${x}" cy="${-y}" r="1.6" fill="#ffc93c"/>`).join('')}
 function settingsModal(){openModal(`<h2>Einstellungen</h2><div class="list" style="margin-top:14px">
   ${[['voice','Sprachansage','Punkte und Finishes ansagen'],['sfx','Geräusche','Treffer und zwei Töne, sobald die Scheibe nach dem Ziehen frei ist'],['mini','Kamerabild im Spiel','Kleines Livebild unter der Scheibe']].map(([k,n,d])=>`<button class="li ${SET[k]?'on':''}" data-act="toggle" data-k="${k}"><div class="grow"><b>${n}</b><small>${d}</small></div><span class="chip ${SET[k]?'acc':''}">${SET[k]?'An':'Aus'}</span></button>`).join('')}
-  ${TTS?`<button class="li" data-act="voicePick"><div class="grow"><b>Stimme</b><small>${esc(voiceLabel())}</small></div><span class="chip">Wechseln</span></button>`:''}
+  ${TTS?`<button class="li" data-act="voicePick"><div class="grow"><b>Ersatzstimme</b><small>${esc(voiceLabel())}</small></div><span class="chip">Wechseln</span></button>`:''}
   <button class="li" data-act="volPick"><div class="grow"><b>Lautstärke der Ansage</b><small>Gilt für Computerstimme und eigene Aufnahmen</small></div><span class="chip">${(VOL.find(v=>v[0]===SET.vol)||VOL[0])[1]}</span></button>
   <button class="li" data-act="delprof"><div class="grow"><b class="hot">Spieler löschen</b><small>Entfernt ${esc(me().name)} mit allen Statistiken</small></div></button></div>`)}
 function switchModal(){openModal(`<h2>Spieler wechseln</h2><div class="list" style="margin-top:14px">${P.map(p=>`<button class="li ${p.id===me().id?'on':''}" data-act="pickprof" data-id="${p.id}"><span style="width:48px;height:48px;flex:none">${avatarSvg(p.av,p.eq)}</span><div class="grow"><b>${esc(p.name)}</b><small>Level ${lvl(p.xp).l} · ${p.coins} Münzen</small></div></button>`).join('')}<button class="btn-acc" data-act="newprof">Neuer Spieler</button></div>`)}
@@ -1775,7 +1777,9 @@ function editorHtml(isNew){const e=EDIT,sw=(k,cols)=>`<div class="swatches">${co
   ${isNew?`<div class="col" style="gap:6px"><span class="label">Start-Outfit</span><div class="opts">${['sh_black','sh_white','sh_red'].map(id=>`<button data-act="eshirt" data-v="${id}" aria-pressed="${e.shirt===id}">${item(id).n}</button>`).join('')}</div></div>`:''}
   <p id="eMsg" class="hot" role="status"></p>
   <button class="btn-acc" data-act="esave">${isNew?'Spieler erstellen':'Speichern'}</button></div>`}
-function vOnboard(){if(window.Start?.zu())return Start.html();if(EDIT?.id)return`<div class="wrap col" style="max-width:620px"><h1 style="font-size:44px">Hallo ${esc(EDIT.name)}</h1><p class="soft">Dein Konto steht. Stell noch deine Figur ein, ändern kannst du sie jederzeit.</p><section class="card" id="edBox">${editorHtml(false)}</section></div>`;return`<div class="wrap col" style="max-width:620px"><span class="label" style="margin-top:12px">Willkommen bei</span><h1 style="font-size:64px">180<span class="acc">'s</span></h1><p class="soft">Erstelle deinen Spieler. Mit jedem Pfeil sammelst du XP, steigst auf und schaltest Outfits frei.</p><section class="card" id="edBox">${editorHtml(true)}</section></div>`}
+// Ein Schriftzug für die Marke: überall derselbe wie oben links
+const wortmarke=()=>document.querySelector('#logo svg')?.outerHTML||"180's";
+function vOnboard(){if(window.Start?.zu())return Start.html();if(EDIT?.id)return`<div class="wrap col" style="max-width:620px"><h1 style="font-size:44px">Hallo ${esc(EDIT.name)}</h1><p class="soft">Dein Konto steht. Stell noch deine Figur ein, ändern kannst du sie jederzeit.</p><section class="card" id="edBox">${editorHtml(false)}</section></div>`;return`<div class="wrap col" style="max-width:620px"><span class="label" style="margin-top:12px">Willkommen bei</span><h1 class="wortmarke" aria-label="180's">${wortmarke()}</h1><p class="soft">Erstelle deinen Spieler. Mit jedem Pfeil sammelst du XP, steigst auf und schaltest Outfits frei.</p><section class="card" id="edBox">${editorHtml(true)}</section></div>`}
 function refreshEditor(){const n=$('eName')?.value;if(n!=null)EDIT.name=n;if(view==='onboard')$('edBox').innerHTML=editorHtml(true);else openModal(`<h2 style="margin-bottom:14px">${EDIT.id?'Figur anpassen':'Neuer Spieler'}</h2>${editorHtml(!EDIT.id)}`)}
 function saveEditor(){const n=($('eName')?.value||'').trim();if(!n){$('eMsg').textContent='Wie heißt du? Trag oben deinen Spielernamen ein.';$('eName')?.focus();return}
   // Dein Konto hat Vorrang: Heißt nur ein alter Spieler ohne Konto auf diesem Gerät genauso, weicht der aus und bekommt eine Zahl
@@ -2139,49 +2143,50 @@ window.Start?.einbau();go(P.length?'home':'onboard');
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/three.min.js"></script>
 <script>/* Welche Figur? 'rund' = runde Figur (js/rund.js), 'mensch' = bisherige Figur (js/human.js mit den Daten aus avatar/). Nur dieser eine Wert schaltet um. */window.FIGUR='rund'</script>
-<script src="js/avatar3d.js?v=261225092749"></script>
-<script src="js/human.js?v=261225092749"></script>
-<script src="js/rund.js?v=261225092749"></script>
-<script src="js/look.js?v=261225092749"></script>
-<script src="js/game.js?v=261225092749"></script>
-<script src="js/pro.js?v=261225092749"></script>
-<script src="js/stil.js?v=261225092749"></script>
-<script src="js/coach.js?v=261225092749"></script>
-<script src="js/bots.js?v=261225092749"></script>
-<script src="js/camcheck.js?v=261225092749"></script>
-<script src="js/camzoom.js?v=261225092749"></script>
-<script src="js/camauto.js?v=261225092749"></script>
-<script src="js/match.js?v=261225092749"></script>
-<script src="js/zahlen.js?v=261225092749"></script>
-<script src="js/jubel.js?v=261225092749"></script>
-<script src="js/cheer.js?v=261225092749"></script>
-<script src="js/cloud.js?v=261225092749"></script>
-<script src="js/caller.js?v=261225092749"></script>
-<script src="js/shotclock.js?v=261225092749"></script>
-<script src="js/play.js?v=261225092749"></script>
-<script src="js/playercard.js?v=261225092749"></script>
-<script src="js/werkstatt.js?v=261225092749"></script>
-<script src="js/weg.js?v=261225092749"></script>
-<script src="js/turnier.js?v=261225092749"></script>
-<script src="js/online.js?v=261225092749"></script>
-<script src="js/camlink.js?v=261225092749"></script>
-<script src="js/bull.js?v=261225092749"></script>
-<script src="js/ki-netz.js?v=261225092749"></script>
-<script src="js/ki.js?v=261225092749"></script>
-<script src="js/camlog.js?v=261225092749"></script>
-<script src="js/pruefen.js?v=261225092749"></script>
-<script src="js/dienst.js?v=261225092749"></script>
-<script src="js/sammel.js?v=261225092749"></script>
-<script src="js/einwerfen.js?v=261225092749"></script>
-<script src="js/ton.js?v=261225092749"></script>
-<script src="js/nah.js?v=261225092749"></script>
-<script src="js/quote.js?v=261225092749"></script>
-<script src="js/runter.js?v=261225092749"></script>
-<script src="js/camlicht.js?v=261225092749"></script>
-<script src="js/legbild.js?v=261225092749"></script>
-<script src="js/nav.js?v=261225092749"></script>
-<script src="js/passt.js?v=261225092749"></script>
-<script src="js/bedienung.js?v=261225092749"></script>
+<script src="js/avatar3d.js?v=261225104212"></script>
+<script src="js/human.js?v=261225104212"></script>
+<script src="js/rund.js?v=261225104212"></script>
+<script src="js/look.js?v=261225104212"></script>
+<script src="js/game.js?v=261225104212"></script>
+<script src="js/pro.js?v=261225104212"></script>
+<script src="js/stil.js?v=261225104212"></script>
+<script src="js/coach.js?v=261225104212"></script>
+<script src="js/bots.js?v=261225104212"></script>
+<script src="js/camcheck.js?v=261225104212"></script>
+<script src="js/camzoom.js?v=261225104212"></script>
+<script src="js/camauto.js?v=261225104212"></script>
+<script src="js/match.js?v=261225104212"></script>
+<script src="js/zahlen.js?v=261225104212"></script>
+<script src="js/jubel.js?v=261225104212"></script>
+<script src="js/cheer.js?v=261225104212"></script>
+<script src="js/cloud.js?v=261225104212"></script>
+<script src="js/caller.js?v=261225104212"></script>
+<script src="js/shotclock.js?v=261225104212"></script>
+<script src="js/play.js?v=261225104212"></script>
+<script src="js/playercard.js?v=261225104212"></script>
+<script src="js/werkstatt.js?v=261225104212"></script>
+<script src="js/weg.js?v=261225104212"></script>
+<script src="js/turnier.js?v=261225104212"></script>
+<script src="js/online.js?v=261225104212"></script>
+<script src="js/camlink.js?v=261225104212"></script>
+<script src="js/bull.js?v=261225104212"></script>
+<script src="js/ki-netz.js?v=261225104212"></script>
+<script src="js/ki.js?v=261225104212"></script>
+<script src="js/camlog.js?v=261225104212"></script>
+<script src="js/pruefen.js?v=261225104212"></script>
+<script src="js/dienst.js?v=261225104212"></script>
+<script src="js/sammel.js?v=261225104212"></script>
+<script src="js/einwerfen.js?v=261225104212"></script>
+<script src="js/ton.js?v=261225104212"></script>
+<script src="js/nah.js?v=261225104212"></script>
+<script src="js/quote.js?v=261225104212"></script>
+<script src="js/runter.js?v=261225104212"></script>
+<script src="js/camlicht.js?v=261225104212"></script>
+<script src="js/legbild.js?v=261225104212"></script>
+<script src="js/nav.js?v=261225104212"></script>
+<script src="js/passt.js?v=261225104212"></script>
+<script src="js/bedienung.js?v=261225104212"></script>
+<script src="js/farben.js?v=261225104212"></script>
 <script>/* Zweite Sicherung gegen eingeschleusten Code: ab hier laufen nur noch eigene Dateien, keine Skripte im Text oder in Attributen (onclick="…"), Verbindungen nur zum eigenen Server.
    Steht absichtlich am Ende: Die eingebauten Skripte oben sind schon gelaufen. Fest im Kopf lädt der Browser alle Skripte nacheinander, der Start dauert dann fast dreimal so lang. */
 {const m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://asubokxviovyxrfuygil.supabase.co wss://asubokxviovyxrfuygil.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'";document.head.append(m)}</script>

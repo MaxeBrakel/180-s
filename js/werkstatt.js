@@ -114,7 +114,7 @@ function sichern(){S.neu[S.i]=false;merken(S.i);weg();toast('Trikot gespeichert 
 ACT.werkstatt=auf;
 
 /* ---------- Einlauf: Figuren zeigen kurz den Rücken ---------- */
-const wer=q=>{if(q.kind==='bot'){const b=BOTS[q.bot];return{av:b.av,eq:{shirt:b.sh}}}const p=q.kind==='p'?prof(q.pid):null;return p?{av:p.av,eq:p.eq}:{av:{skin:1,hair:'cap',hc:0,beard:'ohne',eyes:'ohne'},eq:{shirt:'sh_white'}}};
+const wer=q=>{if(q.kind==='bot'){const b=BOTS[q.bot];return{av:b.av,eq:{shirt:b.sh}}}const p=q.kind==='p'?prof(q.pid):null;return p?{av:p.av,eq:p.eq}:Gaeste.figur(q)};
 window.TrikotEinlauf={
   noetig:g=>g.ps.length===2&&g.ps.some(q=>T.dabei(wer(q).av)),derby:g=>g.ps.length===2&&T.derby(wer(g.ps[0]).av?.tr,wer(g.ps[1]).av?.tr),
   zeig(st,g){const t0=performance.now(),still=ruhig(),L=[...st.querySelectorAll('.pc-av')].map((e,i)=>{const w=wer(g.ps[i]),o=T.dabei(w.av),c=document.createElement('canvas');e.replaceChildren(c);return{m:A3D.mount(c,{...w,anim:'idle',mode:'einlauf'}),r:!!o&&(!!o.n||o.z!=null),i}});

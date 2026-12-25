@@ -1,0 +1,92 @@
+/* Alle Farben stehen in diesem ersten Block, zum Tauschen nur hier ändern.
+   Farben der Bereiche auf allen Seiten, dazu Profil, Shop und Einstellungen in Abschnitten (js/farben.js).
+   --bf Farbe des Bereichs wie auf der Startseite, --bt Schrift darauf, --bt2 leisere Schrift darauf, --ba aktiver Zustand */
+:root{--k-orange:#ff9f66}
+body{--bf:var(--b-surface);--bt:var(--b-sisal);--ba:#fff;--bt2:#1f2c5c;--fa-titel:#a5d3ff;
+  --strahl:repeating-conic-gradient(from 270deg at 100% 100%,rgba(18,27,64,.1) 0 18deg,transparent 18deg 36deg)}
+body[data-bereich=spielen]{--bf:var(--b-red);--bt:#fff}
+body[data-bereich=training]{--bf:var(--k-mint);--bt:var(--k-tinte);--ba:var(--k-mint)}
+body[data-bereich=online]{--bf:var(--k-gelb);--bt:var(--k-tinte);--ba:var(--k-gelb)}
+body[data-bereich=turnier]{--bf:var(--k-flieder);--bt:var(--k-tinte);--ba:var(--k-flieder)}
+body[data-bereich=profil]{--bf:var(--k-himmel);--bt:var(--k-tinte);--ba:var(--k-himmel)}
+body[data-bereich=shop]{--bf:var(--k-orange);--bt:var(--k-tinte);--ba:var(--k-orange)}
+body[data-bereich=kamera]{--bf:#fff;--bt:var(--k-tinte)}
+
+/* ---------- Seitenkopf als Kachel ---------- */
+body[data-bereich] #app .wrap>h1:first-of-type,body[data-bereich] #app .shop-head,body[data-bereich] #app .tu-kopf,body[data-bereich] #app .on-wrap>.row:first-child{position:relative;overflow:hidden;isolation:isolate;width:100%;max-width:none;min-height:76px;margin:0;padding:12px 104px 12px 18px;display:flex;align-items:center;border:0;border-radius:22px;color:var(--bt);
+  background:var(--strahl),var(--bf)}
+body[data-bereich] #app :is(.wrap>h1:first-of-type,.shop-head,.tu-kopf,.on-wrap>.row:first-child)::after{content:"";position:absolute;z-index:-1;right:-6px;bottom:-16px;width:92px;height:92px;transform:rotate(-12deg);background:var(--bt);-webkit-mask:var(--kopf-bild) center/contain no-repeat;mask:var(--kopf-bild) center/contain no-repeat}
+body[data-bereich] #app :is(.shop-head,.tu-kopf,.on-wrap>.row:first-child)>h1{color:inherit;margin:0;padding:0;border:0}
+#app .tu-kopf{flex-wrap:wrap;column-gap:12px}#app .tu-kopf>:not(h1){color:inherit}
+body[data-bereich] #app .shop-head{padding-right:18px}#app .shop-head::after{display:none}
+#app .shop-head .purse{margin-left:auto;padding:8px 14px;border-radius:99px;background:var(--k-tinte);color:#fff}#app .shop-head .purse :is(b,small){color:#fff}
+body[data-bereich] #app .wrap>h1:first-of-type+.soft{color:var(--b-sisal-2)}
+@media (max-height:480px){body[data-bereich] #app .wrap>h1:first-of-type,body[data-bereich] #app .shop-head,body[data-bereich] #app .tu-kopf{min-height:52px;padding-block:6px;border-radius:16px}#app .wrap>h1:first-of-type::after,#app .tu-kopf::after{width:64px;height:64px}}
+
+/* ---------- Aktiver Zustand ---------- */
+body[data-bereich] #nav button[aria-current=page]{color:#fff}
+body[data-bereich]:not([data-bereich=spielen]) #nav button[aria-current=page]::before{border-top-color:var(--ba)}
+body[data-bereich]:not([data-bereich=spielen]) #nav button[aria-current=page] svg{color:var(--ba)}
+body[data-bereich] #app .seg{gap:4px;padding:4px;margin:0;border:0;border-radius:16px;background:var(--b-surface)}
+body[data-bereich] #app .seg button{flex:1 0 auto;margin:0;padding:0 12px;min-height:44px;border:0;border-radius:12px;color:var(--b-sisal-2)}
+body[data-bereich] #app .seg button[aria-pressed=true]{background:var(--ba);color:var(--k-tinte)}
+
+/* ---------- Eine Karte je Seite trägt die Farbe ganz ---------- */
+#app :is(.pro-kopf,.coachplan){--b-sisal:var(--k-tinte);--b-sisal-2:var(--bt2);--b-sisal-3:var(--bt2);--b-wire:rgba(18,27,64,.28);--b-raise:rgba(18,27,64,.12);--ink:var(--k-tinte);--soft:var(--bt2);color:var(--k-tinte);
+  background:var(--strahl),var(--bf);border-radius:22px}
+#app .coachplan .ck{background:var(--k-tinte)!important;color:#fff!important}
+#app .coachplan .chip{background:var(--k-tinte);color:#fff;border-color:transparent}
+#app .coachplan .li{background:rgba(255,255,255,.28);border:0;border-radius:14px}
+#app .coachplan .li.on{opacity:1;background:transparent!important}#app .coachplan .li :is(b,small){color:var(--k-tinte)!important}#app .coachplan .li small{color:var(--bt2)!important}
+#app .coachplan :is(.btn-ghost,.btn-sm){color:var(--k-tinte)}
+#app .coachplan [data-act=coach]::after{content:"";width:8px;height:8px;margin-left:8px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);display:inline-block}
+#app .on-h1+.soft+.on-card,#app .on-invite{border-radius:22px;box-shadow:inset 0 0 0 3px var(--k-gelb)}
+#app .on-code{color:var(--k-gelb)}
+body[data-bereich=training] .mode-tile{justify-content:flex-start;border-color:transparent;border-left:6px solid var(--k-mint)}
+body[data-bereich=training] .mode-tile .chip{background:var(--k-mint);color:var(--k-tinte);border-color:transparent}
+.hub-row[data-v=shop]{border:0!important;border-radius:22px;padding:14px 16px;color:var(--k-tinte)!important;background:var(--strahl),var(--k-orange)!important}
+.hub-row[data-v=shop] :is(b,small,.hub-ix){color:var(--k-tinte)}.hub-row[data-v=shop]::after{border-color:var(--k-tinte)}
+
+/* ---------- Profil ---------- */
+.fa-h{display:flex;align-items:baseline;gap:10px;margin:10px 0 -4px;font:400 26px/1.1 var(--f-disp);text-transform:uppercase;color:var(--b-titel)}
+.fa-h span{font:600 16px/1.2 var(--f-body);text-transform:none;color:var(--b-sisal-2)}
+.fa-klapps{padding-block:4px}
+#app .fa-klapps .klapps{border-top:0}#app .fa-klapps .klapps>:last-child{margin-bottom:0}
+.fa-klapps .klapp>summary{min-height:52px}.fa-klapps .klapp>summary span{flex:0 1 auto;max-width:62%;color:var(--b-sisal);font-weight:600}
+.fa-klapps .klapp>summary b{font-weight:500;color:var(--b-sisal-2);line-height:1.3;min-width:min-content;overflow-wrap:break-word}
+.fa-klapps .klapp>.col>:is(.card,#pcSlot>.pc){padding-inline:0;background:none;border:0;box-shadow:none}
+.fa-klapps #pcSlot .pc{background:none;border:0;padding-inline:0;box-shadow:none}
+.pro-kopf .prof-head>.col{min-width:0;flex:1}
+.pro-kopf .prof-head h1{overflow-wrap:anywhere}
+.pro-kopf .title-tag{color:var(--k-tinte);font:400 17px/1.2 var(--f-disp);letter-spacing:.01em}
+.pro-kopf .lvl .num{background:var(--k-tinte);color:#fff}
+.pro-kopf .bar{height:8px;border-radius:8px;background:rgba(18,27,64,.22)}.pro-kopf .bar i{background:var(--k-tinte)}
+.pro-xp{font:500 15px/1.2 var(--f-body);color:var(--bt2)}
+.pro-z{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.pro-z div{display:grid;align-content:start;gap:2px;padding:10px 10px 12px;border-radius:14px;background:var(--k-tinte);color:#fff}
+.pro-z :is(small,i){font:500 14px/1.25 var(--f-body);font-style:normal;color:#d3dbfa}.pro-z b{font:400 clamp(26px,8.4vw,36px)/1.15 var(--f-disp);font-variant-numeric:tabular-nums}
+#app .pro-kopf .grid3{gap:8px}#app .pro-kopf .grid3 button{padding-inline:4px;min-height:44px;background:#fff;color:var(--k-tinte);border-color:transparent}
+.fa-klapps .tiles,.fa-klapps .ach{border-radius:14px}
+@media (max-width:359px){body[data-bereich] #app .seg button{padding:0 9px}body[data-bereich=profil] #app .seg{gap:2px;padding:3px}body[data-bereich=profil] #app .seg button{padding:0 5px}#app .pro-kopf{padding:12px}.pro-kopf .prof-head{gap:10px}.pro-kopf .prof-head h1{font-size:30px!important}.pro-kopf .title-tag{font-size:15px}
+  .pro-kopf .prof-head>.col{gap:5px!important}.pro-z{gap:6px;margin-top:8px}.pro-z div{padding:8px}#app .pro-kopf .grid3{grid-template-columns:auto auto auto;gap:6px;margin-top:10px}#app .pro-kopf .grid3 button{padding-inline:2px}
+  #app .shop-head .purse small{display:none}}
+@media (min-width:900px){.pro .fa-h,.pro>*{max-width:none}}
+
+.pro .dist div{grid-template-columns:88px 1fr minmax(40px,max-content)}
+
+/* ---------- Shop und Einstellungen ---------- */
+.shop>.fa-h{grid-column:1/-1;margin:14px 0 0}.shop>.fa-h:first-child{margin-top:0}
+.fa-set{background:none!important;border-radius:0!important}.fa-set>.li{margin-top:0!important;border-radius:0}.fa-set>.li+.li{border-top:1px solid var(--b-wire)!important}
+.fa-set .fa-g{margin:0;padding:26px 0 8px;font:400 22px/1.1 var(--f-disp);text-transform:uppercase;color:var(--fa-titel)}.fa-set .fa-g:first-child{padding-top:4px}
+
+/* ---------- Warteraum, Schriftzug, leeres Profil ---------- */
+#app .on-wrap>#onBildS{border:0;border-radius:var(--b-r);padding:16px}
+#app .on-wrap .sp-los .btn-acc{width:auto}
+h1.wortmarke{line-height:0;color:var(--b-sisal)}h1.wortmarke svg{height:64px;width:auto;max-width:100%}
+.pro-neu{gap:12px}.pro-neu h2{font:400 28px/1.1 var(--f-disp);text-transform:uppercase}.pro-neu p{margin:0;color:var(--b-sisal-2)}
+#app .sp-los .on-wait{text-align:left;padding:0;margin:2px 0 0}
+#app .on-invite{border-top:0}
+@media (max-height:480px){#app .fa-erg .hero{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:20px;padding:10px 18px!important;text-align:left!important}#app .fa-erg .hero>div:first-child{grid-row:1/9;width:84px!important;height:92px!important;margin:0!important}#app .fa-erg .hero h1{font-size:32px!important}}
+#toast.oben{top:calc(8px + env(safe-area-inset-top,0px));bottom:auto}
+body[data-bereich] #app .shop-head h1{font-size:40px}
+@media (max-width:359px),(max-height:480px){body[data-bereich] #app .shop-head h1{font-size:32px}}

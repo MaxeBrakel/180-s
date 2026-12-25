@@ -36,7 +36,7 @@ function html(){
       ${feld('lPw','Passwort','type="password" autocomplete="current-password" required')}
       <button class="btn-acc">Anmelden</button></form><button class="btn-ghost" data-act="stTab" data-v="reset">Passwort vergessen?</button>`);
   return`<div class="st"><div class="st-b" aria-hidden="true"><svg viewBox="-226 -226 452 452">${boardSvg()}</svg></div><div class="st-k">
-    <h1>180<span>'s</span></h1><p>${einl?'Du wurdest zu einem Spiel eingeladen. Melde dich kurz an, dann geht es direkt in den Raum.':'Darts mit Freunden, an der eigenen Scheibe oder online. Jeder spielt mit seinem eigenen Konto.'}</p>
+    <h1 class="wortmarke" aria-label="180's">${wortmarke()}</h1><p>${einl?'Du wurdest zu einem Spiel eingeladen. Melde dich kurz an, dann geht es direkt in den Raum.':'Darts mit Freunden, an der eigenen Scheibe oder online. Jeder spielt mit seinem eigenen Konto.'}</p>
     ${f}<p id="aMsg" class="hot" role="alert">${altLink&&tab==='reset'?'Der Link aus der Mail gilt nicht mehr. Hol dir hier einen neuen.':''}</p></div></div>`}
 function neu(){if(busy||view!=='onboard'||!zu())return;if(window.CL?.user&&CL.fehlt&&!$('cName'))go('onboard')}
 // Neues Konto: gleich danach die Figur einstellen, der Name steht schon fest
