@@ -65,9 +65,9 @@ ok(U.ich>0&&!U.aus&&!U.g&&!U.b&&!U.net&&!U.master,'Schalter aus, Gast, Bot, Onli
 ok(U.steht,'der Plan bleibt im laufenden Spiel stehen');ok(U.kaputt===0,'kaputte Statistik stört nicht',U.kaputt);ok(U.merke&&U.ersetzt,'neuere Würfe zählen mehr, ein ersetzter Stand aus der Cloud gilt',U);
 const m=await p.evaluate(()=>[1,2,3].map(k=>finish(50,k,3).map(lab).join(' ')));ok(m.join()==='Bull,10 D20,10 D20','Master Out: 50 nur mit dem letzten Pfeil auf Bull',m);
 // so steht es im Spiel
-const z=await p.evaluate(()=>{prof(G.ps[0].pid).st.dbl={};Stil.neu();const o=[],g=()=>o.push([...$('hint').querySelectorAll('.wf')].map(x=>x.textContent).join(' ').trim()+' / '+$('hint').querySelector('small').textContent);
+const z=await p.evaluate(()=>{prof(G.ps[0].pid).st.dbl={};Stil.neu();const o=[],g=()=>o.push([...$('hint').querySelectorAll('.wf')].map(x=>x.textContent).join(' ').trim()+' / '+($('hint').querySelector('small')?.textContent??''));
   for(const t of[[],[D0()],[D0(),D0()]]){G.ps[0].rem=50;G.cur=0;G.turn=t;updPlay();g()}function D0(){return{n:0,m:0,x:null,y:null,src:'tap'}}return o});
-ok(/^10 D20 \/ Oder: 18 · D16/.test(z[0])&&/10 D20/.test(z[1])&&/Bull \/ Bull zum Sieg/.test(z[2]),'Anzeige bei Rest 50: '+z.join(' | '));
+ok(/^10 D20 \/ Oder: 18 · D16/.test(z[0])&&/10 D20/.test(z[1])&&/Bull \/ $/.test(z[2]),'Anzeige bei Rest 50: '+z.join(' | '));
 await hol(D20);
 const y=await p.evaluate(()=>{G.ps[0].rem=48;G.turn=[];G.cur=0;updPlay();const h=$('hint'),t=h.querySelector('small'),o={t:t.textContent};
   closeModal();SET.wege=true;ACT.wegeArt();o.aus=$('modal').querySelector('[data-act=wegeArt]').textContent;o.t2=$('hint').querySelector('small').textContent;ACT.wegeArt();o.an=$('modal').querySelector('[data-act=wegeArt]').textContent;closeModal();o.b=Stil.block(prof(G.ps[0].pid));

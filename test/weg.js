@@ -11,7 +11,7 @@ const r=await p.evaluate(()=>{const F=[],Z={fin:0,stell:0,fern:0};const wert=t=>
     if(rem<=170&&f){Z.fin++;const l=w.z.at(-1);if(!w.k.includes('fin')||w.z.reduce((a,x)=>a+wert(x),0)!==rem||!(l==='Bull'||l[0]==='D')||w.z.length>3-t.length||w.g!==t.length)F.push([rem,t.length,w])}
     else if(w.k.includes('fin'))F.push(['kein Finish möglich',rem,t.length,w]);
     else if(w.k.includes('stell')){Z.stell++;if(+$('hint').querySelector('.wk b').textContent!==rem-wert(w.z[0]))F.push([rem,t.length,w])}
-    else if(w.k.includes('fern')){Z.fern++;if(+$('hint').querySelector('.fernz b').textContent!==rem-170)F.push([rem,t.length,w])}
+    else if(w.k.includes('fern')){Z.fern++;const v=parseFloat($('hint').querySelector('.bahn i').style.width);if(Math.abs(v-(501-rem)/331*100)>.1)F.push([rem,t.length,w,v])}
     else F.push(['ohne Anzeige',rem,t.length,$('hint').textContent])}
   return{F:F.length,erste:F.slice(0,6),Z}});
 ok(!r.F,'alle Reste 2 bis 501 mit 0, 1 und 2 geworfenen Pfeilen: '+JSON.stringify(r));

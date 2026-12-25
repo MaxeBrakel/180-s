@@ -54,11 +54,11 @@ const _upd=updPlay;
 updPlay=function(){_upd();if(!G||view!=='game'||G.mode!=='x01'||!G.o.sets)return;
   document.querySelectorAll('#scores .ps').forEach((el,i)=>{const p=G.ps[i];el.classList.add('sets');let lg=el.querySelector('.lg');
     if(!lg){lg=document.createElement('div');lg.className='lg';el.insertBefore(lg,el.querySelector('.sc'))}
-    lg.innerHTML=`<b>${p.legs}</b><small>Legs</small>`;const s=document.createElement('div');s.className='lg st';s.innerHTML=`<b>${p.sets||0}</b><small>Sätze</small>`;el.insertBefore(s,lg)})};
+    lg.innerHTML=`<b>${p.legs+(G.over===null&&i===G.cur&&judge().win?1:0)}</b><small>Legs</small>`;const s=document.createElement('div');s.className='lg st';s.innerHTML=`<b>${p.sets||0}</b><small>Sätze</small>`;el.insertBefore(s,lg)})};
 
 /* ---------- Bots mit Spielgefühl ---------- */
 function bs(G,i,lv){G.bs=G.bs||{};const pr=botPers(lv)||{nv:1.1,hs:.16,sl:.025};let b=G.bs[i];if(!b){b=G.bs[i]={f:Math.exp(gauss()*.12),z:gauss()*.5,bx:gauss()*.25,by:gauss()*.25,v:-1}}b.pr=pr;return b}
-function canWinMatch(G,p){return G.mode==='x01'&&(G.o.sets?(p.sets||0)+1>=G.o.sets&&p.legs+1>=G.o.legs:p.legs+1>=G.o.legs)}
+const canWinMatch=window.canWinMatch=function(G,p){return G.mode==='x01'&&(G.o.sets?(p.sets||0)+1>=G.o.sets&&p.legs+1>=G.o.legs:p.legs+1>=G.o.legs)};
 botTick=function(){clearTimeout(botTimer);if(!G||G.over!==null||cur().kind!=='bot'||view!=='game')return;
   if(G.mode==='x01')botWarm(cur().bot,G.o.out);const j0=judge(),fin=G.mode==='x01'&&!j0.done&&j0.rem<=170&&finish(j0.rem,3-G.turn.length,G.o.out);
   // Tempo wie am echten Brett: kurz hinstellen, dann Pfeil für Pfeil, danach stehen die drei Pfeile lang genug zum Mitlesen

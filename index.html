@@ -2,7 +2,8 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="261225015113">
+<meta name="build" content="261225092749">
+<meta name="figur" content="4bf53220bd">
 <title>180's</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#22337a">
@@ -14,31 +15,31 @@
 <meta name="description" content="180's: Dart-Scoring mit Handykamera, Charakter, Statistiken, Training und Shop.">
 <link rel="preload" href="css/fonts/Figtree-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="css/fonts/Anton.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/brand.css?v=261225015113">
-<link rel="stylesheet" href="css/fonts.css?v=261225015113">
-<link rel="stylesheet" href="css/app.css?v=261225015113">
-<link rel="stylesheet" href="css/components.css?v=261225015113">
-<link rel="stylesheet" href="css/play.css?v=261225015113">
-<link rel="stylesheet" href="css/playercard.css?v=261225015113">
-<link rel="stylesheet" href="css/home.css?v=261225015113">
-<link rel="stylesheet" href="css/icons.css?v=261225015113">
-<link rel="stylesheet" href="css/game.css?v=261225015113">
-<link rel="stylesheet" href="css/caller.css?v=261225015113">
-<link rel="stylesheet" href="css/shop.css?v=261225015113">
-<link rel="stylesheet" href="css/werkstatt.css?v=261225015113">
-<link rel="stylesheet" href="css/online.css?v=261225015113">
-<link rel="stylesheet" href="css/camlink.css?v=261225015113">
-<link rel="stylesheet" href="css/einwerfen.css?v=261225015113">
-<link rel="stylesheet" href="css/klein.css?v=261225015113">
-<link rel="stylesheet" href="css/tafel.css?v=261225015113">
-<link rel="stylesheet" href="css/bull.css?v=261225015113">
-<link rel="stylesheet" href="css/start.css?v=261225015113">
-<link rel="stylesheet" href="css/quote.css?v=261225015113">
-<link rel="stylesheet" href="css/turnier.css?v=261225015113">
-<link rel="stylesheet" href="css/farbe.css?v=261225015113">
-<link rel="stylesheet" href="css/jubel.css?v=261225015113">
-<link rel="stylesheet" href="css/lesbar.css?v=261225015113">
-<link rel="stylesheet" href="css/schnell.css?v=261225015113">
+<link rel="stylesheet" href="css/brand.css?v=261225092749">
+<link rel="stylesheet" href="css/fonts.css?v=261225092749">
+<link rel="stylesheet" href="css/app.css?v=261225092749">
+<link rel="stylesheet" href="css/components.css?v=261225092749">
+<link rel="stylesheet" href="css/play.css?v=261225092749">
+<link rel="stylesheet" href="css/playercard.css?v=261225092749">
+<link rel="stylesheet" href="css/home.css?v=261225092749">
+<link rel="stylesheet" href="css/icons.css?v=261225092749">
+<link rel="stylesheet" href="css/game.css?v=261225092749">
+<link rel="stylesheet" href="css/caller.css?v=261225092749">
+<link rel="stylesheet" href="css/shop.css?v=261225092749">
+<link rel="stylesheet" href="css/werkstatt.css?v=261225092749">
+<link rel="stylesheet" href="css/online.css?v=261225092749">
+<link rel="stylesheet" href="css/camlink.css?v=261225092749">
+<link rel="stylesheet" href="css/einwerfen.css?v=261225092749">
+<link rel="stylesheet" href="css/klein.css?v=261225092749">
+<link rel="stylesheet" href="css/tafel.css?v=261225092749">
+<link rel="stylesheet" href="css/bull.css?v=261225092749">
+<link rel="stylesheet" href="css/start.css?v=261225092749">
+<link rel="stylesheet" href="css/quote.css?v=261225092749">
+<link rel="stylesheet" href="css/turnier.css?v=261225092749">
+<link rel="stylesheet" href="css/farbe.css?v=261225092749">
+<link rel="stylesheet" href="css/jubel.css?v=261225092749">
+<link rel="stylesheet" href="css/lesbar.css?v=261225092749">
+<link rel="stylesheet" href="css/schnell.css?v=261225092749">
 </head>
 <body>
 <header id="top">
@@ -53,10 +54,10 @@
 <div id="toast" aria-live="polite"></div>
 <canvas id="fx"></canvas>
 <video id="video" playsinline muted autoplay disablepictureinpicture style="position:fixed;width:2px;height:2px;opacity:.01;left:0;bottom:0;pointer-events:none"></video>
-<script src="js/icons.js?v=261225015113"></script>
-<script src="js/coins.js?v=261225015113"></script>
-<script src="js/trikot.js?v=261225015113"></script>
-<script src="js/start.js?v=261225015113"></script>
+<script src="js/icons.js?v=261225092749"></script>
+<script src="js/coins.js?v=261225092749"></script>
+<script src="js/trikot.js?v=261225092749"></script>
+<script src="js/start.js?v=261225092749"></script>
 <script>
 /* ---------- Scheibe ---------- */
 const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -341,7 +342,22 @@ const Vision={
       for(const p of q){let c=0,t=0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const e=p+b*N+a;if(cl[e]>=0){t++;if(z[e]>1)c++}}if(t>3&&c>=t*.85)core++;const x=p%N,y=p/N|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
         is+=Math.min(3,z[p]);for(const s of[1,-1,N,-N])if(!Q.has(p+s)){const e=p+3*s;if(cl[e]>=0&&cl[e]<2&&cl[p]===cl[e]){en++;es+=Math.min(3,Math.max(0,z[e]))}}}
       core*=G*G;const len=Math.hypot(x1-x0,y1-y0)*G,rim=en>5?es/en/(is/q.length):0,hit=rim<.66&&(core>=40||core>=12&&n>=80&&len>=28);if(hit&&!best.hit||hit===best.hit&&core>best.core)best={hit,core,n,len,rim}}
-    return best},
+    return best.hit||!this.randPfeil(cal,d)?best:{...best,hit:true,rand:true}},
+  // Pfeil im Double-Rand: Er deckt innen kaum etwas ab, ragt aber über den Außendraht in den schwarzen Streifen bis zu den Zahlen (171 bis 181 mm).
+  // Verglichen wird mit demselben Ring links und rechts davon. Aufdrucke und Zahlen beginnen weiter außen und berühren den Double-Ring nicht, die Enden der Felddrähte bleiben ausgespart
+  randPfeil(cal,d){const{w,h}=cal,NA=720,NR=19,rr=Math.floor(Math.sqrt(cal.area/90792)*.45),s=new Float32Array(NA*NR).fill(-1),t=new Float32Array(NA*NR),z=new Uint8Array(NA*NR),med=a=>a.sort((p,q)=>p-q)[a.length>>1];
+    for(let a=0;a<NA;a++)for(let j=0;j<NR;j++){if(j>5&&j<9)continue;const g=(a*.5-9)*Math.PI/180,p=this.map(cal.H,(163+j)*Math.sin(g),(163+j)*Math.cos(g)),x=Math.round(p[0]),y=Math.round(p[1]);if(!(x>=rr&&y>=rr&&x<w-rr&&y<h-rr))continue;
+      let R=0,G=0,B=0,n=0;for(let b=-rr;b<=rr;b++)for(let c=-rr;c<=rr;c++){const q=((y+b)*w+x+c)*4;R+=d[q];G+=d[q+1];B+=d[q+2];n++}s[a*NR+j]=(R+G+B)/n;t[a*NR+j]=(R-G)/(R+G+B+9*n)}
+    for(let k=0;k<NA;k+=4){const D=[],C=[],L=[],i0=k/36&1;
+      for(let b=-72;b<=72;b+=2){const g=(k+b+NA)%NA,f=g%36;if(f<3||f>33)continue;for(const j of[9,11,13,15])if(s[g*NR+j]>=0)D.push(s[g*NR+j]);if((g/36&1)===i0)for(const j of[1,3,5])if(s[g*NR+j]>=0){C.push(t[g*NR+j]);L.push(s[g*NR+j])}}
+      if(D.length<12||C.length<12)continue;const m=med(D),mm=med(D.map(x=>Math.abs(x-m))),q=med(C),qm=med(C.map(x=>Math.abs(x-q))),l=med(L);if(l<40)continue;
+      for(let a=k;a<k+4;a++){const f=a%36;if(f<2||f>34)continue;for(let j=0;j<NR;j++){const o=a*NR+j;if(s[o]<0)continue;z[o]=j<6?s[o]>.45*l&&Math.abs(t[o]-q)>Math.max(Math.abs(q)*.6,6*qm):s[o]>m+Math.max(.3*l,9*mm)}}}
+    const sn=new Uint8Array(NA*NR);
+    for(let o=0;o<z.length;o++){if(!z[o]||sn[o])continue;const q=[o];sn[o]=1;let inn=0,out=0,top=0;
+      for(let i=0;i<q.length;i++){const a=q[i]/NR|0,j=q[i]%NR;j<6?inn++:out++;top=Math.max(top,j);
+        for(let b=-4;b<=4;b++)for(let c=-5;c<=5;c++){const J=j+c;if(J<0||J>=NR||Math.abs(c)>2&&(j<6)===(J<6))continue;const e=(a+b+NA)%NA*NR+J;if(z[e]&&!sn[e]){sn[e]=1;q.push(e)}}}
+      if(inn&&out>=14&&top>=16)return true}
+    return false},
   // Größter zusammenhängender Fleck einer Maske (Pixel)
   blob(D){const{m,W,Hh}=D,C=6,cw=Math.ceil(W/C),ch=Math.ceil(Hh/C),c=new Uint16Array(cw*ch);for(let y=0;y<Hh;y++)for(let x=0;x<W;x++)if(m[y*W+x]===2)c[(y/C|0)*cw+(x/C|0)]++;
     const v=new Uint8Array(cw*ch);let best=0;for(let k=0;k<v.length;k++){if(v[k]||c[k]<4)continue;let n=0;const q=[k];v[k]=1;while(q.length){const j=q.pop(),X=j%cw,Y=j/cw|0;n+=c[j];for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const x=X+a,y=Y+b;if(x<0||y<0||x>=cw||y>=ch)continue;const i=y*cw+x;if(!v[i]&&c[i]>=4){v[i]=1;q.push(i)}}}if(n>best)best=n}return best},
@@ -618,9 +634,9 @@ class Stab{
 }
 
 class Watcher{
-  constructor(cal,cb){this.cal=cal;this.cb=cb;this.reset()}
+  constructor(cal,cb){this.cal=cal;this.cb=cb;this.merk(false);this.reset()}
   reset(){this.voll=false;this.frei=0;this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.tips=[];this.darts=0;this.seen=0;this.pull=false;this.big=0;
-    this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0;this.refO=this.known=this.cand=null;this.ad=[];this.neu=this.odd=0;this.wait=this.alt=false}
+    this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0;this.refO=this.known=this.cand=null;this.ad=[];this.neu=this.odd=0;this.wait=this.alt=false;this.frag=null}
   note(k,x){this.info={...x,k,disp:+this.stab.disp.toFixed(2),darts:this.darts};(this.cb.note||Watcher.note)?.(this.info,this)}
   // Mittelwert der ruhigen Bilder im Scheibenbereich (halbiert Sensorrauschen, dünne Spitzen heben sich besser ab). fr: Bilder oder Ausschnitte (box), d: volles letztes Bild.
   // Nur Bilder, die dem letzten gleichen: ein Pfeil, der ohne erkannte Bewegung dazukam, darf nicht halb eingeblendet werden
@@ -643,11 +659,35 @@ class Watcher{
       const z=Math.max(...p.map((q,i)=>Math.hypot(q[0]-pts[i][0],q[1]-pts[i][1])));if(!(r.shift<.6&&z<3.2*mm&&r.res<.7*mm+.6))return null;if(z<1.5)return p;
       const a=Vision.verify(Vision.calibrate(pts,w,h),d)??0,b=Vision.verify(Vision.calibrate(p,w,h),d)??0;return b>=a-.02?p:null}catch(e){return null}}
   // Leere, ruhige Scheibe vor der Kamera: sitzt das Netz nicht genau auf den Drähten, jetzt nachziehen. Sonst wandert es über den Abend Millimeter um Millimeter
-  sitz(d){const c=this.cal,o=Vision.ref.map(([x,y])=>Vision.map(c.H,x,y)),p=this.rast(o,d);if(p&&Math.max(...p.map((q,i)=>Math.hypot(q[0]-o[i][0],q[1]-o[i][1])))>.7)this.rebase(d,p)}
+  // Wackelt das Handy, zeigt das erste Bild einer neuen Aufnahme manchmal eine andere Lage als das Netz, zu weit zum Einrasten. Dann frisch suchen, aber nur glauben, wenn die Scheibe bloß verschoben oder gedreht ist
+  sitz(d){const c=this.cal,o=Vision.ref.map(([x,y])=>Vision.map(c.H,x,y));let p=this.rast(o,d);if(!p&&!this.empty&&!this.voll&&(p=this.suche(d))&&this.starr(p).ab>1.5*Math.sqrt(c.area/90792))p=null;
+    if(p&&Math.max(...p.map((q,i)=>Math.hypot(q[0]-o[i][0],q[1]-o[i][1])))>.7)this.rebase(d,this.form(p,d))}
+  // Solange es noch kein Leerbild gibt: Wackeln verschiebt und dreht das Bild, Form und Größe der Scheibe bleiben. Ohne diese Sperre baut jedes Nachziehen auf dem letzten kleinen Fehler auf, das Netz verzieht sich, und die Drähte daneben sehen aus wie steckende Pfeile.
+  // Ändert sich die Form deutlich, steht das Handy vielleicht wirklich anders: Das gilt nur, wenn eine frische Suche es bestätigt.
+  // starr: bestpassende bloße Verschiebung und Drehung dieser Form (g) und wie weit pts davon abweicht (ab)
+  // merk: Form der letzten geprüften Lage (fest) oder der Einrichtung (darf beim ersten Einrasten noch deutlicher nachgeben)
+  merk(fest){const c=this.cal;this.fo=Vision.ref.map(([x,y])=>Vision.map(c.H,x,y));this.fest=fest}
+  starr(pts){const A=this.fo,n=A.length,m=P=>[0,1].map(k=>P.reduce((s,p)=>s+p[k],0)/n),a=m(A),b=m(pts);let c=0,s=0,q=0;
+    A.forEach(([x,y],i)=>{const u=x-a[0],v=y-a[1],X=pts[i][0]-b[0],Y=pts[i][1]-b[1];c+=u*X+v*Y;s+=u*Y-v*X;q+=u*u+v*v});c/=q;s/=q;const z=Math.hypot(c,s),k=Math.min(1.006,Math.max(.994,z))/z;c*=k;s*=k;   // auch die Größe bleibt, sonst rutscht das Netz vom äußeren auf den inneren Draht des Double-Rings
+    const g=A.map(([x,y])=>{const u=x-a[0],v=y-a[1];return[b[0]+c*u-s*v,b[1]+s*u+c*v]});return{g,ab:Math.max(...g.map((p,i)=>Math.hypot(p[0]-pts[i][0],p[1]-pts[i][1])))}}
+  form(pts,d){if(this.empty)return pts;const{g,ab:x}=this.starr(pts),ab=(P,Q)=>Math.max(...P.map((p,i)=>Math.hypot(p[0]-Q[i][0],p[1]-Q[i][1])));if(x<=(this.fest?1:3)*Math.sqrt(this.cal.area/90792))return pts;
+    const f=this.suche(d);if(!f||ab(pts,f)>ab(g,f)*.6)return g;this.fo=pts;this.fest=false;return pts}
+  // Scheibe ganz neu suchen, nur ein sicher sitzendes Netz zählt
+  suche(d){try{const p=(this.cb.relocate||Watcher.relocate)?.(d,this.cal);return p&&(Vision.verify(Vision.calibrate(p,this.cal.w,this.cal.h),d)??0)>=.75?p:null}catch(e){return null}}
+  // Meldung „Es stecken noch Pfeile“ bleibt stehen: Vielleicht liegt nur das Netz falsch. Nach drei Sekunden neu suchen, dann immer seltener. Das Netz wird berichtigt, weiter geht es aber nie von selbst:
+  // Ist damit kein Pfeil mehr zu sehen, fragt die App einmal, ob die Scheibe leer ist (frag). Ja setzt sure
+  neuNetz(d,now){if(now<this.netzT)return;this.netzW=Math.min(30000,this.netzW*2);this.netzT=now+this.netzW;const p=this.suche(d);if(!p)return;
+    const c=this.cal,o=Vision.ref.map(([x,y])=>Vision.map(c.H,x,y)),neu=Vision.calibrate(p,c.w,c.h),v=Vision.verify(c,d)??0,frei=!Vision.stuck(neu,d).hit;if(!frei&&(Vision.verify(neu,d)??0)<v+.03)return;
+    if(p.some((q,i)=>Math.hypot(q[0]-o[i][0],q[1]-o[i][1])>1)){this.rebase(d,p);this.merk(false);this.note('netz',{frei})}
+    if(frei)this.frag={d:d.slice(),h:this.handT}}
+  // Der Spieler sagt, die Scheibe ist leer. Als Antwort auf die Frage gilt das nur bis zum nächsten Bereit, danach wird wieder auf steckende Pfeile geprüft
+  leer(){this.sure=true;this.einmal=!!this.frag}
+  // Nach der Frage zählt nur, was der Spieler tut: Hand an der Scheibe und danach ein anderes Bild
+  gezogen(d){return this.handT-this.frag.h>=300&&Vision.diff(this.frag.d,d,this.cal,30).n>=this.cal.area*.0018}
   // Einrichtung nachführen: Punkte mit der gemessenen Verschiebung mitziehen, an den Drähten fein einrasten, neue Vorlage
   rebase(d,pts){const old=this.cal,S=this.stab,w=old.w,h=old.h;this.evD=0;
     if(!pts){pts=Vision.ref.map(([x,y])=>Stab.ap(S.H,...Vision.map(old.H,x,y)));
-      pts=this.rast(pts,d)||pts}
+      pts=this.form(this.rast(pts,d)||!this.empty&&!this.voll&&this.suche(d)||pts,d)}   // Einrasten greift nicht: Das Netz lag schon vorher zu weit daneben. Vor dem Übernehmen lieber frisch suchen, als den Fehler mitzunehmen
     const moved=Vision.ref.reduce((a,[x,y],i)=>Math.max(a,Math.hypot(pts[i][0]-Vision.map(old.H,x,y)[0],pts[i][1]-Vision.map(old.H,x,y)[1])),0);
     this.cal=Vision.calibrate(pts,w,h);this.stab=new Stab(this.cal);const L=this.stab.level(d);this.stab.anchor(L);this.prev=this.stab.grid(L);this.prevR=null;
     (this.cb.recal||Watcher.recal)?.(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]),this.cal,{moved});return old}
@@ -692,10 +732,10 @@ class Watcher{
       // Beim Übernehmen stecken noch Pfeile: nicht als leere Scheibe nehmen, sondern warten, bis sie gezogen sind (sure: der Spieler sagt, sie ist leer)
       // Erst das Netz einrasten: daneben liegende Drähte sähen sonst aus wie ein Pfeil
       this.sitz(d);
-      if(!this.sure&&Vision.stuck(this.cal,d).hit){this.quiet=-6;this.frei=0;if(!this.voll){this.voll=true;this.note('voll',{})}this.cb.state('voll');return}
+      if(!this.sure&&(Vision.stuck(this.cal,d).hit||this.frag&&!this.gezogen(d))){this.quiet=-6;this.frei=0;if(!this.voll){this.voll=true;this.netzW=3000;this.netzT=now+3000;this.note('voll',{})}else if(!this.frag)this.neuNetz(d,now);this.cb.state('voll');return}
       // Frisch gezogen: eine Hand, die kurz stillhält, darf nicht mit aufs Leerbild. Erst übernehmen, wenn die freie Scheibe danach noch eine halbe Sekunde ohne Bewegung zu sehen ist
       if(this.voll&&!this.sure){this.frei=this.frei||now;if(now-this.frei<500){this.quiet=0;return}}
-      this.voll=false;this.empty=this.refI=d.slice();this.softE=this.softR=false;this.cb.state('ready');return}
+      this.voll=false;this.frag=null;if(this.einmal)this.sure=this.einmal=false;this.merk((Vision.verify(this.cal,d)??0)>=.75);this.empty=this.refI=d.slice();this.softE=this.softR=false;this.cb.state('ready');return}
     const cal=this.cal,e=Vision.diff(this.empty,A.c,cal,30,!A.raw||this.softE),min=cal.area*.0018;
     // Starker örtlicher Lichtwechsel (Schatten, Hand): erst noch einmal ruhige Bilder abwarten, bleibt er, wird ausgewertet
     if(!Vision.flat(e.M,.15,.1)&&!this.lw){this.lw=1;this.quiet=0;this.cb.state('move');return}this.lw=0;
@@ -1166,7 +1206,7 @@ const MODES={
         G.leg++;G.ps.forEach(q=>{q.rem=(q.hc?Math.max(101,G.o.start-q.hc):G.o.start);q.ld=0;q.lv=0});G.cur=G.leg%G.ps.length;return}
       p.rem=j.rem;G.cur=(G.cur+1)%G.ps.length},
     tile(G,p,i,j){const live=i===G.cur&&G.over===null;return{big:live?j.rem:p.rem,sub:[['Ø',avgOf(p)],['Pfeile',p.ld+(live?G.turn.length:0)],['Letzte',p.last??'–']]}},
-    hint(G,j){const p=G.ps[G.cur];if(j.win)return{t:`Leg für ${p.name}!`};if(j.bust)return{t:'Überworfen.'};
+    hint(G,j){const p=G.ps[G.cur];if(j.win)return{t:G.ps.length>1&&canWinMatch(G,p)?`${p.name} gewinnt!`:`Leg für ${p.name}!`};if(j.bust)return{t:'Überworfen.'};
       const f=!j.done&&finHint(j.rem,3-G.turn.length,G.o.out);return f?{fin:f}:{t:j.done?'Aufnahme komplett.':`Noch ${j.rem}`}},
     aim(G,p,j){const f=j.rem<=170&&finish(j.rem,3-G.turn.length,G.o.out);if(f)return f[0];return{n:20,m:3}},
     label:G=>`${G.o.start} · ${['','Single','Double','Master'][G.o.out]} Out · ${G.o.legs>1?`First to ${G.o.legs}`:'1 Leg'}`},
@@ -1292,11 +1332,14 @@ function throwDart(d,src){
   const m=MODES[G.mode];
   if(j.win)say(m.multi?(G.mode==='x01'?`Game shot! ${cur().name}`:`${cur().name} gewinnt`):'Geschafft');
   else if(j.bust)say('Überworfen');
-  else if(j.done&&G.mode==='x01'){callScore(j.sum)}
+  else if(j.done&&G.mode==='x01')callScore(j.sum,src==='key'?-1:matchMedia('(prefers-reduced-motion:reduce)').matches?0:520);
   else say(d.m===3?`Triple ${d.n}`:d.m===2?(d.n===25?'Bull':`Double ${d.n}`):d.m?(d.n===25?'25':String(d.n)):'Daneben');
   saveG();if(view==='game')updPlay();
 }
-function callScore(s){if(s===180){say('Hundert-achtzig!',.95,1.15);flash('180');confetti(160)}else{say(s>0?String(s):'No score');if(s>=140)flash(s,'goldc');else if(s>=100)flash(s,'goldc')}}
+// Große Summe: über der Scheibe, dort verdeckt sie weder Restzahlen noch Pfeil-Felder, und erst wenn der Wert des letzten Pfeils angekommen ist (js/runter.js)
+const mitte=()=>{const l=view==='game'?[$('board'),$('pad'),$('pRight')].map(x=>x?.getBoundingClientRect()):[];return l.find(r=>r?.width)||null};
+// nach < 0: keine große Zahl. Beim Tippen läge sie auf den Tasten, wenn schon der Nächste dran ist
+function callScore(s,nach=0){const wo=mitte();if(s===180){say('Hundert-achtzig!',.95,1.15);if(nach>=0)flash('180','',wo,nach);confetti(160,wo)}else{say(s>0?String(s):'No score');if(s>=100&&nach>=0)flash(s,'goldc',wo,nach)}}
 // Knopf und Taste „Weiter“: Ein Doppeltipp darf dem nächsten Spieler keine drei Fehlwürfe geben. Gesperrt ist nur die leere Aufnahme kurz nach dem Wechsel
 let zugT=0;
 const zuFrueh=()=>!!G&&G.over===null&&!G.turn.length&&Date.now()-zugT<800;
@@ -1334,7 +1377,7 @@ function finishGame(){
   lastRes=recordGame(G);
   PAY={t0:G.t0,before,after:Object.fromEntries(ids.map(id=>[id,{coins:prof(id).coins,own:[...prof(id).own]}]))};if(G.tag&&T)tourResult(G);saveG();
   setTimeout(()=>{if(G!==g||!['game','camera','summary'].includes(view))return;   // wer das Ergebnis schon verlassen hat, wird nicht zurückgeholt
-    if(multi){say(`Spiel gewonnen, ${w.name}`,undefined,undefined,true);flash('SIEG','goldc')}else say('Training beendet',undefined,undefined,true);confetti(multi?220:120);if(view!=='summary')go('summary')},900);
+    if(multi){say(`Spiel gewonnen, ${w.name}`,undefined,undefined,true)}else say('Training beendet',undefined,undefined,true);confetti(multi?220:120);if(view!=='summary')go('summary')},900);
 }
 
 /* ---------- Auswertung, Belohnungen ---------- */
@@ -1464,10 +1507,13 @@ function sfx(k){if(!SET.sfx)return;try{AC=AC||new(window.AudioContext||window.we
   for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,k==='miss'?2:4);
   const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=k==='miss'?500:1800;g.gain.value=k==='miss'?.35:.6;s.connect(f).connect(g).connect(AC.destination);s.start(t);
   if(k==='hit'){const o=AC.createOscillator(),og=AC.createGain();o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(60,t+.08);og.gain.setValueAtTime(.4,t);og.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(og).connect(AC.destination);o.start(t);o.stop(t+.12)}}catch{}}
-function flash(t,cls=''){const d=document.createElement('div');d.className='flash';d.innerHTML=`<b class="${cls}">${esc(t)}</b>`;document.body.append(d);setTimeout(()=>d.remove(),1500)}
+function flash(t,cls='',wo,nach=0){document.querySelectorAll('.flash').forEach(e=>e.remove());const d=document.createElement('div');d.className='flash';d.innerHTML=`<b class="${cls}">${esc(t)}</b>`;
+  if(wo){d.style.cssText=`left:${wo.left}px;top:${wo.top}px;width:${wo.width}px;height:${wo.height}px`;d.firstChild.style.fontSize=Math.min(230,wo.width*.46,wo.height*.8)+'px'}
+  d.firstChild.style.animationDelay=nach+'ms';document.body.append(d);setTimeout(()=>d.remove(),1500+nach)}
 let fxP=[],fxOn=false;
-function confetti(n=150){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=$('fx'),W=c.width=innerWidth,H=c.height=innerHeight,cols=['#d3262f','#17885a','#efe7d4','#c9a14a','#f7f4ec'];
-  for(let i=0;i<n;i++)fxP.push({x:W/2+gauss()*W*.15,y:H*.35,vx:gauss()*7,vy:-6-Math.random()*10,r:4+Math.random()*5,c:cols[i%cols.length],a:Math.random()*6,va:gauss()*.3,l:120+Math.random()*60});
+// wo: Rechteck, aus dem es kommt. Dann bleibt es flach, damit die Restzahlen darüber lesbar bleiben
+function confetti(n=150,wo){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=$('fx'),W=c.width=innerWidth,H=c.height=innerHeight,cols=['#d3262f','#17885a','#efe7d4','#c9a14a','#f7f4ec'];
+  for(let i=0;i<n;i++)fxP.push({x:wo?wo.left+wo.width/2+gauss()*wo.width*.15:W/2+gauss()*W*.15,y:wo?wo.top+wo.height*.45:H*.35,vx:gauss()*7,vy:wo?-2-Math.random()*Math.sqrt(wo.height*.18):-6-Math.random()*10,r:4+Math.random()*5,c:cols[i%cols.length],a:Math.random()*6,va:gauss()*.3,l:120+Math.random()*60});
   if(!fxOn){fxOn=true;requestAnimationFrame(fxLoop)}}
 function fxLoop(){const c=$('fx'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);fxP=fxP.filter(p=>--p.l>0&&p.y<c.height+20);
   for(const p of fxP){p.vy+=.28;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.globalAlpha=Math.min(1,p.l/40);x.fillRect(-p.r,-p.r/2,p.r*2,p.r);x.restore()}
@@ -1496,7 +1542,7 @@ function go(v,arg){
 }
 function drawTop(){const p=me();$('me').innerHTML=p?`<span class="coins">${ICON('coin',20)}${p.coins}</span>${avatarSvg(p.av,p.eq)}`:'';drawPill()}
 let modalBack=null;// Fokus kehrt nach dem Schließen zum auslösenden Knopf zurück
-function openModal(h){const m=$('modal');if(m.hidden)modalBack=document.activeElement;m.innerHTML=`<div role="dialog" aria-modal="true" tabindex="-1">${h}</div>`;m.hidden=false;
+function openModal(h){document.querySelectorAll('.flash').forEach(e=>e.remove());const m=$('modal');if(m.hidden)modalBack=document.activeElement;m.innerHTML=`<div role="dialog" aria-modal="true" tabindex="-1">${h}</div>`;m.hidden=false;
   const d=m.firstElementChild,t=d.querySelector('h2');if(t)d.setAttribute('aria-label',t.textContent.trim());d.focus({preventScroll:true})}
 function closeModal(){$('modal').hidden=true;$('modal').innerHTML='';const b=modalBack;modalBack=null;if(b&&b.isConnected&&b.focus)b.focus({preventScroll:true})}
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
@@ -1511,12 +1557,14 @@ function vHome(){
   const date=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
   const last=p.hist.find(x=>x.avg!=null),co=st.coA?Math.round(st.coH/st.coA*100):null,pct=Math.round(L.cur/L.need*100);
   const done=ql.filter(q=>q.done).length,fmt=n=>Number(n).toLocaleString('de-DE');
-  const qTitle=su?esc(setupName(su)):'501',qSub=su?(solo?'Allein an der Scheibe. Gegner wählst du unter Spielen.':su.mode==='x01'&&su.fmt!=='single'?`${su.parts.length} Spieler`:esc(nm?gegenWen(su.parts):gegen(su.parts))):'Spieler wählen und loswerfen';
+  const qTitle=su?esc(setupName(su)):'501',qSub=su?(solo?'Allein an der Scheibe':su.mode==='x01'&&su.fmt!=='single'?`${su.parts.length} Spieler`:esc(nm?gegenWen(su.parts):gegen(su.parts))):'Spieler wählen und loswerfen';
+  // Vor dem allerersten Spiel steht in der Kachel, worum es geht
+  const qErst=solo&&su.mode==='x01'?`Du startest bei ${su.start} und zählst auf 0 herunter.${su.out===2?' Der letzte Pfeil muss ein Doppel treffen.':''}`:qSub;
   const gl=run?String(MODES[G.mode].label(G)).split(' · '):[];
   const lead=run
     ?`<button class="hub-lead" data-act="resume"><span class="hub-k">Läuft gerade</span><b class="hub-t">${esc(gl[0])}</b><span class="hub-s">${esc([...gl.slice(1),gegen(G.ps)].join(' · '))}</span><span class="hub-go">Weiterspielen</span></button>`
     :nm?`<section class="hub-start"><button class="hub-lead nochmal" data-act="quick"><span class="hub-k">Nochmal</span><span class="hub-tz"><b class="hub-t">${qTitle}</b><span class="hub-fig" aria-hidden="true">${nm.parts.slice(0,nm.parts.length>4?3:4).map(q=>`<i>${partAv(q)}</i>`).join('')}${nm.parts.length>4?`<i>+${nm.parts.length-3}</i>`:''}</span></span><span class="hub-s"><b>${solo?'Allein an der Scheibe':qSub}</b><small>${esc(spielRegeln(nm))}</small></span><span class="hub-go">Spielen</span></button><button class="hub-anp" data-act="anpassen">Anpassen</button></section>`
-    :`<button class="hub-lead" data-act="quick"><span class="hub-k">Schnellstart</span><b class="hub-t">${qTitle}</b><span class="hub-s">${qSub}</span><span class="hub-go">Spielen</span></button>`;
+    :`<button class="hub-lead" data-act="quick"><span class="hub-k">Schnellstart</span><b class="hub-t">${qTitle}</b><span class="hub-s">${qErst}</span><span class="hub-go">Spielen</span></button>`;
   const row=(act,ico,t,sub,extra='',cls='')=>`<button class="hub-row ${cls}" data-act="${act}"${extra}><span class="hub-ix">${icon(ico)}</span><span class="hub-rt"><b>${t}</b><small>${sub}</small></span></button>`;
   const stat=(v,l,cls='')=>`<div class="${cls}"><b>${v}</b><small>${l}</small></div>`;
   const game=x=>`<div class="hub-game"><span class="hub-rt"><b>${esc(x.label)}</b><small>${new Date(x.t).toLocaleDateString('de-DE',{day:'numeric',month:'short'})}${x.vs?' · gegen '+esc(x.vs):''}${x.avg!=null?' · Schnitt '+dec(x.avg):''}</small></span><span class="hub-res${x.res==='Sieg'?' win':''}">${esc(x.res??'')}</span></div>`;
@@ -1558,7 +1606,12 @@ const OUTN={1:'Single Out',2:'Double Out',3:'Master Out'};
 const spielRegeln=S=>{const b=S.parts.filter(q=>q.kind==='bot');return[b.length===1?`Bot Stufe ${BOTS[b[0].bot].l}`:'',spielLaenge(S),...(S.mode==='x01'?[OUTN[S.out],S.din?'Double In':'']:[]),
   S.first==='bull'&&S.parts.length>1&&(S.mode!=='x01'||S.fmt==='single')?'Ausbullen':'',S.mode==='x01'&&S.parts.some(q=>q.hc)?'mit Vorgabe':''].filter(Boolean).join(' · ')};
 /* Ein Tipp startet genau einmal: Der zweite Tipp eines Doppeltipps darf weder neu starten noch als Pfeil auf der Scheibe landen */
-let ruhe=0;for(const t of['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click'])addEventListener(t,e=>{if(Date.now()<ruhe){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()}},{capture:true,passive:false});
+// Gesperrt ist nur dieselbe Stelle, alles andere geht sofort. Es zählt die Zeit des Fingers, nicht die der Bearbeitung: Steht die Seite beim Start kurz, kommt der zweite Tipp erst danach an.
+// ruheEnde ist die zweite Grenze mit der normalen Uhr: Gehen die beiden Uhren auseinander (iPhone nach dem Ruhezustand), ist die Stelle trotzdem nach 1,5 s wieder frei
+let ruhe=0,ruheEnde=0,ruheOrt=[0,0],tippOrt=[0,0];for(const t of['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click'])addEventListener(t,e=>{const q=e.changedTouches?.[0]||e,o=[q.clientX,q.clientY];
+  if(e.timeStamp<ruhe&&Date.now()<ruheEnde&&Math.hypot(o[0]-ruheOrt[0],o[1]-ruheOrt[1])<40){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()}else tippOrt=o},{capture:true,passive:false});
+// Nur wenn wirklich eine neue Seite aufgeht. Bei einer Meldung oder Frage bleibt alles sofort antippbar
+const tippLos=()=>{const v=view;startSetup();if(view!==v){ruhe=performance.now()+450;ruheEnde=Date.now()+1500;ruheOrt=tippOrt}};
 
 /* Spielen */
 /* Namen im Spiel müssen eindeutig sein (Turnierplan, Ergebnis und Vorgabe finden Spieler über den Namen): Gleiche Menschen bekommen eine Nummer, Bots einen anderen Namen (js/bots.js) */
@@ -1716,12 +1769,12 @@ function vGame(){if(!G)return vHome();return`<div id="play"><section class="col"
   <div id="hint" role="status"></div>
   <div class="ctl"><button data-act="undo" id="bUndo">Rückgängig</button><button data-act="miss" id="bMiss">Daneben</button><button class="btn-acc" data-act="next" id="bNext">Weiter</button></div>
   </section><section id="pRight"><svg id="board" viewBox="-226 -226 452 452" role="img" aria-label="Dartscheibe zum Antippen">${boardSvg(boardTheme())}</svg>
-  <div id="camMini" hidden><canvas id="mini"></canvas><span class="chip acc">Kamera</span></div></section></div>`}
+  <button id="camMini" data-act="camGross" aria-label="Kamerabild groß zeigen" hidden><canvas id="mini"></canvas><span class="chip acc">Kamera</span><span class="ci">${ICON('camera',24)}</span></button></section></div>`}
 const MK=['',ICON('mark-1',22),ICON('mark-2',22),ICON('mark-3',22)];
 function updPlay(){
   Leer.sync();
   if(!G||view!=='game')return;const m=MODES[G.mode],j=judge(),over=G.over!==null,bot=!over&&cur().kind==='bot';
-  $('pInfo').textContent=m.label(G).replace(/([^·]) (?!·)/g,'$1\u00a0');$('vBtn').textContent=SET.voice?'Ton an':'Ton aus';
+  $('pInfo').textContent=m.label(G).replace(/([^·]) (?!·)/g,'$1\u00a0');$('vBtn').innerHTML=ICON(SET.voice?'sound-on':'sound-off',24);$('vBtn').setAttribute('aria-label',SET.voice?'Ansagen sind an, ausschalten':'Ansagen sind aus, einschalten');
   $('scores').innerHTML=G.ps.map((p,i)=>{const t=m.tile(G,p,i,j),now=!over&&i===G.cur,win=over&&i===G.over;
     const sub=p.kind==='bot'?'Bot · Ø '+BOTS[p.bot].a:'';
     return`<div class="ps ${now?'now':''} ${win?'win':''}"><span class="stripe"></span><div class="pl">${partAv(p)}<div style="min-width:0"><b>${esc(p.name)}</b><small>${t.sub.slice(0,2).map(([k,v])=>`${k} <b>${v}</b>`).join(' · ')}${sub?' · '+sub:''}</small></div></div>
@@ -1822,7 +1875,7 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
   arm(){const fr=this.fine();this.netz=this.check();this.fineOk=!!fr||this.netz==='neu';this.cal=Vision.calibrate(this.pts,work.width,work.height);store.set('cal',{w:work.width,h:work.height,pts:this.pts});const by=store.get('calBy',{});by[work.width+'x'+work.height]=this.pts;store.set('calBy',by);this.on=true;this.st='init';this.wasOn=false;this.lost=null;
     this.w=new Watcher(this.cal,{state:s=>{if(s==='move'){this.mvT=this.mvT||Date.now();if(Date.now()-this.mvT>8000&&!this.mvWarn&&view==='game'){this.mvWarn=1;toast('Die Kamera sieht dauernd Bewegung: Handy fest hinstellen und für mehr Licht sorgen.')}}else this.mvT=0;
         if(s==='shift'&&!this.shWarn&&view==='game'){this.shWarn=1;toast('Die Kamera hat sich stark bewegt und findet die Scheibe nicht mehr. Tippe oben auf „Kamera verrutscht“ und richte sie neu ein.',6000)}
-        if(s==='voll'&&!this.vollWarn){this.vollWarn=1;toast('Es stecken noch Pfeile. Zieh sie, dann geht es los.',5000)}if(s==='ready')this.vollWarn=0;
+        if(s==='voll'&&!this.vollWarn){this.vollWarn=1;toast('Es stecken noch Pfeile. Zieh sie, dann geht es los.',5000)}if(s==='ready')this.vollWarn=0;Frei.pruef(s,this.w);
         if(s!==this.st){this.st=s;drawPill()}},
       dart:t=>{const ew=window.Einwerfen?.on();if(!ew&&!human())return;const[sx,sy]=!t.ki?.neu&&window.CamLearn?.s||[0,0],h=hitAt(t.x+sx,t.y+sy);if(!ew&&this.dupe(h))return;const rec=recShot(t,h),d={...h,rec,edge:edgeDist(t.x+sx,t.y+sy),conf:t.field?(t.unsure?.5:Math.max(UNSURE,t.conf)):window.CamFrage?CamFrage.lesen(t,rec):t.conf};if(ew)ew.dart({...d,plen:t.plen});else camDart(d,t.erst)},viel:()=>!!window.Einwerfen?.on(),
       blind:()=>{const ew=window.Einwerfen?.on();if(ew)return ew.blind();if(human()){this.turnSync();this.blindN++}},
@@ -1876,6 +1929,12 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
     setTimeout(()=>this.loop(g),Math.max(20,80-(performance.now()-t0))); // Rechenzeit zählt mit, sonst sieht ein langsames Handy zu selten hin
   }};
 // Hand an der Scheibe, danach frei, aber die Kamera hat in dieser Aufnahme keinen Pfeil gesehen. Von selbst weiterschalten wäre bei einer Hand ohne Wurf falsch, also fragen
+// Das Netz lag falsch und ist berichtigt, ein Pfeil ist nicht mehr zu sehen: einmal fragen, ob die Scheibe wirklich leer ist. fern: Die Frage kommt vom Kamera-Handy
+const Frei={da:false,offen:()=>!!document.getElementById('freiFrage'),
+  pruef(s,w,fern){if(s!=='voll'||!(fern||w?.frag)){this.da=false;if(this.offen())closeModal();return}
+    if(this.da||!$('modal').hidden||!(view==='game'||view==='camlink'||window.Einwerfen?.on()))return;this.da=true;
+    openModal(`<h2 id="freiFrage">Ist die Scheibe leer?</h2><p class="soft" style="margin:6px 0 12px">Die Kamera sieht keinen Pfeil mehr, ist sich aber nicht sicher. Stecken noch Pfeile, zieh sie einfach.</p>
+    <div class="row" style="gap:8px"><button class="btn-acc grow" data-act="${fern?'clCmd':'camLeer'}"${fern?' data-c="leer"':''}>Ja, sie ist leer</button><button class="btn-sm btn-ghost" data-act="closeM">Nein</button></div>`);sfx('frage')}};   // nur ein Ton: Eine Aufnahme dafür gibt es nicht, und die Computerstimme soll hier nie sprechen
 const Leer={el:null,k:'',
   key:()=>G?G.t0+'|'+G.leg+'|'+G.log.length+'|'+G.cur:'',
   // Zugbeginn merken: Wer eben noch gezogen hat, steht oft noch an der Scheibe
@@ -1904,7 +1963,8 @@ Bild ${work.width}×${work.height} · Bilder ${D.fr||0} · ausgewertet ${D.fd||0
 Stillstand ${D.stall||0} · Neustarts ${D.kick||0} · Zug ${human()?'Spieler':'Bot/aus'}
 Fehler ${D.err||'keiner'}${window.CamFrage?.info()?'\n'+CamFrage.info():''}</div>
   <div class="row" style="gap:8px;margin-top:12px"><button class="btn-acc grow" data-act="camRestart">Neu starten</button><button class="btn-sm btn-ghost" data-act="camGo">Zur Kamera</button></div>${window.CamLog?.n()?'<button class="btn-sm" style="margin-top:8px;width:100%" data-act="camLog">Spiel verschicken</button>':''}`)}
-function drawMini(){const c=$('mini');if(!c)return;const w=Math.min(480,work.width),h=Math.round(work.height*w/work.width);if(c.width!==w){c.width=w;c.height=h}const x=c.getContext('2d');x.drawImage(work,0,0,w,h);
+function drawMini(){const c=$('miniG')||$('mini');if(c)malMini(c)}   // ist das große Bild offen, liegt das kleine verdeckt dahinter
+function malMini(c){const w=Math.min(480,work.width),h=Math.round(work.height*w/work.width);if(c.width!==w||c.height!==h){c.width=w;c.height=h}const x=c.getContext('2d');x.drawImage(work,0,0,w,h);
   }
 /* Neue Version da? Handy-Browser halten die Seite sonst bis zu 10 Minuten im Cache */
 const BUILD=document.querySelector('meta[name=build]')?.content||'';let updWait=null;
@@ -1962,11 +2022,11 @@ function recExport(){const b=new Blob([JSON.stringify({app:"180's",v:1,cal:store
 const ACT={
   tab:el=>{closeModal();go(el.dataset.v)},
   resume:()=>go('game'),tour:()=>{closeModal();go('tour')},
-  quick:()=>{const S=letztesSpiel();if(S)SETUP=S;if(!SETUP?.parts?.length||!vollzaehlig(SETUP))return go('play');startSetup();if(view!=='home')ruhe=Date.now()+450},
+  quick:()=>{const S=letztesSpiel();if(S)SETUP=S;if(!SETUP?.parts?.length||!vollzaehlig(SETUP))return go('play');tippLos()},
   anpassen:()=>{const S=letztesSpiel();if(S)SETUP=S;go('play')},
   botmatch:()=>botModal(),
   pickbot:el=>{const l=+el.dataset.l;closeModal();if(view==='play'){if(SETUP.parts.some(q=>q.kind==='bot'&&q.bot===l))return toast('Dieser Bot ist schon dabei.');SETUP.parts.push(botPart(l,el.dataset.n));go('play')}
-    else{const p=me();SETUP={...defSetup(),parts:[{kind:'p',pid:p.id,name:p.name},botPart(l,el.dataset.n)]};store.set('setup',SETUP);startSetup()}},
+    else{const p=me();SETUP={...defSetup(),parts:[{kind:'p',pid:p.id,name:p.name},botPart(l,el.dataset.n)]};store.set('setup',SETUP);tippLos()}},
   setopt:el=>{const k=el.dataset.k,v=el.dataset.v;SETUP[k]=isNaN(+v)?v:+v;go('play')},
   shuffle:()=>{SETUP.parts=shuffled(SETUP.parts);go('play')},
   rmpart:el=>{SETUP.parts.splice(+el.dataset.i,1);go('play')},
@@ -1974,7 +2034,7 @@ const ACT={
   addprof:el=>{const p=prof(el.dataset.id);SETUP.parts.push({kind:'p',pid:p.id,name:p.name});go('play')},
   addbot:()=>botModal(),
   newprof:()=>{EDIT={name:'',av:{skin:Math.floor(Math.random()*6),hair:'kurz',hc:Math.floor(Math.random()*4),beard:'ohne',eyes:'ohne'},shirt:'sh_red'};refreshEditor()},
-  start:()=>startSetup(),
+  start:()=>tippLos(),
   prac:el=>{const x=PRAC.find(q=>q.id===el.dataset.id);if(x.vars)openModal(`<h2>${MODES[x.id].name}</h2><p class="soft" style="margin:6px 0 14px">${x.d}</p><div class="list">${x.vars.map(([v,n])=>`<button class="li" data-act="pracgo" data-id="${x.id}" data-v="${v}"><div class="grow"><b>${n}</b><small>Bestwert ${pracBest(me(),x.id,v)??'–'}</small></div></button>`).join('')}</div>`);else pracStart(x.id)},
   pracgo:el=>pracStart(el.dataset.id,el.dataset.v),
   shopcat:el=>{shopCat=el.dataset.v;go('shop')},
@@ -2000,14 +2060,14 @@ const ACT={
   camOn:()=>camOn(),camOff:()=>Cam.stop(),
   camReset:()=>{Cam.pts=Cam.guess();Cam.on=false;drawCam()},
   leerJa:()=>Leer.ja(),leerNein:()=>Leer.weg(),
-  camLeer:()=>{Cam.sure=true;if(Cam.w)Cam.w.sure=true;closeModal()},
+  camLeer:()=>{for(const w of[Cam.w,window.CamLink?.devState.w])if(w)w.leer();if(!Cam.w?.einmal&&!window.CamLink?.devState.w?.einmal)Cam.sure=true;closeModal()},
   camOk:()=>{if(!Cam.stream||!Cam.pts){toast('Erst die Kamera starten.');return}const sure=Cam.sure=!!Cam.waitT;Cam.waitEnd();Cam.arm();
     if(Cam.netz==='schief'){Cam.on=false;Cam.w=null;drawPill();drawCam('Das Netz passt nicht zu den Farben der Scheibe. Tippe auf „Automatisch finden“ oder drehe die Zahlen, bis die 20 oben steht.');toast('Das Netz liegt noch falsch. Bitte erst ausrichten.');return}
     if(!sure&&Cam.voll()){Cam.on=false;Cam.w=null;drawPill();drawCam('Es stecken noch Pfeile in der Scheibe. Zieh sie und lass die Scheibe frei, dann übernehme ich sie von selbst.');say('Zieh erst die Pfeile.');Cam.waitClear();return}
     const ab=window.CamAuto?.where(Vision.cut(Cam.pts,work.width,work.height));
     if(camFrom==='game'&&G&&G.over===null&&G.turn.some(d=>d.src!=='auto'))toast('Wichtig: Die Scheibe muss beim Übernehmen leer sein. Stecken noch Pfeile, erst ziehen und dann nochmal „Leere Scheibe übernehmen“.',6000);toast(ab?`Kamera eingerichtet. Die Scheibe ist aber ${ab} abgeschnitten. Dort sieht die Kamera keine Pfeile.`:Cam.fineOk?'Kalibrierung automatisch verfeinert. Scheibe frei lassen, bis „Bereit“ erscheint.':'Kamera eingerichtet. Feinabgleich nicht möglich. Punkte genau auf den äußeren Doppeldraht setzen und für gutes Licht sorgen.');go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom)},
   recExport:()=>recExport(),
-  quitGame:()=>openModal(`<h2>Spiel pausieren</h2><p class="soft" style="margin:6px 0 16px">Das Spiel bleibt gespeichert. Du kannst es auf der Startseite fortsetzen.</p><div class="list"><button class="btn-acc" data-act="closeM">Weiterspielen</button><button data-act="${G?.tag?'tour':'tab'}" data-v="home">${G?.tag?'Zum Turnier':'Zur Startseite'}</button>${window.CamLog?.n()?'<button data-act="camLog">Spiel verschicken</button>':''}<button class="btn-hot" data-act="abort">Spiel abbrechen</button></div>`),
+  quitGame:()=>openModal(`<h2>Spiel pausieren</h2><p class="soft" style="margin:6px 0 16px">Das Spiel bleibt gespeichert. Du kannst es auf der Startseite fortsetzen.</p><div class="list"><button class="btn-acc" data-act="closeM">Weiterspielen</button><button data-act="${G?.tag?'tour':'tab'}" data-v="home">${G?.tag?'Zum Turnier':'Zur Startseite'}</button>${window.CamLog?.n()?'<button data-act="camLog">Spiel verschicken</button>':''}<button class="btn-hot" data-act="abort" style="margin-top:20px">Spiel abbrechen</button></div>`),
   closeM:()=>closeModal(),
   abort:()=>{closeModal();const t=G?.tag;G=null;HIST=[];saveG();go(t&&T?'tour':'home')},
   voice:()=>{SET.voice=!SET.voice;saveS();if(SET.voice)say('Ton an');else hush();updPlay()},
@@ -2042,49 +2102,49 @@ window.Start?.einbau();go(P.length?'home':'onboard');
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/three.min.js"></script>
 <script>/* Welche Figur? 'rund' = runde Figur (js/rund.js), 'mensch' = bisherige Figur (js/human.js mit den Daten aus avatar/). Nur dieser eine Wert schaltet um. */window.FIGUR='rund'</script>
-<script src="js/avatar3d.js?v=261225015113"></script>
-<script src="js/human.js?v=261225015113"></script>
-<script src="js/rund.js?v=261225015113"></script>
-<script src="js/look.js?v=261225015113"></script>
-<script src="js/game.js?v=261225015113"></script>
-<script src="js/pro.js?v=261225015113"></script>
-<script src="js/stil.js?v=261225015113"></script>
-<script src="js/coach.js?v=261225015113"></script>
-<script src="js/bots.js?v=261225015113"></script>
-<script src="js/camcheck.js?v=261225015113"></script>
-<script src="js/camzoom.js?v=261225015113"></script>
-<script src="js/camauto.js?v=261225015113"></script>
-<script src="js/match.js?v=261225015113"></script>
-<script src="js/zahlen.js?v=261225015113"></script>
-<script src="js/jubel.js?v=261225015113"></script>
-<script src="js/cheer.js?v=261225015113"></script>
-<script src="js/cloud.js?v=261225015113"></script>
-<script src="js/caller.js?v=261225015113"></script>
-<script src="js/shotclock.js?v=261225015113"></script>
-<script src="js/play.js?v=261225015113"></script>
-<script src="js/playercard.js?v=261225015113"></script>
-<script src="js/werkstatt.js?v=261225015113"></script>
-<script src="js/weg.js?v=261225015113"></script>
-<script src="js/turnier.js?v=261225015113"></script>
-<script src="js/online.js?v=261225015113"></script>
-<script src="js/camlink.js?v=261225015113"></script>
-<script src="js/bull.js?v=261225015113"></script>
-<script src="js/ki-netz.js?v=261225015113"></script>
-<script src="js/ki.js?v=261225015113"></script>
-<script src="js/camlog.js?v=261225015113"></script>
-<script src="js/pruefen.js?v=261225015113"></script>
-<script src="js/dienst.js?v=261225015113"></script>
-<script src="js/sammel.js?v=261225015113"></script>
-<script src="js/einwerfen.js?v=261225015113"></script>
-<script src="js/ton.js?v=261225015113"></script>
-<script src="js/nah.js?v=261225015113"></script>
-<script src="js/quote.js?v=261225015113"></script>
-<script src="js/runter.js?v=261225015113"></script>
-<script src="js/camlicht.js?v=261225015113"></script>
-<script src="js/legbild.js?v=261225015113"></script>
-<script src="js/nav.js?v=261225015113"></script>
-<script src="js/passt.js?v=261225015113"></script>
-<script src="js/bedienung.js?v=261225015113"></script>
+<script src="js/avatar3d.js?v=261225092749"></script>
+<script src="js/human.js?v=261225092749"></script>
+<script src="js/rund.js?v=261225092749"></script>
+<script src="js/look.js?v=261225092749"></script>
+<script src="js/game.js?v=261225092749"></script>
+<script src="js/pro.js?v=261225092749"></script>
+<script src="js/stil.js?v=261225092749"></script>
+<script src="js/coach.js?v=261225092749"></script>
+<script src="js/bots.js?v=261225092749"></script>
+<script src="js/camcheck.js?v=261225092749"></script>
+<script src="js/camzoom.js?v=261225092749"></script>
+<script src="js/camauto.js?v=261225092749"></script>
+<script src="js/match.js?v=261225092749"></script>
+<script src="js/zahlen.js?v=261225092749"></script>
+<script src="js/jubel.js?v=261225092749"></script>
+<script src="js/cheer.js?v=261225092749"></script>
+<script src="js/cloud.js?v=261225092749"></script>
+<script src="js/caller.js?v=261225092749"></script>
+<script src="js/shotclock.js?v=261225092749"></script>
+<script src="js/play.js?v=261225092749"></script>
+<script src="js/playercard.js?v=261225092749"></script>
+<script src="js/werkstatt.js?v=261225092749"></script>
+<script src="js/weg.js?v=261225092749"></script>
+<script src="js/turnier.js?v=261225092749"></script>
+<script src="js/online.js?v=261225092749"></script>
+<script src="js/camlink.js?v=261225092749"></script>
+<script src="js/bull.js?v=261225092749"></script>
+<script src="js/ki-netz.js?v=261225092749"></script>
+<script src="js/ki.js?v=261225092749"></script>
+<script src="js/camlog.js?v=261225092749"></script>
+<script src="js/pruefen.js?v=261225092749"></script>
+<script src="js/dienst.js?v=261225092749"></script>
+<script src="js/sammel.js?v=261225092749"></script>
+<script src="js/einwerfen.js?v=261225092749"></script>
+<script src="js/ton.js?v=261225092749"></script>
+<script src="js/nah.js?v=261225092749"></script>
+<script src="js/quote.js?v=261225092749"></script>
+<script src="js/runter.js?v=261225092749"></script>
+<script src="js/camlicht.js?v=261225092749"></script>
+<script src="js/legbild.js?v=261225092749"></script>
+<script src="js/nav.js?v=261225092749"></script>
+<script src="js/passt.js?v=261225092749"></script>
+<script src="js/bedienung.js?v=261225092749"></script>
 <script>/* Zweite Sicherung gegen eingeschleusten Code: ab hier laufen nur noch eigene Dateien, keine Skripte im Text oder in Attributen (onclick="…"), Verbindungen nur zum eigenen Server.
    Steht absichtlich am Ende: Die eingebauten Skripte oben sind schon gelaufen. Fest im Kopf lädt der Browser alle Skripte nacheinander, der Start dauert dann fast dreimal so lang. */
 {const m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://asubokxviovyxrfuygil.supabase.co wss://asubokxviovyxrfuygil.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'";document.head.append(m)}</script>
