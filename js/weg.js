@@ -18,7 +18,7 @@ function weg(j){
     if(!fuss&&f.length>1&&d1.m===3){const l=j.rem-d1.n,r=l>1&&finish(l,left-1,out);if(r)fuss=`Bei einfacher ${d1.n}: <b>${names(r)}</b>`}
     if(!fuss&&out===2){const a=window.altRoute?.(j.rem,left);if(a)fuss=`Oder: <b>${names(a)}</b>`}
     if(!fuss)fuss=f.length===1?`${lab(d1)} zum Sieg`:`${f.length} Pfeile zum Finish`;
-    return{art:'fin',felder,kopf:'Finish',zahl:j.rem,fuss}}
+    return{art:'fin',ziel:f[0],sieg:f.length===1,felder,kopf:'Finish',zahl:j.rem,fuss}}
   const s=out===2&&j.rem<=230&&j.rem>1&&window.stellTipp?.(j.rem,left);
   if(s){const st=window.Stil?.statt(j.rem,left),felder=[...alt,{t:lab(s.d),k:'ziel jetzt'}];while(felder.length<3)felder.push({t:'',k:'frei'});
     return{art:'stell',felder,kopf:'Dann Rest',zahl:s.l,fuss:st?`Dein Weg, üblich ist <b>${lab(st)}</b>`:s.r?`Danach: <b>${names(s.r.r)}</b>`:'Finish vorbereiten'}}
@@ -38,4 +38,6 @@ updPlay=function(){_upd.apply(this,arguments);
   h.innerHTML=w.felder.map((x,i)=>`<span class="wf ${x.k}${vor.length&&vor[i]!==neu[i]?' um':''}" style="--i:${i}">${x.t?`<b>${x.t}</b>`:''}</span>`).join('')+
     `<span class="wk"><i>${w.kopf}</i><b>${w.zahl}</b></span><small>${frage||w.fuss}</small>`;
   vor=neu};
+// Für js/zielfeld.js: der Weg, wie ihn die Leiste gerade zeigt
+window.Weg={jetzt(){if(!G||G.mode!=='x01'||G.over!==null||sel!==null)return null;const j=judge();return j.win||j.bust||j.done||j.zu?null:weg(j)}};
 })();
