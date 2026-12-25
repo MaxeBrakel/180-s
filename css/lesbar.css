@@ -85,7 +85,7 @@
   #play[data-mode="cricket"] #scores:is([data-n="3"],[data-n="4"],[data-n="5"])+#extra .crk>.h.p{font-size:22px!important}
 }
 /* Großes iPad: Pfeil-Felder und Knöpfe sind dort höher, zu fünft blieben sie sonst nicht im Bild */
-@media (min-width:700px) and (min-height:900px) and (orientation:landscape){#play[data-mode="cricket"] #scores[data-n="5"]+#extra .crk{--reihe:clamp(44px,calc((100svh - 540px)/6),96px)}}
+@media (min-width:700px) and (min-height:900px) and (orientation:landscape){#play[data-mode="cricket"] #scores:is([data-n="4"],[data-n="5"])+#extra .crk{--reihe:clamp(44px,calc((100svh - 540px)/(var(--n) + 1)),96px)}}
 /* iPad hochkant: Tafel etwas flacher, dafür ist die Scheibe groß genug zum Tippen und liegt nie hinter den Knöpfen */
 @media (min-width:700px) and (min-height:560px) and (orientation:portrait){
   #play{--tafel:19vh}
