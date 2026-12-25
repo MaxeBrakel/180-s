@@ -190,5 +190,7 @@ html body #app #play.fein[data-mode="cricket"] #scores[data-n="2"] .ps{column-ga
   html body #app #play.fein3 #scores:is([data-n="7"],[data-n="8"]){height:30svh}
 }
 
-/* Schmale Handys zu zweit: Der Name hält Abstand zur Leg-Zahl */
-@media (max-width:359px){html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps .who{padding-right:5px}}
+/* Handy zu zweit: Der Name hält Abstand zur Leg-Zahl */
+@media (max-width:699px){html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps .who{padding-right:5px}}
+/* Handy zu zweit: Beim Wartenden steht nur die Leg-Zahl, das Wort „Legs“ nimmt sonst dem Namen den Platz */
+@media (max-width:699px){html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps:not(.now,.win,.sets) .lg small{display:none}}
