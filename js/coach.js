@@ -29,17 +29,25 @@ function aimOf(G){const m=G.mode,j=judge(),left=3-G.turn.length;
   if(m==='atc'){const n=SEQ[Math.min(20,j.t??G.ps[0].t)];return{n,m:G.o.v==='dbl'?2:G.o.v==='trp'&&n!==25?3:1}}
   return null}
 const _throw=throwDart;
+/* Ein Eintrag in G.co: [Ziel, quer, hoch, genau, richtige Zahl, Zahl, Platz in der Aufnahme 1 bis 3, Ziel sicher 0/1, Stelle im Verlauf].
+   Sicher ist das Ziel nur in Übungen mit festem Ziel. Im Spiel und beim Scoring nimmt die App es an */
+const SICHER=['seg','dfocus','bull','bobs','atc'];
 throwDart=function(d,src){
+  // Korrigierter Pfeil: Der alte Ort war falsch gelesen und zählt nicht mit
+  if(G&&G.over===null&&sel!==null&&src!=='bot'&&src!=='cam'&&G.co?.[G.cur]){const n=G.log.length,k=sel+1;_throw(d,src);
+    const l=G?.co?.[G.cur],i=l?l.findIndex(e=>e[8]===n&&e[6]===k):-1;if(i>=0){l.splice(i,1);saveG()}return}
   let aim=null,pi=null;
   try{if(G&&G.over===null&&sel===null&&(src==='tap'||src==='cam')&&cur().kind==='p'&&d.x!=null){aim=aimOf(G);pi=G.cur}}catch{}
   const n0=G?.turn?.length;_throw(d,src);
   if(aim&&G&&G.turn.length===n0+1){const[tx,ty]=aimPoint(aim);let dt,dr;
     if(aim.n===25){dt=d.x-tx;dr=d.y-ty}else{const L=Math.hypot(tx,ty),ux=tx/L,uy=ty/L;dr=(d.x-tx)*ux+(d.y-ty)*uy;dt=(d.x-tx)*uy-(d.y-ty)*ux}
-    G.co=G.co||{};(G.co[pi]=G.co[pi]||[]).push([lab(aim),+dt.toFixed(1),+dr.toFixed(1),d.n===aim.n&&d.m===aim.m?1:0,d.n===aim.n&&d.m?1:0,d.n]);saveG()}};
-function merge(p,arr){const st=p.st,c=st.co=st.co||{};
+    G.co=G.co||{};(G.co[pi]=G.co[pi]||[]).push([lab(aim),+dt.toFixed(1),+dr.toFixed(1),d.n===aim.n&&d.m===aim.m?1:0,d.n===aim.n&&d.m?1:0,d.n,n0+1,SICHER.includes(G.mode)?1:0,G.log.length]);saveG()}};
+// pts: [quer, hoch, Tag seit 1970, Platz in der Aufnahme, Ziel sicher]. Ältere Einträge haben nur die ersten zwei Werte
+const tagNr=()=>{const t=dayKey();return Math.round(Date.UTC(+t.slice(0,4),+t.slice(5,7)-1,+t.slice(8,10))/864e5)};
+function merge(p,arr){const st=p.st,c=st.co=st.co||{},tag=tagNr();
   for(const k in c){const e=c[k];if(e.n>300){const f=300/e.n;for(const q of['n','ex','sg','st','sr','st2','sr2'])e[q]*=f;for(const s in e.nb)e.nb[s]*=f}}
-  for(const[k,dt,dr,ex,sg,n]of arr){const e=c[k]=c[k]||{n:0,ex:0,sg:0,st:0,sr:0,st2:0,sr2:0,nb:{},pts:[]};
-    e.n++;e.ex+=ex;e.sg+=sg;e.st+=dt;e.sr+=dr;e.st2+=dt*dt;e.sr2+=dr*dr;e.nb[n]=(e.nb[n]||0)+1;e.pts.push([Math.round(dt),Math.round(dr)]);if(e.pts.length>80)e.pts=e.pts.slice(-80)}}
+  for(const[k,dt,dr,ex,sg,n,pl,si]of arr){const e=c[k]=c[k]||{n:0,ex:0,sg:0,st:0,sr:0,st2:0,sr2:0,nb:{},pts:[]};
+    e.n++;e.ex+=ex;e.sg+=sg;e.st+=dt;e.sr+=dr;e.st2+=dt*dt;e.sr2+=dr*dr;e.nb[n]=(e.nb[n]||0)+1;e.pts.push(pl?[Math.round(dt),Math.round(dr),tag,pl,si]:[Math.round(dt),Math.round(dr)]);if(e.pts.length>80)e.pts=e.pts.slice(-80)}}
 
 /* ---------- Kennzahlen & Analyse ---------- */
 function metrics(p){const st=p.st,c=st.co||{},t=c.T20,dbl=Object.values(st.dbl||{}).reduce((a,e)=>[a[0]+e[0],a[1]+e[1]],[0,0]);
@@ -52,34 +60,44 @@ function metrics(p){const st=p.st,c=st.co||{},t=c.T20,dbl=Object.values(st.dbl||
     avg:mean(recent),avg0:mean(early),avgN:av.length,
     f9:st.f9d?st.f9p/st.f9d*3:0,avgAll:st.xd?st.pts/st.xd*3:0,
     bull:c.Bull?.n?c.Bull.sg/c.Bull.n:null,bullN:c.Bull?.n||0}}
+/* Ab wann der Coach etwas sagt. Nachgerechnet mit erfundenen Spielern (test/lehre.js): Wer genau mittig wirft, soll keine Schwäche gemeldet bekommen */
+const AB={zug:30,t20:80,db:40,co:40,bull:60};
+const rand=(v,n)=>{const q=(v*n+1)/(n+2);return 2.33*Math.sqrt(q*(1-q)/n)},drunter=(v,n,g)=>v+rand(v,n)<g,drueber=(v,n,g)=>v-rand(v,n)>g;
+/* Zug: mittlere Abweichung der letzten 80 Pfeile auf die 20. Gilt erst ab 5 mm und wenn der Zufall sie kaum erklärt.
+   Liegen viele Pfeile weit weg, war oft etwas anderes das Ziel: dann kein Urteil */
+function zug(p){const l=(p.st.co?.T20?.pts||[]).filter(q=>isFinite(q?.[0])&&isFinite(q?.[1])),g=l.filter(q=>Math.hypot(q[0],q[1])<=60),n=g.length;
+  if(n<AB.zug||n<l.length*.7)return{n,x:0,y:0,reif:false};
+  const w=k=>{const m=g.reduce((a,q)=>a+q[k],0)/n,sd=Math.sqrt(g.reduce((a,q)=>a+(q[k]-m)**2,0)/n);return Math.abs(m)>=5&&Math.abs(m)>=3.4*sd/Math.sqrt(n)?m:0};
+  return{n,x:w(0),y:w(1),reif:n>=60}}
 const DR=(id,mode,o,name)=>({id,mode,o:o||{},name});
-function worstDouble(p){const e=Object.entries(p.st.dbl||{}).filter(([n,x])=>x[0]>=6&&n!=='25').sort((a,b)=>a[1][1]/a[1][0]-b[1][1]/b[1][0]);return e[0]?+e[0][0]:16}
-function analyse(p){const m=metrics(p),out=[];
+// Geübt wird das meistgespielte Doppel. Das mit der schlechtesten Quote ist bei wenigen Würfen oft nur Pech
+function meistDoppel(p){const e=Object.entries(p.st.dbl||{}).filter(([n])=>n!=='25').sort((a,b)=>b[1][0]-a[1][0]);return e[0]?+e[0][0]:16}
+const zehn=v=>{const r=Math.round(v*10);return r>1?`etwa ${r}`:r?'etwa einer':'weniger als einer'},tr=v=>Math.round(v*10)>1?'treffen':'trifft';
+const PROBIER='Was dahintersteckt, sieht die App nicht. Ändere beim Üben eine Kleinigkeit, zum Beispiel deinen Stand, und bleib 30 Pfeile dabei. Mit Kamera: Prüfe zuerst, ob die Linien genau auf der Scheibe liegen.';
+/* Der Coach sagt, was er sieht, und nennt keine Ursachen: Stand, Griff und Arm kennt er nicht */
+function analyse(p){const m=metrics(p),z=m.zug=zug(p),out=[];
   const add=(id,sev,title,why,tip,drill,metric,good)=>out.push({id,sev,title,why,tip,drill,metric,good});
-  if(m.t20n>=24){
-    if(m.nb20>=.28)add('nb20',Math.min(1,(m.nb20-.2)*2.5),'Das 45er-Problem',`${pct(m.nb20)} deiner Pfeile auf T20 landen in der 1 oder 5.`,
-      m.mt<-4?'Deine Pfeile ziehen nach links zur 5. Stell dich ein kleines Stück weiter nach rechts und lass den Ellbogen beim Wurf ruhig stehen.':m.mt>4?'Deine Pfeile ziehen nach rechts zur 1. Achte darauf, dass dein Wurfarm gerade nach vorne durchschwingt und nicht quer.':'Du streust gleichmäßig zu beiden Seiten. Gleicher Stand, gleicher Griff, gleiches Tempo. Wiederholung macht dich enger.',
-      DR('seg20','seg',{n:20},'Segment-Training 20'),'nb20',false);
-    if(m.tr20!=null&&m.tr20<.12)add('tr20',Math.min(1,(.15-m.tr20)*6),'Mehr Triples',`Nur ${pct(m.tr20)} Triple-Treffer auf die T20.`,
-      Math.abs(m.mr)>6?(m.mr>0?'Du triffst eher zu hoch (über das Triple). Etwas weniger Kraft, die Bewegung bleibt gleich.':'Du triffst eher zu tief (unter das Triple). Arm beim Loslassen vollständig strecken und nachschwingen.'):'Fixiere die Triple-Linie, nicht das Feld. Ein kleiner Punkt als Ziel macht dich genauer.',
-      DR('atctrp','atc',{v:'trp'},'Rund um die Uhr · Triples'),'tr20',true);
-    if(Math.abs(m.mt)>6&&m.nb20<.3)add('side',Math.min(.6,Math.abs(m.mt)/25),m.mt<0?'Du ziehst nach links':'Du ziehst nach rechts',`Deine Pfeile landen im Schnitt ${m.mt<0?'links':'rechts'} neben der T20, Richtung ${m.mt<0?'5':'1'}.`,
-      m.mt<0?'Prüfe deinen Stand: Fuß leicht nach rechts versetzen, Schulter, Ellbogen und Hand auf einer Linie zum Ziel.':'Prüfe deinen Stand: Fuß leicht nach links versetzen und den Arm gerade durchschwingen, nicht quer zum Körper.',
-      DR('seg20','seg',{n:20},'Segment-Training 20'),null,null);
-    if(Math.abs(m.mr)>8&&m.sdr>0)add('vert',.35,m.mr>0?'Zu hoch':'Zu tief',`Im Schnitt landen deine Pfeile ${m.mr>0?'über':'unter'} dem Ziel.`,
-      m.mr>0?'Lass den Pfeil früher los oder nimm Tempo raus.':'Streck den Arm beim Loslassen ganz durch und lass die Hand Richtung Ziel nachschwingen.',DR('scoring','scoring',{},'Scoring 30'),null,null)}
-  if(m.dbA>=16&&m.db<.3)add('dbl',Math.min(1,(.35-m.db)*3.5),'Doppel kosten dich Legs',`Doppelquote ${pct(m.db)} (${p.st.dbl?Object.values(p.st.dbl).reduce((a,e)=>a+e[1],0):0} von ${m.dbA}).`,
-    `Dein schwächstes Doppel ist D${worstDouble(p)}. Profi-Tipp: Zum Doppel nicht schneller werden, gleicher Rhythmus wie beim Scoren.`,DR('dfocus','dfocus',{n:worstDouble(p)},'Doppel-Fokus D'+worstDouble(p)),'db',true);
-  if(m.coA>=12&&m.co<.3)add('co',Math.min(1,(.35-m.co)*3),'Finishes liegen lassen',`Checkout-Quote ${pct(m.co)}.`,
+  const S20=DR('seg20','seg',{n:20},'Segment-Training 20');
+  if(z.x)add('side',Math.min(1,.5+Math.abs(z.x)/30),z.x<0?'Du ziehst nach links':'Du ziehst nach rechts',`Beim Zielen auf die 20 landen deine Pfeile im Schnitt zu weit ${z.x<0?'links, Richtung 5':'rechts, Richtung 1'}.`,PROBIER,S20,null,null);
+  if(z.y)add('vert',Math.min(1,.45+Math.abs(z.y)/30),z.y>0?'Du wirfst zu hoch':'Du wirfst zu tief',`Beim Zielen auf die Triple 20 landen deine Pfeile im Schnitt ${z.y>0?'darüber':'darunter'}.`,PROBIER,S20,null,null);
+  if(m.t20n>=AB.t20){
+    if(drueber(m.nb20,m.t20n,.25))add('nb20',Math.min(.6,m.nb20),'Die 20 enger treffen',`Von 10 Pfeilen auf die 20 landen ${zehn(m.nb20)} in der 1 oder 5.`,
+      'Bei breiter Streuung ist das ganz normal. Zähl beim Üben nur, wie viele Pfeile in der 20 bleiben.',S20,'nb20',false);
+    if(drunter(m.tr20,m.t20n,.12))add('tr20',Math.min(.5,(.15-m.tr20)*4),'Mehr Triples',`Von 10 Pfeilen auf die Triple 20 ${tr(m.tr20)} ${zehn(m.tr20)}.`,
+      'Rund um die Uhr auf Triples bringt Abwechslung und zeigt dir, welche Felder dir liegen.',DR('atctrp','atc',{v:'trp'},'Rund um die Uhr · Triples'),'tr20',true)}
+  if(m.dbA>=AB.db&&drunter(m.db,m.dbA,.3)){const d=meistDoppel(p);add('dbl',Math.min(1,(.35-m.db)*3.5),'Doppel üben lohnt sich',`Von 10 Pfeilen auf ein Doppel ${tr(m.db)} ${zehn(m.db)}.`,
+    `Nimm dir ein Doppel vor und bleib dabei. D${d} spielst du am häufigsten.`,DR('dfocus','dfocus',{n:d},'Doppel-Fokus D'+d),'db',true)}
+  if(m.coA>=AB.co&&drunter(m.co,m.coA,.3))add('co',Math.min(1,(.35-m.co)*3),'Mehr Finishes holen',`Von 10 Chancen auf ein Finish nutzt du ${zehn(m.co).replace('einer','eine')}.`,
     'Lerne die Wege auswendig, dann denkst du am Board nicht nach. Das Checkout-Quiz hilft dabei.',DR('cotrain','cotrain',{},'Finish-Training'),'co',true);
-  if(m.f9>0&&m.avgAll>0&&m.f9-m.avgAll>14&&(p.st.xd||0)>=150)add('stam',.4,'Nach dem Start lässt du nach',`Erste 9 Pfeile: Ø ${dec(m.f9)}, insgesamt: Ø ${dec(m.avgAll)}.`,
-    'Im Mittelteil verlierst du Punkte. Bleib im Rhythmus: gleiche Routine bei jeder Aufnahme, kurz durchatmen.',DR('scoring','scoring',{},'Scoring 30'),null,null);
-  if(m.bullN>=15&&m.bull<.25)add('bull',.3,'Bull ausbaufähig',`${pct(m.bull)} Treffer ins Bull.`,'Bull ist für 170, 167, 164 und 161 Pflicht. Ziel tief und ruhig.',DR('bull','bull',{},'Bull-Training'),'bull',true);
+  if(m.bullN>=AB.bull&&drunter(m.bull,m.bullN,.25))add('bull',.3,'Bull üben',`Von 10 Pfeilen aufs Bull ${tr(m.bull)} ${zehn(m.bull)}.`,'Bull brauchst du für 170, 167, 164 und 161.',DR('bull','bull',{},'Bull-Training'),'bull',true);
   out.sort((a,b)=>b.sev-a.sev);
-  // Stärken
-  const pros=[];if(m.db!=null&&m.dbA>=16&&m.db>=.38)pros.push(`Doppel stark: ${pct(m.db)}`);if(m.tr20!=null&&m.t20n>=24&&m.tr20>=.2)pros.push(`T20 sitzt: ${pct(m.tr20)} Triples`);
-  if(m.co!=null&&m.coA>=12&&m.co>=.38)pros.push(`Eiskalt im Finish: ${pct(m.co)}`);if(m.avgN>=12&&m.avg-m.avg0>=3)pros.push(`Formkurve: Ø +${dec(m.avg-m.avg0)}`);
-  return{list:out,pros,m}}
+  // Stärken: auch hier nur, was der Zufall kaum erklärt
+  const pros=[],av=(p.st.avgs||[]).map(a=>a[1]),fehl=a=>{const u=a.reduce((x,y)=>x+y,0)/a.length;return a.reduce((x,y)=>x+(y-u)**2,0)/(a.length-1)/a.length};
+  if(m.dbA>=AB.db&&drueber(m.db,m.dbA,.3))pros.push(`Doppel stark: ${pct(m.db)}`);if(m.t20n>=AB.t20&&drueber(m.tr20,m.t20n,.18))pros.push(`T20 sitzt: ${pct(m.tr20)} Triples`);
+  if(m.coA>=AB.co&&drueber(m.co,m.coA,.3))pros.push(`Stark im Finish: ${pct(m.co)}`);if(av.length>=20&&m.avg-m.avg0>=Math.max(3,2*Math.sqrt(fehl(av.slice(-10))+fehl(av.slice(0,10)))))pros.push(`Formkurve: Ø +${dec(m.avg-m.avg0)}`);
+  // Wozu reicht es schon, wozu noch nicht?
+  const stand=[['Pfeile auf die 20',m.t20n,AB.t20,'Pfeile','Pfeil'],['Doppel',m.dbA,AB.db,'Versuche','Versuch'],['Finish',m.coA||0,AB.co,'Chancen','Chance']].map(([n,a,b,w,e])=>({n,fehlt:Math.max(0,Math.ceil(b-a)),w,e}));
+  return{list:out,pros,m,stand,frueh:stand.some(q=>q.fehlt)}}
 window.coachAnalyse=analyse;
 
 /* ---------- Tagesplan ---------- */
@@ -99,10 +117,11 @@ function markDone(p,mode,o,cid){const c=cs(p),pl=plan(p);let hit=false;
     setTimeout(()=>{toast('<b>Tagesplan geschafft!</b> +100 Münzen',4500);confetti(120)},1200);
     claim(p,'plan:'+pl.d,cid)}
   return hit}
-/* Fortschritt gegenüber Start */
+/* Fortschritt gegenüber Start: Es zählen nur neue Würfe (c.fx), und nur ein Unterschied, den der Zufall kaum erklärt */
 function progress(p){const c=cs(p),m=metrics(p),r=[];
   const L={nb20:['1/5-Anteil auf T20',false],tr20:['Triple-Quote T20',true],db:['Doppelquote',true],co:['Checkout-Quote',true],bull:['Bull-Quote',true]};
-  for(const k in c.base){const b=c.base[k],v=m[k];if(b==null||v==null)continue;const[n,up]=L[k]||[k,true];r.push({k,n,b,v,d:(v-b)*(up?1:-1)})}
+  for(const k in c.base){const b=c.base[k],v=m[k];if(b==null||v==null)continue;const[n,up]=L[k]||[k,true];const f=c.fx?.[k],F=FIX[k];if(!F)continue;const N=f?.n||0;if(N<F.n){r.push({k,n,b,fehlt:Math.ceil(F.n-N)});continue}
+    const w=f.h/N,klar=Math.abs(w-b)>1.96*Math.sqrt(Math.max(.02,b*(1-b))/F.b+Math.max(.02,w*(1-w))/N);r.push({k,n,b,v:w,d:klar?(w-b)*(up?1:-1):0})}
   return r}
 /* Erfolge für Verbesserung: Startwert erst ab b Würfen, danach zählen nur neue Würfe (mindestens n an mindestens drei Tagen).
    So zahlt absichtliches Danebenwerfen am Anfang nicht, und wer ehrlich besser wird, wird nicht von alten Würfen gebremst.
@@ -188,18 +207,19 @@ function planHtml(p,compact){const pl=plan(p),done=pl.items.filter(i=>i.done).le
   return`<section class="card col coachplan" style="gap:10px"><div class="row"><span class="label grow">Dein Plan heute</span><span class="chip ${done===pl.items.length?'acc':''}">${done}/${pl.items.length}</span>${done<pl.items.length?'<span class="chip gold">+100</span>':''}</div>
   ${pl.items.map((i,k)=>`<button class="li ${i.done?'on':''}" data-act="cgo" data-k="${k}" ${i.done?'disabled':''}><span class="ck">${i.done?ICON('check',20):k+1}</span><div class="grow"><b>${esc(i.name)}</b><small>${esc(i.why)}</small></div>${i.done?'':'<span class="soft chev">'+ICON('chevron-right',20)+'</span>'}</button>`).join('')}
   ${compact?'<button class="btn-ghost btn-sm" data-act="coach">Analyse ansehen</button>':''}</section>`}
-function coachView(){const p=me(),a=analyse(p),m=a.m,pr=progress(p),n=Object.values(p.st.co||{}).reduce((s,e)=>s+e.n,0);
+function coachView(){const p=me(),a=analyse(p),m=a.m,pr=progress(p),z=m.zug,offen=a.stand.filter(q=>q.fehlt);
   const top=a.list[0];
-  openModal(`<div class="coach"><span class="label">Dein Coach</span><h2 style="margin:2px 0 4px">${top?esc(top.title):n<30?'Ich lerne dich kennen':'Läuft richtig gut'}</h2>
-  <p class="soft" style="margin-bottom:12px">${top?esc(top.why):n<30?`Ich habe erst ${Math.round(n)} Pfeile von dir gesehen. Tippe deine Pfeile auf der Scheibe ein (oder nutz die Kamera). Nach ein paar Spielen erkennt der Coach deine Muster.`:'Keine klare Schwäche gefunden. Halte die Routine, dein Plan hält dich in Form.'}</p>
+  openModal(`<div class="coach"><span class="label">Dein Coach</span><h2 style="margin:2px 0 4px">${top?esc(top.title):a.frueh?'Noch zu früh für ein Urteil':'Nichts Auffälliges'}</h2>
+  <p class="soft" style="margin-bottom:12px">${top?esc(top.why):a.frueh?'Bei wenigen Würfen täuscht der Zufall. Tippe deine Pfeile auf der Scheibe ein oder nutz die Kamera, dann wird es genauer.':'Keine klare Schwäche gefunden. Bleib an deinem Plan dran.'}</p>
   ${top?`<div class="ctip"><b>Tipp</b><p>${esc(top.tip)}</p></div>`:''}
   ${planHtml(p)}
-  ${m.t20n>=10?`<section class="card col" style="gap:8px"><div class="row"><h3 class="grow">Streubild T20</h3><small class="soft">${Math.round(m.t20n)} Pfeile</small></div><div class="scatwrap">${scatter(p)}<div class="col" style="gap:6px">
-    <div class="kvr"><span>In der 20</span><b>${pct(m.seg20)}</b></div><div class="kvr"><span>Triple</span><b>${pct(m.tr20)}</b></div><div class="kvr"><span>In 1 oder 5</span><b class="${m.nb20>=.3?'hot':''}">${pct(m.nb20)}</b></div>
-    <div class="kvr"><span>Tendenz</span><b>${Math.abs(m.mt)<4&&Math.abs(m.mr)<5?'mittig':[m.mt<-4?'links':m.mt>4?'rechts':'',m.mr>5?'hoch':m.mr<-5?'tief':''].filter(Boolean).join(' · ')}</b></div></div></div></section>`:''}
+  ${offen.length?`<section class="card col" id="cFrueh" style="gap:4px"><h3>${top?'Hier ist es noch zu früh':'Das fehlt noch'}</h3>${offen.map(q=>`<div class="kvr"><span>${q.n}</span><b>noch ${q.fehlt} ${q.fehlt===1?q.e:q.w}</b></div>`).join('')}</section>`:''}
+  ${m.t20n>=AB.zug?`<section class="card col" style="gap:8px"><div class="row"><h3 class="grow">Streubild T20</h3><small class="soft">${Math.round(m.t20n)} Pfeile</small></div><div class="scatwrap">${scatter(p)}<div class="col" style="gap:6px">
+    <div class="kvr"><span>In der 20</span><b>${pct(m.seg20)}</b></div><div class="kvr"><span>Triple</span><b>${pct(m.tr20)}</b></div><div class="kvr"><span>In 1 oder 5</span><b>${pct(m.nb20)}</b></div>
+    <div class="kvr"><span>Zug</span><b>${z.x||z.y?[z.x<0?'links':z.x>0?'rechts':'',z.y>0?'hoch':z.y<0?'tief':''].filter(Boolean).join(' · '):z.reif?'kein klarer':'noch zu früh'}</b></div></div></div></section>`:''}
   ${a.list.length>1?`<section class="col" style="gap:8px"><h3>Daran kannst du noch arbeiten</h3>${a.list.slice(1).map(w=>`<div class="card col" style="gap:4px;padding:12px"><div class="row"><b class="grow">${esc(w.title)}</b><span class="sev" style="--s:${w.sev}"></span></div><small class="soft">${esc(w.why)}</small><small>${esc(w.tip)}</small></div>`).join('')}</section>`:''}
   ${a.pros.length?`<section class="col" style="gap:6px"><h3>Deine Stärken</h3><div class="row" style="flex-wrap:wrap;gap:6px">${a.pros.map(s=>`<span class="chip acc">${esc(s)}</span>`).join('')}</div></section>`:''}
-  ${pr.length?`<section class="col" style="gap:8px"><h3>Fortschritt seit Start</h3>${pr.map(x=>`<div class="kvr"><span>${x.n}</span><b>${pct(x.b)} ${ICON('arrow-right',18)} ${pct(x.v)} <span class="${Math.abs(x.d)<.01?'soft':x.d>0?'acc':'hot'}">${Math.abs(x.d)<.01?'=':ICON(x.d>0?'trend-up':'trend-down',18)}</span></b></div>`).join('')}<small class="soft">Erfolge für Verbesserung zählen neue Würfe an mindestens drei Tagen, höchstens einer pro Woche.</small></section>`:''}
+  ${pr.length?`<section class="col" style="gap:8px"><h3>Fortschritt seit Start</h3>${pr.map(x=>`<div class="kvr"><span>${x.n}</span><b>${x.fehlt?`Start ${pct(x.b)} <span class="soft">noch zu früh</span>`:`${pct(x.b)} ${ICON('arrow-right',18)} ${pct(x.v)} <span class="${!x.d?'soft':x.d>0?'acc':'hot'}">${!x.d?'kein klarer Unterschied':ICON(x.d>0?'trend-up':'trend-down',18)}</span>`}</b></div>`).join('')}<small class="soft">Erfolge für Verbesserung zählen neue Würfe an mindestens drei Tagen, höchstens einer pro Woche.</small></section>`:''}
   <p class="soft" style="font-size:13px;margin-top:8px">Der Coach wertet nur Pfeile aus, die du auf der Scheibe tippst oder die die Kamera erkennt. Bei der Zahleneingabe weiß er nicht, wo sie stecken.</p></div>`)}
 Object.assign(ACT,{
   coach:()=>coachView(),
