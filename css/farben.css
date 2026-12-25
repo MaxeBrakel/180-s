@@ -39,6 +39,7 @@ body[data-bereich] #app .seg button[aria-pressed=true]{background:var(--ba);colo
 #app .coachplan .li{background:rgba(255,255,255,.28);border:0;border-radius:14px}
 #app .coachplan .li.on{opacity:1;background:transparent!important}#app .coachplan .li :is(b,small){color:var(--k-tinte)!important}#app .coachplan .li small{color:var(--bt2)!important}
 #app .coachplan :is(.btn-ghost,.btn-sm){color:var(--k-tinte)}
+#app .coachplan [data-act=coach]::after{content:"";width:8px;height:8px;margin-left:8px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);display:inline-block}
 #app .on-h1+.soft+.on-card,#app .on-invite{border-radius:22px;box-shadow:inset 0 0 0 3px var(--k-gelb)}
 #app .on-code{color:var(--k-gelb)}
 body[data-bereich=training] .mode-tile{justify-content:flex-start;border-color:transparent;border-left:6px solid var(--k-mint)}
