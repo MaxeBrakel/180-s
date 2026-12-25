@@ -21,12 +21,14 @@ function vorbereiten(){if(!window.A3D_H?.rund||!window.A3D?.wenn||stand===G)retu
   // Rückgängig baut G neu auf: bei denselben Figuren bleiben die Bilder stehen
   if(fuer===k)return;fuer=k;koepfe=[];
   // Ein Bild nach dem anderen und erst, wenn die Kamera die Scheibe hat: sonst stockt das Einmessen
-  const L=g.ps.map(()=>({})),offen=g.ps.flatMap((p,i)=>MIENEN.map(m=>[p,i,m])),bereit=()=>typeof Cam==='undefined'||!Cam.on||Cam.st==='ready';
+  // Zuerst das normale Gesicht für alle, das kommt sofort auf die Tafel. Die übrigen Mienen folgen
+  const L=g.ps.map(()=>({})),offen=MIENEN.flatMap(m=>g.ps.map((p,i)=>[p,i,m])),bild=([p,,m])=>{const[av,eq]=figur(p);return A3D.img(av,eq,'head','','m_'+m)},bereit=()=>typeof Cam==='undefined'||!Cam.on||Cam.st==='ready';
   const weiter=()=>{if(fuer!==k)return;if(!G){fuer=stand=null;return}if(!bereit()||G.turn.length)return void setTimeout(weiter,400);const n=offen.shift();
-    if(n){const[p,i,m]=n,[av,eq]=figur(p);const b=A3D.img(av,eq,'head','','m_'+m);
-      // Noch in Arbeit (Zeichenhelfer): gleich noch einmal fragen, erst das fertige Bild kommt auf die Tafel
-      if(b?.includes('data-a3p')){offen.unshift(n);return void setTimeout(weiter,120)}L[i][m]=b;return void setTimeout(weiter,60)}
-    if(L.every(o=>o.grinsen)){koepfe=L;if(view==='game'&&!G.turn.length)updPlay()}};
+    if(n){const[,i,m]=n,b=bild(n);
+      // Noch in Arbeit (Zeichenhelfer): gleich noch einmal fragen, erst das fertige Bild kommt auf die Tafel. Das nächste ist schon bestellt, damit der Helfer nicht wartet
+      if(b?.includes('data-a3p')){if(offen[0]?.[2]===m)bild(offen[0]);offen.unshift(n);return void setTimeout(weiter,120)}L[i][m]=b;
+      if(koepfe!==L&&L.every(o=>o.grinsen)){koepfe=L;if(view==='game')updPlay()}
+      return void setTimeout(weiter,60)}};
   A3D.wenn(()=>setTimeout(weiter,60))}
 function miene(p,i,j,over){
   if(over)return i===G.over?'jubel':'grinsen';
@@ -34,7 +36,12 @@ function miene(p,i,j,over){
   // Die letzte Aufnahme wirkt nach, bis der nächste Pfeil steckt
   const v=G.visits&&G.visits[G.visits.length-1];if(v&&v.p===i&&!G.turn.length){if(v.bust)return'entsetzt';if(v.co||G.mode==='x01'&&v.sum>=100)return'jubel'}
   return'grinsen'}
-const kopf=(p,i,j,over)=>koepfe[i]?.[miene(p,i,j,over)]||partAv(p);
+// Bis das erste Bild fertig ist, steht ein einfacher Kopf in Haut-, Haar- und Hemdfarbe da, auf der Tafel und im Einlauf (js/playercard.js), nie ein leeres Feld. Er tauscht sich von selbst aus
+const farbe=(c,d)=>/^#[0-9a-f]{3,8}$/i.test(c)?c:d;
+const vorlaeufig=p=>{const[av,eq]=figur(p),a=(window.avNorm||(x=>x||{}))(av),h=farbe(a.skin,'#efc19e'),r=farbe(a.hc,'#4a2f1d');
+  return'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><ellipse cx="50" cy="102" rx="38" ry="18" fill="${farbe(item(eq?.shirt)?.c1,'#1b1d22')}"/><g fill="${h}"><circle cx="15" cy="56" r="8"/><circle cx="85" cy="56" r="8"/><circle cx="50" cy="52" r="36"/></g>${a.hair==='glatze'?'':`<path d="M13 50C10 24 28 11 50 11s40 13 37 39C80 37 68 32 50 32S20 37 13 50Z" fill="${r}"/>`}<g fill="#1b1512"><ellipse cx="38" cy="54" rx="4" ry="5.5"/><ellipse cx="62" cy="54" rx="4" ry="5.5"/></g><path d="M39 68q11 9 22 0" fill="none" stroke="#1b1512" stroke-width="3.5" stroke-linecap="round"/></svg>`)};
+window.partVorab=p=>{const h=partAv(p);return h.includes('data-a3p')?h.replace(/src="[^"]*"/,()=>`src="${vorlaeufig(p)}"`):h};
+const kopf=(p,i,j,over)=>{const k=koepfe[i],f=k&&(k[miene(p,i,j,over)]||k.grinsen);return f||partVorab(p)};
 
 function scoresHtml(m,j,over){vorbereiten();
   return G.ps.map((p,i)=>{const t=m.tile(G,p,i,j),now=!over&&i===G.cur,win=over&&i===G.over;
