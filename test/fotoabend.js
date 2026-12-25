@@ -1,9 +1,9 @@
-// Aufruf: U=http://localhost:8099/ node test/fotoabend.js [Störung]. Die Fotos liegen nur lokal (test/bench/real).
+// Aufruf: node test/fotoabend.js http://localhost:8099/ [Störung], die Adresse geht auch als U=. Die Fotos liegen nur lokal (test/bench/real).
 // Ganzer Abend mit echten Fotos: Runde für Runde ziehen und wieder werfen, dazwischen Störungen. Zählt geschluckte Pfeile und verpasstes Ziehen.
-const fs=require('fs'),{chromium}=require('playwright'),R=require('path').join(__dirname,'bench/real/');const only=process.argv[2];if(!fs.existsSync(R+'runde2.json')){console.log('ÜBERSPRUNGEN: keine echten Fotos vorhanden, nichts geprüft');process.exit(77)}
+const fs=require('fs'),{chromium}=require('playwright'),R=require('path').join(__dirname,'bench/real/');const ARG=process.argv.slice(2),URL=ARG.find(a=>/^https?:/.test(a))||process.env.U||'http://localhost:8099/',only=ARG.find(a=>!/^https?:/.test(a));if(!fs.existsSync(R+'runde2.json')){console.log('ÜBERSPRUNGEN: keine echten Fotos vorhanden, nichts geprüft');process.exit(77)}
 const KIND=['ruhig','schnell','wackelt','licht','verschoben','stoss','reste'];
-(async()=>{const b=await chromium.launch(),js=['runde2','runde3','runde4','runde5'];const jobs=[];for(const r of js)for(const k of KIND)if(!only||k===only)jobs.push([r,k]);const tot={};
-const work=async()=>{const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto(process.env.U||'http://localhost:8099/');await p.waitForFunction(()=>typeof Watcher!=='undefined');
+(async()=>{const b=await chromium.launch(),js=['runde2','runde3','runde4','runde5'];const jobs=[];for(const r of js)for(const k of KIND)if(!only||k===only)jobs.push([r,k]);const tot={};let bad=0;if(!jobs.length){console.log('FEHLER: keine Störung heißt '+only+', es gibt '+KIND.join(', '));process.exit(2)}
+const work=async()=>{const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto(URL);await p.waitForFunction(()=>typeof Watcher!=='undefined');
  for(let q;q=jobs.shift();){const[r,k]=q,j=JSON.parse(fs.readFileSync(R+r+'.json'));const us=[j.leer,...j.pfeile.map(x=>x.bild)].map(n=>'data:image/jpeg;base64,'+fs.readFileSync(R+n).toString('base64'));
  const o=await p.evaluate(async({us,k})=>{let sd=11;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};const im=[];let W,H;for(const u of us){const i=new Image;i.src=u;await i.decode();const s=1100/i.height;W=Math.round(i.width*s);H=1100;im.push(i)}
   const pat=[null];
@@ -28,5 +28,5 @@ const work=async()=>{const p=await b.newPage();p.on('pageerror',e=>console.log('
       if(k==='reste')for(let q=0;q<9;q++)view.holes.push([W*(.35+rnd()*.3),H*(.35+rnd()*.3),rnd()<.5?'#111':'#cbb98f',4+rnd()*8])}
     if(k==='wackelt')f(0,10,{t:9});else f(0,k==='schnell'?2:14);out.push([ev.slice(),notes.slice()])}
   off=OFF[2];base(3);const pic=c.toDataURL('image/jpeg',.7);return{out,pic}},{us,k});
- if(o.err){console.log(r,k,o.err);continue}const s=tot[k]=tot[k]||{n:0,da:0,z:0};let line='';o.out.forEach(([e,n],v)=>{const darts=e.filter(q=>q!=='Z').length,z=e.filter(q=>q==='Z').length;s.n+=3;s.da+=Math.min(3,darts);if(v<3)s.z+=z>0||0;line+=' ['+e.join(' ')+']';if(process.env.V&&(darts!==3||!z&&v<3))line+=' '+JSON.stringify(n)});console.log(r.padEnd(7),k.padEnd(10),line)}
- await p.close()};await Promise.all([work(),work(),work()]);let bad=0;for(const[k,s]of Object.entries(tot))if(s.da<s.n*(k==='licht'?.85:1))bad++;console.log(Object.entries(tot).map(([k,s])=>`${k}: Pfeile ${s.da}/${s.n}`).join('\n'));await b.close();process.exit(bad?1:0)})();
+ if(o.err){console.log(r,k,'FEHLER',o.err);bad++;continue}const s=tot[k]=tot[k]||{n:0,da:0,z:0};let line='';o.out.forEach(([e,n],v)=>{const darts=e.filter(q=>q!=='Z').length,z=e.filter(q=>q==='Z').length;s.n+=3;s.da+=Math.min(3,darts);if(v<3)s.z+=z>0||0;line+=' ['+e.join(' ')+']';if(process.env.V&&(darts!==3||!z&&v<3))line+=' '+JSON.stringify(n)});console.log(r.padEnd(7),k.padEnd(10),line)}
+ await p.close()};await Promise.all([work(),work(),work()]);for(const[k,s]of Object.entries(tot))if(s.da<s.n*(k==='licht'?.85:1))bad++;console.log(Object.entries(tot).map(([k,s])=>`${k}: Pfeile ${s.da}/${s.n}`).join('\n'));await b.close();process.exit(bad?1:0)})();
