@@ -116,7 +116,7 @@ function spiele(){const S=document.querySelector('.tr-film'),nr=++lauf;if(!S)ret
   zeige(plan[0]);im.decode().catch(()=>{}).then(()=>{const t0=performance.now(),tick=()=>{if(nr!==lauf||!S.isConnected)return;const k=Math.min(plan.length-1,(performance.now()-t0)/takt|0);if(k!==i)zeige(plan[i=k]);if(k<plan.length-1)requestAnimationFrame(tick);else S.dataset.fertig=1};delete S.dataset.fertig;requestAnimationFrame(tick)})}
 ACT.trZeig=el=>{$('app').innerHTML=vormachen(el.dataset.v);document.body.dataset.bereich='training';scrollTo(0,0);spiele()};
 // Der Abgleich mit dem Konto zeichnet die Auswertung neu, das darf den laufenden Film nicht schließen. Nur „Zurück“ schließt ihn
-let zu=false;const _go=go;go=function(v){if(v==='summary'&&view==='summary'&&!zu&&document.querySelector('.tr-film'))return drawTop();return _go.apply(this,arguments)};
+let zu=false;const _go=go;go=function(v){if(v==='summary'&&view==='summary'&&G&&!zu&&document.querySelector('.tr-film'))return drawTop();return _go.apply(this,arguments)};
 ACT.trNoch=spiele;ACT.trWeg=()=>{zu=true;try{go('summary')}finally{zu=false}};
 
 window.Trainer={stufe,typ,quote,rede,LAUF};
