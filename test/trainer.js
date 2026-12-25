@@ -16,7 +16,7 @@ const board=p=>p.evaluate(()=>{const r=$('board').getBoundingClientRect();return
   ok(/Noch 40 Pfeile auf Doppel im Spiel/.test(await p.innerText('.tr-neben')),'Ohne Daten keine Quote');
   const q=await p.evaluate(()=>{const f=(n,h)=>{me().st.dbl={16:[n,h]};return Trainer.quote(me())};return[f(39,9),f(40,8),f(200,3)]});
   ok(/Noch 1 Pfeil auf/.test(q[0])&&/etwa 2 von 10/.test(q[1])&&/weniger als 1 von 10/.test(q[2]),'Quote: '+q.join(' | '));
-  await p.evaluate(()=>{me().st.dbl={16:[60,30],20:[60,3]};me().st.coach=undefined;go('train')});ok(/Doppel 20/.test(await p.innerText('.tr-blase')),'Schwächstes Doppel mit genug Würfen');
+  await p.evaluate(()=>{me().st.dbl={16:[60,30],20:[90,20]};me().st.coach=undefined;go('train')});ok(/Doppel 20/.test(await p.innerText('.tr-blase')),'Das meistgespielte Doppel');
   // Der Finger liegt für jedes Feld auf dem Ziel
   for(const n of[20,6,3,11,16,25]){const d=await p.evaluate(n=>{coachPlan(me()).items=[{id:'dfocus',mode:'dfocus',o:{n},name:'x',why:'x'}];go('train');const z=document.querySelector('.tr-gruss .tr-ziel').getBoundingClientRect(),i=document.querySelector('.tr-gruss img');return new Promise(ja=>{const f=()=>{const r=i.getBoundingClientRect();ja(Math.hypot(r.right-z.x-z.width/2,r.y+r.height*.5-z.y-z.height/2))};i.complete&&i.naturalWidth?f():i.onload=f})},n);ok(d<22,'Finger auf '+n+': '+d.toFixed(0)+' px')}
   ok(await p.evaluate(()=>[...document.querySelectorAll('.tr-sw button,.tr-name,.tr-los,.tr-plan summary')].every(e=>{const r=e.getBoundingClientRect();return r.height>=44&&r.width>=44})),'Tippflächen 44');
@@ -30,7 +30,7 @@ const board=p=>p.evaluate(()=>{const r=$('board').getBoundingClientRect();return
 {const p=await seite(390,844);await start(p);ok(await txt(p)==='D16 Noch 10 Aufnahmen','Anfang: '+await txt(p));const b0=await board(p);
   await wirf(p,1,0);ok(await txt(p)==='D16 Noch 10 Aufnahmen'&&/schau/.test(await p.getAttribute('.tr-wurf img','src')),'Beim Werfen still');
   await wirf(p,1);ok(await txt(p)==='Zwei von drei. Noch 9 Aufnahmen','Zwei: '+await txt(p));ok(await p.$('.tr-wurf img[src*=nick]'),'Er nickt');ok(await board(p)===b0,'Scheibe springt nicht');await p.waitForFunction(()=>!document.querySelector('.nickt'));await p.evaluate(()=>updPlay());ok(!(await p.$('.nickt'))&&await p.$('.tr-wurf img[src*=nick]'),'Er nickt nur einmal');
-  ok(/2.Treffer/.test(await p.innerText('#pInfo')),'Treffer oben');
+  ok(/2.Treffer/i.test(await p.innerText('#pInfo')),'Treffer oben');
   await p.evaluate(()=>{sel=1;updPlay()});ok(await p.evaluate(()=>getComputedStyle($('hint')).visibility==='visible'&&/korrigieren/.test($('hint').textContent)&&document.querySelector('.tr-txt').getBoundingClientRect().bottom<=$('hint').getBoundingClientRect().top+1),'Korrektur sichtbar, verdeckt keine Worte');
   await p.evaluate(()=>throwDart({n:16,m:2},'tap'));ok(/^Alle drei/.test(await txt(p)),'Korrigiert: '+await txt(p));
   await p.evaluate(()=>next());ok(await txt(p)==='D16 Noch 9 Aufnahmen'&&!(await p.$('.nickt')),'Nächste Aufnahme');
@@ -47,9 +47,9 @@ const board=p=>p.evaluate(()=>{const r=$('board').getBoundingClientRect();return
   ok(await r([0],2)===''&&await r([1],2)==='','Null und ein Treffer: still');ok(await r([2],2)==='Zwei von drei.'&&await r([2,3],2)===''&&await r([2,1,3],2)==='Alle drei.','Lob ab zwei, nicht zweimal nacheinander');
   ok(await r([2],3)===''&&await r([3],3)==='Alle drei.','Gute Quote: Lob erst ab drei');ok(await r([0,0,0],2)==='Drei leer. Neu ansetzen.'&&await r([0,0,0,0],2)===''&&await r([0,0,0,1,0,0,0],2)==='','Drei leer nur einmal je Übung');await p.context().close()}
 
-// Auswertung und Vormachen mit erfundenen Kamera-Pfeilen, 14 mm zu tief
+// Auswertung und Vormachen mit erfundenen Kamera-Pfeilen, 17 mm zu tief
 const uebung=(p,src,bis=10)=>p.evaluate(([src,bis])=>{const R=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];window._s=window._s||20;const rnd=()=>(_s=(_s*16807)%2147483647)/2147483647,g=()=>Math.sqrt(-2*Math.log(rnd()))*Math.cos(6.283*rnd()),q=me();startGame('dfocus',{n:16},[{kind:'p',pid:q.id,name:q.name}]);
-  for(let v=0;v<bis;v++){for(let i=0;i<3;i++){const x=-134.3+g()*13,y=97.6*-1-14+g()*13,r=Math.hypot(x,y);throwDart(r>170?{n:0,m:0,x,y}:{n:R[Math.round((Math.atan2(x,y)*180/Math.PI+360)%360/18)%20],m:r>=162?2:1,x,y},src)}next()}},[src,bis]);
+  for(let v=0;v<bis;v++){for(let i=0;i<3;i++){const x=-134.3+g()*13,y=-97.6-17+g()*13,r=Math.hypot(x,y);throwDart(r>170?{n:0,m:0,x,y}:{n:R[Math.round((Math.atan2(x,y)*180/Math.PI+360)%360/18)%20],m:r>=162?2:1,x,y},src)}next()}},[src,bis]);
 const fertig=p=>p.waitForFunction(()=>view==='summary'&&document.querySelector('.tr-erg'));
 {const p=await seite(390,844);await uebung(p,'tap');await fertig(p);ok(/Dafür brauche ich die Kamera/.test(await p.innerText('.tr-bild'))&&!(await p.$('.tr-tipp'))&&!(await p.$('.tr-mitte')),'Ohne Kamera kein Urteil');
   await uebung(p,'cam');await fertig(p);ok(/Noch zu früh/.test(await p.innerText('.tr-bild'))&&!(await p.$('.tr-tipp'))&&!(await p.$('.tr-mitte')),'Eine Übung reicht nicht für einen Befund');

@@ -70,6 +70,9 @@ updPlay=function(){const r=_upd.apply(this,arguments);if(!G||view!=='game')retur
 const wer=()=>typ()==='jette'?'J':'H',mitCoach=g=>g?.mode==='dfocus'&&g.ps.length===1&&!g.online&&g.ps[0].kind==='p'&&stufe()!=='aus';
 const _rg=recordGame;
 recordGame=function(g){if(mitCoach(g))try{const p=prof(g.ps[0].pid),d=new Date();if(p)g.wurfS=Wurf.danach(p.st,Wurf.einheit(g,0,Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)),wer())}catch(e){console.warn('Coach',e)}return _rg.apply(this,arguments)};
+// Nach dem letzten „Weiter“ steht das Ergebnis schon auf der Bühne, bis die Auswertung kommt
+const _fg=finishGame;
+finishGame=function(){const g=G,r=_fg.apply(this,arguments);if(G===g&&view==='game'&&mitCoach(g))updPlay();return r};
 /* Das Wurfbild: Punkte blass, die Mitte klar, ein Pfeil vom Ziel zur Mitte. Punkte in mm vom Ziel aus, y nach oben. mitte null: nur die Punkte */
 const klar=s=>!!s.id&&!['frueh','unklar'].includes(s.stand);
 function wurfbild(n,s){const[X,Y]=n===25?[0,0]:ort(166,W(n)),L=s.punkte||[],m=klar(s)?s.mitte:null,quer=['hochkant','quer'].includes(s.id);let h=L.map(([x,y])=>`<circle cx="${(X+x).toFixed(1)}" cy="${(Y-y).toFixed(1)}" r="1.9" fill="#fff" stroke="#121b40" stroke-width=".7" opacity=".6"/>`).join('');
