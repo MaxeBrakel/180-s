@@ -39,9 +39,10 @@ function miene(p,i,j,over){
 // Bis das erste Bild fertig ist, steht ein einfacher Kopf in Haut-, Haar- und Hemdfarbe da, auf der Tafel und im Einlauf (js/playercard.js), nie ein leeres Feld. Er tauscht sich von selbst aus
 const farbe=(c,d)=>/^#[0-9a-f]{3,8}$/i.test(c)?c:d;
 const vorlaeufig=p=>{const[av,eq]=figur(p),a=(window.avNorm||(x=>x||{}))(av),h=farbe(a.skin,'#efc19e'),r=farbe(a.hc,'#4a2f1d');
-  return'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><ellipse cx="50" cy="102" rx="38" ry="18" fill="${farbe(item(eq?.shirt)?.c1,'#1b1d22')}"/><g fill="${h}"><circle cx="15" cy="56" r="8"/><circle cx="85" cy="56" r="8"/><circle cx="50" cy="52" r="36"/></g>${a.hair==='glatze'?'':`<path d="M13 50C10 24 28 11 50 11s40 13 37 39C80 37 68 32 50 32S20 37 13 50Z" fill="${r}"/>`}<g fill="#1b1512"><ellipse cx="38" cy="54" rx="4" ry="5.5"/><ellipse cx="62" cy="54" rx="4" ry="5.5"/></g><path d="M39 68q11 9 22 0" fill="none" stroke="#1b1512" stroke-width="3.5" stroke-linecap="round"/></svg>`)};
+  return'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><ellipse cx="50" cy="102" rx="38" ry="18" fill="${farbe(item(eq?.shirt)?.c1,'#1b1d22')}"/><g fill="${h}"><circle cx="15" cy="56" r="8"/><circle cx="85" cy="56" r="8"/><circle cx="50" cy="52" r="36"/></g>${a.hair==='glatze'?'':`<path d="M13 50C10 24 28 11 50 11s40 13 37 39C80 37 68 32 50 32S20 37 13 50Z" fill="${r}"/>`}<g fill="#fff"><circle cx="37" cy="50" r="10"/><circle cx="63" cy="50" r="10"/></g><g fill="#1b1512"><circle cx="39" cy="51" r="4.5"/><circle cx="61" cy="51" r="4.5"/></g><ellipse cx="50" cy="61" rx="6.5" ry="5.5" fill="${h}"/><ellipse cx="50" cy="61" rx="6.5" ry="5.5" fill="#a33" opacity=".22"/><path d="M36 70q14 14 28 0Z" fill="#5a1414"/></svg>`)};
 window.partVorab=p=>{const h=partAv(p);return h.includes('data-a3p')?h.replace(/src="[^"]*"/,()=>`src="${vorlaeufig(p)}"`):h};
-const kopf=(p,i,j,over)=>{const k=koepfe[i],f=k&&(k[miene(p,i,j,over)]||k.grinsen);return f||partVorab(p)};
+// Fehlt eine Miene noch, steht das neutrale Bild da, nie das falsche Gesicht
+const kopf=(p,i,j,over)=>koepfe[i]?.[miene(p,i,j,over)]||partVorab(p);
 
 function scoresHtml(m,j,over){vorbereiten();
   return G.ps.map((p,i)=>{const t=m.tile(G,p,i,j),now=!over&&i===G.cur,win=over&&i===G.over;
