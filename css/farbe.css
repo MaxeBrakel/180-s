@@ -90,6 +90,18 @@
     #play #scores:is([data-n="1"],[data-n="2"]) .ps .who>b{font-size:min(11cqw,12cqh)}
     #play #scores:is([data-n="1"],[data-n="2"]) .ps .lg{position:static;flex-direction:row;align-items:baseline;gap:5px}#play #scores:is([data-n="1"],[data-n="2"]) .ps .lg.st{grid-area:1/2;padding-right:10px}#play #scores:is([data-n="1"],[data-n="2"]) .ps .lg b{font-size:min(10cqw,13cqh)}
     #play #scores:is([data-n="1"],[data-n="2"]) .ps .sc{font-size:min(72cqw,64cqh)}
+    /* Mit Sätzen: Der Name bekommt eine eigene Spalte, so liegt er auch beim Wechsel nie über „Sätze“ und „Legs“ */
+    #play #scores[data-n="2"] .ps.sets .pl{grid-area:1/1;min-width:0;padding-right:10px}#play #scores[data-n="2"] .ps.sets .who{min-width:0;max-width:100%}
+  }
+}
+/* Noch schmaler (kleines Tablet quer): Figur über dem Namen, der bleibt zwischen „Sätze“ und „Legs“ */
+@container (max-height:270px) and (max-width:239.9px){
+  @media (min-width:700px) and (min-height:560px) and (orientation:landscape){#play #scores[data-n="2"] .ps.sets .pl{width:calc(100% - 112px)}#play #scores[data-n="2"] .ps.sets .who{min-width:0;max-width:100%}}
+}
+/* Schmales flaches Feld des Wartenden: S und L wie auf dem kleinen Handy, der Platz geht an den Namen */
+@container (max-height:270px) and (min-width:240px) and (max-width:330px){
+  @media (min-width:700px) and (min-height:560px) and (orientation:landscape){
+    #play #scores[data-n="2"] .ps.sets:not(.now,.win) .lg small{font-size:0!important}#play #scores[data-n="2"] .ps.sets:not(.now,.win) .lg small::first-letter{font-size:13px}
   }
 }
 /* Der Zielkreis ist nur Schmuck: als Hintergrund, damit nichts aus dem Knopf ragt */
@@ -112,7 +124,7 @@
 }
 /* Allein im Spiel: Tafel flacher, dafür größere Scheibe */
 @media (orientation:portrait) and (max-width:699px) and (min-height:761px){
-  #play #scores[data-n="1"] .ps .pl{flex-direction:row!important;gap:10px}
+  #play #scores[data-n="1"] .ps .pl{flex-direction:row!important;gap:10px;max-width:calc(100% - 104px)}#play #scores[data-n="1"] .ps .who{min-width:0}
   #play #scores[data-n="1"] .ps:is(.now,:not(.now)) .pl>:is(svg,img,img.av3){width:44px;height:44px}
   #play #scores[data-n="1"] .ps .sc{font-size:min(72cqw,15vh)}
 }
