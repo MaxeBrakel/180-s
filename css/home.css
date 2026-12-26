@@ -40,7 +40,7 @@
 .hub-stats div:first-child{padding-left:0}
 .hub-stats div+div{border-left:1px solid var(--b-wire)}
 .hub-stats b{display:block;font:800 30px/1 var(--f-disp);font-variant-numeric:tabular-nums;color:var(--b-sisal);white-space:nowrap}
-.hub-stats b i{font:600 var(--t-small)/30px var(--f-body);font-style:normal;color:var(--b-sisal-3)}
+.hub-stats b i{display:block;height:30px;font:600 var(--t-small)/30px var(--f-body);font-style:normal;color:var(--b-sisal-3)}
 .hub-stats small{display:block;font:400 var(--t-small)/1.25 var(--f-body);color:var(--b-sisal-2);margin-top:var(--s1)}
 
 /* Abschnitte */

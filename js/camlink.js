@@ -132,11 +132,11 @@ function pairModal(){
   if(!M.room)mainOpen(newCode());
   const link=linkFor(M.room);let q='';try{const r=qrcode(0,'M');r.addData(link);r.make();q=r.createSvgTag({cellSize:6,margin:2,scalable:true})}catch{}
   openModal(`<div id="clModal" class="cl-pair${ready4()?' steht':''}"><h2>Zweites Handy als Kamera</h2>
-    <p class="soft">Scanne den Code mit dem Handy, das vor der Scheibe stehen soll, oder schick ihm den Link. Die Einrichtung machst du dort, gespielt und korrigiert wird hier.</p><p class="cl-ok">Die Kamera steht und ist verbunden. Alles Weitere machst du auf diesem Handy.</p>
+    <p class="soft">Scanne den Code mit dem Handy vor der Scheibe oder schick ihm den Link. Dort richtest du ein, hier spielst du.</p><p class="cl-ok">Die Kamera steht und ist verbunden. Alles Weitere machst du auf diesem Handy.</p>
     <div class="qr">${q}</div>
     <div class="cl-code num" aria-label="Code ${M.room.split('').join(' ')}">${fmt(M.room)}</div>
     <div class="cl-live"><img id="clImg" alt="Standbild der Kamera" ${M.img?`src="${M.img}"`:'hidden'}><div class="grow"><span class="label">Status</span><b id="clStat" class="cl-st" data-s="${stCls()}" role="status">${esc(stText())}</b></div></div>
-    <div class="row cl-teil" style="gap:8px"><button class="btn-acc grow" data-act="clShare">${ico('share',18)} Link teilen</button><button class="grow" data-act="clCopy">Link kopieren</button></div>
+    <div class="row cl-teil mo-fuss" style="gap:8px"><button class="btn-acc grow" data-act="clShare">${ico('share',18)} Link teilen</button><button class="grow" data-act="clCopy">Link kopieren</button></div>
     <div class="col" id="clRemote" style="gap:8px" ${M.peer?'':'hidden'}><span class="label">Kamera-Gerät fernsteuern</span>
       <div class="row" style="gap:8px"><button class="grow btn-sm" data-act="clCmd" data-c="rearm">Leere Scheibe neu übernehmen</button><button class="grow btn-sm" data-act="clCmd" data-c="restart">Kamera neu starten</button></div></div>
     <div class="row" style="gap:8px"><button class="btn-ghost grow" data-act="clEnd">Trennen</button><button class="grow${ready4()?' btn-acc':''}" id="clGo" data-act="clGo">${ready4()?'Los geht es':'Fertig'}</button></div></div>`);
@@ -225,7 +225,7 @@ function devUi(){if(!DEV)return;drawPill();
   run.classList.toggle('locked',D.locked&&!!armed);
   const dot=$('clDDot');dot.dataset.s=D.conn==='on'&&D.main?'on':'off';
   const wait=armed&&D.gate!=='play'&&D.wst!=='pull'&&D.wst!=='voll';
-  const big=Cam.lost?'Kamera verloren':!armed?'Einrichtung nötig':wait?'Pause':LBL[D.wst]||'Bereit',sub=Cam.lost?'Tippe auf „Kamera neu starten“ oder starte sie am Hauptgerät neu.':!armed?'Tippe auf „Einrichtung“ und übernimm die leere Scheibe.':D.wst==='shift'?'Das Handy hat sich stark bewegt. Stell es fest hin und tippe auf „Einrichtung“.':D.wst==='voll'?D.frage?'Ist die Scheibe leer? Antworte am Hauptgerät oder entsperre hier.':'Es stecken noch Pfeile. Zieh sie, dann geht es los.':D.gate==='play'?(D.wst==='pull'?'Danach geht es auf dem Hauptgerät weiter.':'Die Kamera zählt mit.'):D.gate==='bot'?'Ein Bot ist dran. Die Kamera wartet.':'Wartet, bis auf dem Hauptgerät ein Spiel läuft.';
+  const big=Cam.lost?'Kamera verloren':!armed?'Einrichtung nötig':wait?D.gate==='bot'?'Bot ist dran':'Kamera steht':LBL[D.wst]||'Bereit',sub=Cam.lost?'Tippe auf „Kamera neu starten“ oder starte sie am Hauptgerät neu.':!armed?'Tippe auf „Einrichtung“ und übernimm die leere Scheibe.':D.wst==='shift'?'Das Handy hat sich stark bewegt. Stell es fest hin und tippe auf „Einrichtung“.':D.wst==='voll'?D.frage?'Ist die Scheibe leer? Antworte am Hauptgerät oder entsperre hier.':'Es stecken noch Pfeile. Zieh sie, dann geht es los.':D.gate==='play'?(D.wst==='pull'?'Danach geht es auf dem Hauptgerät weiter.':D.wst==='init'?'Lass die Scheibe kurz frei. Gleich zählt die Kamera mit.':D.wst==='move'||D.wst==='blocked'?'Sobald das Bild wieder ruhig und frei ist, zählt die Kamera weiter.':'Die Kamera zählt mit.'):D.gate==='bot'?'Die Kamera wartet, bis du wieder wirfst.':'Wartet, bis auf dem Hauptgerät ein Spiel läuft.';
   const lg=$('clDLog'),nl=window.CamLog?.liste().length||window.CamLog?.fixes()||0;if(lg){lg.hidden=!nl;lg.textContent=`Spiel verschicken (${nl})`}
   $('clDBig').textContent=big;$('clDBig').dataset.s=Cam.lost?'lost':armed&&!wait?D.wst==='voll'?'pull':D.wst:'setup';$('clDSub').textContent=sub;
   $('clDDarts').innerHTML=[0,1,2].map(i=>{const d=devDarts()[i];return`<span class="${d?'has':''}">${d?esc(d):'·'}</span>`}).join('')}

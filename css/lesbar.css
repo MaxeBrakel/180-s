@@ -120,7 +120,7 @@
 /* ---------- Knöpfe, Marken, Hinweise ---------- */
 .btn-hot{background:var(--b-night)}
 .chip{font-size:13px}
-.hint3d{left:8px;top:8px;bottom:auto;max-width:6em;padding:4px 10px;border-radius:12px;background:var(--b-night);color:var(--b-sisal);line-height:1.25}
+.hint3d{left:8px;top:8px;bottom:auto;max-width:none;white-space:nowrap;padding:4px 10px;border-radius:12px;background:var(--b-night);color:var(--b-sisal);line-height:1.25}
 @media (max-width:360px){#camPill{padding:0 5px;gap:4px;letter-spacing:-.01em}#me .coins{font-size:17px;gap:3px}}
 #coach::before{font-size:13px}
 .coach .ctip b{color:#a8161f}

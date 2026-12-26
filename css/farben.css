@@ -152,3 +152,23 @@ body[data-bereich] #app .shop-head h1{font-size:40px}
 /* An der Spielerkarte bleibt das neue Level stehen */
 .lv-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:var(--b-red);color:#fff;font:700 14px/1.3 var(--f-body);white-space:nowrap}
 .lv-chip::before{content:"";width:7px;height:7px;margin:3px 2px 0 1px;border:solid currentColor;border-width:2.5px 0 0 2.5px;transform:rotate(45deg)}
+
+/* ---------- Fenster: Titel und × bleiben oben, der Hauptknopf bleibt unten sichtbar ---------- */
+#modal>div:not(.fa-einst)>.fa-fest{top:calc(var(--s4)*-1);margin-top:-8px;margin-bottom:0;padding-block:6px;border-bottom-color:transparent}
+#modal>div:not(.fa-einst)>.fa-fest.weg{border-bottom-color:var(--b-wire)}
+#modal .fa-fest h2{min-width:0;margin:0!important}
+#modal .mo-fuss{position:sticky;bottom:calc(12px - var(--s4));z-index:2;box-shadow:0 0 0 12px var(--b-surface)}
+#modal .mo-fuss:not(button){background:var(--b-surface)}
+#modal .mo-zur{width:100%;margin-top:var(--s3)}
+.editor .btn-acc,.buybar .btn-acc{text-transform:uppercase}.editor .btn-acc{font-size:26px}
+@media (max-height:640px){#modal .cl-pair .qr{width:168px}}
+/* Belohnungen am Spielende: gleiche Kanten wie die Zeilen darüber */
+.er-z{padding-inline:0!important;border:0!important;background:none!important}
+.brk+.er-z{border-top:1px solid var(--b-wire)!important}
+/* „Würfe spenden“: gleicher Abstand auf allen Seiten, in Spalten kommt der Spaltenabstand schon dazu */
+#app .col>#saBar{margin-top:2px}
+@media (max-width:360px){#modal .cl-teil button{padding-inline:8px;font-size:17px}}
+/* Hochkant im Spiel: Luft zwischen dem Kamera-Schild und der Knopfreihe darunter */
+@media (orientation:portrait) and (max-width:699px) and (min-height:701px){body.playing:has(#play) #top{padding-bottom:6px}#play{--kopf:calc(58px + max(0px,env(safe-area-inset-top,0px) - 4px))}}
+/* Fliegt beim Verlassen des Spiels noch eine Punktzahl, bleibt sie im Spiel */
+body:not(.playing)>.rz-f{visibility:hidden}

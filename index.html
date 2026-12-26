@@ -1626,7 +1626,7 @@ function vHome(){
     ${row('onOpen','board','Online','Jeder an seiner eigenen Scheibe','','k-gelb')}
     ${row('botmatch','bot','Gegen Bot','20 Stufen bis Weltklasse','','k-himmel')}
     ${row('tab','train','Training','Übungen mit Bestwerten und Tagesplan',' data-v="train"','breit k-mint')}
-    ${row('turniere','trophy','Turnier','Vorlagen für K.-o. und Liga','','k-flieder')}
+    ${row('turniere','trophy','Turnier','Vorlagen für K.‑o. und Liga','','k-flieder')}
     ${row('camera','cam','Kamera',Cam.on?'Läuft und zählt mit':'Automatisch zählen','','k-weiss')}
   </nav>
   <section class="hub-card" aria-label="Deine Form">
@@ -1872,8 +1872,8 @@ function vSummary(){
     ${r.streak>1?`<small class="soft">Serie: ${r.streak} Tage am Stück</small>`:''}
     ${r.played===false?'<small class="soft">Kein Treffer eingetragen, dafür gibt es keine XP und Münzen.</small>':r.win&&r.fair===false?`<small class="soft">Kein Siegbonus: ${G.ps.some(q=>q.kind==='bot'&&(r.pt.hc||0)>(q.hc||0))?'Mit eigener Vorgabe gegen einen Bot zählt der Sieg nicht für Belohnungen.':'Der Gegner hat keinen Treffer eingetragen.'}</small>`:r.fin===false&&r.res?.v>0&&r.res.v<(COINR.minRes[G.mode]||0)?`<small class="soft">Den Bonus fürs Beenden gibt es hier ab Ø ${COINR.minRes[G.mode]}.</small>`:''}
     ${r.brk?.length?`<div class="brk">${r.brk.map(([t,v])=>`<div class="row"><span class="grow soft">${esc(t)}</span><b class="${v<0?'hot':''}">${v>0?'+':''}${v}</b></div>`).join('')}</div>`:''}
-    ${r.newA.map(a=>`<div class="li" style="border-color:rgba(255,201,60,.5)"><div class="grow"><b class="gold">Erfolg: ${a.n}</b><small>${a.d}${a.ti?' · Titel freigeschaltet':''}${a.paid!=null&&a.paid<a.c?` · ${a.paid} Münzen, mit Kamera wären es ${a.c}`:''}</small></div><span class="chip gold">+${a.paid??a.c}</span></div>`).join('')}
-    ${r.qDone.map(q=>`<div class="li"><div class="grow"><b>Aufgabe erledigt</b><small>${esc(q.t)}</small></div><span class="chip gold">+${q.c}</span></div>`).join('')}</section>`}).join('')}
+    ${r.newA.map(a=>`<div class="li er-z"><div class="grow"><b class="gold">Erfolg: ${a.n}</b><small>${a.d}${a.ti?' · Titel freigeschaltet':''}${a.paid!=null&&a.paid<a.c?` · ${a.paid} Münzen, mit Kamera wären es ${a.c}`:''}</small></div><span class="chip gold">+${a.paid??a.c}</span></div>`).join('')}
+    ${r.qDone.map(q=>`<div class="li er-z"><div class="grow"><b>Aufgabe erledigt</b><small>${esc(q.t)}</small></div><span class="chip gold">+${q.c}</span></div>`).join('')}</section>`}).join('')}
   <div class="grid2">${G.tag&&T?`<button class="btn-acc" data-act="tour" style="grid-column:1/-1">Zum Turnier</button>`:`<button class="btn-acc" data-act="again" style="grid-column:1/-1">${multi&&G.ps.length>1?'Revanche':'Nochmal'}</button>`}<button data-act="tab" data-v="home">Startseite</button><button data-act="tab" data-v="profile">Statistik</button></div></div>`}
 function animSummary(){requestAnimationFrame(()=>setTimeout(()=>document.querySelectorAll('.xpbar').forEach(b=>b.style.width=b.dataset.w+'%'),120));window.aufstieg?.()}   // Aufstieg: js/farben.js
 function again(){const g=G;const ps=g.ps.map(p=>({kind:p.kind,pid:p.pid,bot:p.bot,name:p.name,hc:p.hc||0}));if(MODES[g.mode].multi)ps.push(ps.shift());startGame(g.mode,{start:g.o.start,out:g.o.out,legs:g.o.legs,rounds:g.o.rounds,v:g.o.v,n:g.o.n},ps)}
