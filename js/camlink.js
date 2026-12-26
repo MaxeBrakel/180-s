@@ -224,7 +224,7 @@ function devUi(){if(!DEV)return;drawPill();
   const armed=!!(Cam.on&&D.w);
   run.classList.toggle('locked',D.locked&&!!armed);
   const dot=$('clDDot');dot.dataset.s=D.conn==='on'&&D.main?'on':'off';
-  const wait=armed&&D.gate!=='play'&&D.wst!=='pull'&&D.wst!=='voll';
+  const wait=armed&&D.gate!=='play'&&D.wst!=='pull'&&D.wst!=='voll'&&D.wst!=='shift';
   const big=Cam.lost?'Kamera verloren':!armed?'Einrichtung nötig':wait?D.gate==='bot'?'Bot ist dran':'Kamera steht':LBL[D.wst]||'Bereit',sub=Cam.lost?'Tippe auf „Kamera neu starten“ oder starte sie am Hauptgerät neu.':!armed?'Tippe auf „Einrichtung“ und übernimm die leere Scheibe.':D.wst==='shift'?'Das Handy hat sich stark bewegt. Stell es fest hin und tippe auf „Einrichtung“.':D.wst==='voll'?D.frage?'Ist die Scheibe leer? Antworte am Hauptgerät oder entsperre hier.':'Es stecken noch Pfeile. Zieh sie, dann geht es los.':D.gate==='play'?(D.wst==='pull'?'Danach geht es auf dem Hauptgerät weiter.':D.wst==='init'?'Lass die Scheibe kurz frei. Gleich zählt die Kamera mit.':D.wst==='move'||D.wst==='blocked'?'Sobald das Bild wieder ruhig und frei ist, zählt die Kamera weiter.':'Die Kamera zählt mit.'):D.gate==='bot'?'Die Kamera wartet, bis du wieder wirfst.':'Wartet, bis auf dem Hauptgerät ein Spiel läuft.';
   const lg=$('clDLog'),nl=window.CamLog?.liste().length||window.CamLog?.fixes()||0;if(lg){lg.hidden=!nl;lg.textContent=`Spiel verschicken (${nl})`}
   $('clDBig').textContent=big;$('clDBig').dataset.s=Cam.lost?'lost':armed&&!wait?D.wst==='voll'?'pull':D.wst:'setup';$('clDSub').textContent=sub;

@@ -85,7 +85,7 @@ addEventListener('popstate',e=>{
 
 function pauseMenu(){
   if(!ACT.quitGame)return;ACT.quitGame();
-  if(G&&!G.online){const h=document.querySelector('#modal h2'),p=document.querySelector('#modal h2+p');
+  if(G&&!G.online){const h=document.querySelector('#modal h2'),p=document.querySelector('#modal h2+p,#modal .fa-fest+p');
     if(h)h.textContent='Spiel unterbrechen?';if(p)p.textContent='Du kannst später weiterspielen. Dein Spielstand bleibt gespeichert.'}}
 
 /* Start: vorhandenen Verlauf übernehmen (Neuladen) oder Grundgerüst anlegen */
