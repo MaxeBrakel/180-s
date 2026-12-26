@@ -4,6 +4,8 @@
 (()=>{
 const L=[],MAX=40;let no=0,t0=0;
 const lab2=i=>i.x==null?'':lab(hitAt(i.x,i.y));
+// Gelesen heißt: das Feld, das im Spiel gezählt hat. Am zweiten Handy ist x/y roh, das Spielhandy rechnet den gelernten Versatz dazu (camlink.js, apply), außer die KI hat den Pfeil verortet
+const gelesen=i=>{const[x,y]=!i.ki?.neu&&window.CamLink?.versatz?.()||[0,0];return i.x==null?'':lab(hitAt(i.x+x,i.y+y))};
 Watcher.note=(i,w)=>{try{
   if(i.k==='leer'&&!L.length||i.k==='leer'&&L[L.length-1]?.k==='leer')return;
   if(i.k==='neu')return; // wird gleich mit „pfeil“ oder „unklar“ festgehalten
@@ -44,7 +46,7 @@ function shot(i,w){let v=V[V.length-1];
   // Testmodus: nur der Ausschnitt, der sich seit dem vorigen Bild geändert hat, unabhängig davon, was die Erkennung meint. Hält ein ganzes Spiel klein
   let bx=null,c=null;if(alle()){const n=klein(k),o=v.kl;v.kl=n;v.nz=0;if(o){const u=unter(n,o,k.width,k.height);v.nz=u.nz;bx=u.bx;if(bx)c=teil(k,bx,.88)}}
   const r=i.k==='pfeil'&&!window.CamLink?.dev?REC[REC.length-1]:null,mine=r&&Date.now()-r.t<1500&&!v.d.some(q=>q.rec===r.id);
-  v.d.push({t:Date.now()-v.t,ev:window.CamLink?.dev?CamLink.devState.seq:null,rec:mine?r.id:null,k:i.k,x:i.x,y:i.y,conf:i.conf,read:i.k==='pfeil'?(mine?r.read:lab2(i)):null,true:null,b:jpg(k),bx,c});window.Dienst?.wurf(v,v.d[v.d.length-1]);if(alle()){clearTimeout(v.tm);v.tm=setTimeout(()=>keep(v),2500)}}
+  v.d.push({t:Date.now()-v.t,ev:window.CamLink?.dev?CamLink.devState.seq:null,rec:mine?r.id:null,k:i.k,x:i.x,y:i.y,conf:i.conf,read:i.k==='pfeil'?(mine?r.read:gelesen(i)):null,true:null,b:jpg(k),bx,c});window.Dienst?.wurf(v,v.d[v.d.length-1]);if(alle()){clearTimeout(v.tm);v.tm=setTimeout(()=>keep(v),2500)}}
 // Änderung eintragen. Ohne Nummer: der letzte Pfeil, den die Kamera gesehen, aber nicht gelesen hat
 function mark(id,l){for(let a=V.length-1;a>=0;a--)for(let b=V[a].d.length-1;b>=0;b--){const q=V[a].d[b];if(id!=null?q.rec===id:q.k==='unklar'&&q.true==null&&Date.now()-V[a].t<180000){if(q.read===l){if(q.true!=null){q.true=null;keep(V[a]);window.Dienst?.richtig(V[a],q)}return}q.true=l;keep(V[a]);window.Dienst?.richtig(V[a],q);return}}}
 // Vom Hauptgerät geändert: Pfeil über die laufende Nummer der Meldung finden
