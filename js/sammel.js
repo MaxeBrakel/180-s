@@ -44,7 +44,7 @@ async function takt(){
 const raus=nr=>{for(const k in Q)if(Q[k].k===nr)delete Q[k]};
 setInterval(takt,3000);addEventListener('online',()=>{pause=0;takt()});
 
-const an=(token,gast)=>{const eigen=gast?A?.gast?A.eigen:A:null;A={...(A?.token===token&&!!A.gast===!!gast?A:{}),token,an:true,...(gast?{gast:1,eigen}:{})};if(SET.testspiel===false){SET.testspiel=true;saveS()}// Was von heute noch auf dem Gerät liegt, geht gleich mit: Wer erst nach dem Spiel einschaltet, verliert nichts
+const an=(token,gast)=>{const eigen=gast?A?.gast?A.eigen:A:null;A={...(A?.token===token&&!!A.gast===!!gast?A:{}),token,an:true,...(gast?{gast:1,eigen}:{weissLicht:1})};if(SET.testspiel===false){SET.testspiel=true;saveS()}// Was von heute noch auf dem Gerät liegt, geht gleich mit: Wer erst nach dem Spiel einschaltet, verliert nichts
   for(const x of CamLog.liste())if(x.n&&Date.now()-x.t<864e5&&!Q[x.id]&&!A.zu?.includes(x.id))Q[x.id]={t:Date.now()-WARTE,k:token};
   sich();if(!gast)toast(kam()?'Danke! Deine Würfe gehen ab jetzt in die Sammelbox.':'Danke! Sobald deine Kamera mitzählt, gehen deine Würfe in die Sammelbox.')};
 const aus=()=>{if(!A)return;raus(A.token);A=A.gast?A.eigen||null:{...A,an:false};sich()};
@@ -70,7 +70,7 @@ const fenster=()=>{const s=Sammel.stand();openModal(`<h2>Würfe spenden</h2><p c
   ${S.on?`<p style="margin:0 0 14px"><b>${s.n} ${s.n===1?'Aufnahme':'Aufnahmen'} gespendet</b>${s.offen?`, ${s.offen} warten noch`:''}${s.voll?'. Der Speicher ist gerade voll, der Rest folgt später':''}.</p>`:'<p class="soft" style="margin:0 0 14px">Aufnahmen von heute, die noch auf dem Handy liegen, gehen gleich mit. Am besten im WLAN. Lass die App nach dem Spiel noch zwei Minuten offen, dann ist alles oben.</p>'}
   ${kam()?'':'<p style="margin:0 0 14px"><b>Du hast noch keine Kamera eingerichtet.</b> Erst mit Kamera entstehen Bilder. Einschalten kannst du trotzdem schon.</p>'}
   <div class="col" style="gap:8px">${S.on&&!kam()?'<button class="btn-acc" data-act="saKam">Kamera einrichten</button>':''}${S.on?`${s.offen?'<button class="btn-acc" data-act="saJetzt">Jetzt alles hochladen</button>':''}<button data-act="saAus">Ausschalten</button><button class="btn-ghost" data-act="saWeg">Meine Bilder vom Server löschen</button>`:'<button class="btn-acc" data-act="saAn">Einschalten</button>'}</div>`)};
-Object.assign(ACT,{sammel:fenster,saKam:()=>{closeModal();ACT.camera()},
+Object.assign(ACT,{sammel:fenster,saGenau:()=>{fenster();const d=document.getElementById('saWas');if(d)d.open=true},saKam:()=>{closeModal();ACT.camera()},
   saAn:async()=>{if(!window.CL?.user)return toast('Melde dich zuerst an.');try{an(await rpc('sammel_an',{p_an:true}));closeModal();balken()}catch{toast('Das hat nicht geklappt. Prüf deine Verbindung.')}},
   saAus:()=>{aus();rpc('sammel_an',{p_an:false}).catch(()=>{});toast('Ausgeschaltet. Es wird nichts mehr geschickt.');closeModal();balken()},
   saWeg:async()=>{if(!confirm('Alle gespendeten Bilder löschen und ausschalten?'))return;try{await rpc('sammel_an',{p_an:false});await rpc('sammel_weg',{p_token:A.token});A=null;Q={};sich();toast('Deine Bilder sind gelöscht.');closeModal();balken()}catch{toast('Das hat nicht geklappt. Prüf deine Verbindung.')}},
@@ -85,6 +85,13 @@ const zeile=()=>{const s=Sammel.stand();return!S.on?'Aus. Hilf der KI, deine Pfe
 function balken(){const e=document.getElementById('saBar');if(!e)return;e.classList.toggle('an',S.on);const t=e.querySelector('small'),z=zeile();if(t.textContent!==z)t.textContent=z;e.querySelector('.chip').textContent=S.on?'An':'Einschalten'}
 const _go=go;go=function(){const r=_go.apply(this,arguments);if(!dev()&&['home','play','summary','profile'].includes(view)&&!document.getElementById('saBar')){const w=$('app').lastElementChild;
   w?.insertAdjacentHTML('beforeend','<button id="saBar" data-act="sammel"><span class="grow"><b>Würfe spenden</b><small></small></span><span class="chip"></span></button>');balken()}return r};
+/* Wer schon gespendet hat, bevor die Helligkeit dazukam, erfährt es genau einmal. Wer neu einschaltet, liest es im Fenster (weissLicht).
+   Nur auf der Startseite, wenn dort eine Sekunde lang nichts anderes liegt, niemand tippt und kein Spiel der letzten drei Stunden offen ist */
+let tippT=0,frei=0;addEventListener('pointerdown',()=>{tippT=Date.now()},true);
+const ruhe=()=>view==='home'&&!document.hidden&&$('modal').hidden&&!(G&&G.over===null&&Date.now()-G.t0<108e5)&&Date.now()-tippT>1000&&!document.body.classList.contains('tw-an')&&!document.querySelector('#coach,#cheer,#nah,.pc-stage,.cl-run,.flash,#camAlarm,#legBild');
+setInterval(()=>{if(!S.on||A.gast||A.weissLicht||dev()||!ruhe())return void(frei=0);if(frei++<3)return;frei=0;
+  A.weissLicht=1;sich();openModal(`<h2>Neu beim Spenden</h2><p style="margin:6px 0 10px">Mit deinen gespendeten Würfen geht jetzt auch mit, wie hell und körnig das Bild war.</p><p class="soft" style="margin:0 0 16px">So sehen wir, ab wann es für die Kamera zu dunkel wird. Du musst nichts tun.</p>
+  <div class="col" style="gap:8px"><button class="btn-acc" data-act="closeM">Verstanden</button><button data-act="saGenau">Was genau geht mit?</button><button class="btn-ghost" data-act="saAus">Spenden ausschalten</button></div>`)},400);
 setInterval(balken,4000);
 // Anderes Konto auf diesem Gerät: die Spende gehört zum Konto, nicht zum Handy
 setInterval(()=>{const u=window.CL?.user?.id;if(A?.gast&&!dev()&&!offen()){A=A.eigen||null;sich()}if(!u||dev()||!A||A.gast)return;if(!A.wer){A.wer=u;sich()}else if(A.wer!==u){A=null;Q={};sich()}},4000);
