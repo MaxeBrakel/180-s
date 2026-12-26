@@ -1660,6 +1660,9 @@ const spielRegeln=S=>{const b=S.parts.filter(q=>q.kind==='bot');return[b.length=
 let ruhe=0,ruheEnde=0,ruheOrt=[0,0],tippOrt=[0,0];for(const t of['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click'])addEventListener(t,e=>{const q=e.changedTouches?.[0]||e,o=[q.clientX,q.clientY];
   if(e.timeStamp<ruhe&&Date.now()<ruheEnde&&Math.hypot(o[0]-ruheOrt[0],o[1]-ruheOrt[1])<40){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()}else tippOrt=o},{capture:true,passive:false});
 // Nur wenn wirklich eine neue Seite aufgeht. Bei einer Meldung oder Frage bleibt alles sofort antippbar
+// Gast aus dem Feld übernehmen, auch wenn jemand nur den Namen eintippt und gleich anwirft. false: Name schon vergeben
+const gastDazu=()=>{const n=$('guest')?.value.trim();if(!n)return true;
+  if(SETUP.parts.some(q=>q.kind!=='bot'&&q.name.toLowerCase()===n.toLowerCase())){toast('Den Namen gibt es schon.');return false}SETUP.parts.push({kind:'g',name:n});return true};
 const tippLos=()=>{const v=view;startSetup();if(view!==v){ruhe=performance.now()+450;ruheEnde=Date.now()+1500;ruheOrt=tippOrt}};
 
 /* Spielen */
@@ -2104,7 +2107,7 @@ const ACT={
   addprof:el=>{const p=prof(el.dataset.id);SETUP.parts.push({kind:'p',pid:p.id,name:p.name});go('play')},
   addbot:()=>botModal(),
   newprof:()=>{EDIT={name:'',av:{skin:Math.floor(Math.random()*6),hair:'kurz',hc:Math.floor(Math.random()*4),beard:'ohne',eyes:'ohne'},shirt:'sh_red'};refreshEditor()},
-  start:()=>tippLos(),
+  start:()=>{if(gastDazu())tippLos()},
   prac:el=>{const x=PRAC.find(q=>q.id===el.dataset.id);if(x.vars)openModal(`<h2>${MODES[x.id].name}</h2><p class="soft" style="margin:6px 0 14px">${x.d}</p><div class="list">${x.vars.map(([v,n])=>`<button class="li" data-act="pracgo" data-id="${x.id}" data-v="${v}"><div class="grow"><b>${n}</b><small>Bestwert ${pracBest(me(),x.id,v)??'–'}</small></div></button>`).join('')}</div>`);else pracStart(x.id)},
   pracgo:el=>pracStart(el.dataset.id,el.dataset.v),
   shopcat:el=>{shopCat=el.dataset.v;go('shop')},
@@ -2150,8 +2153,7 @@ const ACT={
   tend:()=>{if(!confirm('Turnier wirklich beenden?'))return;T=null;if(G?.tag)G=null;saveG();go('home')}};
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&!el.disabled){e.preventDefault();ACT[el.dataset.act]?.(el,e);return}
   if(e.target.closest('#board'))boardTap(e)});
-document.addEventListener('submit',e=>{const f=e.target;if(f.dataset.form==='guest'){e.preventDefault();const n=$('guest').value.trim();if(!n)return;
-  if(SETUP.parts.some(q=>q.kind!=='bot'&&q.name.toLowerCase()===n.toLowerCase()))return toast('Den Namen gibt es schon.');SETUP.parts.push({kind:'g',name:n});go('play')}});
+document.addEventListener('submit',e=>{const f=e.target;if(f.dataset.form==='guest'){e.preventDefault();if($('guest').value.trim()&&gastDazu())go('play')}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').hidden)closeModal()});
 // Tab bleibt im offenen Dialog
 document.addEventListener('keydown',e=>{if(e.key!=='Tab'||$('modal').hidden)return;const f=[...$('modal').querySelectorAll('button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;
