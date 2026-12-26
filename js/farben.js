@@ -78,19 +78,45 @@ vSummary=function(){const h=_erg.apply(this,arguments);try{const c=teil(h),w=c.q
     const l=document.createElement('div'),t=k.dataset.act==='tour';l.className='sp-los';l.innerHTML=`<p class="sp-was"><b>${t?'Weiter im Turnier':'Noch eine Runde?'}</b><small>${t?'Tabelle und nächstes Spiel':G.ps.length>1?'Gleiche Spieler, gleiche Regeln':'Gleiches Spiel noch einmal'}</small></p>`;
     w.classList.add('fa-erg');k.removeAttribute('style');l.append(k);w.append(l);const d=document.createElement('div');d.append(c);return d.innerHTML}catch(e){console.warn('Ergebnis',e);return h}};
 
-// Aufstieg: steht fünf Sekunden in der Leiste anstelle von „Noch eine Runde?“, so bleiben Name, Spielstand und Knöpfe frei.
-// Das Ergebnis wird manchmal neu gezeichnet (Figuren fertig, Antwort vom Server). Gefeiert wird je Spiel nur einmal, die Zeile bleibt dabei stehen
-const LV={spiel:null,bis:0};
-// Bei Konten zählt das Level vom Server. Bis er antwortet, steht keine Zahl da
+/* ---------- Aufstieg: Karte über der unteren Leiste, gleiche Bildsprache wie der Balken beim Leg-Gewinn ---------- */
+// Das Ergebnis wird manchmal neu gezeichnet (Figuren fertig, Antwort vom Server). Die Karte liegt darum außerhalb und läuft weiter. Gefeiert wird je Spiel nur einmal
+const LV={spiel:null,bis:0,el:null,uhr:0,y:0,sig:''};
+// Bei Konten zählt das Level vom Server. Bis er antwortet, steht keine Zahl da. l: neues Level, v: altes, m: gutgeschriebene Münzen, a und b: Fortschritt vorher und nachher
 const steiger=()=>{const A=window.CL?.res?.[G?.cid],S=A?.players||[];return(lastRes||[]).flatMap(r=>{const p=r.p&&prof(r.p),s=p?.cloud&&S.find(x=>x.player===p.cloud);if(!p||p.cloud&&A?.err)return[];   // Vom Server abgelehnt: kein Aufstieg
-  return s?s.lv1>s.lv0?[{n:p.name,l:s.lv1}]:[]:r.lv1>r.lv0?[{n:p.name,l:p.cloud?0:r.lv1}]:[]})};
-function levelZeile(neu){const L=steiger(),w=document.querySelector('.fa-erg .sp-was');if(!w||!L.length||w.classList.contains('lv'))return;const alt=w.innerHTML,n=L.map(x=>`<span class="n">${esc(x.n)}</span>`),e=L[0],
-    viele=L.length>2||L.length===2&&(L[0].n+L[1].n).length>8;   // Zwei lange Namen passen nicht nebeneinander, sie stehen dann in der Zeile darunter
-  w.classList.add('lv');w.classList.toggle('lv-neu',!!neu);w.classList.toggle('lv-zwei',L.length===2&&!viele);w.classList.toggle('lv-viele',viele);w.setAttribute('role','status');
-  w.innerHTML=`<b>${viele?`${L.length} steigen auf`:L.length===2?n.join('<i>und</i>')+'<i>steigen auf</i>':n[0]+(e.l?`<i class="lz">: Level ${e.l}</i>`:'<i>steigt auf</i>')}</b><small>${viele?L.map((x,i)=>`<span>${esc(x.n)}${i<L.length-1?',':''}</span>`).join(' '):'Neues Level'}</small>`;
-  const uhr=setInterval(()=>{if(Date.now()<LV.bis&&steiger().length)return;clearInterval(uhr);w.classList.remove('lv','lv-neu','lv-zwei','lv-viele');w.removeAttribute('role');w.innerHTML=alt},100)}
-window.aufstieg=()=>{const k=G?.t0;if(!k||!steiger().length)return;if(LV.spiel===k)return void(Date.now()<LV.bis&&levelZeile());
-  setTimeout(()=>{if(view!=='summary'||G?.t0!==k||LV.spiel===k||!steiger().length)return;LV.spiel=k;LV.bis=Date.now()+5000;levelZeile(true);confetti(120)},700)};
+  const d=s||r;if(!(d.lv1>d.lv0))return[];const e={p,n:p.name,l:0,v:0,m:0,a:0,b:0};if(p.cloud&&!s)return[e];
+  const vor=lvl(Math.max(0,p.xp-(d.xp||0))),jetzt=lvl(p.xp);e.l=d.lv1;e.v=d.lv0;if(vor.l===d.lv0)e.a=vor.cur/vor.need;if(jetzt.l===d.lv1)e.b=jetzt.cur/jetzt.need;
+  const su=(l,f)=>(l||[]).reduce((x,y)=>x+(+f(y)||0),0);
+  // Der Server nennt den Bonus nicht einzeln: Er ist, was nach Abrechnung, Aufgaben und Erfolgen übrig bleibt. Hat das Tageslimit ihn gekürzt, steht nur der Rest da
+  if(s){const m=s.coins-su(Object.values(s.breakdown||{}),x=>x)-su(s.quests,x=>x.coins)-su(s.achievements,x=>x.coins);if(m>0&&m<=(e.l-e.v)*COINR.level)e.m=m}
+  else e.m=su(r.brk,([t,x])=>/^Level-Aufstieg$|Level-Aufstiege$/.test(t)?x:0);
+  return[e]})};
+const lkFigur=(p,gross)=>gross&&window.avatarFull?avatarFull(p.av,p.eq,'','cel_fist'):avatarSvg(p.av,p.eq);
+const lkMuenzen=(m,je='')=>m?`<span class="lk-m">${ICON('coin',16)}${je}+${m}</span>`:'';
+function lkInhalt(L){const eins=L.length===1,gleich=L.every(e=>e.m===L[0].m);
+  return(eins?'':`<div class="lk-k"><span>Neues Level</span>${gleich?lkMuenzen(L[0].m,'je '):''}</div>`)+`<div class="lk-r">${L.map(e=>`<div class="lk-p" style="--a:${e.a.toFixed(3)};--b:${e.b.toFixed(3)}"><div class="lk-f">${lkFigur(e.p,eins)}</div>
+    <div class="lk-t">${eins?`<div class="lk-k"><span>Neues Level</span>${lkMuenzen(e.m)}</div>`:''}<strong>${esc(e.n)}</strong><div class="lk-b" aria-hidden="true"><i></i><b></b></div></div>
+    <div class="lk-z">${e.l?`<i aria-hidden="true">${e.v}</i><b>${e.l}</b>`:'<u aria-hidden="true"></u>'}</div></div>`).join('')}</div>`}
+// Platz suchen: zwischen Abendzeile und Leiste. Reicht er nicht, rückt das Ergebnis von Anfang an zusammen. Handy quer: links in der Leiste, dort steht sonst nur „Noch eine Runde?“
+function lkPlatz(L,zeigen){const f=document.querySelector('.fa-erg'),b=f?.querySelector('.sp-los');if(!b)return null;const quer=innerHeight<=480,n=L.length;
+  f.classList.remove('lk-eng');f.classList.toggle('lk-quer',quer&&zeigen);
+  const B=b.getBoundingClientRect(),unten=()=>Math.max(...[...f.querySelectorAll('.hero,.ab')].map(e=>e.getBoundingClientRect().bottom))+scrollY,li=f.getBoundingClientRect().left+parseFloat(getComputedStyle(f).paddingLeft),re=2*(B.left+B.width/2)-li;
+  if(quer){const h=f.querySelector('.hero').getBoundingClientRect().bottom+scrollY,k=b.querySelector('.btn-acc').getBoundingClientRect(),a=f.querySelector('.ab')?.getBoundingClientRect(),r=Math.min(k.left,a?.left??1e4)-12;return{li,br:r-li,frei:B.bottom-h-6,bis:B.bottom-4,n}}
+  if(B.top-unten()<(n>1?132:122)){f.classList.add('lk-eng');   // Ein langer Siegername bleibt dann in einer Zeile, sonst fehlt der Platz wieder
+    const h=f.querySelector('.hero h1');h.style.removeProperty('font-size');for(let g=parseFloat(getComputedStyle(h).fontSize);h.scrollWidth>h.clientWidth&&g>18;)h.style.setProperty('font-size',(g-=1)+'px','important')}return{li,br:re-li,frei:B.top-unten(),bis:B.top,n}}
+function lkSetz(L){const o=LV.el&&lkPlatz(L,true);if(!o)return;const s=LV.el.style,h=Math.min(o.frei-(o.frei>120?26:21),o.n===1?Math.min(136,o.br*.345):o.br>=560?124:o.n===2&&o.frei>=150?150:124);
+  s.left=o.li+'px';s.width=o.br+'px';s.bottom=innerHeight-o.bis+'px';s.setProperty('--lh',h+'px');s.setProperty('--fh',Math.min(h*1.28,o.frei-24)+'px');s.setProperty('--mb',o.frei>120?'10px':'6px');s.setProperty('--sp',o.n===1?1:o.br>=560?o.n:o.n===2&&h>=136?1:2);LV.el.classList.toggle('eng',o.br<(o.n===1?400:330)||innerHeight<=480&&o.n>2);LV.el.classList.toggle('quer',innerHeight<=480)}
+function lkWeg(sofort){clearInterval(LV.uhr);const e=LV.el;LV.el=null;LV.bis=0;if(!e)return;const f=document.querySelector('.fa-erg');f?.classList.add('lk-zurueck');f?.classList.remove('lk-quer');if(sofort)return e.remove();e.classList.add('zu');setTimeout(()=>e.remove(),380)}
+function lkZeig(L){lkWeg(true);const e=LV.el=document.createElement('div');e.id='lvKarte';e.setAttribute('role','status');e.dataset.n=L.length;e.innerHTML=`<div class="lk-karte">${lkInhalt(L)}</div>`;document.body.append(e);LV.bis=Date.now()+5000;LV.sig=JSON.stringify(L.map(x=>[x.n,x.l]));LV.y=scrollY;lkSetz(L);
+  e.addEventListener('click',()=>lkWeg());
+  LV.uhr=setInterval(()=>{const N=view==='summary'&&G?.t0===LV.spiel?steiger():[];if(!N.length)return lkWeg(true);if(Date.now()>=LV.bis||Math.abs(scrollY-LV.y)>24)return lkWeg();
+    // Die Antwort vom Server kam, während die Karte steht: Jetzt springt die Zahl um
+    const s=JSON.stringify(N.map(x=>[x.n,x.l]));if(s!==LV.sig&&N.length===+e.dataset.n){LV.sig=s;e.classList.add('nach');e.firstChild.innerHTML=lkInhalt(N);LV.bis=Math.max(LV.bis,Date.now()+2600)}},100)}
+window.aufstieg=()=>{const k=G?.t0,L=steiger();if(!k||!L.length)return;const da=LV.spiel===k;if(L.length===1)lkFigur(L[0].p,true);   // Die Figur wird schon gezeichnet, bevor die Karte kommt
+  if(da){LV.el?lkSetz(L):lkPlatz(L,false);return}lkPlatz(L,true);
+  setTimeout(()=>{const N=steiger();if(view!=='summary'||G?.t0!==k||LV.spiel===k||!N.length)return;LV.spiel=k;if(scrollY>40||lkPlatz(N,true)?.frei<78){lkPlatz(N,false);return}   // Kein Platz: Das neue Level steht dann nur an der Spielerkarte
+    lkZeig(N);confetti(120)},700)};
+addEventListener('resize',()=>{if(LV.el)lkSetz(steiger())});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&LV.el)lkWeg()});
 
 /* ---------- Einstellungen in Gruppen ---------- */
 const GR=[['Ton und Ansage',['tonTest','voice','callerPick','voicePick','volPick','sfx','tonLaut']],['Im Spiel',['padtogS','wegeArt','cheer','intro','warm','clock','tipreset']],['Kamera',['mini','nah','onBild','ggSehenAn','camLog','testspiel','sammel']],['App und Daten',['navHow','backup','restore','dienstAus','delprof']]];

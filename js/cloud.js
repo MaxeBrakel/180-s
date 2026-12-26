@@ -240,7 +240,7 @@ vSummary=function(){
       <div class="brk">${Object.entries(b).map(([k,v])=>`<div class="row"><span class="grow soft">${esc(k)}</span><b class="${v<0?'hot':''}">${v>0?'+':''}${v}</b></div>`).join('')||'<small class="soft">Keine Münzen in diesem Spiel.</small>'}
       ${(pr.quests||[]).map(q=>`<div class="row"><span class="grow soft">Aufgabe: ${esc(inWorten(q.text))}</span><b>+${q.coins}</b></div>`).join('')}
       ${(pr.achievements||[]).map(a=>`<div class="row"><span class="grow gold">Erfolg: ${esc(a.name)}</span><b>+${a.coins}</b></div>`).join('')}</div>
-      <small class="soft">Kontostand ${pr.balance} · ${pr.lv1>pr.lv0?'<b class="acc">Level '+pr.lv1+'!</b>':'Level '+pr.lv1}${pr.streak>1?' · Serie '+pr.streak+' Tage':''}</small></div>`}).join('')+`</section>`;
+      <small class="soft">Kontostand ${pr.balance} · ${pr.lv1>pr.lv0?'<span class="lv-chip">Neues Level: '+pr.lv1+'</span>':'Level '+pr.lv1}${pr.streak>1?' · Serie '+pr.streak+' Tage':''}</small></div>`}).join('')+`</section>`;
   }
   return h.replace('<div class="grid2">',box+'<div class="grid2">');
 };

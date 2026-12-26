@@ -101,15 +101,54 @@ h1.wortmarke{line-height:0;color:var(--b-sisal)}h1.wortmarke svg{height:64px;wid
 body[data-bereich] #app .shop-head h1{font-size:40px}
 @media (max-width:359px),(max-height:480px){body[data-bereich] #app .shop-head h1{font-size:32px}}
 
-/* Aufstieg in der Ergebnis-Leiste: gleich hoch wie die Zeile davor, damit nichts springt. Lange Namen kürzt js/passt.js */
-.sp-was.lv{min-width:0}#app .sp-was.lv b{display:flex;gap:.22em;max-width:100%;transform-origin:0 50%;font:400 23px/20px var(--f-disp);text-transform:uppercase;white-space:nowrap;color:var(--k-gelb)}
-#app .sp-was.lv .n{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}#app .sp-was.lv i{flex:none;font-style:normal}#app .sp-was.lv .lz{margin-left:-.22em}
-.sp-was.lv small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--b-chalk)}
-/* Mehrere Aufsteiger: die Namen stehen immer da, auch auf dem kleinsten Handy mit Abendwertung. Bis zu zwei Zeilen, die Leiste wird davon nicht höher */
-#app .fa-erg .sp-los .sp-was.lv-viele small{display:block;max-height:32px;margin-top:0;line-height:16px;white-space:normal}
-.sp-was.lv-viele small span{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
-#app .sp-was.lv-neu b{animation:lvRein .45s cubic-bezier(.2,1.5,.4,1) both}
-@keyframes lvRein{from{transform:scale(.5);opacity:0}}
-@media (max-width:360px){#app .sp-was.lv b{font-size:19px}}
-@media (max-width:480px){#app .sp-was.lv-zwei b{font-size:17px}}
-@media (prefers-reduced-motion:reduce){#app .sp-was.lv-neu b{animation:none}}
+/* ---------- Aufstieg: Karte über der unteren Leiste (js/farben.js), gebaut wie der Balken beim Leg-Gewinn ---------- */
+#lvKarte{position:fixed;z-index:6;color:#fff;font-family:var(--f-body);cursor:pointer;clip-path:inset(-60px -24px 0 -24px);--lh:120px;--fh:150px;--sp:1;--mb:10px;--k:-.8deg}
+@media (min-width:600px){#lvKarte{--k:-.5deg}}
+#lvKarte .lk-karte{position:relative;box-sizing:content-box;height:var(--lh);margin:0 0 var(--mb);border:4px solid #fff;border-radius:24px;background:repeating-conic-gradient(from -9deg at 84% 130%,#c9262f 0 9deg,var(--b-red) 9deg 18deg) padding-box,#fff;box-shadow:0 1px 5px rgba(18,27,64,.4);transform:rotate(var(--k));animation:lkRein .5s cubic-bezier(.16,.9,.25,1) both}
+#lvKarte::before{content:"";position:absolute;inset:0 -16px;background:linear-gradient(transparent,var(--b-night) 45%);animation:lkGrund .4s both}
+#lvKarte .lk-r{display:grid;grid-template-columns:repeat(var(--sp),minmax(0,1fr))}
+#lvKarte .lk-p{display:flex;align-items:center;min-width:0;gap:10px}
+#lvKarte[data-n="1"] .lk-p{height:var(--lh);padding:0 14px 0 10px;gap:12px}
+#lvKarte[data-n="1"] .lk-f{flex:none;align-self:flex-end;width:calc(var(--fh)*.66);height:var(--fh);animation:lbFig .6s .22s cubic-bezier(.2,1.5,.4,1) both}
+#lvKarte .lk-f :is(img,svg){display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%}
+#lvKarte .lk-t{flex:1 1 0;min-width:0}
+#lvKarte .lk-k{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;line-height:22px;white-space:nowrap}
+#lvKarte .lk-m{display:inline-flex;align-items:center;gap:3px;padding:0 8px 0 5px;border-radius:99px;background:var(--k-gelb);color:var(--k-tinte);font-size:14px;line-height:22px;animation:lbStempel .42s 1.75s cubic-bezier(.2,1.4,.4,1) both}
+#lvKarte strong{display:block;font:400 calc(var(--lh)*.29)/1.2 var(--f-disp);white-space:nowrap;overflow:hidden}
+#lvKarte .lk-b{position:relative;height:10px;margin-top:6px;border-radius:10px;background:rgba(18,27,64,.42);overflow:hidden}
+#lvKarte .lk-b :is(i,b){position:absolute;inset:0;border-radius:10px;background:#fff;transform-origin:0 50%}
+#lvKarte .lk-b i{animation:lkVoll .75s .65s cubic-bezier(.5,0,.3,1) both,lkAus .2s 1.5s both}
+#lvKarte .lk-b b{animation:lkNeu .6s 1.75s cubic-bezier(.16,.9,.25,1) both}
+#lvKarte .lk-z{position:relative;flex:none;display:grid;place-items:center;box-sizing:border-box;height:calc(var(--lh)*.68);min-width:calc(var(--lh)*.62);padding:0 12px;border-radius:16px;background:#fff;color:var(--k-tinte);font:400 calc(var(--lh)*.46)/1.2 var(--f-disp);overflow:hidden;animation:lkSatz .5s 1.45s cubic-bezier(.2,1.5,.4,1)}
+#lvKarte .lk-z :is(i,b){font:inherit;font-style:normal}
+#lvKarte .lk-z i{position:absolute;inset:0;display:grid;place-items:center;animation:lbAlt .3s 1.35s cubic-bezier(.6,0,.8,.4) both}
+#lvKarte .lk-z b{animation:lbNeu .5s 1.5s cubic-bezier(.2,1.5,.4,1) both}
+/* Der Server hat noch nicht geantwortet: Pfeil nach oben statt einer Zahl */
+#lvKarte .lk-z u{width:.42em;height:.42em;margin-top:.2em;border:solid var(--b-red);border-width:.13em 0 0 .13em;transform:rotate(45deg)}
+/* Mehrere: Kopf, darunter je Person ein Feld */
+#lvKarte:not([data-n="1"]) .lk-karte{box-sizing:border-box;height:calc(var(--lh) + 8px);display:flex;flex-direction:column;padding:8px 10px 10px;gap:5px}
+#lvKarte:not([data-n="1"]) .lk-r{flex:1;min-height:0;gap:6px 10px}
+#lvKarte:not([data-n="1"]) .lk-p{gap:8px;min-height:0;padding:0 6px 0 4px;border-radius:12px;background:rgba(18,27,64,.28)}
+#lvKarte:not([data-n="1"]) .lk-f{flex:none;align-self:flex-end;width:34px;height:36px}
+#lvKarte:not([data-n="1"]) strong{font-size:18px}#lvKarte:not([data-n="1"]) .lk-b{height:6px;margin-top:2px}
+#lvKarte:not([data-n="1"]) .lk-z{height:30px;min-width:30px;padding:0 6px;border-radius:9px;font-size:21px}
+#lvKarte.eng .lk-p{gap:6px}#lvKarte.eng:not([data-n="1"]) .lk-karte{padding-inline:8px}#lvKarte.eng:not([data-n="1"]) .lk-r{column-gap:6px}#lvKarte.eng:not([data-n="1"]) .lk-f{width:30px;height:32px}#lvKarte.eng:not([data-n="1"]) .lk-p{padding:0 7px 0 2px}#lvKarte.eng:not([data-n="1"]) .lk-z{min-width:0;padding:0;background:none;color:#fff}
+#lvKarte.quer .lk-karte{margin-bottom:7px}#lvKarte.quer:not([data-n="1"]) .lk-karte{flex-direction:row;align-items:stretch;gap:8px;padding:8px}#lvKarte.quer:not([data-n="1"]) .lk-r{column-gap:5px}#lvKarte.quer.eng:not([data-n="1"]) .lk-p{gap:4px;padding-right:5px}#lvKarte.quer:not([data-n="1"]) .lk-k{flex:none;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;width:min-content;white-space:normal;line-height:19px}#lvKarte.quer .lk-k .lk-m{white-space:nowrap}
+#lvKarte.eng[data-n="1"] .lk-p{padding:0 10px 0 6px;gap:8px}#lvKarte.eng .lk-k{font-size:14px;gap:5px}#lvKarte.eng .lk-m{padding:0 7px 0 4px;gap:2px}#lvKarte.eng[data-n="1"] .lk-f{width:calc(var(--fh)*.6);margin:0 calc(var(--fh)*-.09) 0 calc(var(--fh)*-.04)}#lvKarte.eng[data-n="1"] .lk-z{min-width:calc(var(--lh)*.53);padding:0 8px}
+#lvKarte.zu{pointer-events:none}#lvKarte.zu::before{animation:none;opacity:0;transition:opacity .36s}#lvKarte.zu .lk-karte{animation:none;opacity:0;transform:translateY(115%);transition:transform .36s cubic-bezier(.6,0,.9,.4),opacity .1s .27s}
+#lvKarte.nach *{animation-delay:0s!important}#lvKarte.nach .lk-karte,#lvKarte.nach .lk-f{animation:none!important}#lvKarte.nach .lk-b b,#lvKarte.nach .lk-m{animation-delay:.9s!important}#lvKarte.nach .lk-b i{animation-delay:0s,.8s!important}
+@keyframes lkRein{from{transform:translateY(125%) rotate(var(--k))}}
+@keyframes lkGrund{from{opacity:0}}
+@keyframes lkVoll{from{transform:scaleX(var(--a))}}
+@keyframes lkAus{to{opacity:0}}
+@keyframes lkNeu{from{transform:scaleX(0)}to{transform:scaleX(var(--b))}}
+@keyframes lkSatz{40%{transform:scale(1.14)}}
+@media (prefers-reduced-motion:reduce){#lvKarte *,#lvKarte::before{animation-duration:.01s!important;animation-delay:0s!important}#lvKarte.zu .lk-karte{transform:rotate(var(--k));transition:opacity .15s}#lvKarte .lk-b b{transform:scaleX(var(--b))}#lvKarte :is(.lk-b,.lk-z) i{display:none}}
+/* Wenig Höhe: Mit einem Aufstieg steht das Ergebnis von Anfang an kompakt da, Figur links */
+@media (min-height:481px){#app .fa-erg.lk-eng .hero{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:16px;padding:10px 16px!important;text-align:left!important}#app .fa-erg.lk-eng .hero>div:first-child{grid-row:1/5;width:76px!important;height:84px!important;margin:0!important}#app .fa-erg.lk-eng .hero h1{font-size:32px!important;line-height:1.15;white-space:nowrap}#app .fa-erg.lk-eng .hero .mscore{font-size:32px;line-height:1.15;margin:0}#app .fa-erg.lk-eng .hero .be-knopf{grid-column:1/-1;margin-top:6px}}
+@media (min-height:481px) and (min-width:600px){#app .fa-erg.lk-eng .hero{grid-template-columns:auto minmax(0,1fr) auto}#app .fa-erg.lk-eng .hero .be-knopf{grid-column:3;grid-row:1/5;margin:0}}
+/* Handy quer: Die Abendzeile rückt nach rechts, solange die Karte links steht */
+@media (max-height:480px){#app .fa-erg .ab{margin-left:0}#app .fa-erg.lk-quer .ab{margin-left:58%}#app .fa-erg.lk-zurueck .ab{transition:margin-left .35s var(--m-ease)}#app .fa-erg.lk-quer .sp-was{visibility:hidden}}
+/* An der Spielerkarte bleibt das neue Level stehen */
+.lv-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:var(--b-red);color:#fff;font:700 14px/1.3 var(--f-body);white-space:nowrap}
+.lv-chip::before{content:"";width:7px;height:7px;margin:3px 2px 0 1px;border:solid currentColor;border-width:2.5px 0 0 2.5px;transform:rotate(45deg)}
