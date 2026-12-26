@@ -6,7 +6,7 @@ const work=async()=>{const p=await b.newPage();p.on('pageerror',e=>console.log(e
     const kost=(ex,ey)=>{const l=[];for(const[u,v]of P){const i=(v*m.width+u)*4,j=((Y+v+ey)*a.w+X+u+ex)*4;if(j<0||j+2>=O.length)continue;l.push(Math.abs(N[i]-O[j])+Math.abs(N[i+1]-O[j+1])+Math.abs(N[i+2]-O[j+2]))}l.sort((p,q)=>p-q);let t=0;const n=l.length*.7|0;for(let k=0;k<n;k++)t+=l[k];return t/n};
     let b=1e9;for(let ey=-12;ey<=12;ey++)for(let ex=-12;ex<=12;ex++){const k=kost(ex,ey);if(k<b){b=k;dx=ex;dy=ey}}
     // Nur schieben, wenn es mindestens 10 Prozent besser passt als gar nicht. Auf gleichförmigem Grund (Wand, dunkler Rand) passt sonst jede Lage gleich gut, und der Zufall entscheidet
-    if(b>kost(0,0)*.9)dx=dy=0;else{
+    if(b>=kost(0,0)*.9)dx=dy=0;else{
     // Bruchteile: Parabel
     const f=(p,q,r)=>{const z=p-2*q+r;return z>0?Math.max(-.5,Math.min(.5,(p-r)/(2*z))):0},k0=b,ax=f(kost(dx-1,dy),k0,kost(dx+1,dy)),ay=f(kost(dx,dy-1),k0,kost(dx,dy+1));dx+=ax;dy+=ay}}
   vs.push([+dx.toFixed(1),+dy.toFixed(1)]);
