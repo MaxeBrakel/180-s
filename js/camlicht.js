@@ -33,13 +33,16 @@ function sicht(w,dran,akt,akku,dunkel){
   if(w==='move')return z('gelb','unruhig','Kamerabild ist unruhig','Steht das Handy fest?',9000);
   if(w==='pull'||w==='voll')return z('gelb','Pfeile ziehen');
   return akku||(dunkel?DUNKEL():z('gruen','läuft'))}
-let seit=0,war='',an='',gemeldet=false,zu='';
+let seit=0,war='',an='',gemeldet=false,zu='',zuD=false;   // zuD: „zu dunkel“ weggetippt
+const DK='gelbzu dunkel';
 function takt(){
   if(view==='game')ort();
   const l=lage(),k=l?l.f+l.kurz:'';if(k!==war){war=k;seit=Date.now()}
   schild(l);
-  const spiel=G&&view==='game'&&G.over===null,zeig=spiel&&l&&l.t&&Date.now()-seit>=l.warte&&zu!==k;
+  const spiel=G&&view==='game'&&G.over===null,zeig=spiel&&l&&l.t&&Date.now()-seit>=l.warte&&zu!==k&&!(zuD&&k===DK);
   if(l?.f==='gruen')zu='';
+  // Beim Zug des Gegners ist die Ampel grün, dunkel ist es trotzdem noch. Weggetippt gilt deshalb, bis es wieder hell war
+  const m=M();if((m?.room&&!Cam.stream?m.st?.dunkel===0:Cam.dunkel()===false))zuD=false;
   if(zeig){if(an!==k||!document.getElementById('camAlarm')){an=k;balken(l)}if(l.f==='rot'&&!gemeldet){gemeldet=true;if($('miniG'))closeModal();   /* sonst läge die Warnung hinter dem großen Bild */sfx('camweg')}}
   else if(an){an='';const e=document.getElementById('camAlarm');
     // Kurz bestätigen, dass es wieder geht, danach verschwindet der Balken
@@ -70,7 +73,7 @@ function schild(l){const b=$('camPill');if(!b)return;b.dataset.f=l?l.f:'';if(!l)
   b.hidden=false;if(l.kurz==='Pfeile ziehen')b.textContent=l.kurz;else if(b.textContent!==t)b.textContent=t}
 const _pill=drawPill;drawPill=function(){_pill.apply(this,arguments);schild(lage())};
 const _go=go;go=function(){const r=_go.apply(this,arguments);if(view!=='game'){document.getElementById('camAlarm')?.remove();an=''}return r};
-ACT.camZu=()=>{zu=an;an='';document.getElementById('camAlarm')?.remove()};
+ACT.camZu=()=>{zu=an;if(an===DK)zuD=true;an='';document.getElementById('camAlarm')?.remove()};
 // Nach dem Aufwecken dieses Handys erst einmal auf das nächste Lebenszeichen warten
 document.addEventListener('visibilitychange',()=>{const m=M();if(!document.hidden&&m)m.auf=Date.now()});
 setInterval(takt,400);
