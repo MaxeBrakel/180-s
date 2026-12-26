@@ -655,7 +655,7 @@ class Stab{
 class Watcher{
   constructor(cal,cb){this.cal=cal;this.cb=cb;this.merk(false);this.reset()}
   reset(){this.lichtSt=null;this.voll=false;this.frei=0;this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.tips=[];this.darts=0;this.seen=0;this.pull=false;this.big=0;
-    this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0;this.refO=this.known=this.cand=null;this.ad=[];this.neu=this.odd=0;this.wait=this.alt=false;this.frag=null;this.pa=this.prQ=this.ruhG=null;this.evT=0;this.dRuh=0}
+    this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0;this.refO=this.known=this.cand=this.klar=null;this.ad=[];this.neu=this.odd=0;this.wait=this.alt=false;this.frag=null;this.pa=this.prQ=this.ruhG=null;this.evT=0;this.dRuh=0}
   note(k,x){this.info={...x,k,disp:+this.stab.disp.toFixed(2),darts:this.darts};(this.cb.note||Watcher.note)?.(this.info,this)}
   // Mittelwert der ruhigen Bilder im Scheibenbereich (halbiert Sensorrauschen, dünne Spitzen heben sich besser ab). fr: Bilder oder Ausschnitte (box), d: volles letztes Bild.
   // Nur Bilder, die dem letzten gleichen: ein Pfeil, der ohne erkannte Bewegung dazukam, darf nicht halb eingeblendet werden
@@ -712,7 +712,7 @@ class Watcher{
   // Nach der Frage zählt nur, was der Spieler tut: Hand an der Scheibe und danach ein anderes Bild
   gezogen(d){return this.handT-this.frag.h>=300&&Vision.diff(this.frag.d,d,this.cal,30).n>=this.cal.area*.0018}
   // Einrichtung nachführen: Punkte mit der gemessenen Verschiebung mitziehen, an den Drähten fein einrasten, neue Vorlage
-  rebase(d,pts){const old=this.cal,S=this.stab,w=old.w,h=old.h;this.evD=0;
+  rebase(d,pts){const old=this.cal,S=this.stab,w=old.w,h=old.h;this.evD=0;this.klar=null;
     if(!pts){pts=Vision.ref.map(([x,y])=>Stab.ap(S.H,...Vision.map(old.H,x,y)));
       pts=this.form(this.rast(pts,d)||!this.empty&&!this.voll&&this.suche(d)||pts,d)}   // Einrasten greift nicht: Das Netz lag schon vorher zu weit daneben. Vor dem Übernehmen lieber frisch suchen, als den Fehler mitzunehmen
     const moved=Vision.ref.reduce((a,[x,y],i)=>Math.max(a,Math.hypot(pts[i][0]-Vision.map(old.H,x,y)[0],pts[i][1]-Vision.map(old.H,x,y)[1])),0);
@@ -784,7 +784,7 @@ class Watcher{
     // Hängt „Pfeile ziehen“, obwohl nichts mehr passiert: unabhängig vom Leerbild nachsehen, ob überhaupt noch etwas in den Feldern steckt
     const frei=this.pull&&e.n>=min&&this.restN>0&&!Vision.stuck(cal,A.c).hit&&(Vision.verify(cal,A.c)??0)>=.75;
     if(e.n<min||frei||this.pull&&(eb<lim||this.restN>2&&eb<this.sz*.6)){ // Scheibe wieder leer; bleibt die Kamera verschoben, wird die Einrichtung jetzt nachgeführt
-      const had=this.darts;
+      const had=this.darts;if(had&&this.mess>5)this.cb.blind?.(); // gezogen, während das Bild lange verwischt war: Was dabei geworfen wurde, hat die Kamera nicht gesehen
       // Außen steckt noch ein Pfeil: Leerbild behalten, sonst käme seine Nadel mit hinein und sähe beim Ziehen wie ein neuer Pfeil aus
       if(this.ad.length){this.refI=this.keep(A);this.softR=!A.raw;this.wait=this.wait||had>0;this.clear();this.cb.state(this.wait?'pull':'ready');return}
       if(!A.raw&&(S.stable()||S.disp>3)){this.rebase(d);A={c:d,raw:true}}else if(A.raw&&e.n<min)this.sitz(d);
@@ -794,8 +794,11 @@ class Watcher{
       this.lichtSt=Vision.licht(this.cal,this.empty,this.lichtSt)||this.lichtSt;const ht=this.handT;this.handT=0;this.note('leer',{e:e.n,min,...(had?{}:{hand:ht})});this.cb.state('ready');const pr=!had&&this.prall(pa);this.evT=now;if(had)this.out();
       // Hand an der Scheibe, danach ist sie leer, aber kein einziger Pfeil wurde erkannt: vielleicht ging alles daneben. Entscheiden muss der Spieler
       else if(ht>=700)this.cb.hand?.();else if(pr)this.prQ=[this.darts,this.ad.length];return}
-    let D=Vision.diff(this.refI,A.c,cal,30,!A.raw||this.softR),R0=this.refI;
-    if(D.n<min){this.refI=this.keep(A);this.softR=!A.raw;this.big=0;this.cb.state(this.pull?'pull':'ready');if(this.prall(pa))this.prQ=[this.darts,this.ad.length];return}
+    let D=Vision.diff(this.refI,A.c,cal,30,!A.raw||this.softR);
+    // Das Bild war lange verwischt und ist wieder scharf: gegen das letzte scharfe Bild vergleichen, sonst sähe jede Kante neu aus
+    if(this.klar){const k=this.klar,K=Vision.diff(k.r,A.c,cal,30,!A.raw||k.s);if(K.n<D.n){D=K;this.refI=k.r;this.softR=k.s;this.em=k.em;this.seen=k.seen;this.klar=null}}
+    let R0=this.refI;
+    if(D.n<min){this.refI=this.keep(A);this.softR=!A.raw;this.big=this.mess=0;this.cb.state(this.pull?'pull':'ready');if(this.prall(pa))this.prQ=[this.darts,this.ad.length];return}
     // Fast alles anders als eben, aber nah an der leeren Scheibe: die Pfeile sind weg, nicht die Sicht verdeckt
     if(D.n>cal.area*.14&&!(this.darts&&e.n<cal.area*.14&&e.n<D.n*.5)){
       // Dauerhaft anderes, aber ruhiges Bild (Licht an/aus, Handy umgestellt): nach einigen Runden als neuen Ausgangspunkt nehmen
@@ -834,7 +837,10 @@ class Watcher{
     const ts=t?Vision.mehr(D,cal,R0,A.c,t,viel?3:3-this.darts,min,this.szs?.length>1?[...this.szs].sort((a,b)=>a-b)[this.szs.length>>1]:0):[];t=ts[0]||null;if(ts.length>1&&!A.raw)for(const q of ts)q.conf=Math.min(q.conf||0,.5);
     if(typeof KI!=='undefined')for(const q of ts)KI.pruef(q,cal,R0,A.c,D.M);
     // Änderungen über die ganze Scheibe verstreut statt an einer Stelle: das Bild ist verwackelt, kein Pfeil. Auf ein ruhiges Bild warten statt einen zu erfinden
-    if(t&&!A.raw&&ts.reduce((z,q)=>z+q.size,0)*cal.area/D.n<.4&&(this.mess=(this.mess||0)+1)<6){this.quiet=0;this.note('unruhig',{D:D.n});this.cb.state('move');return}this.mess=0;
+    // Mehrere Pfeile auf einmal aus einem verwischten Bild: Echte erklären fast die ganze Änderung und sind zusammen nicht viel größer als so viele Pfeile (gemessen: test/bench/foto).
+    // Bleibt das Bild zu lange so, meldet die Kamera einen Wurf, den sie nicht lesen konnte (blind), statt Pfeile zu erfinden
+    const nt=ts.length,sum=t?ts.reduce((z,q)=>z+q.size,0)*cal.area/D.n:1,wisch=nt>1&&(sum<.75||D.n>1.9*nt*(this.szs?.length>1?[...this.szs].sort((a,b)=>a-b)[this.szs.length>>1]:cal.area*.0125));
+    if(wisch||t&&!A.raw&&sum<.4){this.mess=(this.mess||0)+1;if(this.mess<(wisch?12:6)){this.quiet=0;this.note('unruhig',{D:D.n});this.cb.state('move');return}if(wisch){this.klar={r:this.refI,s:this.softR,em:this.em,seen:this.seen};t=null;ts.length=0}}this.mess=0;
     for(const t of ts)if(t.plen&&!t.guess)(this.lens=this.lens||[]).push(t.plen),this.lens=this.lens.slice(-9);this.keepRef(A);this.seen=e.n;this.em=e.m;this.peak=Math.max(this.peak,e.n);this.big=0;
     if(t)this.neu=[...(this.neu||[]),...ts.map(q=>({r:Math.hypot(q.x,q.y),sg:[q.sg[0]+D.x0,q.sg[1]+D.y0,q.sg[2]+D.x0,q.sg[3]+D.y0]}))];if(t&&this.wait)this.out();
     if(t)for(const t of ts){this.evT=now;this.hg=!!t.haengt;t.erst=!this.darts&&!this.ad.length;this.darts++;this.tips.push([t.x,t.y]);const n=D.n/ts.length;if(!ts.fehlt)(this.szs=this.szs||[]).push(n),this.szs=this.szs.slice(-9);this.sz=this.sz?Math.min(this.sz,n):n;this.cb.dart(t);this.note('pfeil',{...(ts.length>1?{zugleich:ts.length}:{}),x:+t.x.toFixed(1),y:+t.y.toFixed(1),img:t.img.map(v=>Math.round(v)),conf:+(t.conf||0).toFixed(2),...(t.ki?{ki:t.ki,kms:Math.round(KI.ms)}:{})});if(t===ts[ts.length-1]&&ts.fehlt){this.cb.blind?.();this.note('unklar',{D:D.n,neben:1})}}
@@ -898,7 +904,7 @@ class Watcher{
     for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){if(m[y*W+x]!==2)continue;const e=Math.hypot(x-X,y-Y);if(e<R)v++;if(e<130*pm){n++;const p=Vision.map(co.inv,x+D.x0,y+D.y0);if(Math.hypot(p[0],p[1])>r-4)far++}}
     return v<130*pm*pm&&far>.85*n&&n>D.n*.5}
   keepRef(A){this.refI=this.keep(A);this.softR=!A.raw}
-  clear(){this.runde=(this.runde||0)+1;this.tips=[];this.hg=false;this.mess=0;this.em=null;this.darts=0;this.seen=0;this.pull=false;this.big=0;this.sz=0;this.peak=0;this.rest=0;this.restN=0}
+  clear(){this.runde=(this.runde||0)+1;this.tips=[];this.hg=false;this.mess=0;this.klar=null;this.em=null;this.darts=0;this.seen=0;this.pull=false;this.big=0;this.sz=0;this.peak=0;this.rest=0;this.restN=0}
   // Scheibe nach kräftigem Stoß neu gefunden (np: neue Punkte). Steckende Pfeile bleiben: alte Bilder werden in die neue Lage umgerechnet
   relocate(np,d){const old=this.rebase(d,np),Hb=Stab.mul(old.H,this.cal.inv);
     if(!this.empty){this.empty=this.refI=d.slice();this.softE=this.softR=false}
