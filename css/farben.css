@@ -161,7 +161,7 @@ body[data-bereich] #app .shop-head h1{font-size:40px}
 #modal .mo-fuss:not(button){background:var(--b-surface)}
 #modal .mo-zur{width:100%;margin-top:var(--s3)}
 .editor .btn-acc,.buybar .btn-acc{text-transform:uppercase}.editor .btn-acc{font-size:26px}
-@media (max-height:640px){#modal .cl-pair .qr{width:168px}}
+@media (max-height:640px){#modal .cl-pair .qr{width:168px}}@media (max-height:480px){#modal .cl-pair .qr{width:130px}}
 /* Belohnungen am Spielende: gleiche Kanten wie die Zeilen darüber */
 .er-z{padding-inline:0!important;border:0!important;background:none!important}
 .brk+.er-z{border-top:1px solid var(--b-wire)!important}
@@ -172,3 +172,5 @@ body[data-bereich] #app .shop-head h1{font-size:40px}
 @media (orientation:portrait) and (max-width:699px) and (min-height:701px){body.playing:has(#play) #top{padding-bottom:6px}#play{--kopf:calc(58px + max(0px,env(safe-area-inset-top,0px) - 4px))}}
 /* Fliegt beim Verlassen des Spiels noch eine Punktzahl, bleibt sie im Spiel */
 body:not(.playing)>.rz-f{visibility:hidden}
+/* iPad und PC: Kacheln füllen die ganze Breite, kein leeres Feld am Ende der Reihe */
+@media (min-width:700px){#app :is(.ach,.tiles){grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
