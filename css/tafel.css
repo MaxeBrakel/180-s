@@ -212,6 +212,9 @@ body.playing:has(#play) #me{display:none}
 #nah .ns{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:clamp(84px,12.5svh,140px);padding:4px 24px 8px;border-radius:24px;background:#304798;transition:background .2s,color .2s}
 #nah .ns small{font:700 clamp(18px,2.6svh,26px)/1.1 var(--f-body)}
 #nah .ns strong{font:400 clamp(60px,10svh,116px)/1.05 var(--f-disp);font-variant-numeric:tabular-nums;transform-origin:100% 50%}
+/* Zwischenstände der Summe liegen übereinander (js/nah.js) */
+#nah .ns strong{display:grid}
+#nah .ns strong span{grid-area:1/1;justify-self:end;transform-origin:100% 50%}
 #nah.fertig .ns{background:var(--k-gelb);color:var(--k-tinte);animation:nahStempel .5s cubic-bezier(.2,1.5,.4,1) both}
 #nah.sieg.fertig .ns{background:var(--b-red);color:#fff}
 #nah.fertig .nr em{animation:nahFest .45s ease-out both}

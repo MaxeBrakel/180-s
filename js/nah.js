@@ -48,11 +48,14 @@ async function fahrt(turn,j,name,v,seit,quelle=()=>letztes){
   const n=turn.length,still=ruhig(),wert=zaehlt(turn,j.sum),T=i=>still?0:VORLAUF+i*SCHRITT,ENDE=T(n),dauer=still?2600:ENDE+1900;
   const el=document.createElement('div');el.id='nah';el.setAttribute('role','img');el.setAttribute('aria-label',`Wiederholung: ${turn.map(lab).join(', ')}, zusammen ${j.sum}`);
   el.className=(still?'ruhig ':'')+(j.win?'sieg':j.sum===180?'max':'');el.style.setProperty('--ende',ENDE+'ms');
+  // Die Summe zählt mit: Alle Zwischenstände liegen übereinander, jeder kommt und geht als Animation wie die Felder.
+  // So passt sie auch dann, wenn das Handy hakt
+  let summe=0;const zahlen=still?j.sum:[0,...wert].map((w,i)=>`<span>${i===n?j.sum:summe+=w}</span>`).join('');
   const titel=j.win?`Checkout ${j.sum}`:String(j.sum); // steht am Ende da, für Vorleser und Tests
   el.innerHTML=`<div class="nw" aria-hidden="true"><s></s><s></s></div>
     <div class="nk"><b>Wiederholung</b><span>${esc(name)}</span></div>
     <div class="nr"><div class="nf"><div class="nb">${P.map((q,i)=>q?`<i style="left:${(q[0]*100).toFixed(2)}%;top:${(q[1]*100).toFixed(2)}%;--t:${T(i)+300}ms;--z:${alle.z.toFixed(3)}"></i>`:'').join('')}</div></div><em></em><em></em><em></em><em></em></div>
-    <div class="nt"><div class="np">${turn.map((d,i)=>`<span><div style="--t:${T(i)+330}ms"><b>${esc(lab(d))}</b><small>${wert[i]}</small></div></span>`).join('')}</div><div class="ns" data-soll="${esc(titel)}"><small>${j.win?'Checkout':'Aufnahme'}</small><strong>0</strong></div></div>`;
+    <div class="nt"><div class="np">${turn.map((d,i)=>`<span><div style="--t:${T(i)+330}ms"><b>${esc(lab(d))}</b><small>${wert[i]}</small></div></span>`).join('')}</div><div class="ns" data-soll="${esc(titel)}"><small>${j.win?'Checkout':'Aufnahme'}</small><strong>${zahlen}</strong></div></div>`;
   const nb=el.querySelector('.nb');nb.prepend(im);
   // Frühere Fotos liegen über dem letzten und verschwinden, sobald der nächste Pfeil dran ist
   if(!still)for(let i=0;i<n-1;i++)if(B[i]){im.after(B[i]);const w=B[i],t=T(i+1)+260;w.animate([{opacity:1},{opacity:0}],{duration:90,delay:t,fill:'both'})}
@@ -61,13 +64,18 @@ async function fahrt(turn,j,name,v,seit,quelle=()=>letztes){
     const g=dauer,K=[{transform:tr({x:0,y:0,z:1}),offset:0,easing:'cubic-bezier(.5,0,.1,1)'}],E='cubic-bezier(.5,0,.1,1)';let l=K[0].transform;
     P.forEach((q,i)=>{const z=q?tr(sicht(q[0],q[1],Math.max(alle.z*1.25,3.1))):l;K.push({transform:l,offset:(T(i)-60)/g,easing:E},{transform:z,offset:(T(i)+340)/g,easing:'linear'});l=z});
     K.push({transform:l,offset:(ENDE-40)/g,easing:E},{transform:tr(alle),offset:(ENDE+480)/g},{transform:tr(alle),offset:1});nb.animate(K,{duration:g,fill:'both'})}
-  // Summe zählt mit
-  const zahl=el.querySelector('.ns strong');let summe=0;const setz=(i,t)=>setTimeout(()=>{if(nr!==lauf)return;summe+=wert[i];zahl.textContent=summe;if(!still)zahl.animate([{transform:'scale(1.22)'},{transform:'none'}],{duration:260,easing:'ease-out'})},t);
-  if(still)zahl.textContent=j.sum;else turn.forEach((_,i)=>setz(i,T(i)+430));
-  setTimeout(()=>{if(nr===lauf){zahl.textContent=j.sum;el.classList.add('fertig')}},ENDE+150);
+  // Je Zwischenstand genau eine Animation: Zwei auf derselben Eigenschaft rechnet der Browser im Hauptteil, und der steht beim Haken
+  if(!still)[...el.querySelectorAll('.ns strong span')].forEach((e,i)=>{const g=dauer,a=i?(T(i-1)+430)/g:0,w=i<n?(T(i)+430)/g:1,K=[],k=(offset,opacity,z,easing='linear')=>K.push({offset,opacity,transform:`scale(${z})`,easing});
+    if(i){k(0,0,1.22);k(a,0,1.22);k(a,1,1.22,'ease-out');k(a+260/g,1,1)}else k(0,1,1);
+    k(w,1,1);if(i<n){k(w,0,1);k(1,0,1)}e.animate(K,{duration:g,fill:'both'})});
+  // Gelber Schluss und Ende richten sich nach der Uhr der Felder: Hakt das Handy schon beim ersten Bild, starten auch die Felder später.
+  // Im Hintergrund steht diese Uhr, dann zählt die Zeit. Länger als vier Sekunden wartet das Spiel nie
+  const uhr=still?null:el.animate([],{duration:dauer+9e3}),t1=Date.now();
+  const zur=(ms,f)=>{const c=()=>{if(nr!==lauf)return;const r=!uhr||document.hidden||Date.now()-t1>ms+4000?0:ms-(uhr.currentTime||0);if(r>8)setTimeout(c,r);else f()};setTimeout(c,ms)};
+  zur(ENDE+150,()=>el.classList.add('fertig'));
   const ende=()=>{if(nr!==lauf)return;el.remove();jetzt=null;fertig(true)};
   // Antippen überspringt; erst nach dem Loslassen entfernen, damit kein Knopf darunter ausgelöst wird
-  el.addEventListener('click',ende);setTimeout(ende,dauer);return p}
+  el.addEventListener('click',ende);zur(dauer,ende);return p}
 /* ---------- Auslöser ---------- */
 let vorher=null,sperr=0;   // sperr: Jubel, der kurz nach Rückgängig noch käme, fällt aus
 const _cheer=window.cheer;
