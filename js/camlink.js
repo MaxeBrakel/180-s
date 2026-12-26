@@ -175,7 +175,7 @@ function push(e){e.at=Date.now();D.seq++;const m={seq:D.seq,e,sent:0};D.out.push
 function send(m){if(D.link.send({k:'ev',cid:D.cid,seq:m.seq,e:m.e}))m.sent=Date.now()}
 // Unbestätigtes erneut senden; nach Wiederverbinden oder Lücken-Meldung sofort ab der gemeldeten Nummer
 function resend(now,from){if(D.link.state!=='on')return;const t=Date.now();for(const m of D.out){if(m.seq<=(from??D.acked))continue;if(now||t-m.sent>RESEND)send(m)}}
-function devState(){return{k:'st',cid:D.cid,seq:D.seq,armed:!!(Cam.on&&D.w),lost:!!Cam.lost,w:Cam.stream?(Cam.on&&D.w?D.wst:'setup'):'off',darts:D.darts.slice(0,3),...(steht()?{steht:1}:{}),...(D.frage&&D.w?.voll?{frage:1}:{}),...(D.akku!=null&&D.akku<=.2?{akku:Math.round(D.akku*20)*5}:{})}}
+function devState(){return{k:'st',cid:D.cid,seq:D.seq,armed:!!(Cam.on&&D.w),lost:!!Cam.lost,w:Cam.stream?(Cam.on&&D.w?D.wst:'setup'):'off',darts:D.darts.slice(0,3),...(steht()?{steht:1}:{}),...(Cam.dunkel()?{dunkel:1}:{}),...(D.frage&&D.w?.voll?{frage:1}:{}),...(D.akku!=null&&D.akku<=.2?{akku:Math.round(D.akku*20)*5}:{})}}
 // Bild eingefroren: Die Kamera liefert, aber es kommt seit 4 Sekunden kein neues Bild
 let vt=-1,vtT=0;function steht(){if(!Cam.stream||document.hidden){vt=-1;vtT=Date.now();return false}if(video.currentTime!==vt){vt=video.currentTime;vtT=Date.now()}return Date.now()-vtT>4000}
 if(DEV)navigator.getBattery?.().then(b=>{const f=()=>{D.akku=b.charging?null:b.level};f();b.onlevelchange=b.onchargingchange=f}).catch(()=>{})
