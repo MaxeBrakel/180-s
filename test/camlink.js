@@ -259,6 +259,16 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
     await m.evaluate(()=>undo());ok(await m.evaluate(()=>G.cur===0&&G.turn.length===3),wie+': zurück in der eigenen Aufnahme');await sleep(3500);await m.evaluate(p=>{ACT.sel({dataset:{i:1}});throwDart(hitAt(...p),'tap');next()},at(7,1,0));
     let l='x';for(let i=0;i<20&&l;i++){await sleep(200);l=await punkte()}ok(!l,wie+': während der Bot wirft, keine alten Pfeile ('+l+')');await until(m,()=>G.cur===0&&!G.turn.length,40000);await sleep(1500);l=await punkte();ok(!l,wie+': nach dem Bot eine leere Aufnahme ('+l+')')}
   await m.evaluate(()=>{clearTimeout(botTimer);startGame('x01',{start:301,out:1,legs:1},[{kind:'p',pid:me().id,name:me().name}])});await sleep(1500)}
+  // Lerndaten: Auf dem Kamera-Handy steht dasselbe Feld, das im Spiel gezählt hat, auch mit gelerntem Versatz. Sonst lernt die KI ein falsches Feld, und Berichtigungen fehlen
+  {const lern=async(p,neu,fix)=>{await m.evaluate(()=>{startGame('x01',{start:501,out:1,legs:1},[{kind:'p',pid:me().id,name:me().name}]);store.set('camShift',{k:store.get('ewSetup',0),dx:-3,dy:-2.5,n:12,up:2})});await until(c,"String(CamLink.versatz())==='-3,-2.5'",6000);
+    // so, wie der Wächter einen Pfeil meldet: erst ans Spiel, dann an die Kamera-Datei
+    const ev=await c.evaluate(([x,y,neu])=>{const w=CamLink.devState.w,ki=neu?{l:'T20',p:.95,neu:1}:undefined;w.cb.dart({x,y,conf:.9,img:[9,9],...(ki?{ki}:{})});w.note('pfeil',{x,y,conf:.9,img:[9,9],...(ki?{ki}:{})});return CamLink.devState.seq},[...p,neu]);
+    await until(m,()=>G.turn.length===1,6000);const spiel=await m.evaluate(()=>lab(G.turn[0]));if(fix)await m.evaluate(q=>{ACT.sel({dataset:{i:0}});throwDart(hitAt(...q),'tap')},p);await sleep(700);
+    const q=await c.evaluate(async ev=>{await CamLog.sichern();for(const x of CamLog.liste()){const v=await CamLog.hole(x.id),q=v?.d.find(q=>q.ev===ev);if(q)return[q.read,q.true]}},ev);return[spiel,...(q||['fehlt'])].join()};
+  let l=await lern([5.3,100.5],0,1);ok(l==='20,20,T20','Berichtigung kommt in die Lerndaten, wenn der Versatz schuld war: Spiel, gelesen, richtig = '+l);
+  l=await lern([5.3,109],0,0);ok(l==='T20,T20,','Versatz macht den Pfeil richtig: Lerndaten haben das gezählte Feld: '+l);
+  l=await lern([5.3,100.5],1,0);ok(l==='T20,T20,','von der KI verortet: ohne Versatz, wie im Spiel: '+l);
+  await m.evaluate(()=>{store.set('camShift',null);startGame('x01',{start:301,out:1,legs:1},[{kind:'p',pid:me().id,name:me().name}])});await until(c,"String(CamLink.versatz())==='0,0'",6000);await sleep(1500)}
 
   console.log('8b) Hand an der Scheibe, nichts erkannt: Frage kommt auf dem Spielhandy an');
   await m.evaluate(()=>{go('game');next();if(!human())next()});await sleep(4300);const cur0=await m.evaluate(()=>G.cur);
