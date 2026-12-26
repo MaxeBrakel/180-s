@@ -1,5 +1,6 @@
 // Aufruf: node test/fotoabend.js http://localhost:8099/ [Störung], die Adresse geht auch als U=. Die Fotos liegen nur lokal (test/bench/real).
 // Ganzer Abend mit echten Fotos: Runde für Runde ziehen und wieder werfen, dazwischen Störungen. Zählt geschluckte Pfeile und verpasstes Ziehen.
+// Bekannt rot, Stand 26.12.2026: „schnell“ bemerkt 47 von 48 Pfeilen, in runde3 fehlt in der letzten Runde eine 11. Jeder weitere Fehler ist neu
 const fs=require('fs'),{chromium}=require('playwright'),R=require('path').join(__dirname,'bench/real/');const ARG=process.argv.slice(2),URL=ARG.find(a=>/^https?:/.test(a))||process.env.U||'http://localhost:8099/',only=ARG.find(a=>!/^https?:/.test(a));if(!fs.existsSync(R+'runde2.json')){console.log('ÜBERSPRUNGEN: keine echten Fotos vorhanden, nichts geprüft');process.exit(77)}
 // Stand vom 25.12.2026. Weniger richtig oder mehr falsch ist ein Fehler, wird die Erkennung besser, bitte nachziehen
 const STAND={ruhig:{gut:33,falsch:11},schnell:{gut:32,falsch:11},wackelt:{gut:33,falsch:11},licht:{gut:33,falsch:11},verschoben:{gut:34,falsch:10},stoss:{gut:33,falsch:11},reste:{gut:33,falsch:11}};
