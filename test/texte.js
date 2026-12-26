@@ -141,7 +141,7 @@ const CAM=()=>{const c=document.createElement('canvas'),x=c.getContext('2d');
       await szene(p,'Shop Teil',()=>itemModal(ITEMS.find(i=>i.r===3&&!me().own.includes(i.id)).id),null,200);await szene(p,'Shop Teil im Besitz',()=>itemModal('sh_black'),null,200);
       await szene(p,'Münzhilfe',()=>ACT.coinhelp());await p.E(()=>closeModal());
       for(const t of['stats','ach','ward','hist'])await szene(p,'Profil '+t,t=>{profTab=t;go('profile')},t,120);
-      await szene(p,'Einstellungen',()=>settingsModal());await szene(p,'Spieler wechseln',()=>switchModal());await szene(p,'Mein Setup',()=>ACT.pcEdit());
+      await szene(p,'Einstellungen',()=>{settingsModal();document.querySelectorAll('.fa-set details').forEach(d=>d.open=true)});await szene(p,'Spieler wechseln',()=>switchModal());await szene(p,'Mein Setup',()=>ACT.pcEdit());
       await szene(p,'Figur bearbeiten',()=>{closeModal();ACT.edit()},null,200);for(const v of['face','hair'])await szene(p,'Figur '+v,v=>ACT.edtab({dataset:{v}}),v);
       await szene(p,'Neuer Spieler Outfit',()=>{closeModal();ACT.newprof();ACT.edtab({dataset:{v:'fit'}})});
       await szene(p,'Ansagestimme',()=>{closeModal();ACT.callerPick()});await szene(p,'Caller-Studio',()=>{closeModal();ACT.cStudio?.()});await szene(p,'Installieren',()=>{closeModal();window.installModal?.()});

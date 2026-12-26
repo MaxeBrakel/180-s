@@ -57,7 +57,7 @@ const eq=(a,b,msg)=>ok(JSON.stringify(a)===JSON.stringify(b),`${msg}: erwartet $
   });
 
   await run('Hinweis „Als App auf den Startbildschirm“ in den Einstellungen',async()=>{
-    await E(()=>settingsModal());const b=await pg.$('#modal [data-act=navHow]');ok(!!b,'Eintrag vorhanden');
+    await E(()=>{settingsModal();document.querySelectorAll('.fa-set details').forEach(d=>d.open=true)});const b=await pg.$('#modal [data-act=navHow]');ok(!!b,'Eintrag vorhanden');
     await b.click();await pg.waitForTimeout(150);const t=await pg.textContent('#modal');
     ok(/Zum Home-Bildschirm/.test(t)&&/drei Punkte/.test(t),'Anleitung iPhone und Android',t.slice(0,80));ok(!/[–—]/.test(t),'keine Gedankenstriche');
     ok(/Rückgängig/.test(t),'erklärt Rückgängig');
@@ -178,7 +178,7 @@ const eq=(a,b,msg)=>ok(JSON.stringify(a)===JSON.stringify(b),`${msg}: erwartet $
     eq(await E(()=>getComputedStyle(document.documentElement).overscrollBehaviorY),'none','overscroll im Spiel');
     eq(await E(()=>getComputedStyle(document.documentElement).touchAction),'manipulation','touch-action');
     await E(()=>{G=null;saveG();go('home')});eq(await E(()=>getComputedStyle(document.documentElement).overscrollBehaviorY),'auto','außerhalb des Spiels normal');
-    await E(()=>settingsModal());await pg.click('#modal [data-act=navHow]').catch(()=>{});await E(()=>closeModal());
+    await E(()=>{settingsModal();document.querySelectorAll('.fa-set details').forEach(d=>d.open=true)});await pg.click('#modal [data-act=navHow]').catch(()=>{});await E(()=>closeModal());
     await tab('profile');await E(()=>ACT.edit());await pg.waitForTimeout(150);
     const fs=await E(()=>[...document.querySelectorAll('input:not([type=range]):not([type=color]),select')].filter(i=>i.offsetParent).map(i=>parseFloat(getComputedStyle(i).fontSize)));
     ok(fs.length&&fs.every(x=>x>=16),'sichtbare Eingabefelder mindestens 16 px',fs);

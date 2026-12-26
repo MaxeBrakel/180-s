@@ -101,7 +101,7 @@ try{
   // Lautstärke
   await p.evaluate(()=>{SET.vol=.4;say('Test');SET.vol=1});ok(await p.evaluate(()=>window.__tts.log.at(-1).vol===.4),'Lautstärke wirkt auf die Ansage');
   // Einstellungen: Stimme wechseln
-  await p.evaluate(()=>{closeModal&&closeModal();settingsModal()});
+  await p.evaluate(()=>{closeModal&&closeModal();settingsModal();document.querySelectorAll('.fa-set details').forEach(d=>d.open=true)});
   ok(await p.locator('[data-act=voicePick]').count()===1,'Einstellungen zeigen Stimmenwahl');
   await p.click('[data-act=voicePick]');const v2=await p.evaluate(()=>[SET.vname,voiceDe&&voiceDe.name]);
   ok(v2[0]&&v2[0]===v2[1],'Stimme wechseln wählt eine feste Stimme',v2);
@@ -113,7 +113,7 @@ try{
 {const p=await page(browser,[V('Samantha','en-US',{local:1})]);
   await p.evaluate(()=>{window.__tts.log.length=0;say('Game on')});const u=await p.evaluate(()=>window.__tts.log.at(-1));
   ok(u&&u.lang==='de-DE'&&!u.voice,'ohne deutsche Stimme: Standardstimme mit lang de-DE',u);
-  await p.evaluate(()=>settingsModal());ok(/Keine deutsche Stimme/.test(await p.locator('#modal').innerText()),'Hinweis „Keine deutsche Stimme“ in den Einstellungen');
+  await p.evaluate(()=>{settingsModal();document.querySelectorAll('.fa-set details').forEach(d=>d.open=true)});ok(/Keine deutsche Stimme/.test(await p.locator('#modal').innerText()),'Hinweis „Keine deutsche Stimme“ in den Einstellungen');
   ok(!p.errs.length,'keine Skriptfehler',p.errs);await p.ctx.close()}
 {const p=await page(browser,[V('Google Deutsch','de-DE',{fail:1}),V('Anna','de-DE',{local:1})]);
   ok(await p.evaluate(()=>voiceDe.name)==='Google Deutsch','Google-Stimme zuerst gewählt');
