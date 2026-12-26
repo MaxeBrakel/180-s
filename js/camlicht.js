@@ -18,26 +18,31 @@ function lage(){
     if(!s.armed)return z('gelb','einrichten','Kamera ist noch nicht eingerichtet','Tippe am Kamera-Handy auf Einrichtung und übernimm die leere Scheibe.',4000);
     if(s.steht)return z('rot','Bild steht','Das Kamerabild steht still','Deine Pfeile werden gerade nicht gezählt.',0,['clCmd','Neu starten','restart']);
     const a=s.akku?z('gelb','Akku '+s.akku+' %',`Kamera-Handy hat noch ${s.akku} Prozent Akku`,'Steck es am besten ans Ladekabel.',0):null;
-    return sicht(s.w,dran,['clCmd','Scheibe neu übernehmen','rearm'],a)}
+    return sicht(s.w,dran,['clCmd','Scheibe neu übernehmen','rearm'],a,s.dunkel===1)}
   if(Cam.lost)return z('rot','ausgefallen','Kamera ist ausgefallen','Deine Pfeile werden gerade nicht gezählt.',500,['camRestart','Neu starten']);
-  if(Cam.on)return sicht(Cam.st,dran,['camera','Zur Kamera'],null);
+  if(Cam.on)return sicht(Cam.st,dran,['camera','Zur Kamera'],null,Cam.dunkel());
   if(Cam.stream)return z('gelb','einrichten','','',1e9);
   return null}
-function sicht(w,dran,akt,akku){
+const DUNKEL=()=>z('gelb','zu dunkel','Es ist zu dunkel für die Kamera','Mach mehr Licht an, am besten eine Lampe von vorn auf die Scheibe.');
+function sicht(w,dran,akt,akku,dunkel){
   if(w==='shift')return z('gelb','verrutscht','Kamera ist verrutscht','Stell das Handy fest hin und richte die Scheibe neu aus.',2500,M()?.room?undefined:akt);
   if(!dran)return akku||z('gruen','bereit');
   if(w==='blocked')return z('gelb','verdeckt','Sicht auf die Scheibe ist verdeckt','Geh kurz aus dem Bild, dann zählt die Kamera weiter.',6000);
   if(w==='init')return z('gelb','sucht die Scheibe','Kamera sucht die leere Scheibe','Lass die Scheibe kurz frei.',9000,akt);
+  if(w==='move'&&dunkel)return DUNKEL();   // Bei wenig Licht rauscht das Bild und sieht unruhig aus
   if(w==='move')return z('gelb','unruhig','Kamerabild ist unruhig','Steht das Handy fest?',9000);
   if(w==='pull'||w==='voll')return z('gelb','Pfeile ziehen');
-  return akku||z('gruen','läuft')}
-let seit=0,war='',an='',gemeldet=false,zu='';
+  return akku||(dunkel?DUNKEL():z('gruen','läuft'))}
+let seit=0,war='',an='',gemeldet=false,zu='',zuD=false;   // zuD: „zu dunkel“ weggetippt
+const DK='gelbzu dunkel';
 function takt(){
   if(view==='game')ort();
   const l=lage(),k=l?l.f+l.kurz:'';if(k!==war){war=k;seit=Date.now()}
   schild(l);
-  const spiel=G&&view==='game'&&G.over===null,zeig=spiel&&l&&l.t&&Date.now()-seit>=l.warte&&zu!==k;
+  const spiel=G&&view==='game'&&G.over===null,zeig=spiel&&l&&l.t&&Date.now()-seit>=l.warte&&zu!==k&&!(zuD&&k===DK);
   if(l?.f==='gruen')zu='';
+  // Beim Zug des Gegners ist die Ampel grün, dunkel ist es trotzdem noch. Weggetippt gilt deshalb, bis es wieder hell war
+  const m=M();if((m?.room&&!Cam.stream?m.st?.dunkel===0:Cam.dunkel()===false))zuD=false;
   if(zeig){if(an!==k||!document.getElementById('camAlarm')){an=k;balken(l)}if(l.f==='rot'&&!gemeldet){gemeldet=true;if($('miniG'))closeModal();   /* sonst läge die Warnung hinter dem großen Bild */sfx('camweg')}}
   else if(an){an='';const e=document.getElementById('camAlarm');
     // Kurz bestätigen, dass es wieder geht, danach verschwindet der Balken
@@ -68,7 +73,7 @@ function schild(l){const b=$('camPill');if(!b)return;b.dataset.f=l?l.f:'';if(!l)
   b.hidden=false;if(l.kurz==='Pfeile ziehen')b.textContent=l.kurz;else if(b.textContent!==t)b.textContent=t}
 const _pill=drawPill;drawPill=function(){_pill.apply(this,arguments);schild(lage())};
 const _go=go;go=function(){const r=_go.apply(this,arguments);if(view!=='game'){document.getElementById('camAlarm')?.remove();an=''}return r};
-ACT.camZu=()=>{zu=an;an='';document.getElementById('camAlarm')?.remove()};
+ACT.camZu=()=>{zu=an;if(an===DK)zuD=true;an='';document.getElementById('camAlarm')?.remove()};
 // Nach dem Aufwecken dieses Handys erst einmal auf das nächste Lebenszeichen warten
 document.addEventListener('visibilitychange',()=>{const m=M();if(!document.hidden&&m)m.auf=Date.now()});
 setInterval(takt,400);
