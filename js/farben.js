@@ -101,9 +101,10 @@ function lkPlatz(L,zeigen){const f=document.querySelector('.fa-erg'),b=f?.queryS
   f.classList.remove('lk-eng');f.classList.toggle('lk-quer',quer&&zeigen);
   const B=b.getBoundingClientRect(),unten=()=>Math.max(...[...f.querySelectorAll('.hero,.ab')].map(e=>e.getBoundingClientRect().bottom))+scrollY,li=f.getBoundingClientRect().left+parseFloat(getComputedStyle(f).paddingLeft),re=2*(B.left+B.width/2)-li;
   if(quer){const h=f.querySelector('.hero').getBoundingClientRect().bottom+scrollY,k=b.querySelector('.btn-acc').getBoundingClientRect(),a=f.querySelector('.ab')?.getBoundingClientRect(),r=Math.min(k.left,a?.left??1e4)-12;return{li,br:r-li,frei:B.bottom-h-6,bis:B.bottom-4,n}}
-  if(B.top-unten()<(n>1?132:122))f.classList.add('lk-eng');return{li,br:re-li,frei:B.top-unten(),bis:B.top,n}}
-function lkSetz(L){const o=LV.el&&lkPlatz(L,true);if(!o)return;const s=LV.el.style,h=Math.min(o.frei-(o.frei>120?22:14),o.n===1?Math.min(136,o.br*.345):o.br>=560?124:o.n===2&&o.frei>=150?150:124);
-  s.left=o.li+'px';s.width=o.br+'px';s.bottom=innerHeight-o.bis+'px';s.setProperty('--lh',h+'px');s.setProperty('--fh',Math.min(h*1.28,o.frei-6)+'px');s.setProperty('--sp',o.n===1?1:o.br>=560?o.n:o.n===2&&h>=136?1:2);LV.el.classList.toggle('eng',o.br<(o.n===1?400:330));LV.el.classList.toggle('quer',innerHeight<=480)}
+  if(B.top-unten()<(n>1?132:122)){f.classList.add('lk-eng');   // Ein langer Siegername bleibt dann in einer Zeile, sonst fehlt der Platz wieder
+    const h=f.querySelector('.hero h1');h.style.removeProperty('font-size');for(let g=parseFloat(getComputedStyle(h).fontSize);h.scrollWidth>h.clientWidth&&g>18;)h.style.setProperty('font-size',(g-=1)+'px','important')}return{li,br:re-li,frei:B.top-unten(),bis:B.top,n}}
+function lkSetz(L){const o=LV.el&&lkPlatz(L,true);if(!o)return;const s=LV.el.style,h=Math.min(o.frei-(o.frei>120?26:21),o.n===1?Math.min(136,o.br*.345):o.br>=560?124:o.n===2&&o.frei>=150?150:124);
+  s.left=o.li+'px';s.width=o.br+'px';s.bottom=innerHeight-o.bis+'px';s.setProperty('--lh',h+'px');s.setProperty('--fh',Math.min(h*1.28,o.frei-24)+'px');s.setProperty('--mb',o.frei>120?'10px':'6px');s.setProperty('--sp',o.n===1?1:o.br>=560?o.n:o.n===2&&h>=136?1:2);LV.el.classList.toggle('eng',o.br<(o.n===1?400:330)||innerHeight<=480&&o.n>2);LV.el.classList.toggle('quer',innerHeight<=480)}
 function lkWeg(sofort){clearInterval(LV.uhr);const e=LV.el;LV.el=null;LV.bis=0;if(!e)return;const f=document.querySelector('.fa-erg');f?.classList.add('lk-zurueck');f?.classList.remove('lk-quer');if(sofort)return e.remove();e.classList.add('zu');setTimeout(()=>e.remove(),380)}
 function lkZeig(L){lkWeg(true);const e=LV.el=document.createElement('div');e.id='lvKarte';e.setAttribute('role','status');e.dataset.n=L.length;e.innerHTML=`<div class="lk-karte">${lkInhalt(L)}</div>`;document.body.append(e);LV.bis=Date.now()+5000;LV.sig=JSON.stringify(L.map(x=>[x.n,x.l]));LV.y=scrollY;lkSetz(L);
   e.addEventListener('click',()=>lkWeg());
@@ -112,7 +113,8 @@ function lkZeig(L){lkWeg(true);const e=LV.el=document.createElement('div');e.id=
     const s=JSON.stringify(N.map(x=>[x.n,x.l]));if(s!==LV.sig&&N.length===+e.dataset.n){LV.sig=s;e.classList.add('nach');e.firstChild.innerHTML=lkInhalt(N);LV.bis=Math.max(LV.bis,Date.now()+2600)}},100)}
 window.aufstieg=()=>{const k=G?.t0,L=steiger();if(!k||!L.length)return;const da=LV.spiel===k;if(L.length===1)lkFigur(L[0].p,true);   // Die Figur wird schon gezeichnet, bevor die Karte kommt
   if(da){LV.el?lkSetz(L):lkPlatz(L,false);return}lkPlatz(L,true);
-  setTimeout(()=>{const N=steiger();if(view!=='summary'||G?.t0!==k||LV.spiel===k||!N.length)return;LV.spiel=k;if(scrollY>40)return;lkZeig(N);confetti(120)},700)};
+  setTimeout(()=>{const N=steiger();if(view!=='summary'||G?.t0!==k||LV.spiel===k||!N.length)return;LV.spiel=k;if(scrollY>40||lkPlatz(N,true)?.frei<78){lkPlatz(N,false);return}   // Kein Platz: Das neue Level steht dann nur an der Spielerkarte
+    lkZeig(N);confetti(120)},700)};
 addEventListener('resize',()=>{if(LV.el)lkSetz(steiger())});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&LV.el)lkWeg()});
 
