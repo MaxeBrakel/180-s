@@ -27,6 +27,9 @@ function doppel(st){const o={};for(const[n,e]of Object.entries(st.dbl||{})){if(!
   return o}
 function merke(st,neu){const alt=doppel(st),r={};for(const[n,e]of Object.entries(st.dbl||{})){const a=alt[n]||[0,0],m=neu[n]||[0,0],f=Math.pow(1-1/120,m[0]);r[n]=[+(a[0]*f+m[0]).toFixed(2),+(a[1]*f+m[1]).toFixed(2),e[0]+m[0]]}
   for(const n in neu)if(!r[n]&&neu[n][0])r[n]=[neu[n][0],neu[n][1],neu[n][0]];return r}
+/* Alle Würfe auf ein Doppel im Spiel: [Versuche, Treffer]. Das Bull zählt mit, denn auch damit darf man ein Spiel beenden.
+   Coach und Profil nehmen beide diese Zahl. Das Modell unten rechnet mit den verblassten Werten je Feld weiter */
+const zahl=st=>Object.values(st.dbl||{}).reduce((a,e)=>e?.[0]>0?[a[0]+e[0],a[1]+(e[1]||0)]:a,[0,0]);
 function modell(st){
   const av=(st.avgs||[]).slice(-10).map(a=>a[1]),avg=av.length>=3?av.reduce((a,b)=>a+b,0)/av.length:st.xd>=60?st.pts/st.xd*3:45,s0=sigmaFuer(avg),v0=s0*s0;
   // Abweichungen auf Scheibenrichtung drehen. Weit weg heißt: da wurde auf etwas anderes gezielt
@@ -40,13 +43,13 @@ function modell(st){
   {const m=(s.xx+s.yy)/2,rau=m/Math.sqrt(Math.max(1,n))*1.4*C.z,q=(s.xx-s.yy)/2,l=Math.hypot(q,s.xy),g=l?Math.max(0,l-rau)/l:0;s.xx=m+q*g;s.yy=m-q*g;s.xy*=g}
   s.bx=ruhig(mx,s.xx)*n/(n+K);s.by=ruhig(my,s.yy)*n/(n+K);
   const D=doppel(st),H={},pd={},H0=t=>H[t]=H[t]||streu(t,s),p0=t=>H0(t).find(e=>e[0]===t)?.[1]||0;
-  let A=0,T=0,E=0;for(const[d,[a,h]]of Object.entries(D)){if(+d===25)continue;A+=a;T+=h;E+=a*p0(id(+d,2))}
+  let T=0,E=0;const[V]=zahl(st);for(const[d,[a,h]]of Object.entries(D)){if(+d===25)continue;T+=h;E+=a*p0(id(+d,2))}
   const f=Math.max(.6,Math.min(1.6,(C.kF+T)/(C.kF+E)));   // trifft der Spieler Doppel insgesamt besser oder schlechter, als seine Streuung erwarten lässt?
   // Einzelne Felder: zum Erwarteten hingezogen, dann noch um die übliche Schwankung gestutzt
   const fein=(p,a,h,k)=>{if(k===C.kD&&a<C.minD)return p;const d=(h-a*p)/(k+a),sd=Math.sqrt(p*(1-p)*a)/(k+a);return Math.max(.004,Math.min(.92,p+Math.sign(d)*Math.max(0,Math.abs(d)-C.z*sd)))};
   for(let d=1;d<=21;d++){const q=d===21?25:d,t=id(q,2),p=Math.min(.9,p0(t)*(q===25?1:f)),[a,h]=D[q]||[0,0];pd[q]=fein(p,a,h,C.kD);H[t]=setze(H0(t),t,pd[q])}
   for(let d=10;d<=20;d++){const t=id(d,3),p=p0(t),e=st.co?.['T'+d];if(e?.n>0&&p>0)H[t]=setze(H0(t),t,fein(p,e.n,Math.min(e.n,e.ex),C.kT))}
-  return{avg,s,s0,pd,D,A,f,pfeile,hits:H0,genug:A>=C.minA||pfeile>=C.minP&&A>=C.minA/2}}
+  return{avg,s,s0,pd,D,V,f,pfeile,hits:H0,genug:V>=C.minA||pfeile>=C.minP&&V>=C.minA/2}}
 /* ---------- Plan: bester erster Pfeil je Rest und Pfeilzahl ---------- */
 // nur Wege, die man so auch empfehlen würde. Bull bei 50 erst, wenn genug eigene Würfe auf Bull da sind
 function kandidaten(r,k,u,fin,erlaubt,bull){const l=[];
@@ -90,7 +93,7 @@ function grund(M,r,u){const a=r[r.length-1],b=u[u.length-1];
   if(a.n!==b.n&&M.pd[a.n]>M.pd[b.n]){const x=M.D[a.n],y=M.D[b.n];return`${dn(a)} ${x?.[0]>=10&&y?.[0]>=10&&x[1]/x[0]>y[1]/y[0]?'triffst du öfter':'liegt dir besser'}`}
   return lab(r[0])!==lab(u[0])?'Fehlwürfe lassen dir mehr übrig':'passt besser zu deinen Würfen'}
 const gleich=(a,b)=>a.map(lab).join()===b.map(lab).join();
-window.Stil={C,sigma:sigmaFuer,modell,plan,kette,streu,merke,an,fuer,
+window.Stil={C,zahl,sigma:sigmaFuer,modell,plan,kette,streu,merke,an,fuer,
   weg(rem,left){const a=jetzt();if(!a)return null;const k=kette(a.P,rem,left);return k?.eigen?k.r:null},
   stell(rem,left){const a=jetzt(),z=a&&rem<=170&&!Ueblich.weg(rem,left)&&a.P.Z[left]?.[rem];return z?feld(z.t):null},
   grund(rem,left){const a=jetzt();if(!a)return null;const u=Ueblich.weg(rem,left);if(u){const k=kette(a.P,rem,left);return k?.eigen&&!gleich(k.r,u)?{t:grund(a.M,k.r,u),u}:null}return null},
@@ -100,7 +103,7 @@ window.Stil={C,sigma:sigmaFuer,modell,plan,kette,streu,merke,an,fuer,
   block(p){
     if(!an())return{l:[],t:'Deine Finish-Wege stehen auf „Wie üblich“. In den Einstellungen kannst du sie an dich anpassen lassen.',w:[]};
     const{M,P}=fuer(p),db=p.st.dbl||{},l=Object.keys(M.D).map(Number).filter(n=>n!==25&&db[n]?.[0]>=8).sort((a,b)=>M.pd[b]-M.pd[a]).slice(0,3).map(n=>({n,a:db[n][0],h:db[n][1]})).sort((a,b)=>b.h/b.a-a.h/a.a);
-    if(!P)return{l,t:`Ab ${C.minA} Versuchen auf ein Doppel passt die App die Finish-Wege an dich an. Bis jetzt sind es ${Math.floor(M.A)}.`,w:[]};
+    if(!P)return{l,t:`Ab ${C.minA} Versuchen auf ein Doppel passt die App die Finish-Wege an dich an. Bis jetzt sind es ${Math.round(M.V)}.`,w:[]};
     const w=[];for(let r=41;r<=170;r++)for(const k of[3,2]){const u=Ueblich.weg(r,k),c=u&&kette(P,r,k);if(c?.eigen&&!gleich(c.r,u)){const t=grund(M,c.r,u);w.push({r,k,weg:c.r,u,t,z:(/Doppel/.test(t)?1:0)+(P.Z[k][r]?.plus||0)-(r>100?.5:0)});break}}
     const n=w.length;w.sort((a,b)=>b.z-a.z);
     return{l,n,w:w.slice(0,3).sort((a,b)=>a.r-b.r),t:n?`Bei ${n} ${n===1?'Rest':'Resten'} schlägt dir die App einen eigenen Weg vor${n>3?', zum Beispiel':''}:`:'Die üblichen Finish-Wege passen gut zu dir. Die App ändert daran nichts.'}},

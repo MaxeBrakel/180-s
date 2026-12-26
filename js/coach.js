@@ -50,7 +50,7 @@ function merge(p,arr){const st=p.st,c=st.co=st.co||{},tag=tagNr();
     e.n++;e.ex+=ex;e.sg+=sg;e.st+=dt;e.sr+=dr;e.st2+=dt*dt;e.sr2+=dr*dr;e.nb[n]=(e.nb[n]||0)+1;e.pts.push(pl?[Math.round(dt),Math.round(dr),tag,pl,si,ka?1:0]:[Math.round(dt),Math.round(dr)]);if(e.pts.length>80)e.pts=e.pts.slice(-80)}}
 
 /* ---------- Kennzahlen & Analyse ---------- */
-function metrics(p){const st=p.st,c=st.co||{},t=c.T20,dbl=Object.values(st.dbl||{}).reduce((a,e)=>[a[0]+e[0],a[1]+e[1]],[0,0]);
+function metrics(p){const st=p.st,c=st.co||{},t=c.T20,dbl=Stil.zahl(st);
   const av=(st.avgs||[]).map(a=>a[1]);const recent=av.slice(-10),early=av.slice(0,Math.min(10,av.length));
   const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
   return{

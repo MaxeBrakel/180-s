@@ -78,6 +78,6 @@ ACT.recSend=async el=>{const sb=window.__sb;if(!sb){toast('Keine Verbindung zum 
     frame:localStorage.getItem('180.camFrame'),shots,n:shots.length,nfix:shots.filter(r=>r.fix).length,note};
   const{error}=await sb.from('cam_uploads').insert(row);
   if(error){el.disabled=false;el.textContent='Nochmal versuchen';toast(/Zu viele/.test(error.message)?'Zu viele Uploads. Versuch es später nochmal.':'Senden fehlgeschlagen. Internet da?');return}
-  REC.length=0;recSave();closeModal();toast('Danke! '+shots.length+' Aufnahmen sind angekommen.');if(view==='camera')go('camera')};
+  REC.length=0;recSave();closeModal();toast('Danke! '+mz(shots.length,'Aufnahme ist','Aufnahmen sind')+' angekommen.');if(view==='camera')go('camera')};
 
 })();

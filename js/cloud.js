@@ -10,7 +10,7 @@ const rpc=async(fn,args)=>{if(!sb)throw new Error('Keine Verbindung');const{data
 const msg=e=>{const m=String(e?.message||e);return /Failed to fetch|NetworkError|Load failed/i.test(m)?'Keine Verbindung zum Server':m.replace(/^.*?: /,'')};
 
 // Meldungen der Anmeldung kommen auf Englisch. Nur für Formulare: flush() prüft den Wortlaut des Servers selbst
-const KLAR=[[/only request this after (\d+)/i,(_,s)=>`Du hast das gerade erst gemacht. Warte noch ${s} Sekunden und versuch es dann nochmal.`],
+const KLAR=[[/only request this after (\d+)/i,(_,s)=>`Du hast das gerade erst gemacht. Warte noch ${mz(s,'Sekunde','Sekunden')} und versuch es dann nochmal.`],
   [/rate limit/i,'Das waren zu viele Versuche. Warte ein paar Minuten und versuch es dann nochmal.'],
   [/different from the old password/i,'Das ist schon dein Passwort. Nimm ein anderes.'],[/password (should|is known)|weak.?password/i,'Dieses Passwort ist zu einfach. Nimm ein längeres mit Buchstaben und Zahlen.'],
   [/already (been )?registered/i,'Diese E-Mail gehört schon zu einem anderen Konto.'],[/email not confirmed/i,'Diese E-Mail ist noch nicht bestätigt. Tippe zuerst auf den Link in der Mail.'],
@@ -283,7 +283,7 @@ function accountModal(note){
     ${p&&!p.cloud?`<label class="row soft" style="gap:8px"><input type="checkbox" id="cImp" checked style="width:auto"> Fortschritt von „${esc(p.name)}“ übernehmen (bis 3.000 Münzen)</label>`:''}
     <button class="btn-acc">Profil anlegen</button></form><p id="aMsg" class="hot" role="status" style="margin-top:10px"></p><button class="btn-ghost btn-sm" data-act="cOut" style="margin-top:8px">Abmelden</button>`)}
   const m=CL.me;
-  openModal(`<h2>Online-Konto</h2><div class="li" style="margin:12px 0"><div class="grow"><b>${esc(m.username)}</b><small>${/@spieler\.invalid$/.test(CL.user.email||'')?'Anmeldung mit Name':esc(CL.user.email||'')} · Level ${m.level} · ${m.coins} Münzen</small></div><span class="cdot ${meine().length?'wait':'ok'}"></span></div>
+  openModal(`<h2>Online-Konto</h2><div class="li" style="margin:12px 0"><div class="grow"><b>${esc(m.username)}</b><small>${/@spieler\.invalid$/.test(CL.user.email||'')?'Anmeldung mit Name':esc(CL.user.email||'')} · Level ${m.level} · ${mz(m.coins,'Münze','Münzen')}</small></div><span class="cdot ${meine().length?'wait':'ok'}"></span></div>
     ${note?`<p class="acc">${esc(note)}</p>`:''}
     <div class="list">
     <button class="li" data-act="cStation"><div class="grow"><b>${CL.station?'Spielstation: '+esc(CL.station.name):'Dieses Gerät als Spielstation'}</b><small>${CL.station?'Freunde mit PIN oder QR-Code einchecken':'Freunde spielen hier mit ihrem eigenen Konto'}</small></div></button>
@@ -322,7 +322,7 @@ function stationModal(tab){
     <h3 style="margin-top:16px">Eingecheckt</h3><div class="list" id="stList">${stList(here)}</div>`);
   if(tab==='qr')qrToken();
 }
-const stList=l=>l.map(p=>`<div class="li"><span style="width:40px;height:40px;flex:none">${avatarSvg(p.av,p.eq)}</span><div class="grow"><b>${esc(p.name)}</b><small>Level ${lvl(p.xp).l} · ${p.coins} Münzen</small></div><button class="btn-sm btn-ghost" data-act="cOutP" data-id="${p.id}">Auschecken</button></div>`).join('')||'<p class="soft">Noch niemand.</p>';
+const stList=l=>l.map(p=>`<div class="li"><span style="width:40px;height:40px;flex:none">${avatarSvg(p.av,p.eq)}</span><div class="grow"><b>${esc(p.name)}</b><small>Level ${lvl(p.xp).l} · ${mz(p.coins,'Münze','Münzen')}</small></div><button class="btn-sm btn-ghost" data-act="cOutP" data-id="${p.id}">Auschecken</button></div>`).join('')||'<p class="soft">Noch niemand.</p>';
 function stopPoll(){clearInterval(CL.poll);CL.poll=null}
 async function qrToken(){
   const b=document.getElementById('stBody'),weg=()=>document.getElementById('stBody')!==b; // Reiter inzwischen gewechselt: späte Antwort verwerfen

@@ -54,7 +54,7 @@ function statistik(rest,p){const st=p.st,da=new Set(rest),nimm=t=>{for(const e o
   const sch=nimm('Dein Schnitt'),tr=nimm('Trefferbild'),au=nimm('Aufnahmen'),fe=nimm('Häufigste Felder'),be=nimm('Trainings-Bestwerte'),dq=nimm('Doppelquote'),bd=nimm('Deine besten Doppel');
   const chip=dq?.querySelector('.chip')?.textContent.replace(/^Lieblingsdoppel /,''),best=Object.entries(st.seg||{}).filter(([k])=>k!=='0').sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]).join(', '),nb=be?.querySelectorAll('.kv>span').length/2||0;
   dq?.querySelector('h3')?.remove();
-  au&&tausend(au);return vier+(sch?html(sch):'')+leiste([mehr,au&&klapp('aufn','Aufnahmen',st.v100?`${(+st.v100).toLocaleString('de-DE')} mal 100 und mehr`:'Verteilung',innen(au)),be&&klapp('best','Trainings-Bestwerte',nb?`${nb} Übungen`:'Noch keine',innen(be))])
+  au&&tausend(au);return vier+(sch?html(sch):'')+leiste([mehr,au&&klapp('aufn','Aufnahmen',st.v100?`${(+st.v100).toLocaleString('de-DE')} mal 100 und mehr`:'Verteilung',innen(au)),be&&klapp('best','Trainings-Bestwerte',nb?mz(nb,'Übung','Übungen'):'Noch keine',innen(be))])
     +kopf('Auf der Scheibe')+(tr?html(tr):'')+(bd?html(bd):'')+leiste([dq&&klapp('doppel','Doppelquote',chip?esc(chip):'Alle Doppel',dq.innerHTML),fe&&klapp('felder','Häufigste Felder',esc(best)||'Noch keine',innen(fe))])
     +[...da].map(html).join('')}
 function erfolge(rest){return rest.map(e=>{if(!e.classList.contains('ach'))return html(e);const a=[...e.children],ja=a.filter(x=>x.classList.contains('got')),nein=a.filter(x=>!x.classList.contains('got')),g=l=>`<div class="ach">${l.map(html).join('')}</div>`;

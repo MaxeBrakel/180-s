@@ -66,5 +66,5 @@ if(okKey(neu)){history.replaceState(null,'',location.pathname);setTimeout(()=>op
 ACT.dienstAn=()=>{closeModal();set(neu,Date.now()+DAUER)};
 ACT.dienstAus=()=>{set(null,0);closeModal()};
 const _set=settingsModal;
-settingsModal=function(){_set.apply(this,arguments);if(S.on)document.querySelector('#modal .list')?.insertAdjacentHTML('afterbegin',`<button class="li on" data-act="dienstAus"><div class="grow"><b>Würfe teilen</b><small>${window.CamLink?.main?.peer?'Das Kamera-Handy schickt die Bilder. ':S.n?S.n+' Bilder warten noch. ':S.peer?'Verbunden, alles übertragen. ':'Wartet auf die Gegenstelle. '}Tippen zum Ausschalten</small></div><span class="chip acc">An</span></button>`)};
+settingsModal=function(){_set.apply(this,arguments);if(S.on)document.querySelector('#modal .list')?.insertAdjacentHTML('afterbegin',`<button class="li on" data-act="dienstAus"><div class="grow"><b>Würfe teilen</b><small>${window.CamLink?.main?.peer?'Das Kamera-Handy schickt die Bilder. ':S.n?mz(S.n,'Bild wartet','Bilder warten')+' noch. ':S.peer?'Verbunden, alles übertragen. ':'Wartet auf die Gegenstelle. '}Tippen zum Ausschalten</small></div><span class="chip acc">An</span></button>`)};
 })();

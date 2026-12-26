@@ -916,6 +916,8 @@ function edgeDist(x,y){
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('180.'+k))??d}catch{return d}},set(k,v){try{const t=JSON.stringify(v);try{localStorage.setItem('180.'+k,t)}catch(e){if(localStorage.getItem('180.zurueck')==null)throw e;localStorage.removeItem('180.zurueck');localStorage.setItem('180.'+k,t)}}catch{if(!store.full){store.full=true;setTimeout(()=>toast('Der Speicher auf diesem Gerät ist voll. Neue Spielstände gehen beim Schließen verloren.',7000),0)}}}};
 const dec=(v,n=1)=>Number(v).toFixed(n).replace('.',',');
+// Anzahl mit passendem Wort: 1 Pfeil, 2 Pfeile
+const mz=(n,eins,viele)=>n+' '+(+n===1?eins:viele);
 const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const yday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dayKey(d)};
 const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
@@ -1604,7 +1606,7 @@ function vHome(){
   const nm=letztesSpiel(),su=nm||(SETUP&&SETUP.parts?.length&&vollzaehlig(SETUP)?SETUP:null),solo=su&&su.parts.length===1,h=new Date().getHours(),run=G&&G.over===null&&MODES[G.mode];
   const greet=h<5?'Späte Runde':h<11?'Guten Morgen':h<17?'Hallo':h<22?'Guten Abend':'Späte Runde';
   const date=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
-  const last=p.hist.find(x=>x.avg!=null),co=st.coA?Math.round(st.coH/st.coA*100):null,pct=Math.round(L.cur/L.need*100);
+  const co=st.coA?Math.round(st.coH/st.coA*100):null,pct=Math.round(L.cur/L.need*100),serie=[dayKey(),yday()].includes(p.streak.d)?p.streak.n||0:0;
   const done=ql.filter(q=>q.done).length,fmt=n=>Number(n).toLocaleString('de-DE');
   const qTitle=su?esc(setupName(su)):'501',qSub=su?(solo?'Allein an der Scheibe':su.mode==='x01'&&su.fmt!=='single'?`${su.parts.length} Spieler`:esc(nm?gegenWen(su.parts):gegen(su.parts))):'Spieler wählen und loswerfen';
   // Vor dem allerersten Spiel steht in der Kachel, worum es geht
@@ -1633,7 +1635,7 @@ function vHome(){
     <button class="hub-av" data-act="tab" data-v="profile" aria-label="Profil">${avatarSvg(p.av,p.eq)}</button>
     <div class="hub-id"><b class="hub-name">${esc(p.name)}</b><span class="hub-rank">${esc(L.rank)}${titleOf(p)?` · <em>${esc(titleOf(p))}</em>`:''}</span>
       <div class="hub-xp" role="img" aria-label="${L.cur} von ${L.need} XP"><i style="width:${pct}%"></i></div><small class="hub-xpt">${fmt(L.cur)} von ${fmt(L.need)} XP bis Level ${L.l+1}</small></div>
-    <div class="hub-stats">${stat(L.l,'Level')}${stat(last?dec(last.avg):'<i>offen</i>','Schnitt')}${stat(co!=null?co+' %':'<i>offen</i>','Checkout')}${stat([dayKey(),yday()].includes(p.streak.d)?p.streak.n||0:0,'Tage Serie','streak')}</div>
+    <div class="hub-stats">${stat(L.l,'Level')}${stat(st.xd?dec(st.pts/st.xd*3):'<i>offen</i>','Schnitt')}${stat(co!=null?co+' %':'<i>offen</i>','Checkout')}${stat(serie,serie===1?'Tag Serie':'Tage Serie','streak')}</div>
   </section>
   <section class="quests hub-tasks"><div class="hub-sh"><h2>Heute</h2>${ql.length?`<small>${done} von ${ql.length} erledigt</small>`:''}</div>
     ${ql.map(aufgabe).join('')}${qHin?`<div class="hub-qh"><p>${esc(qHin)}</p>${/Melde dich/.test(qHin)?'<button class="btn-sm" data-act="cloud">Anmelden</button>':''}</div>`:''}${wocheHtml(p)}</section>
@@ -1728,7 +1730,7 @@ function vShop(){
   const list=ITEMS.filter(i=>i.t===shopCat&&(i.p!=null||p.own.includes(i.id))).sort((a,b)=>(b.c===fc)-(a.c===fc)||(a.p??9e9)-(b.p??9e9));
   const fig=window.avatarFull?avatarFull(p.av,p.eq):avatarSvg(p.av,p.eq),ti=titleOf(p);
   return`<div class="wrap col shopv">
-  <header class="shop-head"><h1>Shop</h1><span class="purse" aria-label="${p.coins} Münzen">${COIN}<b>${p.coins}</b><small>Münzen</small></span></header>
+  <header class="shop-head"><h1>Shop</h1><span class="purse" aria-label="${mz(p.coins,'Münze','Münzen')}">${COIN}<b>${p.coins}</b><small>Münzen</small></span></header>
   <section class="kit-stage"><div class="kit-fig">${fig}</div><div class="kit-plate"><b>${esc(p.name)}</b>${ti?`<small>${esc(ti)}</small>`:''}</div><button class="kit-edit" data-act="edit">Figur anpassen</button></section>
   <section class="coll" style="--c1:${C.c1};--c2:${C.c2}"><span class="coll-sw" aria-hidden="true"></span><span class="coll-k">Aktuelle Kollektion${left?` · noch ${left} ${left===1?'Tag':'Tage'}`:''}</span><h2>${C.n}</h2><p>${C.d}</p></section>
   <div class="seg">${[['shirt','Outfits'],['flight','Flights'],['board','Boards'],['title','Titel']].map(([v,n])=>`<button data-act="shopcat" data-v="${v}" aria-pressed="${shopCat===v}">${n}</button>`).join('')}</div>
@@ -1740,7 +1742,7 @@ function itemCard(i,p,fc){const own=p.own.includes(i.id),eq=Object.values(p.eq).
   return`<button class="item r${i.r}${own?' own':''}${eq?' eq':''}" data-act="item" data-id="${i.id}"><div class="pv">${itemPreview(i,p)}</div>${tag}<span class="it-body"><b>${esc(i.n)}</b>${i.r?`<small class="it-rar">${RAR[i.r]}</small>`:''}</span>${st}</button>`}
 const buyable=(i,p)=>!p.own.includes(i.id)&&i.p!=null&&collOpen(i.c)&&p.coins>=i.p&&(!i.lv||lvl(p.xp).l>=i.lv);
 function itemModal(id){const i=item(id),p=me(),own=p.own.includes(id),eq=Object.values(p.eq).includes(id),L=lvl(p.xp).l,open=collOpen(i.c),can=buyable(i,p);
-  const why=own?'':i.p==null?'Nur über einen Erfolg zu bekommen.':!open?'Diese Kollektion ist gerade nicht erhältlich.':i.lv&&L<i.lv?`Ab Level ${i.lv}.`:p.coins<i.p?`Dir fehlen ${i.p-p.coins} Münzen.`:'';
+  const why=own?'':i.p==null?'Nur über einen Erfolg zu bekommen.':!open?'Diese Kollektion ist gerade nicht erhältlich.':i.lv&&L<i.lv?`Ab Level ${i.lv}.`:p.coins<i.p?`Dir ${i.p-p.coins===1?'fehlt':'fehlen'} ${mz(i.p-p.coins,'Münze','Münzen')}.`:'';
   openModal(`<div class="kit-sheet r${i.r}"><div class="pv kit-pv">${itemPreview(i,p)}</div>
   <p class="kit-meta"><span class="kit-rar">${RAR[i.r]}</span><span>${COLLS[i.c].n}</span></p>
   <h2>${esc(i.n)}</h2><p class="soft kit-why">${why||(own?'Gehört dir.':`Kostet ${i.p} Münzen.`)}</p>
@@ -1786,7 +1788,7 @@ function settingsModal(){openModal(`<h2>Einstellungen</h2><div class="list" styl
   ${TTS?`<button class="li" data-act="voicePick"><div class="grow"><b>Ersatzstimme</b><small>${esc(voiceLabel())}</small></div><span class="chip">Wechseln</span></button>`:''}
   <button class="li" data-act="volPick"><div class="grow"><b>Lautstärke der Ansage</b><small>Gilt für Computerstimme und eigene Aufnahmen</small></div><span class="chip">${(VOL.find(v=>v[0]===SET.vol)||VOL[0])[1]}</span></button>
   <button class="li" data-act="delprof"><div class="grow"><b class="hot">Spieler löschen</b><small>Entfernt ${esc(me().name)} mit allen Statistiken</small></div></button></div>`)}
-function switchModal(){openModal(`<h2>Spieler wechseln</h2><div class="list" style="margin-top:14px">${P.map(p=>`<button class="li ${p.id===me().id?'on':''}" data-act="pickprof" data-id="${p.id}"><span style="width:48px;height:48px;flex:none">${avatarSvg(p.av,p.eq)}</span><div class="grow"><b>${esc(p.name)}</b><small>Level ${lvl(p.xp).l} · ${p.coins} Münzen</small></div></button>`).join('')}<button class="btn-acc" data-act="newprof">Neuer Spieler</button></div>`)}
+function switchModal(){openModal(`<h2>Spieler wechseln</h2><div class="list" style="margin-top:14px">${P.map(p=>`<button class="li ${p.id===me().id?'on':''}" data-act="pickprof" data-id="${p.id}"><span style="width:48px;height:48px;flex:none">${avatarSvg(p.av,p.eq)}</span><div class="grow"><b>${esc(p.name)}</b><small>Level ${lvl(p.xp).l} · ${mz(p.coins,'Münze','Münzen')}</small></div></button>`).join('')}<button class="btn-acc" data-act="newprof">Neuer Spieler</button></div>`)}
 
 /* Charakter-Editor */
 function editorHtml(isNew){const e=EDIT,sw=(k,cols)=>`<div class="swatches">${cols.map((c,i)=>`<button style="background:${c}" data-act="av" data-k="${k}" data-v="${i}" aria-pressed="${e.av[k]===i}" aria-label="Farbe ${i+1}"></button>`).join('')}</div>`,
@@ -1872,7 +1874,7 @@ function vSummary(){
     ${r.streak>1?`<small class="soft">Serie: ${r.streak} Tage am Stück</small>`:''}
     ${r.played===false?'<small class="soft">Kein Treffer eingetragen, dafür gibt es keine XP und Münzen.</small>':r.win&&r.fair===false?`<small class="soft">Kein Siegbonus: ${G.ps.some(q=>q.kind==='bot'&&(r.pt.hc||0)>(q.hc||0))?'Mit eigener Vorgabe gegen einen Bot zählt der Sieg nicht für Belohnungen.':'Der Gegner hat keinen Treffer eingetragen.'}</small>`:r.fin===false&&r.res?.v>0&&r.res.v<(COINR.minRes[G.mode]||0)?`<small class="soft">Den Bonus fürs Beenden gibt es hier ab Ø ${COINR.minRes[G.mode]}.</small>`:''}
     ${r.brk?.length?`<div class="brk">${r.brk.map(([t,v])=>`<div class="row"><span class="grow soft">${esc(t)}</span><b class="${v<0?'hot':''}">${v>0?'+':''}${v}</b></div>`).join('')}</div>`:''}
-    ${r.newA.map(a=>`<div class="li" style="border-color:rgba(255,201,60,.5)"><div class="grow"><b class="gold">Erfolg: ${a.n}</b><small>${a.d}${a.ti?' · Titel freigeschaltet':''}${a.paid!=null&&a.paid<a.c?` · ${a.paid} Münzen, mit Kamera wären es ${a.c}`:''}</small></div><span class="chip gold">+${a.paid??a.c}</span></div>`).join('')}
+    ${r.newA.map(a=>`<div class="li" style="border-color:rgba(255,201,60,.5)"><div class="grow"><b class="gold">Erfolg: ${a.n}</b><small>${a.d}${a.ti?' · Titel freigeschaltet':''}${a.paid!=null&&a.paid<a.c?` · ${mz(a.paid,'Münze','Münzen')}, mit Kamera wären es ${a.c}`:''}</small></div><span class="chip gold">+${a.paid??a.c}</span></div>`).join('')}
     ${r.qDone.map(q=>`<div class="li"><div class="grow"><b>Aufgabe erledigt</b><small>${esc(q.t)}</small></div><span class="chip gold">+${q.c}</span></div>`).join('')}</section>`}).join('')}
   <div class="grid2">${G.tag&&T?`<button class="btn-acc" data-act="tour" style="grid-column:1/-1">Zum Turnier</button>`:`<button class="btn-acc" data-act="again" style="grid-column:1/-1">${multi&&G.ps.length>1?'Revanche':'Nochmal'}</button>`}<button data-act="tab" data-v="home">Startseite</button><button data-act="tab" data-v="profile">Statistik</button></div></div>`}
 function animSummary(){requestAnimationFrame(()=>setTimeout(()=>document.querySelectorAll('.xpbar').forEach(b=>b.style.width=b.dataset.w+'%'),120));window.aufstieg?.()}   // Aufstieg: js/farben.js

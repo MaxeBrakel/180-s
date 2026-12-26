@@ -183,7 +183,7 @@ function kachel(v){const m=v.solo?leute().filter(q=>q.pid===me().id).slice(0,1):
     <div><dt>Feld</dt><dd>${n} Spieler${b?`, davon ${b===1?'1 Bot':b+' Bots'}`:''}</dd></div>
     <div><dt>Regeln</dt><dd>${regeln(S)}</dd></div>
     <div><dt>Länge</dt><dd>${planText(S,n)}</dd></div>
-    <div><dt>Dauer</dt><dd>${h===1&&v.fmt==='ko'?'bis zu':'ungefähr'} ${zeit(dauer(S,n,M))}, ${h===1&&v.fmt==='ko'?`${Math.ceil(Math.log2(n))} Spiele für dich`:spiele(S,n)+' Spiele'}</dd></div></dl>
+    <div><dt>Dauer</dt><dd>${h===1&&v.fmt==='ko'?'bis zu':'ungefähr'} ${zeit(dauer(S,n,M))}, ${h===1&&v.fmt==='ko'?`${mz(Math.ceil(Math.log2(n)),'Spiel','Spiele')} für dich`:mz(spiele(S,n),'Spiel','Spiele')}</dd></div></dl>
     <div class="tu-k"><button data-act="tuStart" data-v="${v.id}">Starten</button><button class="zart" data-act="tuEdit" data-v="${v.id}">Anpassen</button></div></article>`}
 function vorlagen(){const l=leute(),frei=P.filter(p=>!l.some(q=>q.pid===p.id)),m=l.length,s=T&&sieger();
   return`<div class="wrap col tu"><header class="tu-kopf"><h1>Turnier</h1></header>

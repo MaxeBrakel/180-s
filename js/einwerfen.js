@@ -178,7 +178,7 @@ function html(){if(!S)return vHome();
     return`<div class="wrap col ew">${top}<p class="soft">Wirf einfach los. Die App sagt jeden Pfeil an. Stimmt einer nicht, tippst du ihn an und wählst das richtige Feld. Sonst musst du nichts tun.</p>${st}
       <button class="btn-acc" data-act="ewGo" data-n="3">Kurz: 3 Pfeile</button>
       <section class="card col ew-learn"><h3>Einlernen</h3><p class="soft">Mehr Pfeile, damit die App deinen Aufbau kennenlernt. Aus deinen Änderungen gleicht sie kleine Abweichungen aus. ${cur&&cur.n<cur.len?`Du hast schon ${cur.n} von ${cur.len}.`:cur?'Für diesen Aufbau hast du das schon erledigt.':'Du kannst jederzeit aufhören.'}</p>
-        <div class="fx-row">${LENS.map(k=>`<button data-act="ewGo" data-n="${k}">${cur&&cur.len===k&&cur.n<k?`Noch ${k-cur.n} Pfeile`:k+' Pfeile'}</button>`).join('')}</div></section>
+        <div class="fx-row">${LENS.map(k=>`<button data-act="ewGo" data-n="${k}">${cur&&cur.len===k&&cur.n<k?'Noch '+mz(k-cur.n,'Pfeil','Pfeile'):k+' Pfeile'}</button>`).join('')}</div></section>
       ${nx?`<button data-act="ewNext">Weiter mit ${esc(nx.name)}</button>`:''}<button class="btn-ghost" data-act="ewOff">Nicht mehr anbieten</button></div>`}
   const fix=f?`<section class="ew-read"><span class="label">Pfeil ${S.n0+S.foc+1}${f.r?(f.st==='ok'&&unsure({...f.r,src:'cam'})?', unsicher gelesen':', gelesen'):''}</span><b class="ew-big">${f.r?name(f.r):'Nicht erkannt'}</b>
       ${f.r?'':'<p class="soft">Wo steckt der Pfeil?</p>'}<div id="ewFix"></div></section>`:'';
