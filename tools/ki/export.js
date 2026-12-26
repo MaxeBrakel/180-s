@@ -5,8 +5,10 @@ const work=async()=>{const p=await b.newPage();p.on('pageerror',e=>console.log(e
   if(q.bx&&m.width*m.height<a.w*a.h*.6&&m.width>40){const c2=document.createElement('canvas');c2.width=m.width;c2.height=m.height;const y2=c2.getContext('2d');y2.drawImage(m,0,0);const N=y2.getImageData(0,0,m.width,m.height).data,O=x.getImageData(0,0,a.w,a.h).data,P=[];for(let k=0;k<2500;k++){const u=14+(k*7919)%(m.width-28),v=14+(k*104729)%(m.height-28);P.push([u,v])}
     const kost=(ex,ey)=>{const l=[];for(const[u,v]of P){const i=(v*m.width+u)*4,j=((Y+v+ey)*a.w+X+u+ex)*4;if(j<0||j+2>=O.length)continue;l.push(Math.abs(N[i]-O[j])+Math.abs(N[i+1]-O[j+1])+Math.abs(N[i+2]-O[j+2]))}l.sort((p,q)=>p-q);let t=0;const n=l.length*.7|0;for(let k=0;k<n;k++)t+=l[k];return t/n};
     let b=1e9;for(let ey=-12;ey<=12;ey++)for(let ex=-12;ex<=12;ex++){const k=kost(ex,ey);if(k<b){b=k;dx=ex;dy=ey}}
+    // Nur schieben, wenn es mindestens 10 Prozent besser passt als gar nicht. Auf gleichförmigem Grund (Wand, dunkler Rand) passt sonst jede Lage gleich gut, und der Zufall entscheidet
+    if(b>kost(0,0)*.9)dx=dy=0;else{
     // Bruchteile: Parabel
-    const f=(p,q,r)=>{const z=p-2*q+r;return z>0?Math.max(-.5,Math.min(.5,(p-r)/(2*z))):0},k0=b,ax=f(kost(dx-1,dy),k0,kost(dx+1,dy)),ay=f(kost(dx,dy-1),k0,kost(dx,dy+1));dx+=ax;dy+=ay}
+    const f=(p,q,r)=>{const z=p-2*q+r;return z>0?Math.max(-.5,Math.min(.5,(p-r)/(2*z))):0},k0=b,ax=f(kost(dx-1,dy),k0,kost(dx+1,dy)),ay=f(kost(dx,dy-1),k0,kost(dx,dy+1));dx+=ax;dy+=ay}}
   vs.push([+dx.toFixed(1),+dy.toFixed(1)]);
   if(dx||dy){const c3=document.createElement('canvas');c3.width=m.width;c3.height=m.height;c3.getContext('2d').drawImage(m,0,0);x.save();x.beginPath();x.rect(X+dx+2,Y+dy+2,m.width-4,m.height-4);x.clip();x.drawImage(m,X+dx,Y+dy);x.restore()}else x.drawImage(m,X,Y);im.push(g())}
  let cal=Vision.calibrate(a.pts,a.w,a.h);const out=a.d.map(()=>[]);let j=0;const w=new Watcher(cal,{state(){},dart:t=>j&&out[j-1].push({l:lab(hitAt(t.x,t.y)),x:t.x,y:t.y,img:t.img,sg:t.sg,fl:t.fl,plen:t.plen,c:t.conf,r:t.kurz}),takeout(){},blind:()=>j&&out[j-1].push({l:'?'})});w.sure=true;let t=1e6;w.cb.recal=(q,c)=>{cal=c};for(j=0;j<im.length;j++)for(let q=0;q<9;q++)w.feed(im[j].slice(),null,t+=140);
