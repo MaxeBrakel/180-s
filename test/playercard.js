@@ -79,7 +79,7 @@ const eq=(a,b,msg)=>ok(JSON.stringify(a)===JSON.stringify(b),`${msg}: erwartet $
     eq(await pg.$('#pcStage'),null,'kein Einlauf wenn aus');
     await E(()=>{SET.intro=true;saveS();G=null;const p=me();startGame('x01',{start:501,out:2,legs:1},[{kind:'p',pid:p.id,name:p.name}])});
     eq(await pg.$('#pcStage'),null,'kein Einlauf allein');
-    await E(()=>{settingsModal()});ok(await pg.isVisible('#modal [data-act=toggle][data-k=intro]'),'Schalter in den Einstellungen');
+    await E(()=>{settingsModal();document.querySelectorAll('.fa-set details').forEach(d=>d.open=true)});ok(await pg.isVisible('#modal [data-act=toggle][data-k=intro]'),'Schalter in den Einstellungen');
     await E(()=>{closeModal();G=null;saveG()});
   });
 

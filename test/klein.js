@@ -45,7 +45,7 @@ const LAYOUT=()=>{const r=[],W=innerWidth,m=document.getElementById('modal'),roo
       await pg.goto(URL,{waitUntil:'domcontentloaded'});await pg.waitForSelector('#eName');await layout('Erstanlage');
       await pg.fill('#eName','Maximiliane');await pg.click('[data-act=esave]');await pg.waitForFunction(()=>typeof me==='function'&&me());await E(()=>closeModal());
       for(const v of['home','play','train','shop','profile','online']){await E(v=>go(v),v);await layout(v)}
-      for(const[n,f]of[['Einstellungen',()=>settingsModal()],['Gegner',()=>botModal()],['Figur',()=>ACT.edit()]]){await E(f);await layout('Dialog '+n);await E(()=>closeModal())}
+      for(const[n,f]of[['Einstellungen zu',()=>settingsModal()],['Einstellungen',()=>{settingsModal();document.querySelectorAll('.fa-set details').forEach(d=>d.open=true)}],['Gegner',()=>botModal()],['Figur',()=>ACT.edit()]]){await E(f);await layout('Dialog '+n);await E(()=>closeModal())}
 
       // Alles Wichtige im Spiel gleichzeitig zu sehen: jedes Element ganz im Schirm und über den Knöpfen
       const start=(mode,o,n)=>E(([mode,o,names])=>{const p=me();G=null;startGame(mode,o,[{kind:'p',pid:p.id,name:p.name},...names.map(name=>({kind:'g',name}))]);scrollTo(0,0)},[mode,o,NAMES.slice(0,n-1)]);

@@ -121,15 +121,19 @@ window.aufstieg=()=>{const k=G?.t0,L=steiger();if(!k||!L.length)return;const da=
 addEventListener('resize',()=>{if(LV.el)lkSetz(steiger())});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&LV.el)lkWeg()});
 
-/* ---------- Einstellungen in Gruppen ---------- */
-const GR=[['Ton und Ansage',['tonTest','voice','callerPick','voicePick','volPick','sfx','tonLaut']],['Im Spiel',['padtogS','wegeArt','cheer','intro','warm','clock','tipreset']],['Kamera',['mini','nah','onBild','ggSehenAn','camLog','testspiel','sammel']],['App und Daten',['navHow','backup','restore','dienstAus','delprof']]];
+/* ---------- Einstellungen in Klappen ---------- */
+const GR=[['Ton und Ansage',['tonTest','voice','callerPick','voicePick','volPick','sfx','tonLaut']],['Kamera',['mini','nah','onBild','ggSehenAn','camLog','testspiel','sammel']],['Im Spiel',['padtogS','wegeArt','cheer','intro','warm','clock','tipreset']],['App und Daten',['navHow','backup','restore','dienstAus','delprof']]];
+// Vier Klappen, Ton und Kamera zuerst. Rechts steht, was gerade gilt. Offen bleibt offen, bis die App neu geladen wird (AUF merkt es sich)
+const GS=(t,da)=>({'Ton und Ansage':()=>SET.voice?SET.sfx?'An':'Nur Ansage':SET.sfx?'Nur Geräusche':'Aus','Kamera':()=>da('sammel')?'Spenden '+(da('sammel').querySelector(':scope>.chip').textContent==='An'?'an':'aus'):'Livebild '+(SET.mini?'an':'aus'),'Im Spiel':()=>SET.clock?`Wurfuhr ${SET.clock} s`:'Wurfuhr aus','App und Daten':()=>da('dienstAus')?'Würfe teilen an':'Sicherung'})[t]?.()||'';
 const _e=settingsModal;
 settingsModal=function(){const r=_e.apply(this,arguments);try{const m=document.querySelector('#modal [role=dialog]'),L=[...m.querySelectorAll(':scope>.list')];if(!L.length)return r;
     const alle=L.flatMap(l=>[...l.children]),sinn=e=>['toggle','nahAn'].includes(e.dataset.act)?e.dataset.k:e.dataset.act||(e.querySelector('[data-act=clockSet]')?'clock':e.querySelector('[data-act]')?.dataset.act),K=GR.map(g=>[g[0],[]]),x=[];
     for(const e of alle){const i=GR.findIndex(g=>g[1].includes(sinn(e)));(i<0?x:K[i][1]).push(e)}
     K.forEach((k,i)=>k[1].sort((a,b)=>GR[i][1].indexOf(sinn(a))-GR[i][1].indexOf(sinn(b))));if(x.length)K.push(['Weiteres',x]);
     L[0].textContent='';L[0].classList.add('fa-set');L.slice(1).forEach(l=>l.remove());
-    for(const[t,l]of K)if(l.length){const u=document.createElement('h3');u.className='fa-g';u.textContent=t;L[0].append(u,...l)}
+    for(const[t,l]of K)if(l.length){L[0].insertAdjacentHTML('beforeend',klapp('set '+t,'',GS(t,a=>l.find(e=>sinn(e)===a)),''));const d=L[0].lastElementChild,u=document.createElement('h3');u.className='fa-g';u.textContent=t;d.querySelector('span').replaceWith(u);d.lastElementChild.append(...l);
+      // Was unter dem Rand aufgeht, rückt nach oben unter die Kopfzeile
+      d.firstElementChild.addEventListener('click',()=>{AUF[d.open?'delete':'add'](d.dataset.k);if(!d.open)requestAnimationFrame(()=>{const D=m.getBoundingClientRect();if(d.getBoundingClientRect().bottom>D.bottom)m.scrollBy({top:d.getBoundingClientRect().top-(m.querySelector(':scope>.fa-fest')?.getBoundingClientRect().bottom??D.top),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})})})}
     // An und Aus ist überall derselbe Schalter, der Text bleibt für Vorleseprogramme stehen
     for(const e of alle){const c=e.querySelector(':scope>.chip'),t=c?.textContent;if(e.dataset.act==='sammel'){c.insertAdjacentHTML('afterend',`<span class="chev">${ICON('chevron-right',20)}</span>`);continue}   // öffnet erst ein Fenster, also Pfeil statt Schalter
       if(t==='An'||t==='Aus'){c.classList.add('fa-sw');e.setAttribute('role','switch');e.setAttribute('aria-checked',t==='An')}}

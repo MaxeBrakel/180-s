@@ -5,7 +5,7 @@ await p.addInitScript(()=>{const s=window.__s={type:'auto'};Object.definePropert
   const c=AudioNode.prototype.connect;AudioNode.prototype.connect=function(d,...a){if(d instanceof AudioDestinationNode){const x=this.context;if(!x.__an){x.__an=x.createAnalyser();c.call(x.__an,d);window.__an=x.__an}return c.call(this,x.__an)}return c.call(this,d,...a)}});
 await p.goto(process.argv[2]);await p.waitForSelector('#eName');await p.fill('#eName','Test');await p.click('[data-act=esave]');await p.waitForTimeout(500);
 ok(await p.evaluate(()=>__s.type)==='playback','als Wiedergabe angemeldet');
-await p.evaluate(()=>{SET.voice=false;saveS();settingsModal()});await p.click('[data-act=tonTest]');
+await p.evaluate(()=>{SET.voice=false;saveS();settingsModal();document.querySelectorAll('.fa-set details').forEach(d=>d.open=true)});await p.click('[data-act=tonTest]');
 const pg=await p.evaluate(async()=>{let x=0;const t=performance.now();while(performance.now()-t<3500){if(window.__an){const d=new Float32Array(2048);__an.getFloatTimeDomainData(d);for(const v of d)x=Math.max(x,Math.abs(v))}await new Promise(r=>setTimeout(r,20))}return x});
 await p.waitForFunction(()=>/^Nichts gehört/.test($('tonS').textContent),null,{timeout:5000}).catch(()=>{});
 ok(pg>.05,'Testknopf schaltet die Ansage ein und es kommt Ton: Pegel '+pg.toFixed(2));ok(/^Nichts gehört/.test(await p.textContent('#tonS')),'Hinweis steht da');
