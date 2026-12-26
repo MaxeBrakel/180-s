@@ -128,7 +128,10 @@
 /* ---------- Ergebnis ---------- */
 table.t th{font-size:13px;letter-spacing:0;text-transform:none}
 table.ms td small,.lgr small,.legs .li small{font-size:13px}
-table.ms th[scope=col]{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;line-height:1.2;vertical-align:bottom;min-width:62px}
+table.ms th[scope=col]{line-height:1.2;vertical-align:bottom;min-width:62px}
+/* Spielername: immer eine Zeile. Passt er nicht, kürzt js/passt.js ihn, zuletzt mit Punkten. Der Stern rückt dann über den Namen */
+table.ms th[scope=col]>div{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:flex-end;column-gap:4px}
+table.ms .nm{font-size:14px;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:360px){table.t:not(.ms) :is(th,td){padding-inline:4px}}
 
 /* ---------- Profil ---------- */
