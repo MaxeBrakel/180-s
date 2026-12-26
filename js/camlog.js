@@ -34,7 +34,7 @@ async function schlank(v){try{const bild=u=>new Promise((r,n)=>{const i=new Imag
     for(const q of v.d){const i=await bild(q.b);x.drawImage(i,q.bx?q.bx[0]:0,q.bx?q.bx[1]:0);const n=klein(k);
       if(!q.bx||q.bx[2]*q.bx[3]>W*H*.4){const u=unter(n,o,W,H),bx=u.bx||[0,0,16,16];if(bx[2]*bx[3]<W*H*.7){q.b=await lese(await teil(k,bx,.9));q.bx=bx}else if(q.b.length>800000)q.b=await lese(await teil(k,q.bx||(q.bx=[0,0,W,H]),.86))}o=n}
   }catch{}return v}
-// Zwei Zahlen zum Licht: Rauschen zwischen zwei ruhigen Bildern, Helligkeit der hellen Felder und ihr Abstand zu den dunklen. Zeigt später, ab wann die Erkennung schlechter wird
+// Drei Zahlen zum Licht: Rauschen zwischen zwei ruhigen Bildern, Helligkeit der hellen Felder und ihr Abstand zu den dunklen. Zeigt später, ab wann die Erkennung schlechter wird
 const licht=w=>{const l=w?.lichtSt,o={...(w?.nz!=null?{rau:+w.nz.toFixed(2)}:{}),...(l?{hell:Math.round(l.hell),abstand:Math.round(l.abstand)}:{})};return Object.keys(o).length?o:undefined};
 function shot(i,w){let v=V[V.length-1];
   if(!v||v.e!==w.empty||v.rd!==(w.runde||0)){const[a,b,c,d]=w.cal.roi,x0=Math.max(0,a-40),y0=Math.max(0,b-40),x1=Math.min(w.cal.w,c+40),y1=Math.min(w.cal.h,d+40);
