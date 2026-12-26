@@ -140,7 +140,7 @@ function installModal(){
   </div>
   <h3 style="margin-top:18px">Zurück und Rückgängig</h3>
   <p class="soft" style="margin:6px 0 14px">Zurück im Browser, die Zurück-Taste und die Wischgeste vom Rand bringen dich eine Seite zurück und schließen offene Fenster. Im Spiel öffnet Zurück das Pausenmenü, kein Wurf geht verloren. Einen falsch eingetragenen Pfeil nimmst du mit „Rückgängig“ zurück.</p>
-  <div class="list"><button data-act="settings">Zurück zu den Einstellungen</button></div>`)}
+  <button class="mo-zur" data-act="settings">Zurück zu den Einstellungen</button>`)}
 const _setM=settingsModal;
 settingsModal=function(){_setM.apply(this,arguments);if(standalone())return;const l=document.querySelector('#modal .list');if(!l)return;
   l.insertAdjacentHTML('beforeend',`<button class="li" data-act="navHow"><div class="grow"><b>Als App auf den Startbildschirm</b><small>Vollbild ohne Browserleiste. So geht es auf iPhone und Android</small></div></button>`)};

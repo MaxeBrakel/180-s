@@ -36,6 +36,8 @@ const _open=openModal;
 openModal=function(){
   const m=$('modal'),alt=m.hidden?null:m.firstElementChild,t=alt?.querySelector('h2')?.textContent,y=alt?.scrollTop||0,r=_open.apply(this,arguments),d=m.firstElementChild;
   if(!d.querySelector('.mo-x'))d.insertAdjacentHTML('afterbegin','<button class="mo-x" data-act="closeM" aria-label="Schließen">×</button>');
+  const h=d.querySelector(':scope>h2'),x=d.querySelector(':scope>.mo-x');   // Titel und × bleiben beim Scrollen oben, sonst liegt das × auf dem Text
+  if(h&&x&&x.nextElementSibling===h){const f=document.createElement('div');f.className='fa-fest';x.before(f);f.append(h,x);const s=()=>f.classList.toggle('weg',d.scrollTop>6);d.addEventListener('scroll',s,{passive:true});queueMicrotask(s)}
   if(alt&&t===d.querySelector('h2')?.textContent){d.style.animation='none';d.scrollTop=y;queueMicrotask(()=>{if(d.isConnected&&!d.contains(document.activeElement?.closest?.('input')))d.scrollTop=y})}   // manche Zeilen kommen erst nach dem Öffnen dazu
   return r};
 

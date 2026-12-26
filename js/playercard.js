@@ -88,7 +88,7 @@ function editModal(){
     ${fld('Flight-Form',sel('pcFlight',FLIGHT,g.flight),'wide')}
     ${fld('Einlaufmusik',`<input id="pcMusic" maxlength="60" autocomplete="off" value="${esc(g.music)}" placeholder="Titel des Songs">`,'wide')}
     <p id="pcMsg" class="hot wide" role="status"></p>
-    <button class="btn-acc wide" type="submit">Speichern</button>
+    <button class="btn-acc wide mo-fuss" type="submit">Speichern</button>
   </form>`);
 }
 function saveGear(){

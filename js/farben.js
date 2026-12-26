@@ -133,8 +133,8 @@ settingsModal=function(){const r=_e.apply(this,arguments);try{const m=document.q
     // An und Aus ist überall derselbe Schalter, der Text bleibt für Vorleseprogramme stehen
     for(const e of alle){const c=e.querySelector(':scope>.chip'),t=c?.textContent;if(e.dataset.act==='sammel'){c.insertAdjacentHTML('afterend',`<span class="chev">${ICON('chevron-right',20)}</span>`);continue}   // öffnet erst ein Fenster, also Pfeil statt Schalter
       if(t==='An'||t==='Aus'){c.classList.add('fa-sw');e.setAttribute('role','switch');e.setAttribute('aria-checked',t==='An')}}
-    // Titel und Schließen stehen in einer festen Kopfzeile, die Liste läuft darunter durch
-    const h=m.querySelector(':scope>h2'),x2=m.querySelector(':scope>.mo-x');if(h&&x2){const f=document.createElement('div');f.className='fa-fest';f.append(h,x2);m.prepend(f);m.classList.add('fa-einst')}}catch(e){console.warn('Einstellungen',e)}return r};
+    // Titel und Schließen stehen in der festen Kopfzeile (js/bedienung.js), hier immer mit Linie
+    if(m.querySelector(':scope>.fa-fest'))m.classList.add('fa-einst')}catch(e){console.warn('Einstellungen',e)}return r};
 /* ---------- Kleinigkeiten ---------- */
 // „Fertig“ heißt der Knopf in der Kamera erst, wenn sie zählt. Vorher ist es der Weg zurück
 const _dp=drawPill;drawPill=function(){const r=_dp.apply(this,arguments),b=view==='camera'&&document.querySelector('#app [data-act=camBack]');if(b)b.textContent=Cam.on?'Fertig':'Zurück';return r};
