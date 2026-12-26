@@ -114,7 +114,7 @@ body[data-bereich] #app .shop-head h1{font-size:40px}
 #lvKarte .lk-t{flex:1 1 0;min-width:0}
 #lvKarte .lk-k{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;line-height:22px;white-space:nowrap}
 #lvKarte .lk-m{display:inline-flex;align-items:center;gap:3px;padding:0 8px 0 5px;border-radius:99px;background:var(--k-gelb);color:var(--k-tinte);font-size:14px;line-height:22px;animation:lbStempel .42s 1.75s cubic-bezier(.2,1.4,.4,1) both}
-#lvKarte strong{display:block;font:400 calc(var(--lh)*.29)/1.2 var(--f-disp);white-space:nowrap;overflow:hidden}
+#lvKarte strong{display:block;font:400 calc(var(--lh)*.29)/1.2 var(--f-disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lvKarte .lk-b{position:relative;height:10px;margin-top:6px;border-radius:10px;background:rgba(18,27,64,.42);overflow:hidden}
 #lvKarte .lk-b :is(i,b){position:absolute;inset:0;border-radius:10px;background:#fff;transform-origin:0 50%}
 #lvKarte .lk-b i{animation:lkVoll .75s .65s cubic-bezier(.5,0,.3,1) both,lkAus .2s 1.5s both}

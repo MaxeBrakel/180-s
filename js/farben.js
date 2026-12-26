@@ -113,8 +113,11 @@ function lkZeig(L){lkWeg(true);const e=LV.el=document.createElement('div');e.id=
     const s=JSON.stringify(N.map(x=>[x.n,x.l]));if(s!==LV.sig&&N.length===+e.dataset.n){LV.sig=s;e.classList.add('nach');e.firstChild.innerHTML=lkInhalt(N);LV.bis=Math.max(LV.bis,Date.now()+2600)}},100)}
 window.aufstieg=()=>{const k=G?.t0,L=steiger();if(!k||!L.length)return;const da=LV.spiel===k;if(L.length===1)lkFigur(L[0].p,true);   // Die Figur wird schon gezeichnet, bevor die Karte kommt
   if(da){LV.el?lkSetz(L):lkPlatz(L,false);return}lkPlatz(L,true);
-  setTimeout(()=>{const N=steiger();if(view!=='summary'||G?.t0!==k||LV.spiel===k||!N.length)return;LV.spiel=k;if(scrollY>40||lkPlatz(N,true)?.frei<78){lkPlatz(N,false);return}   // Kein Platz: Das neue Level steht dann nur an der Spielerkarte
-    lkZeig(N);confetti(120)},700)};
+  // Erst wenn Wiederholung und Jubel vorbei sind, sonst läuft die Karte ungesehen darunter ab
+  if(LV.warte&&LV.auf===k)return;clearInterval(LV.warte);LV.auf=k;const t=Date.now();let ruhe=0;
+  LV.warte=setInterval(()=>{const zu=()=>{clearInterval(LV.warte);LV.warte=0},da=document.getElementById('nah')||document.getElementById('cheer')||window.Nah?.laeuft();if(view!=='summary'||G?.t0!==k)return zu();if(da)ruhe=Date.now();if(da||Date.now()-t<700||ruhe&&Date.now()-ruhe<500)return;zu();
+    const N=steiger();if(LV.spiel===k||!N.length)return;LV.spiel=k;if(scrollY>40||lkPlatz(N,true)?.frei<78){lkPlatz(N,false);return}   // Kein Platz: Das neue Level steht dann nur an der Spielerkarte
+    lkZeig(N);confetti(120)},80)};
 addEventListener('resize',()=>{if(LV.el)lkSetz(steiger())});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&LV.el)lkWeg()});
 
