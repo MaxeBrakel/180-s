@@ -105,6 +105,9 @@ body[data-bereich] #app .shop-head h1{font-size:40px}
 .sp-was.lv{min-width:0}#app .sp-was.lv b{display:flex;gap:.22em;max-width:100%;transform-origin:0 50%;font:400 23px/20px var(--f-disp);text-transform:uppercase;white-space:nowrap;color:var(--k-gelb)}
 #app .sp-was.lv .n{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}#app .sp-was.lv i{flex:none;font-style:normal}#app .sp-was.lv .lz{margin-left:-.22em}
 .sp-was.lv small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--b-chalk)}
+/* Mehrere Aufsteiger: die Namen stehen immer da, auch auf dem kleinsten Handy mit Abendwertung. Bis zu zwei Zeilen, die Leiste wird davon nicht höher */
+#app .fa-erg .sp-los .sp-was.lv-viele small{display:block;max-height:32px;margin-top:0;line-height:16px;white-space:normal}
+.sp-was.lv-viele small span{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
 #app .sp-was.lv-neu b{animation:lvRein .45s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes lvRein{from{transform:scale(.5);opacity:0}}
 @media (max-width:360px){#app .sp-was.lv b{font-size:19px}}

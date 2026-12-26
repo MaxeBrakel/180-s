@@ -86,9 +86,9 @@ const steiger=()=>{const A=window.CL?.res?.[G?.cid],S=A?.players||[];return(last
   return s?s.lv1>s.lv0?[{n:p.name,l:s.lv1}]:[]:r.lv1>r.lv0?[{n:p.name,l:p.cloud?0:r.lv1}]:[]})};
 function levelZeile(neu){const L=steiger(),w=document.querySelector('.fa-erg .sp-was');if(!w||!L.length||w.classList.contains('lv'))return;const alt=w.innerHTML,n=L.map(x=>`<span class="n">${esc(x.n)}</span>`),e=L[0],
     viele=L.length>2||L.length===2&&(L[0].n+L[1].n).length>8;   // Zwei lange Namen passen nicht nebeneinander, sie stehen dann in der Zeile darunter
-  w.classList.add('lv');w.classList.toggle('lv-neu',!!neu);w.classList.toggle('lv-zwei',L.length===2&&!viele);w.setAttribute('role','status');
-  w.innerHTML=`<b>${viele?`${L.length} steigen auf`:L.length===2?n.join('<i>und</i>')+'<i>steigen auf</i>':n[0]+(e.l?`<i class="lz">: Level ${e.l}</i>`:'<i>steigt auf</i>')}</b><small>${viele?esc(L.map(x=>x.n).join(', ')):'Neues Level'}</small>`;
-  const uhr=setInterval(()=>{if(Date.now()<LV.bis&&steiger().length)return;clearInterval(uhr);w.classList.remove('lv','lv-neu','lv-zwei');w.removeAttribute('role');w.innerHTML=alt},100)}
+  w.classList.add('lv');w.classList.toggle('lv-neu',!!neu);w.classList.toggle('lv-zwei',L.length===2&&!viele);w.classList.toggle('lv-viele',viele);w.setAttribute('role','status');
+  w.innerHTML=`<b>${viele?`${L.length} steigen auf`:L.length===2?n.join('<i>und</i>')+'<i>steigen auf</i>':n[0]+(e.l?`<i class="lz">: Level ${e.l}</i>`:'<i>steigt auf</i>')}</b><small>${viele?L.map((x,i)=>`<span>${esc(x.n)}${i<L.length-1?',':''}</span>`).join(' '):'Neues Level'}</small>`;
+  const uhr=setInterval(()=>{if(Date.now()<LV.bis&&steiger().length)return;clearInterval(uhr);w.classList.remove('lv','lv-neu','lv-zwei','lv-viele');w.removeAttribute('role');w.innerHTML=alt},100)}
 window.aufstieg=()=>{const k=G?.t0;if(!k||!steiger().length)return;if(LV.spiel===k)return void(Date.now()<LV.bis&&levelZeile());
   setTimeout(()=>{if(view!=='summary'||G?.t0!==k||LV.spiel===k||!steiger().length)return;LV.spiel=k;LV.bis=Date.now()+5000;levelZeile(true);confetti(120)},700)};
 
