@@ -10,14 +10,16 @@ const NEW=[
   // Schuhe
   {id:'sx_white',t:'shoes',n:'Weiße Sneaker',c:'basis',p:0,r:0,c1:'#f2f2f2',c2:'#1b1e24'},{id:'sx_black',t:'shoes',n:'Schwarze Sneaker',c:'basis',p:0,r:0,c1:'#1b1d22',c2:'#e9e9e9'},
   {id:'sx_red',t:'shoes',n:'Rote Kicks',c:'basis',p:500,r:0,c1:'#e0312f',c2:'#ffffff'},{id:'sx_neon',t:'shoes',n:'Neon-Runner',c:'premier',p:1200,r:1,c1:'#2fe08b',c2:'#111111'},
-  {id:'sx_gala',t:'shoes',n:'Gala-Treter',c:'gala',p:1600,r:1,c1:'#b3122e',c2:'#ffffff'},{id:'sx_gold',t:'shoes',n:'Goldene Treter',c:'masters',p:8000,r:2,c1:'#e7b83c',c2:'#3a2a08'},
+  {id:'sx_gala',t:'shoes',n:'Gala-Treter',c:'gala',p:1600,r:1,c1:'#b3122e',c2:'#ffffff'},{id:'sx_garde',t:'shoes',n:'Gardestiefel',c:'karneval',p:1600,r:1,c1:'#1b1b22',c2:'#f2b632'},{id:'sx_gold',t:'shoes',n:'Goldene Treter',c:'masters',p:8000,r:2,c1:'#e7b83c',c2:'#3a2a08'},
   // Kopf
   {id:'hd_band',t:'head',n:'Stirnband',c:'basis',p:300,r:0,k:'band',c1:'#e0312f'},{id:'hd_cap_black',t:'head',n:'Cap Schwarz',c:'basis',p:450,r:0,k:'cap',c1:'#1b1d22',c2:'#e0312f'},
   {id:'hd_cap_green',t:'head',n:'Cap Oche-Grün',c:'basis',p:450,r:0,k:'cap',c1:'#138a52',c2:'#0b3d22'},{id:'hd_beanie',t:'head',n:'Wollmütze',c:'nordic',p:700,r:0,k:'beanie',c1:'#d3262f',c2:'#efe7d4'},
   {id:'hd_phones',t:'head',n:'Kopfhörer',c:'premier',p:2500,r:1,k:'phones',c1:'#22262e'},{id:'hd_santa',t:'head',n:'Weihnachtsmütze',c:'gala',p:1500,r:1,k:'santa',c1:'#c41a32'},
+  {id:'hd_narr',t:'head',n:'Narrenkappe',c:'karneval',p:3500,r:1,k:'narr',c1:'#d3262f',c2:'#6b35b8'},{id:'hd_wig',t:'head',n:'Bunte Perücke',c:'karneval',p:1800,r:1,k:'wig',c1:'#ff4fa0'},
   {id:'hd_crown',t:'head',n:'Krone',c:'masters',p:25000,r:3,lv:15,k:'crown',c1:'#f5b93d'},
   // Extras
   {id:'ac_wrist',t:'acc',n:'Schweißbänder',c:'basis',p:300,r:0,k:'wrist',c1:'#ffffff'},{id:'ac_chain',t:'acc',n:'Goldkette',c:'premier',p:3500,r:1,k:'chain',c1:'#f5b93d'},
+  {id:'ac_nase',t:'acc',n:'Rote Nase',c:'karneval',p:400,r:0,k:'nase',c1:'#e01b2b'},{id:'ac_slang',t:'acc',n:'Luftschlangen',c:'karneval',p:1200,r:1,k:'slang',c1:'#ffd23c'},
   {id:'ac_medal',t:'acc',n:'Siegermedaille',c:'masters',p:12000,r:2,k:'medal',c1:'#f5b93d'}];
 for(const i of NEW)if(!item(i.id))ITEMS.push(i);
 const FREE=['pa_dark','pa_black','sx_white','sx_black'],OPT=['head','acc','title'];

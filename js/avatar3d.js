@@ -20,6 +20,10 @@ function shirtTex(it){
   const rep=(f)=>{for(let k=0;k<2;k++){x.save();x.translate(k*W/2,0);f();x.restore()}};
   if(pat==='side'){rep(()=>{x.fillRect(100,0,26,H);x.fillStyle=c3;x.fillRect(96,0,4,H);x.fillRect(126,0,4,H);x.fillStyle=c2})}
   if(pat==='stripes')for(let i=0;i<W;i+=40)x.fillRect(i,0,16,H);
+  if(pat==='ringel')for(let r=0;r<H;r+=34)x.fillRect(0,r,W,17);
+  if(pat==='punkte'||pat==='konfetti'){const B=pat==='punkte',F=B?[c2,c3,'#17914c','#ffffff']:[c2,c3,'#ffc93c','#22a55b','#ff6fc0'];let n=0;
+    // Versetztes Raster, damit nichts klumpt; an den Seiten läuft das Muster ohne Naht weiter
+    for(let r=0,st=B?52:20;r<H/st+1;r++)for(let i=0,sp=B?64:23.27;i<W/sp-.5;i++,n++){const a=i*sp+(r%2)*sp/2+(B?0:((n*37)%9)-4),b=r*st+(B?14:6+((n*53)%7)-3);x.fillStyle=F[(i+r*2+(B?0:(n*7)%3))%F.length];for(const d of[0,-W]){x.save();x.translate(a+d,b);if(B||n%3===0){x.beginPath();x.arc(0,0,B?17:4,0,7);x.fill()}else{x.rotate(n*1.7);x.fillRect(-5,-2.8,10,5.6)}x.restore()}}}
   if(pat==='grad'){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,c1);g.addColorStop(1,c2);x.fillStyle=g;x.fillRect(0,0,W,H)}
   if(pat==='check')for(let r=0;r<H;r+=32)for(let i=(r/32%2)*32;i<W;i+=64){x.globalAlpha=.85;x.fillRect(i,r,32,32);x.globalAlpha=1}
   if(pat==='dots')for(let r=10;r<H;r+=24)for(let i=(r/24%2)*12+6;i<W;i+=24){x.beginPath();x.arc(i,r,5,0,7);x.fill()}
@@ -401,7 +405,7 @@ function gross(av,eq,gr=640,mode='bust',pose='idle'){return new Promise(ja=>{con
 let wache=null;function wachen(){if(wache||window.A3D_HELFER||!document.body)return;wache=new MutationObserver(l=>{if(!nachT&&l.some(m=>m.addedNodes.length)&&document.querySelector('img[data-a3p]'))nachher()});wache.observe(document.body,{childList:true,subtree:true})}
 function einsetzen(key,url){for(const im of bilder()){const id=+im.dataset.a3p;if(pendImg.get(id)?.key===key){im.src=url;im.removeAttribute('data-a3p')}}}
 // Nur Geometrie freigeben: Materialien bleiben, sonst verwirft three.js die kompilierten Shader (teures Neukompilieren je Figur)
-function dispose(o){o.traverse(n=>{if(n.geometry&&!n.isSkinnedMesh)n.geometry.dispose();if(n.isSkinnedMesh)n.skeleton?.dispose();
+function dispose(o){o.traverse(n=>{if(n.geometry&&!n.isSkinnedMesh)n.geometry.dispose();if(n.isInstancedMesh)n.dispose();if(n.isSkinnedMesh)n.skeleton?.dispose();
   // Gesichtsbild der runden Figur gehört nur dieser einen Figur, alle anderen Bilder sind geteilt
   for(const m of[].concat(n.material||[]))if(m.map?._eigen)m.map.dispose()})}
 

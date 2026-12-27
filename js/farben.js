@@ -68,7 +68,7 @@ function garderobe(rest){let aus='',kl=[],i=0;for(const e of rest){const t=e.que
 const _s=vShop;
 vShop=function(){const h=_s.apply(this,arguments);try{const c=teil(h),s=c.querySelector('.shop');if(!s)return h;trenne(c);const a=[...s.children].filter(e=>e.classList.contains('item'));const fertig=()=>{const d=document.createElement('div');d.append(c);return d.innerHTML};if(a.length<5)return fertig();
     const eigen=a.filter(e=>e.classList.contains('own')),neu=a.filter(e=>e.querySelector('.it-tag.new')),uebrig=a.filter(e=>!eigen.includes(e)&&!neu.includes(e));if([eigen,neu,uebrig].filter(l=>l.length).length<2)return fertig();
-    const f=COLLS[FEATURED[new Date().getMonth()]].n;a.forEach(e=>e.remove());
+    const f=COLLS[featured()].n;a.forEach(e=>e.remove());
     for(const[t,l]of[['Neu: '+f,neu],['Im Shop',uebrig],['Gehört dir',eigen]])if(l.length){const x=document.createElement('h2');x.className='fa-h';x.textContent=t;s.append(x,...l)}
     return fertig()}catch(e){console.warn('Shop',e);return h}};
 

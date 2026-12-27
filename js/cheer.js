@@ -14,6 +14,7 @@ const CELS=[
   {id:'cel_fire',n:'Feuerwerk',c:'masters',p:7000,r:2,d:'Tanzt im Zickzack, hinter ihm geht ein Feuerwerk hoch.'},
   {id:'cel_ice',n:'Eiskalt',c:'nordic',p:5500,r:2,d:'Gleitet eiskalt durchs Bild, Frost überzieht den Rand.'},
   {id:'cel_snow',n:'Schneegestöber',c:'gala',p:1800,r:1,d:'Tanzt Walzer im Schneegestöber. Nur zur Winter-Gala.'},
+  {id:'cel_konfetti',n:'Konfettikanone',c:'karneval',p:3500,r:2,d:'Ohren zu, Rumms, Kamelle für alle. Eine fängt die Figur mit dem Mund.'},
   {id:'cel_crown',n:'Krönung',c:'masters',p:16000,r:3,lv:10,d:'Schwebt in die Mitte, eine goldene Krone senkt sich herab.'},
   {id:'cel_tanz',n:'Siegertanz',c:'basis',p:0,r:0,d:'Schritt links, Schritt rechts, Finger zur Decke, Pose halten.'},
   {id:'cel_prost',n:'Prost',c:'basis',p:0,r:0,d:'Krug hoch, kräftiger Schluck, Schaumbart. Auf die nächste Runde.'},
@@ -136,6 +137,7 @@ const STYLE={
   cel_fire:{path:'pZig',move:'mNone',beat:'.34s',fx:'fire',col:'#ffc44d'},
   cel_ice:{path:'pCenter',move:'mNone',beat:'.9s',fx:'ice',col:'#a9defa'},
   cel_snow:{path:'pWaltz',move:'mNone',beat:'.8s',fx:'snow',col:'#dcecff'},
+  cel_konfetti:{path:'pCenter',move:'mPump',beat:'.6s',fx:'crowd',col:'#ffd23c'},
   cel_crown:{path:'pFloat',move:'mNone',beat:'1s',fx:'crown',col:'#ffc44d'},
   cel_tanz:{path:'pCross',move:'mSway',beat:'.7s',fx:'disko',col:'#4fd6a0'},cel_prost:{path:'pWalk',move:'mPump',beat:'.8s',fx:'blasen',col:'#ffc44d'},cel_trikot:{path:'pCenter',move:'mSpin',beat:'1.6s',fx:'fotos',col:'#7cc0ff'},
   cel_mikro:{path:'pWalk',move:'mSway',beat:'.8s',fx:'noten',col:'#c0a4ff'},cel_ritt:{path:'pCross',move:'mSway',beat:'.5s',fx:'fahrt',col:'#ff6b5e'},cel_pokal:{path:'pFloat',move:'mHover',beat:'1s',fx:'gold',col:'#ffd45e'}};

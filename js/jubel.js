@@ -16,6 +16,19 @@ Object.assign(arme,{
 /* ---------- Requisiten ---------- */
 const kreis=(r,y,m,x=0)=>{const o=M(new T.TorusGeometry(r,x||.03,10,36),m,[0,y,0]);o.rotation.x=PI/2;return o},dreh=(p,s=32)=>new T.LatheGeometry(p.map(([a,b])=>new T.Vector2(a,b)),s);
 const BAU={
+  kanone(){const g=new T.Group(),w=['#d3262f','#ffc93c','#1f7fe0','#22a55b'],go=gold('#f5bd3a'),ho=mat('#8a4b20',.7),R=new T.Group();g.rohr=R;R.position.y=.62;
+    const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#d3262f';x.fillRect(0,0,256,128);for(let i=0;i<8;i++){x.fillStyle=i%2?'#fbf6ea':'#d3262f';x.beginPath();x.moveTo(i*32,0);x.lineTo(i*32+32,0);x.lineTo(i*32+72,128);x.lineTo(i*32+40,128);x.fill();x.beginPath();x.moveTo(i*32-256,0);x.lineTo(i*32-224,0);x.lineTo(i*32-184,128);x.lineTo(i*32-216,128);x.fill()}const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;tx.wrapS=T.RepeatWrapping;
+    const ro=M(dreh([[0,-.62],[.26,-.60],[.40,-.46],[.43,-.25],[.40,.10],[.38,.70],[.52,1.06],[.46,1.08],[.33,.72],[.32,.3],[0,.3]],48),mat('#ffffff',.42,{map:tx}));R.add(ro,kreis(.50,1.06,go,.055),kreis(.415,.12,go,.045),kreis(.43,-.28,go,.045),M(sph(1,20,16),go,[0,-.68,0],[.13,.13,.13]));
+    g.lunte=tube(14,8);bend(g.lunte,new T.CatmullRomCurve3([V(0,-.46,-.34),V(0,-.52,-.56),V(.06,-.40,-.72)]),0,1,()=>.030);R.add(M(g.lunte,mat('#f4e6c4',.9)));g.funke=M(sph(1,10,8),new T.MeshBasicMaterial({color:'#ffe56a'}),[.06,-.38,-.74]);R.add(g.funke);
+    g.add(R);for(const s of[-1,1]){const q=new T.Group();q.position.set(s*.52,.46,-.05);const rf=M(new T.TorusGeometry(.38,.085,12,40),mat('#1f4fb0',.5));q.add(rf);for(let i=0;i<4;i++){const b=M(new T.CylinderGeometry(.035,.035,.74,8),mat('#ffc93c',.5));b.rotation.z=i*PI/4;q.add(b)}q.add(M(sph(1,16,12),go,null,[.11,.11,.11]));q.rotation.y=PI/2;g.add(q)}
+    g.add(M(new T.BoxGeometry(.72,.16,.9),ho,[0,.38,-.15]));return g},
+  kamelle(){const g=new T.Group(),a=(c,x)=>{const m=mat(c,.4);const b=new T.Group();b.add(M(sph(1,18,14),m,null,[.15,.13,.13]));for(const s of[-1,1]){const k=M(new T.ConeGeometry(.12,.17,10),m,[s*.21,0,0]);k.rotation.z=s*PI/2;b.add(k)}g.add(b);return b};g.st=Array.from({length:12},(_,i)=>a(['#ff4fa0','#ffc93c','#3fb7ff','#48c774'][i%4]));return g},
+  konfetti(){const g=new T.Group(),W=['#ff3b4a','#ffd23c','#2f9bff','#3ecf72','#ff6fc0','#ffffff'],f=[new T.PlaneGeometry(.13,.08),new T.CircleGeometry(.055,10)],ms=W.map(c=>new T.MeshBasicMaterial({color:c,side:T.DoubleSide,toneMapped:false}));const z=(i,n)=>((Math.sin(i*127.1+n*311.7)*43758.5453)%1+1)%1;
+    // Alles in zwei Zeichnungen statt in über 200 einzelnen: bleibt auf Handys flüssig
+    const Z=[150,70].map((n,k)=>{const m=new T.InstancedMesh(f[k],new T.MeshBasicMaterial({side:T.DoubleSide,toneMapped:false}),n);m.frustumCulled=false;for(let i=0;i<n;i++)m.setColorAt(i,new T.Color(W[(i*5+k)%6]));g.add(m);return m});g.z=Z;
+    g.st=Array.from({length:220},(_,i)=>({k:i<150?0:1,i:i<150?i:i-150,a:z(i,1)*PI*2,s:z(i,2),v:5.2+z(i,3)*5.4,d:z(i,4),r:z(i,5)*9+3}));
+    g.sl=Array.from({length:7},(_,i)=>{const t=tube(46,6),m=M(t,ms[i%5]);g.add(m);return{t,m,a:-.9+i*.3,v:6.4+z(i,7)*2}});return g},
+
   // Krug mit Henkel zur rechten Hand hin. y=0 ist die Mitte
   krug(){const g=new T.Group(),glas=new T.MeshStandardMaterial({color:'#dff1ff',roughness:.08,metalness:.05,transparent:true,opacity:.34,depthWrite:false}),bier=mat('#f0a51f',.25),sch=mat('#fff7e2',.9);
     const b=M(new T.CylinderGeometry(.31,.29,.74,32),bier,[0,0,0]),s=new T.Group();for(let i=0;i<9;i++){const a=i*2.4,q=i?.20:0;s.add(M(sph(1,14,10),sch,[Math.cos(a)*q,.02+(i%3)*.035,Math.sin(a)*q],[.15,.11,.15]))}
@@ -116,7 +129,25 @@ JUBEL.cel_trikot={T:3.2,bild:1.34,kam:[[0,0,1,0,0],[.35,0,1.04,0,0],[.78,0,1.12,
     m:[[0,'grinsen'],[.2,'cool'],[.8,'cool'],[1.0,'stolz'],[1.9,'stolz'],[2.2,'luft'],[2.5,'jubel','hart'],[3.2,'grinsen']]},
   f(r,t){lauf(r,t,this.D);r.root.rotation.y=PI*(zahl(t,[[0,0],[.22,-.04],[.76,.94],[.96,.90],[1.80,.90],[2.30,2],[3.2,2]]));const ab=(a,b)=>t>a&&t<b?Math.sin((t-a)/(b-a)*PI):0;schritte(r,{L:[0,.22*(ab(.24,.48)+ab(1.88,2.08)),0],R:[0,.22*(ab(.46,.74)+ab(2.06,2.28)),0]})}};
 
-const NEU=['cel_prost','cel_ritt','cel_pokal','cel_mikro','cel_tanz','cel_trikot'];
+
+/* Konfettikanone: Ohren zuhalten, Rumms, Kamelle werfen, eine selbst fangen */
+{const DUM=new T.Object3D(),KP=[1.50,0,.55],NEIG=-.16,PENG=1.02;
+JUBEL.cel_konfetti={T:3.6,bild:1.30,kam:[[0,0,1,0,0],[.7,.05,1.06,-.08,0],[1.0,.05,1.10,-.08,0],[1.08,0,.90,.18,.03,'hart'],[1.7,0,.94,.12,0],[2.2,-.08,1.12,.22,0],[2.72,-.08,1.24,.26,0],[3.6,0,1,0,0]],
+  D:{breit:1.25,y:[[0,0],[.35,-.10],[.95,-.30],[1.05,.04,'hart'],[1.5,-.18],[1.66,.06,'hart'],[1.95,-.12],[2.10,.06,'hart'],[2.5,.04],[2.66,-.14,'hart'],[2.9,-.03],[3.6,0]],sp:[[0,0],[.95,.16],[1.05,-.20,'hart'],[1.5,.18],[1.66,-.16,'hart'],[1.95,.14],[2.1,-.14,'hart'],[2.66,-.08],[3.6,0]],
+    sr:[[0,0],[.35,-.10],[.95,-.16],[1.1,.10,'hart'],[1.5,0],[3.6,0]],kp:[[0,0],[.95,.12],[1.08,-.16,'hart'],[1.6,0],[2.2,-.42],[2.62,-.46],[2.72,.05,'hart'],[3.6,0]],kw:[[0,.1],[.4,.45],[.95,-.20],[1.2,.25],[1.7,0],[3.6,0]],kr:[[0,0],[.95,-.12],[1.2,0],[3.6,0]],
+    L:[[0,'huefte'],[.42,'ohr'],[1.05,'ohr'],[1.24,'vau','hart'],[1.48,'schoepf'],[1.66,'vau','hart'],[1.9,'schoepf'],[2.10,'vau','hart'],[2.4,'tief'],[2.7,'huefte'],[3.6,'huefte']],R:[[0,'ruhe'],[.42,'ohr'],[1.05,'ohr'],[1.24,'vau','hart'],[1.48,'schoepf'],[1.66,'vau','hart'],[1.9,'schoepf'],[2.10,'vau','hart'],[2.4,'tief'],[2.76,'stoss','hart'],[3.2,'stoss'],[3.6,'ruhe']],
+    gl:[[0,.8],[.4,.1],[1.1,.1],[1.5,.8],[1.66,0],[1.9,.8],[2.1,0],[2.7,.9],[3.6,.9]],gr:[[0,.8],[.4,.1],[1.1,.1],[1.5,.8],[1.66,0],[1.9,.8],[2.1,0],[2.7,.9],[3.6,.9]],
+    m:[[0,'grinsen'],[.4,'zittern'],[1.0,'zittern'],[1.05,'staunen','hart'],[1.26,'jubel','hart'],[2.12,'jubel'],[2.24,'staunen'],[2.62,'staunen'],[2.68,'luft','hart'],[2.96,'luft'],[3.08,'jubel','hart'],[3.6,'grinsen']]},
+  f(r,t){lauf(r,t,this.D);const h=sprung(t,1.03,1.44,.46);if(h)luft(r,h,.34,.4);
+    if(t>.36&&t<1.06){frisch(r);const k=sst(.36,.5,t);for(const[s,g]of[['L',1],['R',-1]]){const q=r.root.worldToLocal(r.teile.kopf.localToWorld(V(g*1.12,-.05,.16)));greif(r,s,r.root.localToWorld(q),k*(1-sst(1.03,1.06,t)))}}
+    r.schell=t>1&&t<3.3?Math.sin(t*22)*Math.exp(-((t-1)%.6)*3):0;
+    const k=ding(r,'kanone'),rs=t>PENG?Math.exp(-(t-PENG)*5)*Math.cos((t-PENG)*16):0,rein=1-sst(0,.30,t);k.position.set(KP[0]+rein*3+.22*rs,0,KP[2]);k.rotation.y=-.28;k.rohr.rotation.set(.12,0,NEIG+.10*rs);k.rohr.scale.set(1+.16*rs,1-.20*rs,1+.16*rs);k.funke.visible=t<PENG;k.funke.scale.setScalar(.07+.04*Math.sin(t*50));
+    const ko=ding(r,'konfetti'),u=t-PENG,M0=V(KP[0]+.30,1.75,KP[2]+.1);ko.visible=u>0;if(u>0){for(const q of ko.st){const dz=1-Math.exp(-u*2.6),w=q.v*dz/2.6,ri=(-.62+q.s*1.02),x=M0.x+Math.sin(ri-.12)*w*1.35,y=M0.y+Math.cos(ri)*w*1.5-(.75+q.d*.5)*Math.max(0,u-.18)*1.35,z=M0.z-.3+Math.sin(q.a)*w*.35;const D=DUM;D.position.set(x+Math.sin(u*5+q.a)*.10,Math.max(.03,y),z);if(y>.03)D.rotation.set(q.r*u,q.r*u*.7,q.a);else D.rotation.set(-PI/2,0,q.a);D.scale.setScalar(Math.min(1,u*10));D.updateMatrix();ko.z[q.k].setMatrixAt(q.i,D.matrix)}for(const m of ko.z)m.instanceMatrix.needsUpdate=true;
+      ko.sl.forEach((q,i)=>{const w=q.v*(1-Math.exp(-u*2.8))/2.8,ex=M0.x+Math.sin(q.a-.35)*w*1.3,ey=M0.y+Math.cos(q.a*.8)*w*1.25-u*u*.5,P=Array.from({length:14},(_,j)=>{const s=j/13;return V(mix(M0.x+(ex-M0.x)*.45*Math.min(1,u*2),ex,s)+Math.sin(j*1.5)*.10,mix(M0.y+(ey-M0.y)*.45*Math.min(1,u*2),ey,s)+Math.cos(j*1.5)*.10,M0.z+Math.sin(j+i)*.1)});bend(q.t,new T.CatmullRomCurve3(P),0,1,()=>.026,.4)})}
+    r.danach=()=>{const ka=ding(r,'kamelle');ka.visible=t>1.62;ka.st.forEach((b,i)=>{if(i===11){const m=mund(r,.78,-.32),a=2.10,e=2.66,v=(t-a)/(e-a);b.visible=v>0&&v<1;const s=handOrt(r,'R');b.position.set(mix(-1.3,m.x,v),mix(4.6,m.y,v)+3.0*v*(1-v),mix(.6,m.z+.05,v));b.rotation.set(t*7,0,t*9);b.scale.setScalar(1.25);return}
+      const w=i<6?0:1,a=[1.63,2.07][w],v=t-a;b.visible=v>0&&v<1.1;const g=i%2?1:-1,q=((i*7)%5)/5;const y=3.7+(2.4+q*1.6)*v-5.2*v*v;b.visible=b.visible&&y>.1;b.position.set(g*(1.05+(.9+q*1.5)*v),y,.3+(1.2+q*2)*v);b.rotation.set(v*8+i,0,v*11+i)})}}}}
+
+const NEU=['cel_konfetti','cel_prost','cel_ritt','cel_pokal','cel_mikro','cel_tanz','cel_trikot'];
 // In die Tanzliste einhängen. Andere Figuren zeigen einen ähnlichen vorhandenen Jubel
 const PO=A3D.POSE;for(const k of[...NEU,'cel_pokalhoch']){PO[k]=(r,t)=>r.rund?A3D_H.spiel(r,k,t):PO.cel_crowd(r,t)}
 

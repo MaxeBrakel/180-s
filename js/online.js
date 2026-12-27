@@ -14,7 +14,10 @@ const ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789',MAXP=6,CLOCKS=[0,30,45,60,90];
 const myId=(()=>{let v=store.get('onId',null);if(typeof v!=='string'||!/^\w{8,24}$/.test(v)){v=uid()+uid();store.set('onId',v)}return v})();
 const st0=store.get('online',null);
 const ON=window.ON={me:myId,code:null,room:null,log:[],pid:null,tp:null,conn:'off',pres:{},gone:{},pend:null,applying:false,sync:false,hoer:{},turnKey:'',turnAt:Date.now(),expired:false,left:false,err:''};
-const save=()=>store.set('online',ON.code?{code:ON.code,room:ON.room,log:ON.log,pid:ON.pid}:null);
+const save=()=>store.set('online',ON.code?{code:ON.code,room:ON.room,log:ON.log,pid:ON.pid,t:ON.t}:null);
+/* Verwaister Raum: ohne laufendes Spiel und seit 12 Stunden war niemand sonst da. ON.t = zuletzt gebraucht */
+const laeuft=()=>live()&&G.over===null,andere=()=>Object.keys(ON.pres).filter(id=>id!==myId),alt=()=>ON.code&&!laeuft()&&!andere().length&&!(Date.now()-ON.t<432e5);
+const gebraucht=()=>{if(ON.code&&!(Date.now()-ON.t<6e4)){ON.t=Date.now();save()}};
 const R=()=>ON.room;
 
 /* ---------- Transport: ein Kanal je Raum. Austauschbar (window.OnlineTransport), z. B. für Tests. ---------- */
@@ -113,7 +116,7 @@ function synchron(){clearTimeout(syncT);if(ON.sync||ON.conn!=='on')return;ON.syn
   const w=ON.will;ON.will=null;if(w&&Date.now()-w.at<8000&&!(live()&&G.over===null))w.f()}
 function onPres(state){
   const p={};for(const k in state){const id=cleanId(k);if(!id||id===myId)continue;const m=cleanMeta(state[k]?.[0]);if(m)p[id]=m}
-  const now=Date.now();for(const id in p)if(!ON.pres[id])ON.hoer[id]=now;for(const id in ON.pres)if(!p[id])delete ON.hoer[id];ON.pres=p;fort();paint()}
+  const now=Date.now();for(const id in p)if(!ON.pres[id])ON.hoer[id]=now;for(const id in ON.pres)if(!p[id])delete ON.hoer[id];ON.pres=p;if(andere().length)gebraucht();fort();paint()}
 function fort(){const now=Date.now();
   for(const id of new Set([...(R()?.host?[R().host]:[]),...(R()?.order||[]),...(R()?.seats||[])])){if(here(id))delete ON.gone[id];else ON.gone[id]=ON.gone[id]||now}}
 function onMsg(m,tab){
@@ -395,7 +398,7 @@ function localGameGuard(){return!(G&&!G.online&&G.over===null)||confirm('Dein la
 function create(){
   if(!window.CL?.sb){ON.err='Ohne Verbindung zum Server geht online nichts.';return go('online')}
   if(!me())return;if(!localGameGuard())return;leave(true);
-  ON.code=genCode();ON.pid=me().id;ON.log=[];ON.err='';
+  ON.t=Date.now();ON.code=genCode();ON.pid=me().id;ON.log=[];ON.err='';
   ON.room={code:ON.code,host:myId,order:[myId],names:{[myId]:cleanName(me().name)},meta:{[myId]:cleanMeta(meMeta())},o:cleanOpts(store.get('onO',{})),status:'lobby',gid:null,seats:null,ver:1,nr:0,von:myId,t0:0};
   save();ON.frisch=true;connect();go('online')}   // frisch: in einem neuen Raum gibt es nichts abzugleichen
 function join(code){
@@ -405,7 +408,7 @@ function join(code){
   if(!me()||window.Start?.zu())return store.set('onJoin',code);
   if(!localGameGuard())return;
   if(ON.code&&live()&&G.over===null&&seated()&&!confirm('Du bist noch in einem anderen Online-Spiel. Verlassen?'))return;
-  leave(true);ON.code=code;ON.pid=me().id;ON.room=null;ON.log=[];ON.err='';save();connect();go('online')}
+  leave(true);ON.t=Date.now();ON.code=code;ON.pid=me().id;ON.room=null;ON.log=[];ON.err='';save();connect();go('online')}
 /* Kein Raum zum Code: nicht ewig verbinden, auch nicht nach dem Neuladen. Zurück zur Eingabe, mit dem Grund */
 function suchen(jetzt,schlief){
   if(R())return;if(!ON.suche||schlief)ON.suche={seit:jetzt,an:0};const s=ON.suche;if(ON.conn==='on')s.an=s.an||jetzt;
@@ -473,10 +476,10 @@ go=function(v,a){if(v!=='online'||window.Start?.zu()){const r=_go.apply(this,arg
   _go('play');view='online';$('app').innerHTML=vOnline();
   document.querySelectorAll('#nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.v==='play'))};
 let paintT=null;
-function paint(){clearTimeout(paintT);paintT=setTimeout(()=>{if(view==='online'&&$('app')&&!document.activeElement?.matches?.('#onCode'))$('app').innerHTML=vOnline();if(view==='game'&&G?.online)updPlay()},60)}
+function paint(){clearTimeout(paintT);paintT=setTimeout(()=>{if(view==='online'&&$('app')&&!document.activeElement?.matches?.('#onCode'))$('app').innerHTML=vOnline();if(view==='home')startZeile();if(view==='game'&&G?.online)updPlay()},60)}
 const step3=(n,t)=>`<div class="on-step"><span class="on-n num">${n}</span><span>${t}</span></div>`;
 function vOnline(){
-  const r=R();
+  const r=R();gebraucht();
   if(!ON.code)return`<div class="wrap col on-wrap">
     <h1 class="on-h1">Online spielen</h1>
     <p class="soft">Jeder wirft an seiner eigenen Scheibe und zählt mit seinem Handy. Die Aufnahmen der anderen siehst du live.</p>
@@ -539,22 +542,28 @@ document.addEventListener('input',e=>{if(e.target.id==='onCode'){const v=cleanCo
 
 /* Einstieg auf der Spielen-Seite und auf der Startseite */
 const _vPlay=vPlay;
-vPlay=function(){const h=_vPlay.apply(this,arguments),W='<div class="sp-wege">',i=ON.code?h.indexOf('</h1>')+5:h.indexOf(W)+W.length;if(i<W.length&&!ON.code)return h;   // im Raum steht er oben, sonst bei den anderen Wegen unten
+vPlay=function(){const h=_vPlay.apply(this,arguments),W='<div class="sp-wege">',oben=ON.code&&(laeuft()||andere().length),i=oben?h.indexOf('</h1>')+5:h.indexOf(W)+W.length;if(i<W.length&&!oben)return h;   // Mit Mitspielern steht der Raum oben, sonst bei den anderen Wegen unten
   const box=`<section class="card row on-entry"><div class="grow"><b>Online spielen</b><small class="soft">${ON.code?`Du bist im Raum ${esc(ON.code)}.`:'Gegen Freunde an ihrer eigenen Scheibe, auch zu dritt oder mehr.'}</small></div><button class="btn-sm" data-act="onOpen">${ON.code?'Zum Raum':'Öffnen'}</button></section>`;
   return h.slice(0,i)+box+h.slice(i)};
+/* Startseite: Oben steht der Raum nur, wenn ein Spiel läuft oder jemand wartet. Ein leerer Raum steht auf der Kachel „Online“ */
 const _vHome=vHome;
-vHome=function(){const h=_vHome.apply(this,arguments);if(!ON.code)return h;const i=h.indexOf('</h1>');if(i<0)return h;
-  return h.slice(0,i+5)+`<section class="card row on-entry"><span class="cdot ${ON.conn==='on'?'ok':'wait'}"></span><div class="grow"><b>Online-Raum ${esc(ON.code)}</b><small class="soft">${live()&&G.over===null?'Das Spiel läuft.':'Warteraum'}</small></div><button class="btn-sm" data-act="${live()&&G.over===null?'onToGame':'onOpen'}">Öffnen</button></section>`+h.slice(i+5)};
+function eintrag(){if(!ON.code)return'';const l=laeuft(),a=andere();if(!l&&!a.length)return'';
+  return`<section class="card row on-entry"><span class="cdot ${ON.conn==='on'?'ok':'wait'}"></span><div class="grow"><b>${l?'Online-Spiel läuft':a.length>1?`${a.length} Mitspieler warten`:`${esc(nameOf(a[0])||'Mitspieler')} wartet`}</b><small class="soft">Raum ${esc(ON.code)}</small></div><button class="btn-sm" data-act="${l?'onToGame':'onOpen'}">Öffnen</button></section>`}
+const kachel=()=>ON.code?`Raum ${esc(ON.code)} ist offen`:'Jeder an seiner eigenen Scheibe';
+vHome=function(){const h=_vHome.apply(this,arguments),i=h.indexOf('</header>');return(i<0?h:h.slice(0,i+9)+eintrag()+h.slice(i+9)).replace('<small>Jeder an seiner eigenen Scheibe</small>',()=>`<small>${kachel()}</small>`)};
+function startZeile(){const k=$('app')?.querySelector('.hub-head');if(!k)return;const d=document.createElement('div');d.innerHTML=eintrag();const n=d.firstElementChild,v=$('app').querySelector('.on-entry');
+  if(v?.outerHTML!==n?.outerHTML){v?.remove();if(n)k.after(n)}
+  const t=$('app').querySelector('.hub-row[data-act=onOpen] small');if(t&&t.textContent!==kachel())t.innerHTML=kachel()}
 
 /* Neu laden, Aufwachen, Netz zurück */
-document.addEventListener('visibilitychange',()=>{if(document.hidden||!ON.code)return;if(ON.conn!=='on')connect();else abgleich()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!ON.code)return;if(alt()){leave(true);if(['home','online','play'].includes(view))go(view);return}if(ON.conn!=='on')connect();else abgleich()});
 addEventListener('online',()=>{if(ON.code&&ON.conn!=='on')connect()});
 const _save=saveEditor;
 saveEditor=function(){const r=_save.apply(this,arguments);const j=store.get('onJoin',null);if(j&&me()&&!window.Start?.zu()){store.set('onJoin',null);setTimeout(()=>join(j),300)}return r};
 
 if(st0&&cleanCode(st0.code).length===6){
-  ON.code=cleanCode(st0.code);ON.pid=st0.pid||null;ON.room=cleanRoom(st0.room);ON.log=(Array.isArray(st0.log)?st0.log:[]).map(cleanEntry).filter(Boolean);
-  if(ON.room?.status==='game'&&!rebuild(true))rebuild(false);connect()}
+  ON.t=+st0.t||0;ON.code=cleanCode(st0.code);ON.pid=st0.pid||null;ON.room=cleanRoom(st0.room);ON.log=(Array.isArray(st0.log)?st0.log:[]).map(cleanEntry).filter(Boolean);
+  if(ON.room?.status==='game'&&!rebuild(true))rebuild(false);if(alt())leave(true,true);else connect()}
 else if(G?.online){G=null;saveG()}
 const qs=new URLSearchParams(location.search),jc=qs.get('join');
 if(jc){history.replaceState(null,'',location.pathname);const c=cleanCode(jc);if(me()&&!window.Start?.zu())setTimeout(()=>join(c),400);else store.set('onJoin',c)}
