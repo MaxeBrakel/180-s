@@ -1,7 +1,7 @@
 /* 180's Bilanz gegen Freunde: Wer führt gegen wen? Eigener kleiner Speicher (180.bilanz), nur auf diesem Gerät, je Profil.
    Zählt: X01 und Cricket zu zweit gegen einen Menschen, vor Ort und online, zu Ende gespielt und von beiden mit mindestens einem Treffer.
    Zählt nicht: Bots, Runden ab drei Spielern, Training, Aufgeben. Wer ein Profil auf diesem Gerät hat, wird daran erkannt und darf sich umbenennen, Gäste am Namen (Groß und Klein ist egal).
-   Aus dem alten Verlauf kommen Sieg und Niederlage einmalig dazu, auch von Spielen, die online durch Aufgeben endeten: Das steht dort nicht dabei. Heißt jemand dort wie ein Bot,
+   Aus dem alten Verlauf kommen Sieg und Niederlage einmalig dazu, auch von Spielen, die durch Aufgeben oder ohne einen Treffer endeten: Das steht dort nicht dabei. Heißt jemand dort wie ein Bot,
    ist nicht zu erkennen, wer es war. Das Spiel wird aufgehoben (f:1) und zählt erst mit, wenn feststeht, dass es ein Mensch ist. Schnitt und Doppelquote stehen dort nur für einen selbst, sie zählen darum erst ab jetzt.
    Geht hier etwas schief, läuft das Spiel ungestört weiter. */
 (function(){
@@ -45,7 +45,8 @@ finishGame=function(){const g=G,neu=!!g&&!g.rec;
 // Siegpfeil zurückgenommen: Das Spiel läuft wieder und zählt erst, wenn es noch einmal zu Ende geht
 const _undo=undo;undo=function(){const war=G&&G.over!=null?G.t0:null,r=_undo.apply(this,arguments);if(war!==null&&G&&G.over==null&&G.t0===war)ja(()=>{raus(war);sichern()});return r};
 // Ein gelöschter Spieler nimmt seine Bilanz mit. Beim Abmelden bleibt sie liegen, dann ist das Profil nur geparkt
-const _del=ACT.delprof;ACT.delprof=function(){const id=me()?.id,r=_del.apply(this,arguments);if(id&&!P.some(q=>q.id===id))ja(()=>{delete lies().p[id];sichern()});return r};
+const _del=ACT.delprof;ACT.delprof=function(){const id=me()?.id,name=me()?.name,r=_del.apply(this,arguments);if(id&&!P.some(q=>q.id===id))ja(()=>{const d=lies();delete d.p[id];
+  for(const e of Object.values(d.p))for(const s of e.s)if(s.k===id){s.n=name;delete s.k}sichern()});return r};   // Bei den anderen bleiben die Spiele unter seinem letzten Namen
 /* ---------- Auswerten ---------- */
 const summe=(L,k)=>L.reduce((a,s)=>s[k]?a.map((v,j)=>v+s[k][j]):a,[0,0,0,0]);
 function gegen(p,name){const n=klein(name),L=von(p).s.filter(s=>!s.f&&klein(heisst(s))===n);if(!L.length)return null;const w=L.reduce((a,s)=>a+s.w,0),z=L.filter(s=>s.i&&s.i[1]&&s.g[1]);
