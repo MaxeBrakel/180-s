@@ -28,7 +28,7 @@
 @media (max-height:480px){#app .fa-erg .hero.si.si.si{--fh:86px;grid-template-columns:86px minmax(0,1fr) auto;column-gap:12px;padding:8px 254px 8px 12px!important;align-items:center}#app .fa-erg .hero.si.si.si>.si-f{grid-column:1!important;grid-row:1/3;width:86px!important;height:var(--fh)!important}
 #app .fa-erg .hero.si.si.si h1{grid-column:2!important;grid-row:1;align-self:end;max-width:none;margin:0;font-size:clamp(17px,calc(44cqi/var(--len,8)),38px)!important}#app .fa-erg .hero.si.si.si>small{grid-column:2!important;grid-row:2;margin:0;align-self:start;max-width:100%;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#app .fa-erg .hero.si.si.si .label,#app .fa-erg .hero.si.si.si .si-g{display:none}
 #app .fa-erg .hero.si.si.si .mscore{grid-column:3!important;grid-row:1/3;font-size:min(60px,calc(34cqi/(var(--zl,2) + .4)))}#app .fa-erg .hero.si.si.si.si-viele .mscore{font-size:28px}
-#app .si-zwei::before{clip-path:polygon(calc(100% - 294px) 0,100% 0,100% 100%,calc(100% - 314px) 100%)}#app .fa-erg .hero.si.si.si>.be-knopf{grid-column:auto!important;grid-row:auto;margin:-24px 0 0}#app .fa-erg .hero.si.si.si.si-viele{justify-items:start;text-align:left}}
+#app .si-zwei::before{clip-path:polygon(calc(100% - 286px) 0,100% 0,100% 100%,calc(100% - 302px) 100%)}#app .fa-erg .hero.si.si.si>.be-knopf{grid-column:auto!important;grid-row:auto;margin:-24px 0 0}#app .fa-erg .hero.si.si.si.si-viele{justify-items:start;text-align:left}}
 /* Auftritt: Sieger springt hoch, seine Zahl schlägt ein, ein Lichtstreifen läuft einmal durch */
 @media (prefers-reduced-motion:no-preference){
   .si-los>.si-f{animation:siHoch .9s cubic-bezier(.3,.7,.3,1) var(--sv,0ms) both;transform-origin:50% 100%}
