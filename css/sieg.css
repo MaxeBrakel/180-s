@@ -1,0 +1,39 @@
+/* 180's Siegerkarte im Ergebnis (js/sieg.js): rote Kachel mit Strahlen für den Sieger, dunkles Feld für den Gegner.
+   --fh Höhe der Bühne. Kleine Handys, Handy quer und Platz für die Level-Karte (lk-eng) ändern nur Maße und Reihenfolge */
+#app .hero.si{--fh:206px;container-type:inline-size;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.3fr) auto minmax(0,1fr);column-gap:4px;align-items:end;padding:14px 16px 16px;border:0;border-radius:22px;text-align:left;color:#fff;background:var(--strahl),var(--b-red)}
+#app .si-zwei::before{content:"";position:absolute;z-index:-1;inset:0;background:var(--k-tinte,#121b40);clip-path:polygon(58% 0,100% 0,100% 100%,47% 100%)}
+#app .hero.si>.si-f,.si-gf{height:var(--fh);width:auto;margin:0;pointer-events:none;overflow:visible;display:flex;align-items:flex-end;justify-content:center;grid-row:1}
+#app .hero.si>.si-f{grid-column:1}.si-g{display:contents}.si-gf{grid-column:3}
+/* Im Bild sind oben 11 und unter den Füßen 8 Prozent leer */
+.si-f>*{flex:none;width:calc(var(--fh)*1.16);height:calc(var(--fh)*1.16);margin-bottom:calc(var(--fh)*-.09)}
+.si-gf>*{flex:none;width:calc(var(--fh)*.82);height:calc(var(--fh)*.82);margin-bottom:calc(var(--fh)*-.065);filter:saturate(.75) brightness(.88)}
+#app .si .label{position:absolute;left:16px;top:14px;color:#fff;font-size:15px}
+#app .hero.si h1{grid-column:1/3;grid-row:2;max-width:48cqi;margin:6px 0 0;color:#fff;font-size:clamp(22px,calc(92cqi/var(--len,8)),54px);line-height:1.04;overflow-wrap:anywhere}
+.si-g>p{grid-column:3;grid-row:2;margin:0 0 3px;text-align:right;font:600 17px/1.2 var(--f-body);color:#fff;overflow-wrap:anywhere}
+#app .si .mscore{grid-column:2;grid-row:1;align-self:center;z-index:1;margin:0;display:flex;align-items:center;gap:4px;font:400 min(92px,calc(74cqi/(var(--zl,2) + .4)))/1 var(--f-disp);color:#fff;white-space:pre}
+#app .si .mscore>i{font-style:normal;font-size:.5em;opacity:.85}#app .si .mscore>span{opacity:.72}
+#app .hero.si>small{grid-column:1/-1;grid-row:3;margin-top:6px;color:#fff;font-size:15px}
+#app .hero.si>.be-knopf{grid-column:1/-1;grid-row:4;margin:12px auto 0;background:#fff;color:var(--k-tinte,#121b40);border-color:#fff}
+#app .hero.si>.be-knopf[disabled]{background:rgba(255,255,255,.86);color:#3b4676;border-color:transparent}
+/* Ab drei Spielern: der Sieger allein, in der Mitte */
+#app .hero.si-viele{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}#app .hero.si-viele>*{grid-column:1!important;grid-row:auto}#app .hero.si-viele h1{max-width:100%;font-size:clamp(26px,calc(150cqi/var(--len,8)),56px)}#app .hero.si-viele .mscore{font-size:44px;display:block}
+@media (min-width:600px) and (min-height:760px){#app .hero.si{--fh:250px;padding:18px 24px 20px}#app .si .label{left:24px;top:18px}.si-g>p{font-size:21px}#app .hero.si h1{font-size:clamp(28px,calc(92cqi/var(--len,8)),68px)}#app .si-zwei .mscore{font-size:min(130px,calc(74cqi/(var(--zl,2) + .4)))}}
+@media (max-height:740px) and (min-height:641px){#app .hero.si{--fh:158px}}
+/* Kleine Handys */
+@media (max-height:640px) and (min-height:481px){#app .hero.si.si.si{--fh:86px;padding:8px 14px 10px!important}#app .hero.si.si.si>.si-f{width:auto!important;height:var(--fh)!important}#app .hero.si.si.si .label{display:none}#app .fa-erg .hero.si.si.si h1{font-size:clamp(17px,calc(92cqi/var(--len,8)),30px)!important;margin-top:2px}#app .hero.si.si.si .mscore{font-size:min(54px,calc(50cqi/(var(--zl,2) + .4)))}.si-g>p{font-size:15px}#app .hero.si.si.si>small{margin-top:0;font-size:14px}#app .hero.si.si.si>.be-knopf{margin-top:6px;min-height:44px}}
+/* Platz für die Karte „Neues Level“ */
+@media (min-height:481px){#app .fa-erg.lk-eng .hero.si.si.si{--fh:72px;grid-template-columns:minmax(0,1.3fr) auto minmax(0,1fr);column-gap:4px;padding:8px 14px 10px!important;align-items:end}#app .fa-erg.lk-eng .hero.si.si.si>.si-f{grid-row:1;width:auto!important;height:var(--fh)!important}#app .fa-erg.lk-eng .hero.si.si.si .label{display:none}#app .fa-erg.lk-eng .hero.si.si.si h1{font-size:clamp(18px,calc(92cqi/var(--len,8)),30px)!important;margin:2px 0 0}#app .fa-erg.lk-eng .hero.si.si.si .mscore{font-size:min(50px,calc(50cqi/(var(--zl,2) + .4)))}#app .fa-erg.lk-eng .hero.si.si.si>.be-knopf{grid-column:1/-1;grid-row:4;margin:6px auto 0;min-height:44px}#app .fa-erg.lk-eng .hero.si.si.si>small{margin-top:0}}
+@media (min-height:481px){#app .fa-erg.lk-eng .hero.si.si.si.si-viele{grid-template-columns:minmax(0,1fr)}#app .fa-erg.lk-eng .hero.si.si.si.si-viele>*{grid-column:1!important;grid-row:auto}#app .fa-erg.lk-eng .hero.si.si.si.si-viele .mscore,#app .hero.si.si.si.si-viele .mscore{font-size:32px}}
+/* Handy quer: Sieger, Name und Stand in einer Reihe, der Knopf bleibt rechts. Für die Figur des Gegners ist kein Platz */
+@media (max-height:480px){#app .fa-erg .hero.si.si.si{--fh:86px;grid-template-columns:86px minmax(0,1fr) auto;column-gap:12px;padding:8px 254px 8px 12px!important;align-items:center}#app .fa-erg .hero.si.si.si>.si-f{grid-column:1!important;grid-row:1/3;width:86px!important;height:var(--fh)!important}
+#app .fa-erg .hero.si.si.si h1{grid-column:2!important;grid-row:1;align-self:end;max-width:none;margin:0;font-size:clamp(17px,calc(44cqi/var(--len,8)),38px)!important}#app .fa-erg .hero.si.si.si>small{grid-column:2!important;grid-row:2;margin:0;align-self:start;max-width:100%;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#app .fa-erg .hero.si.si.si .label,#app .fa-erg .hero.si.si.si .si-g{display:none}
+#app .fa-erg .hero.si.si.si .mscore{grid-column:3!important;grid-row:1/3;font-size:min(60px,calc(34cqi/(var(--zl,2) + .4)))}#app .fa-erg .hero.si.si.si.si-viele .mscore{font-size:28px}
+#app .si-zwei::before{clip-path:polygon(calc(100% - 294px) 0,100% 0,100% 100%,calc(100% - 314px) 100%)}#app .fa-erg .hero.si.si.si>.be-knopf{grid-column:auto!important;grid-row:auto;margin:-24px 0 0}#app .fa-erg .hero.si.si.si.si-viele{justify-items:start;text-align:left}}
+/* Auftritt: Sieger springt hoch, seine Zahl schlägt ein, ein Lichtstreifen läuft einmal durch */
+@media (prefers-reduced-motion:no-preference){
+  .si-los>.si-f{animation:siHoch .9s cubic-bezier(.3,.7,.3,1) var(--sv,0ms) both;transform-origin:50% 100%}
+  .si-los .mscore>b{display:inline-block;animation:siZahl .55s cubic-bezier(.2,.9,.3,1.2) calc(var(--sv,0ms) + 300ms) both}
+  #app .si-los::after{content:"";position:absolute;z-index:0;top:-20%;bottom:-20%;left:0;width:34%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.34),transparent);animation:siLicht .9s ease-in-out calc(var(--sv,0ms) + 420ms) both}
+  @keyframes siHoch{0%,100%{transform:none}14%{transform:scale(1.04,.93)}42%{transform:translateY(-12%) scale(.98,1.03)}70%{transform:scale(1.03,.96)}84%{transform:translateY(-2%)}}
+  @keyframes siZahl{0%{transform:scale(1.9);opacity:0}100%{transform:none;opacity:1}}
+  @keyframes siLicht{from{transform:translateX(-140%) skewX(-16deg)}to{transform:translateX(420%) skewX(-16deg)}}}
