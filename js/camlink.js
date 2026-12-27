@@ -122,7 +122,7 @@ function mainUi(){
   const r4=ready4(),go4=$('clGo');$('clModal')?.classList.toggle('steht',r4);if(go4){go4.textContent=r4?'Los geht es':'Fertig';go4.classList.toggle('btn-acc',r4)}
   if(r4!==was4){was4=r4;if(r4&&!go4)toast('Die Kamera steht. Du kannst spielen.')}
   const c=$('clCard');if(c)c.outerHTML=cardHtml();
-  const b=$('clRemote');if(b)b.hidden=!M.peer;
+  const b=$('clRemote');if(b)b.hidden=!M.peer;const so=$('clSolo');if(so)so.hidden=M.peer;
   const im=$('clImg');if(im&&M.img&&im.getAttribute('src')!==M.img){im.src=M.img;im.hidden=false}
   if(view==='game')updPlay()}
 function cardHtml(){return`<section class="card cl-card" id="clCard"><div class="row" style="gap:12px;align-items:center"><span class="cl-ic">${ico('phone',24)}</span><div class="grow"><h3>Zweites Handy als Kamera</h3>
@@ -139,6 +139,7 @@ function pairModal(){
     <div class="row cl-teil mo-fuss" style="gap:8px"><button class="btn-acc grow" data-act="clShare">${ico('share',18)} Link teilen</button><button class="grow" data-act="clCopy">Link kopieren</button></div>
     <div class="col" id="clRemote" style="gap:8px" ${M.peer?'':'hidden'}><span class="label">Kamera-Gerät fernsteuern</span>
       <div class="row" style="gap:8px"><button class="grow btn-sm" data-act="clCmd" data-c="rearm">Leere Scheibe neu übernehmen</button><button class="grow btn-sm" data-act="clCmd" data-c="restart">Kamera neu starten</button></div></div>
+    <button id="clSolo" data-act="clSolo" ${M.peer?'hidden':''}>Nur dieses Gerät nutzen</button>
     <div class="row" style="gap:8px"><button class="btn-ghost grow" data-act="clEnd">Trennen</button><button class="grow${ready4()?' btn-acc':''}" id="clGo" data-act="clGo">${ready4()?'Los geht es':'Fertig'}</button></div></div>`);
   hb(true)}
 async function share(){const link=linkFor(M.room);
@@ -277,6 +278,8 @@ ACT.camera=function(){if(DEV){if(view==='camlink'&&!Cam.on)go('camera');return}i
 Object.assign(ACT,{
   clPair:()=>{closeModal();pairModal()},clGo:()=>{closeModal();if(ready4()&&view!=='einwerfen'&&view!=='game')go(G&&G.over===null?'game':'play')},clShare:()=>share(),clCopy:()=>copy(),
   clEnd:()=>{mainClose();closeModal();toast('Kamera-Handy getrennt.')},
+  // Gemerkte Kopplung, aber das zweite Handy ist nicht da: ohne Umweg zur eigenen Kamera
+  clSolo:()=>{mainClose();closeModal();ACT.camera()},
   clCmd:el=>{if(!M.link||!M.peer)return toast('Das Kamera-Handy ist nicht verbunden.');M.link.send({k:'cmd',c:el.dataset.c});if(el.dataset.c==='leer')return closeModal();toast(el.dataset.c==='rearm'?'Kamera übernimmt die leere Scheibe neu. Scheibe frei lassen.':'Kamera wird neu gestartet.')},
   clDStart:async()=>{full();wake();camFrom='camlink';try{await Cam.start();go('camera')}catch(e){Cam.stream=null;const el=$('clDErr');if(el)el.textContent=!isSecureContext||!navigator.mediaDevices?'Die Kamera läuft nur über eine https-Adresse.':e?.name==='NotAllowedError'?'Kein Zugriff auf die Kamera. Erlaube sie in den Browser-Einstellungen und versuch es erneut.':'Es wurde keine nutzbare Kamera gefunden.'}},
   clDSetup:async()=>{camFrom='camlink';if(!Cam.stream){try{await Cam.start()}catch{return toastDev('Kamera ließ sich nicht starten.')}}go('camera')},clDRearm:()=>rearm(false),clDRestart:()=>restart(false),clDLock:()=>lock()});
