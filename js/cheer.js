@@ -186,9 +186,9 @@ function fenster(klasse,stil,html,ms,gross){
   return w}
 /* Szene mit der Zahl (js/zahlen.js), danach der gewählte Jubel im selben Fenster */
 function szene(pt,cap,sub,sz,a){
-  const L=playerLook(pt,a),id=L.cel,st=STYLE[id]||STYLE.cel_fist,still=still_(),TJ=2.05,TG=still?2.4:(sz.art==='sz_180'?3.45:3.15)+TJ;busy=Date.now()+TG*1000;
-  const w=fenster('big szene',`--T:${TJ}s;--TG:${TG}s;--c:${st.col}`,'<div class="dim"></div><div class="dancer d3 voll"><div class="body"><canvas></canvas></div></div>',(TG+(still?0:2.5))*1000,true),d=w.d;
-  const jubel_=()=>{if(w.aus)return;d.querySelector('.dancer').insertAdjacentHTML('beforebegin',`<div class="kegel"></div>${fx(st.fx,TJ,.2,1.2)}${titel(cap,sub)}`);d.insertAdjacentHTML('beforeend',volk+MIT);if(typeof confetti==='function')confetti(st.fx==='fire'?60:120)};
+  const L=playerLook(pt,a),id=L.cel,st=STYLE[id]||STYLE.cel_fist,still=still_(),TJ=2.05,TT=ZAHLEN.dauer[sz.art]+TJ-ZAHLEN.titelAb[sz.art],TG=still?2.4:ZAHLEN.dauer[sz.art]+TJ;busy=Date.now()+TG*1000;
+  const w=fenster('big szene',`--T:${TT}s;--TG:${TG}s;--c:${st.col}`,'<div class="dim"></div><div class="dancer d3 voll"><div class="body"><canvas></canvas></div></div>',(TG+(still?0:2.5))*1000,true),d=w.d;
+  const jubel_=()=>{if(w.aus)return;d.querySelector('.dancer').insertAdjacentHTML('beforebegin',`<div class="kegel"></div>${fx(st.fx,TT,.2,1.2)}${titel(cap,sub)}`);d.insertAdjacentHTML('beforeend',volk+MIT);if(typeof confetti==='function')confetti(st.fx==='fire'?60:120)};
   try{w.m=A3D.mount(d.querySelector('canvas'),{av:L.av,eq:L.eq,anim:id,mode:'jubel',buehne:st.col,szene:{...sz,jubel:id,TJ,ruhig:still,jubel_,ende_:w.ende}})}catch(e){console.warn(e);w.ende();return false}
   return true}
 /* Rückgängig oder Verlassen des Spiels beendet den Jubel. Die Auswertung am Matchende gehört noch dazu */
@@ -222,7 +222,7 @@ throwDart=function(d,src){
 window.jubelFuer=function(j){
   if(!j.done||window.SiegFrage?.offen())return;const pt=cur(),last=G.turn[j.used-1]||{};
   if(j.win){const bull=last.n===25&&last.m===2,co=j.sum,o=G.o,p=pt,match=G.ps.length>1&&p.legs+1>=(o.legs||1)&&(!o.sets||(p.sets||0)+1>=o.sets),a=match?3:2;
-    if(co>=81||bull)setTimeout(()=>cheer(pt,co===170?'Big Fish':co+'',match?'Match gewonnen':bull?'Bull-Finish':'Checkout',true,undefined,co>=100?{art:'sz_fin',zahl:co}:undefined,a),250);
+    if(co>=81||bull)setTimeout(()=>cheer(pt,co===170?'Big Fish':co+'',match?'Match gewonnen':bull?'Bull-Finish':'Checkout',true,undefined,co>=100?{art:co===170&&window.FISCH?'sz_fisch':'sz_fin',zahl:co}:undefined,a),250);
     else if(match&&pt.kind!=='bot')setTimeout(()=>cheer(pt,'Sieg',pt.name,true,undefined,undefined,3),250);return}
   if(j.bust)return;
   if(j.sum===180)setTimeout(()=>cheer(pt,'180',pt.name,true,undefined,{art:'sz_180'}),150);

@@ -162,5 +162,5 @@ function start(rig,sc,cam,o){
     ende(){sc.remove(G);rig._zx=null;for(const x of weg_)x.dispose();for(const n of zi)geos[n].dispose()}};
   const D=(a,k)=>zahl(a==='sz_180'?3.44:3.14,(a==='sz_180'?D180:DF)[k]);
   return api}
-window.ZAHLEN={start,bereit:()=>window.FIGUR==='rund'||!window.FIGUR,vorab(z){try{for(const n of new Set(String(z)))geo(+n)}catch(e){}}};
+window.ZAHLEN={start,geo,breite,dauer:ENDE,titelAb:{...ENDE},bereit:()=>window.FIGUR==='rund'||!window.FIGUR,vorab(z){try{for(const n of new Set(String(z)))geo(+n)}catch(e){}}};
 })();
