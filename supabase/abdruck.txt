@@ -1,0 +1,12 @@
+ausloeser | 2 | b731b9bdf315d16ceaa9a86944c8a0e2
+bedingung | 55 | 631de849ea7f386fe81344bdddbc9544
+funktion | 41 | b05434a5e9b2ac6656ce4cd49db675c0
+index | 31 | 68f1ec6540945da1cac111223ddb2be1
+katalog artikel | 99 | d7328aac85e3e5b5f07edf35ec327086
+katalog aufgaben | 22 | 5a2637fd4acb49a573a68ed809844767
+katalog erfolge | 49 | 36883e55539171d5298771e2fc45ebe0
+recht funktion | 82 | a86b39254ea46322992c6601f6b7293f
+recht tabelle | 126 | 9c3e717847a84193a4cf5dcb2f72d891
+regel | 15 | 83c07bbb22ef7039b1dc000cc3184f87
+schutz | 21 | b4f47463dde430d6f620e9f4325e4e93
+spalte | 132 | 4e53453fe3210e20e2043e19153b9be9

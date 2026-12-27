@@ -1,46 +1,61 @@
 # 180's
 
-Dart-App für einen Abend mit Freunden: eine einzige `index.html`, kein Build-Schritt. Läuft im Browser auf Handy, Tablet und PC.
+Dart-App für einen Abend mit Freunden. Sie läuft im Browser auf Handy, Tablet und PC: https://maxebrakel.github.io/180-s/
 
-## Funktionen
+- **Spielen:** X01, Cricket, Turniere, Bots, Online-Spiele, Training mit Dart-Coach
+- **Kamera:** Ein Handy schaut auf die Scheibe und liest die Pfeile. Das geht mit einem Gerät allein oder mit einem zweiten Handy als Kamera
+- **Drumherum:** eigene Figur, Trikot-Werkstatt, Jubel, Münzen, Level, Statistik, Ansagen auf Englisch und Deutsch
 
-- **Spiele:** X01 (301/501/701, Single/Double/Master Out, First to 1–7 Legs), Cricket, K.-o.-Turnier, Jeder gegen jeden
-- **Gegner:** 20 Bots von Manni (Ø ~25) bis Viktor (Ø ~105), sie werfen mit echter Streuung
-- **Training:** Rund um die Uhr (alle Felder/Doubles/Triples), Bob's 27, 121 Checkout, Finish-Training, Scoring 30, Halve-It, Bull-Training
-- **Charakter:** eigener Avatar (Haut, Frisur, Haarfarbe, Bart, Brille), Outfits, Flights, Board-Designs, Titel
-- **Motivation:** XP und Level mit Rängen (Kneipe bis Legende), Münzen, drei Tagesaufgaben, Tagesserie, rund 60 Erfolge, Bestwerte
-- **Shop:** Kollektionen im Stil der Dart-Saison (Winter-Gala zur WM-Zeit, Masters, Premier-Nacht, Sommer-Matchplay, Euro-Tour, Grand Prix, Nordlicht). Die Winter-Gala gibt es nur vom 1. Dezember bis 10. Januar.
-- **Statistik:** 3-Dart-Average, First-9-Average, Checkout-Quote, höchstes Finish, bestes Leg, 180er/140+/100+, Average-Verlauf, Trefferbild, Verteilung der Aufnahmen, häufigste Felder, Cricket-MPR
-- **Ansage:** Punkte, Finish-Wege, „Game shot“, Rest
-- **Kamera:** automatische Wurferkennung mit einem Handy (siehe unten)
+## Aufbau
 
-Alle Daten bleiben im Browser des jeweiligen Geräts (localStorage).
+Die App hat keinen Build-Schritt: Was hier liegt, wird genau so ausgeliefert. Sie ist in JavaScript ohne Framework geschrieben.
 
-## Vergleich mit Scolia, Autodarts und Dartsmind
+| Ordner | Inhalt |
+|---|---|
+| `index.html` | Einstieg mit Grundgerüst, Spielregeln und Pfeilerkennung |
+| `js/` | Ein Baustein je Datei. Was er macht, steht in der ersten Zeile |
+| `css/` | Aussehen, meist passend zum Baustein in `js/`, dazu die Schriften |
+| `audio/` | Aufnahmen der Ansagen |
+| `avatar/` | Daten und Bilder der Figuren |
+| `vendor/` | Fremde Bibliotheken, fest mitgeliefert |
+| `supabase/` | Bauplan der Datenbank, siehe [supabase/README.md](supabase/README.md) |
+| `test/` | Automatische Tests |
+| `tools/` | Werkzeuge: Versionsstempel, KI-Training, Ansagen, Figuren |
+| `docs/` | Plan, Gestaltung, Münzregeln, Sammelbox, Durchsicht |
+| `probe/` | Kleine Seite zum Ausprobieren der Figuren |
 
-| | Scolia Home 2 | Autodarts | Dartsmind | 180's |
-|---|---|---|---|---|
-| Kameras | 3 fest montiert | 3 am Ring | 1 Handy (optional 2) | 1 Handy |
-| Erkennung | Bildverarbeitung, Triangulation | neuronales Netz am PC | KI-Modell auf dem Gerät | klassische Bildverarbeitung (Differenzbilder) |
-| Genauigkeit (Herstellerangabe) | ~99,5 % | ~99 % | keine Zahl | Simulation ~85–88 % |
-| Kosten | ab ca. 740 £, Flex mit Abo | Hardware + Abo | App mit Pro-Abo | kostenlos |
+Die wichtigsten Bausteine in `js/`:
 
-**Was die Großen gut machen:** Mehrere Kameras sehen jeden Pfeil von der Seite und finden die Spitze auch dann, wenn ein anderer Pfeil im Weg steckt. Dazu kommen Heatmaps, First-9-Average und Checkout-Quoten.
-**Schwächen:** hoher Preis, teils Abos, Wackeln am Ständer stört die Erkennung, und eine einzelne Kamera hat Probleme mit dicht beieinander steckenden Pfeilen. Dartsmind löst das mit schneller Korrektur per Antippen.
+| Bereich | Dateien |
+|---|---|
+| Kamera und KI | `camauto`, `camzoom`, `camcheck`, `camlicht`, `camlink` (zweites Handy), `scan`, `ki`, `ki-netz` |
+| Spiel | `match`, `game`, `play`, `weg` (Finish-Wege), `bull`, `turnier`, `bots`, `abend`, `sieg` |
+| Konto und Server | `start`, `cloud`, `online`, `sammel` |
+| Figur und Shop | `rund`, `avatar3d`, `look`, `catalog`, `trikot`, `werkstatt`, `jubel`, `cheer` |
+| Training | `coach`, `trainer`, `wurf`, `stil` |
+| Ton | `caller`, `ton` |
 
-**Folgerung für 180's:** Eine Kamera reicht für einen lockeren Abend, wenn das Korrigieren schnell geht. Darum lässt sich jeder Pfeil antippen und auf der Scheibe neu setzen. Jede Korrektur wird als Lernaufnahme gespeichert. Diese Aufnahmen (Kamera-Seite → „Als Datei speichern“) sind die Grundlage, um die Erkennung später an der echten Scheibe zu verbessern.
+## Wo liegen die Daten?
 
-## Erkennung testen
+- **Auf dem Gerät:** Einstellungen, Gäste und Spiele, die noch nicht übertragen sind.
+- **Auf dem Server (Supabase):** Konto mit Name und E-Mail, Spiele, Würfe, Statistik, Münzen, gekaufte Artikel. Zum Spielen braucht jeder ein eigenes Konto, Gäste am selben Gerät nicht.
+- **Kamerabilder** bleiben auf dem Gerät. Sie gehen nur raus, wenn jemand „Würfe spenden“ oder den Servicemodus einschaltet, oder eine Kamera-Datei selbst verschickt.
+
+Der Schlüssel im Quelltext ist der öffentliche. Geschützt sind die Daten durch die Zugriffsregeln in der Datenbank.
+
+## Testen
 
 ```
-node test/sim.js index.html 180 1
+python3 -m http.server 8099
+node -r ./test/ohne-internet.js test/start.js http://localhost:8099/
 ```
 
-Der Test zeichnet eine Scheibe aus vier Kamerawinkeln, wirft simulierte Pfeile mit Spitze, Barrel, Schaft, Flight und Schatten und prüft das erkannte Feld.
+Die Tests brauchen Node und Playwright. `ohne-internet.js` sorgt dafür, dass kein Test den echten Server berührt. Das gilt auch für alle anderen Dateien in `test/`. Die Datenbank prüft `supabase/nachbau.sh`.
 
-| Stand | Seed 1 | Seed 7 |
-|---|---|---|
-| vorher | 116/180 | – |
-| Schatten nicht mehr als Spitze, bessere Schattenerkennung auf dunklen Feldern | 159/180 | 149/180 |
+## Live stellen
 
-Die übrigen Fehler sind vor allem verdeckte Spitzen (Pfeil hinter Pfeil) und Treffer direkt auf dem Draht. Die Simulation ersetzt keinen Test an der echten Scheibe.
+Jeder Push auf `claude/eloquent-gauss-s32m85` geht über GitHub Pages **sofort live**. Der Zweig `main` enthält nur den allerersten Stand.
+
+1. Tests laufen lassen
+2. Bei Änderungen an der App: `python3 tools/stamp.py`, damit jedes Gerät die neuen Dateien lädt
+3. Committen und pushen
