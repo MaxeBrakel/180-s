@@ -35,5 +35,5 @@
   .si-los .mscore>b{display:inline-block;animation:siZahl .55s cubic-bezier(.2,.9,.3,1.2) calc(var(--sv,0ms) + 300ms) both}
   #app .si-los::after{content:"";position:absolute;z-index:0;top:-20%;bottom:-20%;left:0;width:34%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.34),transparent);animation:siLicht .9s ease-in-out calc(var(--sv,0ms) + 420ms) both}
   @keyframes siHoch{0%,100%{transform:none}14%{transform:scale(1.04,.93)}42%{transform:translateY(-12%) scale(.98,1.03)}70%{transform:scale(1.03,.96)}84%{transform:translateY(-2%)}}
-  @keyframes siZahl{0%{transform:scale(1.9);opacity:0}100%{transform:none;opacity:1}}
+  @keyframes siZahl{0%,100%{transform:none}38%{transform:scale(1.42)}70%{transform:scale(.94)}}
   @keyframes siLicht{from{transform:translateX(-140%) skewX(-16deg)}to{transform:translateX(420%) skewX(-16deg)}}}
