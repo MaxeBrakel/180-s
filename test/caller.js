@@ -26,6 +26,9 @@ const t=await p.evaluate(()=>Caller.thorsten.played.map(x=>[x.start,x.sp,x.end])
 ok(t.length===2&&t[1][0]-t[0][1]<.75,'der Rest folgt ohne tote Pause',t);
 {const n=await p.evaluate(async()=>{Caller.thorsten.played.length=0;Caller.thorsten.play([{key:'s100'},{key:'n032'}],false);const t0=Date.now();while(Caller.thorsten.played.length<2&&Date.now()-t0<9000)await new Promise(r=>setTimeout(r,30));return Caller.thorsten.played.map(x=>[x.start,x.sp,x.end])});
   ok(n.length===2&&n[1][0]-n[0][1]>=.1&&n[1][0]-n[0][1]<.15&&n[1][0]<n[0][2],'100 und You require 32: 0,12 s nach dem letzten Wort, in den Hall hinein',n)}
+{const V=['george','thorsten'].map(v=>JSON.parse(fs.readFileSync(__dirname+'/../audio/caller/'+v+'/manifest.json')).version),n=+fs.readFileSync(__dirname+'/../js/caller.js','utf8').match(/TH_V='\?v=(\d+)'/)[1];
+  ok(V.every(v=>v===n),'Versionsnummer in der App passt zu beiden Paketen',[V,n]);
+  const l=await p.evaluate(()=>performance.getEntriesByType('resource').map(e=>e.name).filter(u=>/audio\/caller\//.test(u)));ok(l.length>1&&l.some(u=>/manifest/.test(u))&&l.every(u=>u.endsWith('?v='+n)),'jede Ansage und das Manifest werden mit Versionsnummer geladen',l.filter(u=>!u.endsWith('?v='+n)).slice(0,3))}
 {const M=JSON.parse(fs.readFileSync(__dirname+'/../audio/caller/george/manifest.json')),f=[...new Set(Object.values(M.clips).flat())].filter(x=>x!=='s180.mp3');
   ok(f.every(x=>M.enden[x]>.2&&M.enden[x]<2.1)&&!M.enden['s180.mp3'],'Ende der Sprache je Datei, keine über 2,1 s',f.filter(x=>!(M.enden[x]>.2&&M.enden[x]<2.1)))}
 {const n=await p.evaluate(async()=>{hush();await new Promise(r=>setTimeout(r,150));Caller.thorsten.played.length=0;const a=AC.currentTime;sfx('leg');Caller.thorsten.play([{key:'leg2'}],false);const t0=Date.now();while(!Caller.thorsten.played.length&&Date.now()-t0<9000)await new Promise(r=>setTimeout(r,30));return Caller.thorsten.played[0].start-a});ok(n>=.27,'Game shot wartet die drei Klopfer ab',n)}

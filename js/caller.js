@@ -82,6 +82,8 @@ say=function(t,rate,pitch,queue){
    Läuft über denselben AudioContext, dieselbe Anschluss-Regel (queue), dieselbe Lautstärke und hush() wie die eigenen Aufnahmen.
    Beim ersten Spielstart werden alle Dateien geladen und komprimiert im Speicher gehalten, dekodiert wird erst beim Abspielen. */
 const PAKET=['george','thorsten'];
+// Gleich „version“ in beiden Manifesten, bei neuen Aufnahmen erhöhen: Alte Dateien aus dem Browserspeicher passen nicht zu neuen Zeiten
+const TH_V='?v=2';
 // Wer noch die alte Vorgabe hat, bekommt einmalig den englischen Caller. „cvE“ merkt sich, dass umgestellt ist.
 if(!SET.cvE){SET.cvE=1;if(SET.cv==='thorsten')delete SET.cv;saveS()}
 const cv=()=>SET.cv||'george';
@@ -91,11 +93,10 @@ thWahl();
 const thOn=()=>!!SET.voice&&PAKET.includes(cv())&&!own();
 const en=()=>TH.id==='george';
 const p3=n=>String(n).padStart(3,'0');
-function thManifest(){const v=TH.id;return TH.manP||(TH.manP=fetch(TH.base+'manifest.json').then(r=>r.ok?r.json():null).catch(()=>null).then(m=>{if(TH.id!==v)return null;if(m)TH.man=m;else TH.manP=null;return m}))}
+function thManifest(){const v=TH.id;return TH.manP||(TH.manP=fetch(TH.base+'manifest.json'+TH_V).then(r=>r.ok?r.json():null).catch(()=>null).then(m=>{if(TH.id!==v)return null;if(m)TH.man=m;else TH.manP=null;return m}))}
 function thName(key){const v=TH.man&&TH.man.clips[key];if(!v)return key+'.mp3';if(v.length<2)return v[0];
   let i=Math.floor(Math.random()*v.length);if(v[i]===TH.last[key])i=(i+1)%v.length;return TH.last[key]=v[i]}
-// ?v: Nach einem neuen Paket passen alte Dateien aus dem Browserspeicher nicht mehr zu den Zeiten im Manifest
-function thFile(name){const ab=TH.ab;return ab[name]||(ab[name]=fetch(TH.base+name+(TH.man?.version>1?'?v='+TH.man.version:'')).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(b=>{if(!b||!b.byteLength){delete ab[name];return null}return b}))}
+function thFile(name){const ab=TH.ab;return ab[name]||(ab[name]=fetch(TH.base+name+TH_V).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(b=>{if(!b||!b.byteLength){delete ab[name];return null}return b}))}
 function thBuf(name){
   if(TH.dec.has(name)){const b=TH.dec.get(name);TH.dec.delete(name);TH.dec.set(name,b);return b}
   const b=thFile(name).then(ab=>ab&&new Promise(res=>{try{const p=actx().decodeAudioData(ab.slice(0),res,()=>res(null));p&&p.catch&&p.catch(()=>res(null))}catch(e){res(null)}}))
