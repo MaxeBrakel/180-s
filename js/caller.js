@@ -94,7 +94,8 @@ const p3=n=>String(n).padStart(3,'0');
 function thManifest(){const v=TH.id;return TH.manP||(TH.manP=fetch(TH.base+'manifest.json').then(r=>r.ok?r.json():null).catch(()=>null).then(m=>{if(TH.id!==v)return null;if(m)TH.man=m;else TH.manP=null;return m}))}
 function thName(key){const v=TH.man&&TH.man.clips[key];if(!v)return key+'.mp3';if(v.length<2)return v[0];
   let i=Math.floor(Math.random()*v.length);if(v[i]===TH.last[key])i=(i+1)%v.length;return TH.last[key]=v[i]}
-function thFile(name){const ab=TH.ab;return ab[name]||(ab[name]=fetch(TH.base+name).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(b=>{if(!b||!b.byteLength){delete ab[name];return null}return b}))}
+// ?v: Nach einem neuen Paket passen alte Dateien aus dem Browserspeicher nicht mehr zu den Zeiten im Manifest
+function thFile(name){const ab=TH.ab;return ab[name]||(ab[name]=fetch(TH.base+name+(TH.man?.version>1?'?v='+TH.man.version:'')).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(b=>{if(!b||!b.byteLength){delete ab[name];return null}return b}))}
 function thBuf(name){
   if(TH.dec.has(name)){const b=TH.dec.get(name);TH.dec.delete(name);TH.dec.set(name,b);return b}
   const b=thFile(name).then(ab=>ab&&new Promise(res=>{try{const p=actx().decodeAudioData(ab.slice(0),res,()=>res(null));p&&p.catch&&p.catch(()=>res(null))}catch(e){res(null)}}))
@@ -112,13 +113,17 @@ async function thPreload(){
 const played=[];   // für Tests und Fehlersuche
 let thTok=0,thChain=Promise.resolve();
 const _stop=stop;
-stop=function(){const n=AC?AC.currentTime:0;for(const r of played)if(r.ctx&&r.end>n)r.end=Math.max(r.start,n);_stop()};
+stop=function(){const n=AC?AC.currentTime:0;for(const r of played)if(r.ctx&&r.end>n){r.end=Math.max(r.start,n);r.sp=Math.min(r.sp,r.end)}_stop()};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+// Der Hall läuft nach dem letzten Wort noch aus. Der nächste Satz beginnt kurz nach der Sprache (enden im Manifest) und darf in den Hall hinein,
+// Sprache liegt nie über Sprache. Dateien ohne Eintrag, etwa die 180 mit Publikum, laufen ganz aus.
+const LUFT=.12;let sprEnd=0,sfxEnd=0;   // Ende der Sprache und des letzten Geräuschs
 function thSchedule(b,it){const a=actx();if(a.state==='suspended')a.resume().catch?.(()=>{});
-  const now=a.currentTime;let t=now+.02;if(cur.length&&curEnd>now)t=curEnd+.1;
+  const now=a.currentTime;let t=Math.max(now+.02,sfxEnd>now?sfxEnd+.02:0);if(cur.length&&curEnd>now)t=Math.max(t,sprEnd+LUFT);
+  const sp=Math.min(b.duration,TH.man?.enden?.[it.file]??b.duration);
   const g=a.createGain();g.gain.value=SET.vol??1;g.connect(a.destination);
-  const s=a.createBufferSource();s.buffer=b;s.connect(g);s.start(t);cur.push(s);curEnd=t+b.duration;
-  played.push({ctx:true,key:it.key,file:it.file,start:t,end:t+b.duration});if(played.length>300)played.shift()}
+  const s=a.createBufferSource();s.buffer=b;s.connect(g);s.start(t);cur.push(s);curEnd=Math.max(cur.length>1?curEnd:0,t+b.duration);sprEnd=t+sp;
+  played.push({ctx:true,key:it.key,file:it.file,start:t,sp:t+sp,end:t+b.duration});if(played.length>300)played.shift()}
 async function thSpeak(it,gen){   // Rückfall: Computerstimme, wenn die Datei fehlt
   const w=left();if(w>0)await wait(w*1000+80);if(gen!==sayGen)return;
   played.push({text:it.text,at:Date.now()});_say(it.text,it.rate,it.pitch);
@@ -206,7 +211,7 @@ Object.assign(ACT,{
   cWipe:async()=>{if(!confirm('Alle Aufnahmen löschen?'))return;for(const k of Object.keys(clips))delete clips[k];try{await tx('readwrite',s=>s.clear())}catch{}studio()}});
 const done=()=>NEED.filter(k=>clips[k]).length;
 /* ---------- Stimme wählen ---------- */
-const VOICES=[['george','George, Englisch','Ruft wie auf der großen Bühne: „Game shot, and the first leg!“ Lädt beim ersten Spiel einmal rund 6 MB.'],
+const VOICES=[['george','George, Englisch','Ruft wie auf der großen Bühne: „Game shot, and the first leg!“ Lädt beim ersten Spiel einmal rund 4 MB.'],
   ['thorsten','Thorsten, Deutsch','Klare deutsche Ansagen. Lädt beim ersten Spiel einmal rund 3 MB.'],
   ['system','Systemstimme','Die Stimme deines Handys. Braucht keinen Download.'],
   ['own','Eigene Stimme','Deine Aufnahmen aus dem Caller-Studio.']];
@@ -253,7 +258,11 @@ const SFX={
   frage:(a,t)=>[[0,587],[.16,880]].forEach(([d,f])=>ton(a,t+d,f,.14)),
   camda:(a,t)=>[[0,523],[.13,784]].forEach(([d,f])=>ton(a,t+d,f,.14))};
 function ton(a,t,f,len){const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0008,t);g.gain.exponentialRampToValueAtTime(.4,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g).connect(a.destination);o.start(t);o.stop(t+len+.02)}
-sfx=function(k){if(!SET.sfx)return;const f=SFX[k];if(!f)return;try{const a=actx();if(a.state==='suspended')a.resume();f(a,a.currentTime+.005)}catch(e){}};
+// Geräusch und Ansage treten sich nicht auf die Füße: Die Ansage wartet das Klopfen ab. Die Töne (Kamera, Frage) warten bis 1,5 s auf das Ende der Sprache.
+const DAUER={tap:.02,hit:.1,miss:.1,leg:.27,camweg:.92,frage:.3,camda:.27};
+sfx=function(k){if(!SET.sfx)return;const f=SFX[k];if(!f)return;try{const a=actx();if(a.state==='suspended')a.resume();const n=a.currentTime;let t=n+.005;
+  if(/^(cam|frage)/.test(k)&&cur.length&&sprEnd>n&&sprEnd-n<1.5)t=sprEnd+.05;
+  f(a,t);sfxEnd=t+DAUER[k]}catch(e){}};
 
 window.Caller={numIds,parts,clips,NEED,LABEL,playSeq,stop:()=>stop(),trim,ready,thorsten:{preload:thPreload,play:thPlay,played,state:TH,on:thOn,busy:()=>left()>0}};
 })();
