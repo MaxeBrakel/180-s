@@ -14,7 +14,7 @@ vSummary=function(){const h=_vs.apply(this,arguments),w=G?.over!=null&&G.ps[G.ov
     let m=k.querySelector('.mscore');
     if(!m&&g&&G.mode==='cricket'){m=document.createElement('div');m.className='mscore num';m.textContent=`${w.sc} : ${g.sc}`;n.after(m)}   // Cricket: die Punkte
     if(m&&g){const[a,b]=m.textContent.split(' : ');m.innerHTML=`<b>${esc(a)}</b><i> : </i><span>${esc(b)}</span>`;m.style.setProperty('--zl',a.length+b.length)}
-    if(g){const e=document.createElement('div');e.className='si-g';e.innerHTML=`<div class="si-gf">${figur(g,'idle')}</div><p>${esc(g.name)}</p>`;k.append(e)}
+    if(g){const e=document.createElement('div');e.className='si-g';e.innerHTML=`<div class="si-gf">${figur(g,'idle')}</div><p>${esc(g.name)}</p>`;e.lastChild.style.setProperty('--wl',Math.max(...g.name.split(/[\s-]+/).map(x=>x.length)));k.append(e)}
     const d=document.createElement('div');d.append(t.content);return d.innerHTML}catch(e){console.warn('Siegerkarte',e);return h}};
 /* ---------- Auftritt ---------- */
 let fuer=null,uhr=0,ab=0;const DAUER=1500;
