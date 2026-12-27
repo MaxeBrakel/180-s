@@ -29,10 +29,14 @@ const NEU=['cel_tanz','cel_prost','cel_trikot','cel_mikro','cel_ritt','cel_pokal
 for(const c of CELS)if(!item(c.id))ITEMS.push({...c,t:'cel'});for(const n of NEU){const i=item(n);if(i)i.nurHier=true}
 const FREE=['cel_fist','cel_nod',...NEU];
 /* ---------- Jubel je Anlass ----------
-   Fünf Plätze in av.ju, durch Komma getrennt: immer, 180, hohes Finish, Matchgewinn, ab 100. Leer heißt wie immer */
+   Fünf Plätze in av.ju, durch Komma getrennt: immer, 180, hohes Finish, Matchgewinn, ab 100. Leer heißt wie immer, bei ab 100 heißt es abwechselnd */
 const ANLASS=[['Immer','Bei allem, was du nicht extra festlegst'],['180','Das Maximum'],['Finish','Hohes Finish oder Bull'],['Sieg','Match gewonnen'],['100+','Aufnahme ab 100 Punkten']];
 const plaetze=av=>{const l=typeof av?.ju==='string'?av.ju.split(','):[];return ANLASS.map((_,i)=>item(l[i])?.t==='cel'?l[i]:'')};
 const jubelVon=(p,a)=>{const l=plaetze(p.av);return[l[a],l[0],p.eq?.cel].find(x=>x&&p.own.includes(x)&&item(x)?.t==='cel')||'cel_fist'};
+/* Abwechselnd: alle eigenen Jubel in gemischter Folge, erst danach wieder von vorn, nie zweimal derselbe hintereinander */
+const FOLGE=new Map(),wechsel=(k,own)=>{const L=ITEMS.filter(i=>i.t==='cel'&&own.includes(i.id)).map(i=>i.id),f=FOLGE.get(k)||{l:[],z:''};f.l=f.l.filter(x=>L.includes(x));
+  if(!f.l.length){f.l=[...L];for(let i=f.l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[f.l[i],f.l[j]]=[f.l[j],f.l[i]]}if(f.l.length>1&&f.l[0]===f.z)f.l.push(f.l.shift())}
+  FOLGE.set(k,f);return f.z=f.l.shift()||'cel_fist'};
 function setzen(p,a,id){const l=plaetze(p.av);l[a]=l[a]===id&&a?'':id;const ju=l.join();p.av={...p.av};if(ju===',,,,')delete p.av.ju;else p.av.ju=ju;if(window.figurAblegen)figurAblegen(p);else saveP()}
 /* Bestehende und neue Profile bekommen die Gratis-Jubel */
 const fix=p=>{if(!p)return p;p.own=p.own||[];for(const f of FREE)if(!p.own.includes(f))p.own.push(f);p.eq=p.eq||{};const im=plaetze(p.av)[0];if(im&&p.own.includes(im))p.eq.cel=im;if(!p.eq.cel)p.eq.cel='cel_fist';return p};
@@ -162,8 +166,8 @@ const CROWN=`<svg viewBox="0 0 100 70" style="width:100%"><path d="M8 62 L4 16 L
 function playerLook(pt,a=0){
   if(pt.kind==='bot'){const b=BOTS[pt.bot];return{av:b.av,eq:{shirt:b.sh},cel:'cel_fist'}}
   // Gegner im Onlinespiel: seine Jubelwahl kommt mit der Figur, geprüft in cleanAv
-  const p=pt.kind==='p'?prof(pt.pid):null,nl=!p&&window.OnBild?.look(pt);if(nl){const l=plaetze(nl.av);return{...nl,cel:l[a]||l[0]||'cel_fist'}}
-  return p?{av:p.av,eq:p.eq,cel:jubelVon(p,a)}:{...Gaeste.figur(pt),cel:'cel_nod'};
+  const p=pt.kind==='p'?prof(pt.pid):null,nl=!p&&window.OnBild?.look(pt);if(nl){const l=plaetze(nl.av);return{...nl,cel:l[a]||(a===4?wechsel('n'+pt.name,[...FREE,...l]):l[0])||'cel_fist'}}
+  return p?{av:p.av,eq:p.eq,cel:a===4&&!plaetze(p.av)[4]?wechsel(p.id,p.own):jubelVon(p,a)}:{...Gaeste.figur(pt),cel:'cel_nod'};
 }
 /* Publikum als Schattenriss am unteren Rand. --laut (0 bis 1) hebt es an */
 const volk=(()=>{let h='';for(let i=0;i<17;i++){const x=i*25+(i*7%5)*2,k=.85+(i*5%4)*.1,l=i%3?-.5-(i%4)*.12:-.15,q=i%4?.45+(i%3)*.14:.12;const arm=w=>`<path d="M${x+Math.sign(w)*7} 58Q${x+Math.sign(w)*13} 44 ${(x+Math.sin(w)*34*k).toFixed(1)} ${(58-Math.cos(w)*44*k).toFixed(1)}" fill="none" stroke-width="7" stroke-linecap="round"/>`;h+=`<g style="animation-delay:-${(i*37%52)/100}s"><circle cx="${x}" cy="48" r="${(9*k).toFixed(1)}"/><path d="M${x-14} 110V72Q${x-14} 58 ${x} 58Q${x+14} 58 ${x+14} 72V110Z" stroke="none"/>${arm(l)}${arm(q)}</g>`}const g=`<svg viewBox="0 0 400 100" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${h}</svg>`;return`<div class="volk">${g+g}</div>`})();
@@ -237,7 +241,7 @@ itemPreview=function(it,p){if(it.t!=='cel')return _prev(it,p);const st=STYLE[it.
   return`<div class="cel-prev" style="--move:${st.move};--beat:${st.beat}"><div class="body">${avatarSvg(p?.av,p?.eq)}</div></div>`};
 const gilt=(p,a,id)=>a?plaetze(p.av)[a]===id:jubelVon(p,0)===id;
 /* Deine Jubel: vier farbige Kacheln, eine je Anlass */
-const tafel=p=>`<section class="ju-tafel"><h3>Dein Jubel je Anlass</h3><div>${[1,2,3,4].map(a=>{const id=jubelVon(p,a);return`<button data-act="celWahl" data-i="${a}" class="ju-${a}"><span>${itemPreview(item(id),p)}</span><b>${ANLASS[a][0]}</b><small>${esc(item(id).n)}</small></button>`}).join('')}</div></section>`;
+const tafel=p=>`<section class="ju-tafel"><h3>Dein Jubel je Anlass</h3><div>${[1,2,3,4].map(a=>{const id=jubelVon(p,a);return`<button data-act="celWahl" data-i="${a}" class="ju-${a}"><span>${itemPreview(item(id),p)}</span><b>${ANLASS[a][0]}</b><small>${a===4&&!plaetze(p.av)[4]?'Abwechselnd':esc(item(id).n)}</small></button>`}).join('')}</div></section>`;
 const _vShop=vShop;
 vShop=function(){let h=_vShop();if(shopCat==='cel')h=h.replace('<div class="shop">',()=>tafel(me())+'<div class="shop">');if(h.includes('data-v="cel"'))return h;return h.replace(/(data-v="title"[^>]*>Titel<\/button>)/,`$1<button data-act="shopcat" data-v="cel" aria-pressed="${shopCat==='cel'}">Jubel</button>`)};
 const _modal=itemModal;
@@ -258,5 +262,5 @@ ACT.celLeer=el=>{const p=me(),a=+el.dataset.i,l=plaetze(p.av);if(a&&l[a])setzen(
 ACT.celTempo=el=>{const m=window.celSchau;if(!m)return;const an=el.getAttribute('aria-pressed')!=='true';el.setAttribute('aria-pressed',an);const t=m.uhr();m.tempo=an?.35:1;m.play(m.anim,t)};
 /* Auswahl für einen Anlass: nur was dir gehört */
 ACT.celWahl=el=>{const p=me(),a=+el.dataset.i,l=plaetze(p.av),A=ANLASS[a];if(!A)return;const L=ITEMS.filter(i=>i.t==='cel'&&p.own.includes(i.id));
-  openModal(`<h2>Jubel für ${esc(A[0])}</h2><p class="soft" style="margin:4px 0 14px">${esc(A[1])}.</p>${a?`<button class="btn-ghost ju-wie" data-act="celLeer" data-i="${a}" aria-pressed="${!l[a]}">Wie immer: ${esc(item(jubelVon(p,0)).n)}</button>`:''}<div class="ju-wahl">${L.map(i=>`<button data-act="celFuer" data-w="1" data-i="${a}" data-id="${i.id}" aria-pressed="${gilt(p,a,i.id)}" style="--c:${STYLE[i.id]?.col}"><span>${itemPreview(i,p)}</span><b>${esc(i.n)}</b></button>`).join('')}</div>`)};
+  openModal(`<h2>Jubel für ${esc(A[0])}</h2><p class="soft" style="margin:4px 0 14px">${esc(A[1])}.${a===4?' Lass sie wechseln oder nimm einen, der immer kommt.':''}</p>${a?`<button class="btn-ghost ju-wie" data-act="celLeer" data-i="${a}" aria-pressed="${!l[a]}">${a===4?'Abwechselnd, jedes Mal ein anderer':'Wie immer: '+esc(item(jubelVon(p,0)).n)}</button>`:''}<div class="ju-wahl">${L.map(i=>`<button data-act="celFuer" data-w="1" data-i="${a}" data-id="${i.id}" aria-pressed="${gilt(p,a,i.id)}" style="--c:${STYLE[i.id]?.col}"><span>${itemPreview(i,p)}</span><b>${esc(i.n)}</b></button>`).join('')}</div>`)};
 })();
