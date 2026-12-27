@@ -1,0 +1,12 @@
+/* 180's Bilanz gegen Freunde: Zeile im Ergebnis, Liste im Verlauf, direkter Vergleich (js/bilanz.js) */
+#app .bi-z{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:8px 14px;border:0;border-radius:var(--b-r-btn);background:var(--b-surface);color:var(--b-sisal);font:500 17px/1.25 var(--f-body);text-align:left;text-transform:none;letter-spacing:0;justify-content:flex-start}
+.bi-z>span{flex:1;min-width:0;display:block;overflow-wrap:anywhere}.bi-z small{display:block;font-size:14px;line-height:1.3;color:var(--b-sisal-2)}.bi-z b{font-weight:700;color:var(--b-chalk)}.bi-z>svg{flex:none}
+#app .bi-r{width:100%;text-align:left;text-transform:none;letter-spacing:0}
+.bi-r>i{flex:none;width:40px;height:40px}.bi-r>i>*{display:block;width:100%;height:100%}.bi-r .grow{min-width:0}.bi-r .grow>b{overflow-wrap:anywhere}
+.bi-r>strong{flex:none;font:400 26px/1 var(--f-disp)}
+.bi-k{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin:14px 0 16px}
+.bi-k>div{min-width:0;text-align:center}.bi-k i{display:block;width:84px;height:84px;margin:0 auto 6px}.bi-k i>*{display:block;width:100%;height:100%}.bi-k b{display:block;font-size:17px;line-height:1.2;overflow-wrap:anywhere}
+.bi-k>strong{font:400 clamp(44px,15vw,64px)/1 var(--f-disp);white-space:nowrap}
+.bi-t{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 10px}.bi-t td,.bi-t th{padding:10px 4px;border-top:1px solid var(--b-wire);text-align:center}
+.bi-t td{font:400 26px/1 var(--f-disp)}.bi-t th{font:500 15px/1.2 var(--f-body);text-transform:none;letter-spacing:0;color:var(--b-sisal-2)}.bi-t .best{color:var(--b-gruen-t)}
+.bi-h{margin:8px 0 14px;font-size:14px}.bi-s{flex:none;font-size:14px;color:var(--b-sisal-2)}

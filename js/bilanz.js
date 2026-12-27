@@ -1,0 +1,69 @@
+/* 180's Bilanz gegen Freunde: Wer führt gegen wen? Eigener kleiner Speicher (180.bilanz), nur auf diesem Gerät, je Profil.
+   Zählt: X01 und Cricket zu zweit gegen einen Menschen, vor Ort und online, zu Ende gespielt und von beiden mit mindestens einem Treffer.
+   Zählt nicht: Bots, Runden ab drei Spielern, Training, Aufgeben. Ein Freund wird am Namen erkannt, Groß und Klein ist egal.
+   Aus dem alten Verlauf kommen Sieg und Niederlage einmalig dazu. Schnitt und Doppelquote stehen dort nur für einen selbst, sie zählen darum erst ab jetzt.
+   Geht hier etwas schief, läuft das Spiel ungestört weiter. */
+(function(){
+const KEY='180.bilanz',MAX=1000,ja=(f,d)=>{try{return f()}catch(e){console.warn('Bilanz',e);return d}};
+const obj=o=>!!o&&typeof o==='object'&&!Array.isArray(o),klein=n=>String(n||'').trim().toLowerCase(),nr=v=>Number.isFinite(v)&&v>0?v:0;
+/* ---------- Speicher: {v:1,p:{Profil:{alt:1,s:[Spiel]}}}, Spiel: t Beginn, n Name, w gewonnen, i ich und g Gegner je [Punkte, Pfeile, Doppel getroffen, Doppel versucht] ---------- */
+let D=null;
+const werte=a=>Array.isArray(a)&&a.length===4?a.map(nr):null;
+const spiel=s=>obj(s)&&Number.isFinite(s.t)&&typeof s.n==='string'&&klein(s.n)?{t:s.t,n:s.n.slice(0,60),w:s.w?1:0,...(werte(s.i)&&werte(s.g)?{i:werte(s.i),g:werte(s.g)}:{})}:null;
+function lies(){if(D)return D;let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
+  D={v:1,p:{}};if(obj(o)&&o.v===1&&obj(o.p))for(const[k,e]of Object.entries(o.p))if(obj(e)&&Array.isArray(e.s))D.p[k]={alt:e.alt?1:0,s:e.s.map(spiel).filter(Boolean).slice(-MAX)};return D}
+// Bewusst nicht store.set: Das wirft bei vollem Speicher „Rückgängig“ weg und meldet sich. Dann lebt die Bilanz eben bis zum Neuladen
+const sichern=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch{}};
+const BOT=new Set();const bots=()=>{if(!BOT.size)for(const b of BOTS)if(b)for(const n of[b.n,...(b.namen||[])])BOT.add(klein(n));return BOT};
+// Ein Bot im alten Verlauf ist nur am Namen zu erkennen. Bei Namensgleichheit hing die App „(Bot)“ an
+const istBot=n=>bots().has(klein(n))||/\(bot\)$/i.test(n.trim());
+function von(p){const d=lies(),e=d.p[p.id]||(d.p[p.id]={alt:0,s:[]});
+  if(!e.alt){e.alt=1;const a=(p.hist||[]).filter(h=>['x01','cricket'].includes(h.mode)&&typeof h.vs==='string'&&h.vs.trim()&&!h.vs.includes(', ')&&!istBot(h.vs)&&['Sieg','Niederlage'].includes(h.res)).map(h=>spiel({t:h.t,n:h.vs,w:h.res==='Sieg'})).filter(Boolean);
+    e.s=[...a,...e.s].sort((x,y)=>x.t-y.t).slice(-MAX);sichern()}
+  return e}
+/* ---------- Eintragen ---------- */
+const mensch=q=>q&&q.kind!=='bot';
+function zaehlt(g){if(!g||g.over==null||!['x01','cricket'].includes(g.mode)||g.ps.length!==2||!g.ps.every(mensch)||klein(g.ps[0].name)===klein(g.ps[1].name))return false;
+  if(![0,1].every(i=>g.log.some(d=>d.p===i&&d.m>0)))return false;if(g.mode!=='x01')return!g.online?.out?.length;
+  const w=g.ps[g.over],o=g.o;return o.sets?(w.sets||0)>=o.sets:w.legs>=(o.legs||1)}   // online kann ein Spiel auch durch Aufgeben enden
+const zahlen=(g,i)=>{if(g.mode!=='x01')return[0,0,0,0];const s=gameStats(g,i);return[s.pts,s.darts,s.coH,s.coA]};
+const raus=t=>{const d=lies();for(const k in d.p)d.p[k].s=d.p[k].s.filter(s=>s.t!==t)};
+function eintragen(g){if(!zaehlt(g))return;raus(g.t0);   // Der Beginn ist die Kennung: Nach einer Korrektur ersetzt das Spiel seinen Eintrag
+  g.ps.forEach((q,i)=>{const p=q.kind==='p'&&prof(q.pid);if(p)von(p).s.push({t:g.t0,n:String(g.ps[1-i].name).slice(0,60),w:g.over===i?1:0,i:zahlen(g,i),g:zahlen(g,1-i)})});
+  for(const e of Object.values(D.p))e.s=e.s.slice(-MAX);sichern()}
+const _fin=finishGame;
+finishGame=function(){const g=G,neu=!!g&&!g.rec;
+  if(neu)ja(()=>g.ps.forEach(q=>{const p=q.kind==='p'&&prof(q.pid);if(p)von(p)}));   // Alten Verlauf holen, bevor dieses Spiel selbst darin steht
+  const r=_fin.apply(this,arguments);if(neu)ja(()=>eintragen(g));return r};
+// Siegpfeil zurückgenommen: Das Spiel läuft wieder und zählt erst, wenn es noch einmal zu Ende geht
+const _undo=undo;undo=function(){const war=G&&G.over!=null?G.t0:null,r=_undo.apply(this,arguments);if(war!==null&&G&&G.over==null&&G.t0===war)ja(()=>{raus(war);sichern()});return r};
+/* ---------- Auswerten ---------- */
+const summe=(L,k)=>L.reduce((a,s)=>s[k]?a.map((v,j)=>v+s[k][j]):a,[0,0,0,0]);
+function gegen(p,name){const n=klein(name),L=von(p).s.filter(s=>klein(s.n)===n);if(!L.length)return null;const w=L.reduce((a,s)=>a+s.w,0),z=L.filter(s=>s.i&&s.i[1]&&s.g[1]);
+  return{n:L.at(-1).n,s:L,w,l:L.length-w,i:summe(z,'i'),g:summe(z,'g'),z:z.length}}
+const alle=p=>[...new Set(von(p).s.map(s=>klein(s.n)))].map(n=>gegen(p,n)).sort((a,b)=>b.s.at(-1).t-a.s.at(-1).t);
+const stand=(b,p)=>{const ich=p===me();return b.w===b.l?`<b>${b.w} zu ${b.l}</b>, unentschieden`:b.w>b.l?`${ich?'Du führst':esc(p.name)+' führt'} <b>${b.w} zu ${b.l}</b>`:`${esc(b.n)} führt <b>${b.l} zu ${b.w}</b>`};
+/* ---------- Zeile im Ergebnis ---------- */
+function hier(){if(!zaehlt(G))return null;const m=me(),i=G.ps.findIndex(q=>q.kind==='p'&&q.pid===m?.id),k=i>=0?i:G.ps.findIndex(q=>q.kind==='p'&&prof(q.pid));if(k<0)return null;
+  const p=prof(G.ps[k].pid),b=gegen(p,G.ps[1-k].name);return b&&b.s.some(s=>s.t===G.t0)?{p,b}:null}
+const _vs=vSummary;
+vSummary=function(){const h=_vs.apply(this,arguments);return ja(()=>{const x=hier(),i=h.indexOf('</section>');if(!x||i<0)return h;
+  return h.slice(0,i+10)+`<button class="bi-z" data-act="bilanz" data-p="${esc(x.p.id)}" data-n="${esc(x.b.n)}"><span><small>Bilanz gegen ${esc(x.b.n)}</small><span>${stand(x.b,x.p)}</span></span>${ICON('chevron-right',20)}</button>`+h.slice(i+10)},h)};
+/* ---------- Liste im Verlauf ---------- */
+const figur=n=>{const p=P.find(q=>klein(q.name)===klein(n)),f=p||Gaeste.figur({kind:'g',name:n});return avatarSvg(f.av,f.eq)};
+const reihe=(b,p)=>`<button class="li bi-r" data-act="bilanz" data-p="${esc(p.id)}" data-n="${esc(b.n)}"><i>${figur(b.n)}</i><div class="grow"><b>${esc(b.n)}</b><small>${mz(b.s.length,'Spiel','Spiele')} zu zweit</small></div><strong${b.w>b.l?' class="vorn"':''} aria-label="${b.w} zu ${b.l}">${b.w} : ${b.l}</strong></button>`;
+const _vp=vProfile;
+vProfile=function(){const h=_vp.apply(this,arguments);if(profTab!=='hist')return h;return ja(()=>{const p=me(),L=p?alle(p):[];if(!L.length)return h;const i=h.indexOf('<div class="list">');if(i<0)return h;
+  return h.slice(0,i)+`<h2 class="fa-h">Bilanz gegen Freunde</h2><div class="list bi-l">${L.map(b=>reihe(b,p)).join('')}</div><h2 class="fa-h">Letzte Spiele</h2>`+h.slice(i)},h)};
+/* ---------- Direkter Vergleich ---------- */
+const eins=a=>a[1]?a[0]/a[1]*3:null,dq=a=>a[3]?a[2]/a[3]*100:null;
+ACT.bilanz=el=>{const p=prof(el.dataset.p),b=p&&gegen(p,el.dataset.n);if(!b)return;const ich=p===me()?'Du':p.name;
+  const zeile=(t,x,y,f)=>`<tr><td${x!=null&&(y==null||x>y)?' class="best"':''}>${x==null?'–':f(x)}</td><th scope="row">${t}</th><td${y!=null&&(x==null||y>x)?' class="best"':''}>${y==null?'–':f(y)}</td></tr>`;
+  const letzte=b.s.slice(-5).reverse();
+  openModal(`<h2>Bilanz gegen ${esc(b.n)}</h2><div class="bi-k"><div><i>${avatarSvg(p.av,p.eq)}</i><b>${esc(ich)}</b></div><strong aria-label="${b.w} zu ${b.l}">${b.w} : ${b.l}</strong><div><i>${figur(b.n)}</i><b>${esc(b.n)}</b></div></div>
+    ${b.z?`<table class="bi-t">${zeile('Schnitt',eins(b.i),eins(b.g),v=>dec(v))}${zeile('Doppelquote',dq(b.i),dq(b.g),v=>Math.round(v)+'\u00a0%')}</table>${b.z<b.s.length?`<p class="soft bi-h">Schnitt und Doppelquote aus ${mz(b.z,'Spiel','Spielen')}. Ältere Spiele zählen nur als Sieg oder Niederlage.</p>`:''}`:`<p class="soft bi-h">Schnitt und Doppelquote stehen hier nach eurem nächsten 501.</p>`}
+    <h3>${letzte.length>1?`Die letzten ${letzte.length} Spiele`:'Letztes Spiel'}</h3><div class="list">${letzte.map(s=>`<div class="li"><div class="grow"><b>${esc(s.w?ich:b.n)} ${s.w&&ich==='Du'?'gewinnst':'gewinnt'}</b><small>${new Date(s.t).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}</small></div>${s.i&&s.i[1]?`<span class="bi-s">Schnitt ${dec(eins(s.i))} : ${dec(eins(s.g))}</span>`:''}</div>`).join('')}</div>
+    <p class="soft bi-h">Gezählt wird auf diesem Gerät: Spiele zu zweit, zu Ende gespielt.</p>`)};
+window.Bilanz={alle,gegen,zaehlt,eintragen,neu:()=>{D=null}};
+if(view==='summary')go('summary');
+})();
