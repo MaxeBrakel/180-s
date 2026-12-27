@@ -22,7 +22,13 @@ k=await sag(()=>callScore(60),1);ok(k.join()==='s060','60 wird angesagt',k);
 k=await sag(()=>callScore(180),1);ok(k.join()==='s180','180 wird angesagt',k);
 k=await sag(()=>callScore(0),1);ok(k.join()==='noscore','keine Punkte: No score',k);
 k=await sag(()=>{Caller.thorsten.state.leg=G.leg;callScore(85);say(cur().name+', du brauchst 121',undefined,undefined,true)},2);ok(k.join()==='s085,n121','nach der Punktzahl folgt You require 121',k);
-const t=await p.evaluate(()=>Caller.thorsten.played.map(x=>[x.start,x.end]));ok(t.length===2&&t[1][0]>=t[0][1],'beide überlappen nicht',t);
+const t=await p.evaluate(()=>Caller.thorsten.played.map(x=>[x.start,x.sp,x.end]));ok(t.length===2&&t[1][0]>=t[0][1]&&t[0][1]<t[0][2],'Sprache liegt nicht über Sprache',t);
+ok(t.length===2&&t[1][0]-t[0][1]<.75,'der Rest folgt ohne tote Pause',t);
+{const n=await p.evaluate(async()=>{Caller.thorsten.played.length=0;Caller.thorsten.play([{key:'s100'},{key:'n032'}],false);const t0=Date.now();while(Caller.thorsten.played.length<2&&Date.now()-t0<9000)await new Promise(r=>setTimeout(r,30));return Caller.thorsten.played.map(x=>[x.start,x.sp,x.end])});
+  ok(n.length===2&&n[1][0]-n[0][1]>=.1&&n[1][0]-n[0][1]<.15&&n[1][0]<n[0][2],'100 und You require 32: 0,12 s nach dem letzten Wort, in den Hall hinein',n)}
+{const M=JSON.parse(fs.readFileSync(__dirname+'/../audio/caller/george/manifest.json')),f=[...new Set(Object.values(M.clips).flat())].filter(x=>x!=='s180.mp3');
+  ok(f.every(x=>M.enden[x]>.2&&M.enden[x]<2.1)&&!M.enden['s180.mp3'],'Ende der Sprache je Datei, keine über 2,1 s',f.filter(x=>!(M.enden[x]>.2&&M.enden[x]<2.1)))}
+{const n=await p.evaluate(async()=>{hush();await new Promise(r=>setTimeout(r,150));Caller.thorsten.played.length=0;const a=AC.currentTime;sfx('leg');Caller.thorsten.play([{key:'leg2'}],false);const t0=Date.now();while(!Caller.thorsten.played.length&&Date.now()-t0<9000)await new Promise(r=>setTimeout(r,30));return Caller.thorsten.played[0].start-a});ok(n>=.27,'Game shot wartet die drei Klopfer ab',n)}
 // Die 180 ist länger als die anderen Ansagen: der Rest wartet, die nächste Punktzahl bricht sie sofort ab
 k=await sag(()=>{Caller.thorsten.state.leg=G.leg;callScore(180);say(cur().name+', du brauchst 121',undefined,undefined,true)},2);ok(k.join()==='s180,n121','nach der 180 folgt You require 121',k);
 {const z=await p.evaluate(()=>Caller.thorsten.played.map(x=>[x.start,x.end]));ok(z.length===2&&z[1][0]>=z[0][1]&&z[0][1]-z[0][0]>4,'die 180 läuft ganz aus, erst dann die nächste Ansage',z)}
@@ -43,6 +49,6 @@ await p.reload();await p.waitForFunction(()=>window.Caller);ok(await p.evaluate(
 await p.evaluate(()=>ACT.callerPick());await p.click('[data-act=cVoice][data-v=george]');await p.waitForTimeout(500);ok(await p.evaluate(()=>Caller.thorsten.state.id+Caller.thorsten.state.man?.voice)==='georgeGeorge','und zurück auf George');
 ok(!p.errs.length,'keine Seitenfehler',p.errs);
 p=await seite({voice:true,sfx:true,mini:true,cv:'system'});ok(!await p.evaluate(()=>Caller.thorsten.on()),'wer die Systemstimme gewählt hat, behält sie');
-p=await seite({voice:true,sfx:true,mini:true});await p.route('**/s045*.mp3',r=>r.abort());await p.evaluate(()=>startGame('x01',{start:501,out:2,legs:1,bo:0},[{kind:'human',name:'Tom'},{kind:'human',name:'Kim'}]));await keys(p,1);
+p=await seite({voice:true,sfx:true,mini:true});await p.route('**/s045*.mp3*',r=>r.abort());await p.evaluate(()=>startGame('x01',{start:501,out:2,legs:1,bo:0},[{kind:'human',name:'Tom'},{kind:'human',name:'Kim'}]));await keys(p,1);
 await leer(p);await p.evaluate(()=>{Caller.thorsten.state.ab={};Caller.thorsten.state.dec.clear();callScore(45)});k=await keys(p,1);ok(k.join()==='45','fehlende Datei: Computerstimme springt ein',k);
 await b.close();process.exit(fails?1:0)})();

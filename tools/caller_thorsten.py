@@ -176,8 +176,18 @@ for r in [x for x in range(1, 171) if x not in FIN]:
 if SHARD:
     sys.exit(0)
 size = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT) if f.endswith('.mp3'))
-man = {'voice': 'Thorsten', 'model': 'de_DE-thorsten-high (Piper, Datensatz CC0)', 'version': 1,
-       'bytes': size, 'clips': clips}
+# Ende der Sprache bei Ansagen mit Hall: der nächste Satz darf in den Ausklang hinein beginnen (js/caller.js)
+def ende(f):
+    d = float(S.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', os.path.join(OUT, f)],
+                    capture_output=True, text=True, check=True).stdout)
+    return round(d - 0.47, 2)
+
+
+BIG = {'leg', 'set', 'match'}
+enden = {f: ende(f) for k, v in clips.items() for f in v if k in BIG or (k[0] == 's' and k[1:].isdigit() and int(k[1:]) >= 140)}
+man = {'voice': 'Thorsten', 'model': 'de_DE-thorsten-high (Piper, Datensatz CC0)', 'version': 2,
+       'bytes': size, 'clips': clips, 'enden': enden}
+# Lautheit angeglichen mit tools/mp3laut.py, je Datei in Schritten von 1,5 dB (Ziel ruhig -11,5, ab 100 -11, ab 140 -10,5)
 with open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8') as f:
     json.dump(man, f, ensure_ascii=False, separators=(',', ':'))
 print(len(clips), 'Ansagen,', sum(len(v) for v in clips.values()), 'Dateien,', round(size / 1e6, 2), 'MB')
