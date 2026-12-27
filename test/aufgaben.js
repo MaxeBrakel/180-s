@@ -75,7 +75,7 @@ await teil('Coach-Tagesplan',async()=>{const p=await start();const plan=()=>p.ev
 
 await teil('Diese Woche',async()=>{S.q.find(q=>q.id==='w_ton').goal=5;const p=await start();const zeile=()=>p.evaluate(()=>{const e=document.querySelector('.hub-woche .klapp');return e&&{n:document.querySelectorAll('.hub-woche').length,offen:e.open,text:e.querySelector('summary').innerText.replace(/\s+/g,' '),h:e.querySelector('summary').getBoundingClientRect().height,in:!!e.closest('.hub-tasks')}});
   await heim(p);let z=await zeile();ok(z?.n===1&&z.in&&!z.offen&&/Diese Woche 0 von 2/i.test(z.text)&&z.h>=44,'eine zugeklappte Zeile unter Heute',z);await bild(p,'woche-zu');
-  await p.locator('.hub-woche summary').click();const t=await p.innerText('.hub-woche');ok(/Wirf 20× 100 oder mehr/i.test(t)&&/\+250/.test(t)&&/1\.000 Pfeile/i.test(t),'aufgeklappt stehen die Aufgaben mit Münzen da',t);await bild(p,'woche-auf');
+  await p.locator('.hub-woche summary').click();const t=await p.innerText('.hub-woche');ok(/Wirf 20× 100 oder mehr/i.test(t)&&/\+250/.test(t)&&/1\.000 Pfeile/i.test(t),'aufgeklappt stehen die Aufgaben mit Münzen da',t);await bild(p,'woche-auf');await p.waitForTimeout(100);
   await heim(p);ok((await zeile()).offen,'offen bleibt offen');await p.locator('.hub-woche summary').click();await p.waitForTimeout(100);await heim(p);ok(!(await zeile()).offen,'zu bleibt zu');
   await spiel(p);await ruhe(p);await heim(p);z=await zeile();ok(z.offen&&/1 von 2/.test(z.text)&&/Erledigt/i.test(await p.innerText('.hub-woche')),'frisch geschafft: einmal von selbst offen',z);await bild(p,'woche-geschafft');
   if(O)for(const[w,h]of[[320,568],[844,390],[768,1024],[1280,800]]){await p.setViewportSize({width:w,height:h});await heim(p);await bild(p,'woche-'+w)}
