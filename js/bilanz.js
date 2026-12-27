@@ -1,24 +1,29 @@
 /* 180's Bilanz gegen Freunde: Wer führt gegen wen? Eigener kleiner Speicher (180.bilanz), nur auf diesem Gerät, je Profil.
    Zählt: X01 und Cricket zu zweit gegen einen Menschen, vor Ort und online, zu Ende gespielt und von beiden mit mindestens einem Treffer.
-   Zählt nicht: Bots, Runden ab drei Spielern, Training, Aufgeben. Ein Freund wird am Namen erkannt, Groß und Klein ist egal.
-   Aus dem alten Verlauf kommen Sieg und Niederlage einmalig dazu. Schnitt und Doppelquote stehen dort nur für einen selbst, sie zählen darum erst ab jetzt.
+   Zählt nicht: Bots, Runden ab drei Spielern, Training, Aufgeben. Wer ein Profil auf diesem Gerät hat, wird daran erkannt und darf sich umbenennen, Gäste am Namen (Groß und Klein ist egal).
+   Aus dem alten Verlauf kommen Sieg und Niederlage einmalig dazu, auch von Spielen, die online durch Aufgeben endeten: Das steht dort nicht dabei. Heißt jemand dort wie ein Bot,
+   ist nicht zu erkennen, wer es war. Das Spiel wird aufgehoben (f:1) und zählt erst mit, wenn feststeht, dass es ein Mensch ist. Schnitt und Doppelquote stehen dort nur für einen selbst, sie zählen darum erst ab jetzt.
    Geht hier etwas schief, läuft das Spiel ungestört weiter. */
 (function(){
 const KEY='180.bilanz',MAX=1000,ja=(f,d)=>{try{return f()}catch(e){console.warn('Bilanz',e);return d}};
 const obj=o=>!!o&&typeof o==='object'&&!Array.isArray(o),klein=n=>String(n||'').trim().toLowerCase(),nr=v=>Number.isFinite(v)&&v>0?v:0;
-/* ---------- Speicher: {v:1,p:{Profil:{alt:1,s:[Spiel]}}}, Spiel: t Beginn, n Name, w gewonnen, i ich und g Gegner je [Punkte, Pfeile, Doppel getroffen, Doppel versucht] ---------- */
+/* ---------- Speicher: {v:1,p:{Profil:{alt:1,s:[Spiel]}}}, Spiel: t Beginn, n Name, w gewonnen, k Profil des Gegners, f fraglich, i ich und g Gegner je [Punkte, Pfeile, Doppel getroffen, Doppel versucht] ---------- */
 let D=null;
 const werte=a=>Array.isArray(a)&&a.length===4?a.map(nr):null;
-const spiel=s=>obj(s)&&Number.isFinite(s.t)&&typeof s.n==='string'&&klein(s.n)?{t:s.t,n:s.n.slice(0,60),w:s.w?1:0,...(werte(s.i)&&werte(s.g)?{i:werte(s.i),g:werte(s.g)}:{})}:null;
+const spiel=s=>obj(s)&&Number.isFinite(s.t)&&typeof s.n==='string'&&klein(s.n)?{t:s.t,n:s.n.slice(0,60),w:s.w?1:0,...(typeof s.k==='string'?{k:s.k}:{}),...(s.f?{f:1}:{}),...(werte(s.i)&&werte(s.g)?{i:werte(s.i),g:werte(s.g)}:{})}:null;
 function lies(){if(D)return D;let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
   D={v:1,p:{}};if(obj(o)&&o.v===1&&obj(o.p))for(const[k,e]of Object.entries(o.p))if(obj(e)&&Array.isArray(e.s))D.p[k]={alt:e.alt?1:0,s:e.s.map(spiel).filter(Boolean).slice(-MAX)};return D}
 // Bewusst nicht store.set: Das wirft bei vollem Speicher „Rückgängig“ weg und meldet sich. Dann lebt die Bilanz eben bis zum Neuladen
 const sichern=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch{}};
 const BOT=new Set();const bots=()=>{if(!BOT.size)for(const b of BOTS)if(b)for(const n of[b.n,...(b.namen||[])])BOT.add(klein(n));return BOT};
-// Ein Bot im alten Verlauf ist nur am Namen zu erkennen. Bei Namensgleichheit hing die App „(Bot)“ an
-const istBot=n=>bots().has(klein(n))||/\(bot\)$/i.test(n.trim());
+const wieBot=n=>bots().has(klein(n)),pid=n=>P.find(q=>klein(q.name)===klein(n))?.id;
+// Bots meiden die Namen der Profile. Ein Gast mit diesem Namen in der letzten Runde ist auch ein Mensch
+const sicher=n=>!wieBot(n)||!!pid(n)||!!SETUP?.parts?.some(q=>q.kind==='g'&&klein(q.name)===klein(n));
+// Hat kürzlich ein Bot so geheißen, bleibt offen, von wem die alten Spiele sind
+const warBot=n=>Object.values(store.get('botNamen',null)||{}).some(l=>Array.isArray(l)&&l.some(x=>klein(x)===klein(n)));
+const heisst=s=>s.k&&prof(s.k)?.name||s.n;
 function von(p){const d=lies(),e=d.p[p.id]||(d.p[p.id]={alt:0,s:[]});
-  if(!e.alt){e.alt=1;const a=(p.hist||[]).filter(h=>['x01','cricket'].includes(h.mode)&&typeof h.vs==='string'&&h.vs.trim()&&!h.vs.includes(', ')&&!istBot(h.vs)&&['Sieg','Niederlage'].includes(h.res)).map(h=>spiel({t:h.t,n:h.vs,w:h.res==='Sieg'})).filter(Boolean);
+  if(!e.alt){e.alt=1;const a=(p.hist||[]).filter(h=>['x01','cricket'].includes(h.mode)&&typeof h.vs==='string'&&h.vs.trim()&&!h.vs.includes(', ')&&!/\(bot\)$/i.test(h.vs.trim())&&['Sieg','Niederlage'].includes(h.res)).map(h=>{const k=pid(h.vs);return spiel({t:h.t,n:h.vs,w:h.res==='Sieg',f:!sicher(h.vs),...(k&&k!==p.id?{k}:{})})}).filter(Boolean);
     e.s=[...a,...e.s].sort((x,y)=>x.t-y.t).slice(-MAX);sichern()}
   return e}
 /* ---------- Eintragen ---------- */
@@ -29,7 +34,9 @@ function zaehlt(g){if(!g||g.over==null||!['x01','cricket'].includes(g.mode)||g.p
 const zahlen=(g,i)=>{if(g.mode!=='x01')return[0,0,0,0];const s=gameStats(g,i);return[s.pts,s.darts,s.coH,s.coA]};
 const raus=t=>{const d=lies();for(const k in d.p)d.p[k].s=d.p[k].s.filter(s=>s.t!==t)};
 function eintragen(g){if(!zaehlt(g))return;raus(g.t0);   // Der Beginn ist die Kennung: Nach einer Korrektur ersetzt das Spiel seinen Eintrag
-  g.ps.forEach((q,i)=>{const p=q.kind==='p'&&prof(q.pid);if(p)von(p).s.push({t:g.t0,n:String(g.ps[1-i].name).slice(0,60),w:g.over===i?1:0,i:zahlen(g,i),g:zahlen(g,1-i)})});
+  g.ps.forEach((q,i)=>{const p=q.kind==='p'&&prof(q.pid),o=g.ps[1-i];if(!p)return;const e=von(p),n=String(o.name).slice(0,60);
+    if(!warBot(n))for(const s of e.s)if(s.f&&klein(s.n)===klein(n))delete s.f;   // Jetzt steht fest: Das ist ein Mensch
+    e.s.push({t:g.t0,n,w:g.over===i?1:0,...(o.kind==='p'?{k:o.pid}:{}),i:zahlen(g,i),g:zahlen(g,1-i)})});
   for(const e of Object.values(D.p))e.s=e.s.slice(-MAX);sichern()}
 const _fin=finishGame;
 finishGame=function(){const g=G,neu=!!g&&!g.rec;
@@ -37,15 +44,17 @@ finishGame=function(){const g=G,neu=!!g&&!g.rec;
   const r=_fin.apply(this,arguments);if(neu)ja(()=>eintragen(g));return r};
 // Siegpfeil zurückgenommen: Das Spiel läuft wieder und zählt erst, wenn es noch einmal zu Ende geht
 const _undo=undo;undo=function(){const war=G&&G.over!=null?G.t0:null,r=_undo.apply(this,arguments);if(war!==null&&G&&G.over==null&&G.t0===war)ja(()=>{raus(war);sichern()});return r};
+// Ein gelöschter Spieler nimmt seine Bilanz mit. Beim Abmelden bleibt sie liegen, dann ist das Profil nur geparkt
+const _del=ACT.delprof;ACT.delprof=function(){const id=me()?.id,r=_del.apply(this,arguments);if(id&&!P.some(q=>q.id===id))ja(()=>{delete lies().p[id];sichern()});return r};
 /* ---------- Auswerten ---------- */
 const summe=(L,k)=>L.reduce((a,s)=>s[k]?a.map((v,j)=>v+s[k][j]):a,[0,0,0,0]);
-function gegen(p,name){const n=klein(name),L=von(p).s.filter(s=>klein(s.n)===n);if(!L.length)return null;const w=L.reduce((a,s)=>a+s.w,0),z=L.filter(s=>s.i&&s.i[1]&&s.g[1]);
-  return{n:L.at(-1).n,s:L,w,l:L.length-w,i:summe(z,'i'),g:summe(z,'g'),z:z.length}}
-const alle=p=>[...new Set(von(p).s.map(s=>klein(s.n)))].map(n=>gegen(p,n)).sort((a,b)=>b.s.at(-1).t-a.s.at(-1).t);
+function gegen(p,name){const n=klein(name),L=von(p).s.filter(s=>!s.f&&klein(heisst(s))===n);if(!L.length)return null;const w=L.reduce((a,s)=>a+s.w,0),z=L.filter(s=>s.i&&s.i[1]&&s.g[1]);
+  return{n:heisst(L.at(-1)),s:L,w,l:L.length-w,i:summe(z,'i'),g:summe(z,'g'),z:z.length}}
+const alle=p=>[...new Set(von(p).s.filter(s=>!s.f).map(s=>klein(heisst(s))))].map(n=>gegen(p,n)).sort((a,b)=>b.s.at(-1).t-a.s.at(-1).t);
 const stand=(b,p)=>{const ich=p===me();return b.w===b.l?`<b>${b.w} zu ${b.l}</b>, unentschieden`:b.w>b.l?`${ich?'Du führst':esc(p.name)+' führt'} <b>${b.w} zu ${b.l}</b>`:`${esc(b.n)} führt <b>${b.l} zu ${b.w}</b>`};
 /* ---------- Zeile im Ergebnis ---------- */
 function hier(){if(!zaehlt(G))return null;const m=me(),i=G.ps.findIndex(q=>q.kind==='p'&&q.pid===m?.id),k=i>=0?i:G.ps.findIndex(q=>q.kind==='p'&&prof(q.pid));if(k<0)return null;
-  const p=prof(G.ps[k].pid),b=gegen(p,G.ps[1-k].name);return b&&b.s.some(s=>s.t===G.t0)?{p,b}:null}
+  const p=prof(G.ps[k].pid),s=von(p).s.find(s=>s.t===G.t0);return s?{p,b:gegen(p,heisst(s))}:null}
 const _vs=vSummary;
 vSummary=function(){const h=_vs.apply(this,arguments);return ja(()=>{const x=hier(),i=h.indexOf('</section>');if(!x||i<0)return h;
   return h.slice(0,i+10)+`<button class="bi-z" data-act="bilanz" data-p="${esc(x.p.id)}" data-n="${esc(x.b.n)}"><span><small>Bilanz gegen ${esc(x.b.n)}</small><span>${stand(x.b,x.p)}</span></span>${ICON('chevron-right',20)}</button>`+h.slice(i+10)},h)};
