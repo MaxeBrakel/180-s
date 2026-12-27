@@ -174,12 +174,13 @@ Object.assign(ACT,{
   next:()=>padOn()&&pad&&!G.turn.length&&cur().kind!=='bot'?enter(+pad):weiter(),
   padcheck:()=>checkModal(judge().rem),
   padco:el=>{closeModal();enter(0,+el.dataset.n)},
-  padtog:()=>{SET.pad=!SET.pad;saveS();pad='';updPlay();const b=document.getElementById('padTog');if(b)b.textContent=SET.pad?'Scheibe':'Zahlen';if(SET.pad)tip('pad')}
+  padtog:()=>{SET.pad=!SET.pad;saveS();pad='';updPlay();const b=document.getElementById('padTog');if(b)b.innerHTML=padText();if(SET.pad)tip('pad')}
 });
-/* Umschalter im Spiel */
+/* Umschalter im Spiel: sagt genau, was danach passiert */
+const padText=()=>SET.pad?ICON('board',20)+'<span>Scheibe <br>antippen</span>':ICON('tasten',20)+'<span>Summe <br>eintippen</span>';
 const _vGame=vGame;
 vGame=function(){let h=_vGame();if(!G||G.mode!=='x01')return h;
-  return h.replace('<button class="btn-sm" data-act="voice" id="vBtn"></button>','<button class="btn-sm" data-act="padtog" id="padTog">'+(SET.pad?'Scheibe':'Zahlen')+'</button><button class="btn-sm" data-act="voice" id="vBtn"></button>')};
+  return h.replace('<button class="btn-sm" data-act="voice" id="vBtn"></button>','<button class="btn-sm" data-act="padtog" id="padTog">'+padText()+'</button><button class="btn-sm" data-act="voice" id="vBtn"></button>')};
 /* Tastatur am Tablet/PC */
 document.addEventListener('keydown',e=>{if(!padOn()||view!=='game'||!document.getElementById('modal')?.hidden||/INPUT|TEXTAREA/.test(e.target.tagName))return;
   if(/^\d$/.test(e.key)){if(pad.length<3)pad+=e.key;drawPad()}else if(e.key==='Backspace'){pad=pad.slice(0,-1);drawPad()}else if(e.key==='Enter'){e.preventDefault();padOk()}});   // sonst löst Enter auch den zuletzt geklickten Knopf aus (Zahlen/Scheibe)
@@ -195,7 +196,7 @@ const TIPS={   // Text, Stelle, davor oder danach
   train:['Jede Übung hat einen Bestwert. Ein neuer Bestwert bringt Münzen extra.','#app .grid2','beforebegin'],
   game:['Tippe auf die Scheibe, <b>wo dein Pfeil steckt</b>.','#hint','beforebegin'],
   pfeil:['Falsch getippt? Tippe den Pfeil an und dann das richtige Feld.','#hint','beforebegin'],
-  zahlen:['Lieber nur die Summe eingeben? Oben auf <b>Zahlen</b>.','#hint','beforebegin'],
+  zahlen:['Lieber nur die Summe eingeben? Oben auf <b>Summe eintippen</b>.','#hint','beforebegin'],
   pad:['Summe eintippen, dann <b>OK</b>. Leg beendet? Dann <b>Gecheckt</b>.','#hint','beforebegin']};
 const seen=()=>store.get('tips')||{},da=()=>document.getElementById('coach');
 const gesehen=k=>{const s=seen();s[k]=1;if(k==='game'||k==='play')s.kette=1;store.set('tips',s)};

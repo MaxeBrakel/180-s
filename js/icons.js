@@ -71,6 +71,7 @@ const P={
   'chevron-up':'<path d="M6 14.5l6-6 6 6"/>',
   'trend-up':TREND,
   'trend-down':flip(TREND),
+  tasten:[6,12,18].map(y=>[6,12,18].map(x=>dot(x,y,1.9)).join('')).join(''),
   menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
   more:dot(6,12,1.5)+dot(12,12,1.5)+dot(18,12,1.5),
   qr:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5M20 14v.01M14 20h.01M17.5 20H20v-3"/>',
@@ -97,7 +98,7 @@ window.Icons={svg:(k,size)=>window.ICON(TAB[k]||k,size),names:()=>Object.keys(P)
 window.ICON_GROUPS=[
   ['Navigation',['home','board','training','stats','profile','shop','tournament','settings']],
   ['Aktionen',['back','close','undo','edit','delete','add','remove','backspace','share','download','upload','check','refresh','rotate-left','rotate-right','arrow-right','arrow-up','arrow-down','trend-up','trend-down','chevron-left','chevron-right','chevron-up','chevron-down','menu','more']],
-  ['Kamera und Ton',['camera','camera-off','zoom-in','zoom-out','lens','sound-on','sound-off','voice','timer','play','pause','stop','record']],
+  ['Kamera und Ton',['camera','camera-off','zoom-in','zoom-out','lens','sound-on','sound-off','voice','timer','play','pause','stop','record','tasten']],
   ['Status',['warning','info','lock','cloud','wifi','wifi-off','qr','key','mail','logout','user','users','bot']],
   ['Belohnung',['coin','trophy','medal','star','flame','target']],
   ['Darts',['dart','board','treble','double','bull','oche','mark-1','mark-2','mark-3']]

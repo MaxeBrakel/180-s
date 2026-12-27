@@ -252,3 +252,12 @@ table.ms .nm{font-size:14px;min-width:0;max-width:100%;white-space:nowrap;overfl
 #play .pbar .btn-sm{background:var(--b-surface);border-radius:14px;color:var(--b-sisal);padding:0 12px}
 #play #vBtn{display:grid;place-items:center;width:44px;min-width:44px;padding:0}
 @media (max-width:360px){#play .pbar .btn-sm:not(#vBtn){padding:0 9px}}
+/* Umschalter zwischen Scheibe und Zahlenfeld: hell, mit Symbol und klarer Ansage */
+#play .pbar #padTog{display:flex;align-items:center;gap:7px;padding:0 11px 0 9px;background:var(--b-sisal);color:var(--k-tinte);font-size:13px;line-height:1.1;text-align:left;white-space:nowrap}
+#play .pbar #padTog svg{flex:none;margin:0}
+#play .pbar #padTog:active{background:var(--b-sisal-3);color:var(--k-tinte)}
+@media (max-width:360px){#play .pbar #padTog{padding:0 9px}}
+/* Kein Platz neben der Spielart: ohne Symbol */
+@media (max-width:340px){#play .pbar #padTog svg{display:none}}
+@media (max-width:430px){#play .pbar.mitcam #padTog svg{display:none}#play .pbar.mitcam #padTog{padding:0 9px}}
+@media (min-width:900px) and (min-height:560px){#play .pbar #padTog{font-size:16px}}
