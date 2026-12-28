@@ -53,6 +53,7 @@
 <link rel="stylesheet" href="css/siegfrage.css?v=261227214812">
 <link rel="stylesheet" href="css/pc.css?v=261227214812">
 <link rel="stylesheet" href="css/scan.css?v=261227214812">
+<link rel="stylesheet" href="css/licht.css?v=261227214812">
 </head>
 <body>
 <header id="top">
@@ -317,11 +318,19 @@ const Vision={
     for(let y=0;y<Hh;y++){let r=0;for(let x=0;x<W;x++){const i=y*W+x;r=m[i]===2?Math.min(k,r+1):0;col[x]=r>=k?Math.min(k,col[x]+1):0;if(col[x]>=k)core[(y>>3)*cw+(x>>3)]=1}}
     const R=Math.ceil(pm*5/8),near=new Uint8Array(cw*ch);for(let y=0;y<ch;y++)for(let x=0;x<cw;x++)if(core[y*cw+x])for(let b=Math.max(0,y-R);b<=Math.min(ch-1,y+R);b++)near.fill(1,b*cw+Math.max(0,x-R),b*cw+Math.min(cw-1,x+R)+1);
     n=0;for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){const i=y*W+x;if(m[i]===2){if(near[(y>>3)*cw+(x>>3)])n++;else m[i]=0}}return n},
-  // Reicht das Licht? Helligkeit der hellen Felder (Median, 0 bis 255) und Abstand zu den schwarzen, gemessen auf der leeren Scheibe. null: zu wenig von der Scheibe im Bild
-  // Bei gutem Licht liegen die hellen Felder um 190, siehe test/zudunkel.js
-  // vor: die letzte Messung. War es da zu dunkel, muss es deutlich heller werden, sonst blinkt der Hinweis. mal: so oft hintereinander zu dunkel
-  licht(cal,d,vor){const L=[[],[]];for(let k=0;k<20;k++)for(const r of[60,80,122,135,150])for(const o of[-4,0,4]){const a=(k*18+o)*Math.PI/180,p=this.map(cal.H,r*Math.sin(a),r*Math.cos(a)),X=Math.round(p[0]),Y=Math.round(p[1]);if(X<0||Y<0||X>=cal.w||Y>=cal.h)continue;const i=(Y*cal.w+X)*4;L[k%2].push((d[i]+d[i+1]+d[i+2])/3)}
-    if(L[0].length<80||L[1].length<80)return null;const[s,h]=L.map(l=>l.sort((a,b)=>a-b)[l.length>>1]);const a=vor?.dunkel?1:0,dunkel=h<Vision.DUNKEL[a]||h-s<Vision.FLAU[a];return{hell:h,abstand:h-s,dunkel,mal:dunkel?(vor?.mal||0)+1:0}},
+  // Reicht das Licht? hell: helle Felder (Median, 0 bis 255), abstand: zu den schwarzen. null: zu wenig von der Scheibe im Bild
+  // Die Belichtungsautomatik hebt ein dunkles Bild an: Am dunklen Abend lagen die hellen Felder bei 154 bis 188, kaum schlechter als bei gutem Licht (um 190). Verräterisch ist etwas anderes:
+  // Schwarz läuft zu (abstand/hell 0,83 bis 0,89 statt 0,72 bis 0,79) und das Bild rauscht. Nur beides zusammen zählt, denn manche Scheibe ist von sich aus tiefschwarz. Gemessen an echten Aufnahmen, siehe test/licht.js
+  // stufe: 0 reicht, 1 etwas dunkel (schwarze Pfeile gehen unter), 2 zu dunkel. fest: dieselbe Stufe, aber erst nach mehreren Messungen hintereinander, null: noch nicht sicher. pegel: 0 bis 1 für die Anzeige
+  // vor: die letzte Messung. War es da zu dunkel, muss es deutlich heller werden, sonst blinkt der Hinweis. rau: Vision.rauschen. box: d ist nur dieser Ausschnitt
+  licht(cal,d,vor,rau,box){const L=[[],[]],[bx,by,bw,bh]=box||[0,0,cal.w,cal.h];for(let k=0;k<20;k++)for(const r of[60,80,122,135,150])for(const o of[-4,0,4]){const a=(k*18+o)*Math.PI/180,p=this.map(cal.H,r*Math.sin(a),r*Math.cos(a)),X=Math.round(p[0])-bx,Y=Math.round(p[1])-by;if(X<0||Y<0||X>=bw||Y>=bh)continue;const i=(Y*bw+X)*4;L[k%2].push((d[i]+d[i+1]+d[i+2])/3)}
+    if(L[0].length<80||L[1].length<80)return null;const[s,h]=L.map(l=>l.sort((a,b)=>a-b)[l.length>>1]),a=vor?.dunkel?1:0,b=vor?.stufe?1:0,dunkel=h<Vision.DUNKEL[a]||h-s<Vision.FLAU[a],zu=(h-s)/(h||1);
+    const stufe=dunkel?2:zu>=Vision.ZU[b]&&rau>=Vision.RAU[b]?1:0,mal=stufe?(vor?.mal||0)+1:0,gut=stufe?0:(vor?.gut||0)+1;
+    const pegel=!stufe?1:stufe>1?Math.min(.3,h/400):.35+.5*Math.max(0,Math.min(1,(.9-zu)/.1));
+    return{hell:h,abstand:h-s,dunkel,mal,gut,stufe,pegel,fest:mal>=4?stufe:gut>=2?0:vor?.fest??null}},
+  ZU:[.82,.80],RAU:[1.55,1.15],
+  // Wie stark rauscht das Bild? Zwei ruhige Bilder hintereinander, Abstand der Viertel ihrer Unterschiede im groben Raster. Dieselbe Zahl, die der Wächter als nz mitführt
+  rauschen(a,b,cal,box){const q=d=>Watcher.prototype.small.call({cal},d,box),A=q(a),B=q(b),l=A.map((v,i)=>v-B[i]),n=l.length;if(n<200)return null;l.sort((x,y)=>x-y);return l[(n*3)>>2]-l[n>>2]},
   DUNKEL:[110,125],FLAU:[60,70],
   // Passt das Netz zu den Farben? Anteil der Ringfelder mit richtiger Farbe (20 = rot, 1 = grün …). Um ein Feld verdreht ergibt fast 0. null: zu wenig Farbe im Bild
   verify(cal,d){let ok=0,n=0;for(let i=0;i<20;i++)for(const r of[103,166])for(const o of[-4,0,4]){const a=(i*18+o)*Math.PI/180,[x,y]=this.map(cal.H,r*Math.sin(a),r*Math.cos(a)),X=Math.round(x),Y=Math.round(y);if(X<0||Y<0||X>=cal.w||Y>=cal.h)continue;
@@ -655,7 +664,7 @@ class Stab{
 
 class Watcher{
   constructor(cal,cb){this.cal=cal;this.cb=cb;this.merk(false);this.reset()}
-  reset(){this.lichtSt=null;this.pfP=[];this.voll=false;this.frei=0;this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.tips=[];this.darts=0;this.seen=0;this.pull=false;this.big=0;
+  reset(){this.lichtSt=null;this.rauL=[];this.rz=null;this.liT=0;this.pfP=[];this.voll=false;this.frei=0;this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.tips=[];this.darts=0;this.seen=0;this.pull=false;this.big=0;
     this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0;this.refO=this.known=this.cand=this.klar=null;this.ad=[];this.neu=this.odd=0;this.wait=this.alt=false;this.frag=null;this.pa=this.prQ=this.ruhG=null;this.evT=0;this.dRuh=0}
   note(k,x){this.info={...x,k,disp:+this.stab.disp.toFixed(2),darts:this.darts};(this.cb.note||Watcher.note)?.(this.info,this)}
   // Mittelwert der ruhigen Bilder im Scheibenbereich (halbiert Sensorrauschen, dünne Spitzen heben sich besser ab). fr: Bilder oder Ausschnitte (box), d: volles letztes Bild.
@@ -723,6 +732,8 @@ class Watcher{
   // Grobes Bild: 2x2-Mittel je 8er-Raster (dämpft Sensorrauschen echter Handykameras); box: d ist nur dieser Ausschnitt
   small(d,box){const{roi:[x0,y0,x1,y1]}=this.cal,[bx,by,bw,bh]=box||[0,0,this.cal.w,this.cal.h],o=[],W4=bw*4,L=i=>d[i]+d[i+1]*2+d[i+2];
     for(let y=y0;y<Math.min(y1,by+bh)-1;y+=8)for(let x=x0;x<Math.min(x1,bx+bw)-1;x+=8){const i=((y-by)*bw+x-bx)*4;o.push((L(i)+L(i+4)+L(i+W4)+L(i+W4+4))>>4)}return o}
+  // Rauschen im Mittel der letzten Messungen: einzelne Bilder liegen auch im Dunkeln mal niedrig
+  messLicht(d,box){this.rauL=[...(this.rauL||[]),this.rz||0].slice(-7);const r=[...this.rauL].sort((a,b)=>a-b)[this.rauL.length>>1];this.lichtSt=Vision.licht(this.cal,d,this.lichtSt,r,box)||this.lichtSt}
   feed(d,full,now=Date.now()){
     let S=this.stab;const L=S.level(d,!!full);if(!S.P)S.anchor(L);S.track(L);
     // Bewegungsprüfung: steht die Kamera still, auf dem Originalbild (empfindlich wie bisher), sonst auf dem ausgerichteten Bild
@@ -739,6 +750,9 @@ class Watcher{
     this.last={mv,n,th:+th.toFixed(1),q:+S.q.toFixed(2),disp:+S.disp.toFixed(2)};
     // Jemand war länger an der Scheibe (Hand, Arm): Zeit mit viel Bewegung zusammenzählen, ein einschlagender Pfeil ist viel kürzer
     if(mv>n*.04||!S.ok){this.handT+=Math.min(200,now-(this.handL||now));this.handL=now}else if(this.handL&&now-this.handL<200)this.handT+=now-this.handL,this.handL=0;else this.handL=0;
+    // Licht laufend messen, damit der Hinweis verschwindet, sobald die Lampe an ist. Steht vor der Bewegungsprüfung, denn im Dunkeln hält sie das Rauschen selbst für Bewegung.
+    // Eine Hand vor der Scheibe zählt nicht, und ein Bild, das die Kamera doppelt liefert, hat kein Rauschen und zählt auch nicht. An der Erkennung ändert das nichts
+    if(S.ok&&S.disp<4&&mv<n*.03){if(df.some(v=>v))this.rz=this.rz==null?mad:this.rz*.9+mad*.1;if(this.empty&&!(now-this.liT<700)){this.liT=now;this.messLicht(d,full?S.box():null)}}
     const unruh=Math.max(4,n*.003);
     if(mv>unruh){
       // Vielleicht ein Abpraller: Beginn, Dauer und Größe der Bewegung merken (siehe prall)
@@ -771,7 +785,7 @@ class Watcher{
       if(!this.sure&&(Vision.stuck(this.cal,d).hit||this.frag&&!this.gezogen(d))){this.quiet=-6;this.frei=0;if(!this.voll){this.voll=true;this.netzW=3000;this.netzT=now+3000;this.note('voll',{})}else if(!this.frag)this.neuNetz(d,now);this.cb.state('voll');return}
       // Frisch gezogen: eine Hand, die kurz stillhält, darf nicht mit aufs Leerbild. Erst übernehmen, wenn die freie Scheibe danach noch eine halbe Sekunde ohne Bewegung zu sehen ist
       if(this.voll&&!this.sure){this.frei=this.frei||now;if(now-this.frei<500){this.quiet=0;return}}
-      this.voll=false;this.frag=null;if(this.einmal)this.sure=this.einmal=false;this.merk((Vision.verify(this.cal,d)??0)>=.75);this.empty=this.refI=d.slice();this.softE=this.softR=false;this.lichtSt=Vision.licht(this.cal,d,this.lichtSt);this.cb.state('ready');return}
+      this.voll=false;this.frag=null;if(this.einmal)this.sure=this.einmal=false;this.merk((Vision.verify(this.cal,d)??0)>=.75);this.empty=this.refI=d.slice();this.softE=this.softR=false;this.lichtSt=null;this.messLicht(d);this.cb.state('ready');return}
     const cal=this.cal,e=Vision.diff(this.empty,A.c,cal,30,!A.raw||this.softE),min=cal.area*.0018;
     // Starker örtlicher Lichtwechsel (Schatten, Hand): erst noch einmal ruhige Bilder abwarten, bleibt er, wird ausgewertet
     if(!Vision.flat(e.M,.15,.1)&&!this.lw){this.lw=1;this.pa=pa;this.quiet=0;this.cb.state('move');return}this.lw=0;
@@ -792,7 +806,7 @@ class Watcher{
       this.empty=this.refI=this.keep(A);this.softE=this.softR=!A.raw;this.clear();
       // Sitzt das Netz noch auf den richtigen Farben? Sonst Scheibe neu suchen, statt still falsche Felder zu zählen
       const v=A.raw?Vision.verify(this.cal,d):null;if(v!=null&&v<.6){if(++this.vb>1){this.vb=0;const np=(this.cb.relocate||Watcher.relocate)?.(d,this.cal);if(np){this.relocate(np,d);if(pa)pa.ok=false}}}else this.vb=0;
-      this.lichtSt=Vision.licht(this.cal,this.empty,this.lichtSt)||this.lichtSt;const ht=this.handT;this.handT=0;this.note('leer',{e:e.n,min,...(had?{}:{hand:ht})});this.cb.state('ready');const pr=!had&&this.prall(pa);this.evT=now;if(had)this.out();
+      this.messLicht(this.empty);const ht=this.handT;this.handT=0;this.note('leer',{e:e.n,min,...(had?{}:{hand:ht})});this.cb.state('ready');const pr=!had&&this.prall(pa);this.evT=now;if(had)this.out();
       // Hand an der Scheibe, danach ist sie leer, aber kein einziger Pfeil wurde erkannt: vielleicht ging alles daneben. Entscheiden muss der Spieler
       else if(ht>=700)this.cb.hand?.();else if(pr)this.prQ=[this.darts,this.ad.length];return}
     let D=Vision.diff(this.refI,A.c,cal,30,!A.raw||this.softR);
@@ -844,7 +858,7 @@ class Watcher{
     // Bleibt das Bild zu lange so, meldet die Kamera einen Wurf, den sie nicht lesen konnte (blind), statt Pfeile zu erfinden
     const nt=ts.length,sum=t?ts.reduce((z,q)=>z+q.size,0)*cal.area/D.n:1,wisch=nt>1&&(sum<.75||D.n>1.9*nt*(this.szs?.length>1?[...this.szs].sort((a,b)=>a-b)[this.szs.length>>1]:cal.area*.0125));
     // Das Licht im Raum ging an oder aus, und auf der Scheibe steckt nichts: Das alte Leerbild passt nicht mehr, die nächsten Pfeile gingen im Unterschied unter. Dieses Bild ist das neue Leerbild
-    if(!this.darts&&!this.pull&&!this.ad.length&&(!t||(t.conf||0)<=.5&&Math.hypot(t.x,t.y)>170)&&(D.tn>40||Math.max(...D.g)>1.15||Math.min(...D.g)<.87)&&!Vision.stuck(cal,A.c).hit&&(Vision.verify(cal,A.c)??0)>=.75){this.empty=this.refI=this.keep(A);this.softE=this.softR=!A.raw;this.clear();this.lichtSt=Vision.licht(cal,this.empty,this.lichtSt)||this.lichtSt;this.note('leer',{e:e.n,min,licht:1});this.cb.state('ready');return}
+    if(!this.darts&&!this.pull&&!this.ad.length&&(!t||(t.conf||0)<=.5&&Math.hypot(t.x,t.y)>170)&&(D.tn>40||Math.max(...D.g)>1.15||Math.min(...D.g)<.87)&&!Vision.stuck(cal,A.c).hit&&(Vision.verify(cal,A.c)??0)>=.75){this.empty=this.refI=this.keep(A);this.softE=this.softR=!A.raw;this.clear();this.messLicht(this.empty);this.note('leer',{e:e.n,min,licht:1});this.cb.state('ready');return}
     if(wisch||t&&!A.raw&&sum<.4){this.mess=(this.mess||0)+1;if(this.mess<(wisch?12:6)){this.quiet=0;this.note('unruhig',{D:D.n});this.cb.state('move');return}if(wisch){this.klar={r:this.refI,s:this.softR,em:this.em,seen:this.seen};t=null;ts.length=0}}this.mess=0;
     for(const t of ts)if(t.plen&&!t.guess)(this.lens=this.lens||[]).push(t.plen),this.lens=this.lens.slice(-9);this.keepRef(A);this.seen=e.n;this.em=e.m;this.peak=Math.max(this.peak,e.n);this.big=0;
     if(t)this.neu=[...(this.neu||[]),...ts.map(q=>({r:Math.hypot(q.x,q.y),sg:[q.sg[0]+D.x0,q.sg[1]+D.y0,q.sg[2]+D.x0,q.sg[3]+D.y0]}))];if(t&&this.wait)this.out();
@@ -1949,8 +1963,10 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
   size(){const k=Math.min(1,WMAX/Math.max(video.videoWidth,video.videoHeight));work.width=Math.round(video.videoWidth*k);work.height=Math.round(video.videoHeight*k)},
   guess(){const r=Math.min(work.width,work.height)*.36;return Vision.ref.map(([x,y])=>[work.width/2+x/170*r,work.height/2-y/170*r])},
   fine(){try{const d=wx.getImageData(0,0,work.width,work.height).data,w=work.width,h=work.height;let P=this.pts,best=null;for(let k=0;k<4;k++){const r=Vision.refine(P,d,w,h);if(!r||!r.ok)break;best=r;const mv=r.pts.reduce((a,q,i)=>Math.max(a,Math.hypot(q[0]-P[i][0],q[1]-P[i][1])),0);P=r.pts;if(mv<.3)break}if(best){this.pts=P.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]);return best}}catch(e){}return null},
-  // Reicht das Licht nicht, meldet es die Kamera-Ampel (js/camlicht.js). null: noch nicht sicher, denn beim Start ist das Bild oft dunkel, bis die Belichtung steht. Erst die zweite dunkle Messung zählt
-  dunkel(){const l=this.on&&this.w?.lichtSt;return!l||l.mal===1?null:l.dunkel},
+  // Reicht das Licht nicht, meldet es die Kamera-Ampel (js/camlicht.js). null: noch nicht sicher, denn beim Start ist das Bild oft dunkel, bis die Belichtung steht. Am Kamera-Handy wertet ein eigener Wächter aus (js/camlink.js), nur der hat gemessen
+  dunkel(){const l=this.on&&(globalThis.CamLink?.dev?CamLink.devState:this).w?.lichtSt;return l?.fest==null?null:l.fest>1},
+  // [Stufe, Pegel] für Hinweis und Anzeige, null: noch nicht sicher
+  licht(){const l=this.on&&(globalThis.CamLink?.dev?CamLink.devState:this).w?.lichtSt;return l?.fest==null?null:[l.fest,Math.round((l.fest?Math.min(l.pegel,.9):1)*20)/20]},
   // Stecken im aktuellen Bild noch Pfeile?
   voll(){try{return Vision.stuck(Vision.calibrate(this.pts,work.width,work.height),wx.getImageData(0,0,work.width,work.height).data).hit}catch{return false}},
   // Beim Übernehmen stecken noch Pfeile: in der Kamera-Ansicht warten, bis sie gezogen sind, dann von selbst übernehmen. Nochmal tippen heißt: die Scheibe ist leer (sure)
@@ -2090,13 +2106,13 @@ function vCam(){return`<div class="wrap col" style="max-width:900px">
   <h1 style="font-size:40px">Kamera</h1><p id="camMsg" role="status" style="font-weight:600"></p>
   <button id="cOn" class="btn-acc" data-act="camOn">Kamera starten</button>
   <div id="camBox" hidden><canvas id="camView"></canvas></div>
-  <div class="row" id="cTools" hidden><button data-act="camReset">Punkte zurücksetzen</button><button class="btn-acc grow" data-act="camOk">Leere Scheibe übernehmen</button></div>
+  <div class="row" id="cTools" hidden><div id="camLicht" role="status" hidden></div><button data-act="camReset">Punkte zurücksetzen</button><button class="btn-acc grow" data-act="camOk">Leere Scheibe übernehmen</button></div>
   <section class="card" id="camHilfe"><h3 style="margin-bottom:8px">So geht es</h3><ol class="steps">
     <li>Handy fest hinstellen, etwa 1 m vor der Scheibe und schräg daneben, damit kein Pfeil es trifft.</li>
     <li>Kamera starten. Die ganze Scheibe muss im Bild sein und hell genug.</li>
     <li>Pfeile ziehen und „Leere Scheibe übernehmen“ tippen. Ab dann das Handy nicht mehr bewegen.</li></ol>
     <details class="mehr"><summary>Tipps für beste Erkennung</summary><ul class="steps">
-    <li>Licht von vorn, am besten ein Lichtring. Harte Schatten stören.</li>
+    <li>Helle Lampe schräg von vorn oder ein Ringlicht. Licht nur von oben macht Schatten. <button class="li-hilfe" data-act="lichtHilfe">So steht die Lampe gut</button></li>
     <li>30 bis 45 Grad seitlich und leicht von oben ist ideal. Die Scheibe soll das Bild fast ausfüllen.</li>
     <li>Nach jeder Aufnahme die Pfeile ziehen, dann geht es von selbst weiter.</li>
     <li>Falsch erkannt? Im Spiel den Pfeil oben antippen und das richtige Feld wählen.</li></ul></details></section>
@@ -2224,6 +2240,7 @@ window.Start?.einbau();go(P.length?'home':'onboard');
 <script src="js/stil.js?v=261227214812"></script>
 <script src="js/coach.js?v=261227214812"></script>
 <script src="js/bots.js?v=261227214812"></script>
+<script src="js/licht.js?v=261227214812"></script>
 <script src="js/camcheck.js?v=261227214812"></script>
 <script src="js/camzoom.js?v=261227214812"></script>
 <script src="js/scan.js?v=261227214812"></script>
