@@ -126,7 +126,7 @@ function hand(id,o){const h=Hd.get(id),d=Dp.get(id);if(d&&(o.weg||o.l!=null)){d.
   // Gesehen, aber nicht gelesen: Dann gibt es das Bild schon
   const lv=V[V.length-1],lq=lv&&lv.d.filter(q=>q.k!=='bild').pop();
   if(o.l!=null&&lq?.k==='unklar'&&Date.now()-lv.t<180000&&![...Hd.values()].some(z=>z.q===lq)&&(lq.true==null||lq.true===o.l&&Date.now()-(lq.mT||0)<4000)){if(lq.true==null){lq.true=o.l;keep(lv);window.Dienst?.richtig(lv,lq)}Hd.set(id,{v:lv,q:lq});return'gut'}
-  const k=wann(),jetzt=Date.now()-(o.alter||0);if(w.quiet>=4&&!w.big&&!w.pull&&!w.voll)ruhig(w);
+  const k=o.g||wann(),jetzt=Date.now()-(o.alter||0);if(w.quiet>=4&&!w.big&&!w.pull&&!w.voll)ruhig(w);
   let z=null;if(pin&&o.sum==null)z=suche(w,o.l,k,jetzt+900,pin,0,0);if(!z&&o.sum==null&&pinAlt&&(pinAlt.vis??k)===k)z=suche(w,o.l,k,Math.min(pin.t-1,jetzt+900),pinAlt,0,1);
   let f=z?.f,vor=z?.vor,sicht=z?.s||'nichts';
   if(!f){const R=RG.filter(q=>q!==pin&&q.k===k&&q.t<=jetzt+900);f=R[R.length-1]||(w.quiet<4||w.big?null:ablicht(w));if(!f){f=ablicht(w);sicht='verdeckt'}vor=pin||null}

@@ -39,7 +39,7 @@ const knoepfe='<button data-act="fehltDaneben">Daneben</button><button data-act=
 function ende(){if(!wahl)return;wahl=false;for(const i of['fehltS','fehltR','fehltT'])$(i)?.remove()}
 function waehle(){wahl=true;const h=(id,x='')=>{const e=document.createElement('div');e.id=id;e.innerHTML=x;document.body.append(e);return e};
   h('fehltS').onclick=e=>{e.stopPropagation();ende()};h('fehltR');
-  const t=h('fehltT',`<button class="fe-x" data-act="fehltZu" aria-label="Schließen">×</button><b>Wo steckt er?</b><p>Tippe das Feld auf der Scheibe an.</p><div class="fe-k">${knoepfe}</div>`);t.setAttribute('role','status');lege()}
+  const t=h('fehltT',`<button class="fe-x" data-act="fehltZu" aria-label="Schließen">×</button><b>Wo steckt er?</b><p>Tippe das Feld an.</p><div class="fe-k">${knoepfe}</div>`);t.setAttribute('role','status');lege()}
 function lege(){const k=brett(),s=$('fehltS'),r=$('fehltR'),t=$('fehltT');if(!k||!s)return ende();const R=k.width/2,x=k.left+R,y=k.top+R;
   s.style.clipPath=`path(evenodd,"M0 0H${innerWidth}V${innerHeight}H0ZM${x-R} ${y}a${R} ${R} 0 1 0 ${2*R} 0a${R} ${R} 0 1 0 ${-2*R} 0Z")`;
   r.style.cssText=`left:${k.left}px;top:${k.top}px;width:${k.width}px;height:${k.height}px`;
@@ -64,7 +64,8 @@ Object.assign(ACT,{fehlt:()=>zeig(),fehltZu:()=>ende(),fehltDaneben:()=>nimm({n:
    hb am Pfeil ist die Nummer des Bilds. Wird der Pfeil geändert oder zurückgenommen, geht die Beschriftung mit (abgleich) */
 let abpr=false,vonFern=null,tauscht=false;const aktiv=new Map;
 const _pj=Prall.ja;Prall.ja=function(){abpr=true;try{return _pj.apply(this,arguments)}finally{abpr=false}};
-const schick=(id,o)=>{if(Cam.stream)CamLog.hand(id,o);else CamLink.handSchick(id,o)};
+// Erst die Zahl auf den Bildschirm, dann das Bild. g: die Aufnahme, zu der der Pfeil gehört, auch wenn schon der Nächste dran ist
+const schick=(id,o)=>{if(Cam.stream){const t=Date.now(),g=Leer.key();setTimeout(()=>CamLog.hand(id,{...o,g,alter:Date.now()-t}),40)}else CamLink.handSchick(id,{...o,g:G?G.t0+'|'+G.leg+'|'+G.log.length:''})};
 const bereit=vor=>Cam.stream?Cam.st==='ready'&&Cam.w?.quiet>=4:M()?.st?.w==='ready'&&M().stT>vor+800;
 const merk=(id,l)=>{aktiv.set(id,{k:Leer.key(),l});if(aktiv.size>40)aktiv.delete(aktiv.keys().next().value)};
 const _td=throwDart;
