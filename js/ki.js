@@ -39,6 +39,8 @@ K.lies=function(cal,IA,IB,x,y,M){const w=cal.w,h=cal.h,F=new Map,L=K.BLICKE,gl=[
 /* Ergebnis der bisherigen Erkennung prüfen. Die KI entscheidet, außer sie weiß es selbst nicht und die bisherige war sich sicher.
    Nachgefragt wird, wenn sie bei gleicher Meinung unter EINIG oder bei anderer Meinung unter ANDERS liegt (Werte an 270 fremden Würfen gemessen).
    Ändert sich im Ausschnitt fast nichts, ist die Spitze verdeckt: dann fragt die App bei anderer Meinung immer */
+// Einmal zur Probe rechnen, sobald die leere Scheibe steht: Das Laden der Gewichte und der erste langsame Durchlauf fielen sonst auf den ersten Pfeil
+K.warm=function(cal,d){if(K.an&&!K.n&&laden())try{K.lies(cal,d,d,0,100);K.n++}catch{}};
 K.pruef=function(t,cal,IA,IB,M){if(!K.an||!t||!IA||!IB||!laden()||!Number.isFinite(t.x))return t;const t0=performance.now();
   try{const r=K.lies(cal,IA,IB,t.x,t.y,M),alt=lab(hitAt(t.x,t.y));t.ki={l:r.l,p:+r.p.toFixed(2),alt,n:+r.neu.toFixed(3)};
     const eins=r.l===alt,leer=r.neu<.03,war=t.conf||0;
