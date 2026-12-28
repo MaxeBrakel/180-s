@@ -79,7 +79,7 @@ const feldOk=(n,m)=>Number.isInteger(n)&&Number.isInteger(m)&&(m===0||m>=1&&m<=3
 // Uhr des Kamera-Handys: der kleinste Abstand der letzten Nachrichten ist der mit der kürzesten Laufzeit. So lässt sich vergleichen, was zuerst war, der Einschlag oder der Tipp
 function uhr(jz){if(!Number.isFinite(jz))return;(M.uhr=M.uhr||[]).push(Date.now()-jz);if(M.uhr.length>20)M.uhr.shift()}
 const hier=t=>Number.isFinite(t)&&M.uhr?.length?t+Math.min(...M.uhr):null;
-const zeit=z=>{if(!z||typeof z!=='object')return null;const p=hier(z.p),on=hier(z.on);return p==null?null:{p,on,of:(Array.isArray(z.of)?z.of:[]).slice(0,9),alt:!!z.alt}};
+const zeit=z=>{if(!z||typeof z!=='object')return null;const p=hier(z.p),on=hier(z.on);return p==null?null:{p,on,of:(Array.isArray(z.of)?z.of:[]).slice(0,9),r:hier(z.r),wie:typeof z.wie==='string'?z.wie:null}};
 function mainMsg(p){
   if(!p||typeof p!=='object')return;
   if(p.k==='st'||p.k==='ev'){M.stT=Date.now();uhr(p.jz);if(p.k==='st')M.ruf=true}

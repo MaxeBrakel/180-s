@@ -91,15 +91,20 @@ function abgleich(){if(DEV||!G||tauscht)return;const k=Leer.key();for(const[id,a
    Steckte beim Eintragen schon alles, was die Kamera kannte, oder begann die Bewegung erst danach, ist es ein neuer Pfeil, auch im selben Feld.
    Nur wenn es bloß einen Wurf gab und er dicht beim eingetragenen Feld gelesen wird, ist es derselbe. Im Zweifel wird gezählt und kurz gemeldet, nie still geschluckt */
 const Tz=new Map,flug=(z,t)=>!(z.p>=t)&&!(z.on!=null&&z.on>t);
-Cam.dupe=function(h,z){this.turnSync();const tap=G.turn.filter(d=>d.src==='tap'&&!d.cc),mitX=tap.filter(d=>d.x!=null);if(!tap.length){selbst(h,z);return false}z=z||{p:0,on:null,of:[]};
+Cam.dupe=function(h,z){this.turnSync();const tap=G.turn.filter(d=>d.src==='tap'&&!d.cc),mitX=tap.filter(d=>d.x!=null);if(!tap.length){selbst(h,z);return false}z=z||{p:0,on:null,of:[],r:null};
   const weit=d=>d.x==null?1e9:d.n===h.n&&d.m===h.m?0:h.x==null?1e9:Math.hypot(d.x-h.x,d.y-h.y);
   const da=tap.filter(d=>Tz.has(d.hb)&&flug(z,Tz.get(d.hb))),b=da.filter(d=>weit(d)<30).sort((a,b)=>weit(a)-weit(b))[0];
-  if(b&&z.on!=null&&mitX.length>this.blindN&&z.of.length<tap.length-this.blindN){b.cc=1;saveG();doppelt(b);return true}
-  // Eingetragen, während noch etwas in Bewegung war, oder an der Stelle war schon vorher etwas zu sehen
-  if(da.length||z.alt&&tap.some(d=>weit(d)<30)){const l=lab(h),n=G.turn.length;setTimeout(()=>{if(G?.turn.length>n||judge().done)toast(tap.some(d=>lab(d)===l)?`${l} zweimal gezählt? Dann Rückgängig.`:`${l} kam von der Kamera dazu. Zu viel? Dann Rückgängig.`,5000)},60)}
-  selbst(h,z);return false};
+  // Bewegungen ohne Meldung, zu denen kein eingetragener Pfeil gehört: jeder andere, der im Feld steckt und danach eingetragen wurde, erklärt eine davon
+  const rest=b=>{const of=[...z.of].sort((a,b)=>a-b),T=mitX.filter(d=>d!==b&&d.m>0&&Tz.has(d.hb)).map(d=>Tz.get(d.hb)).sort((a,b)=>a-b);for(const t of T.slice(0,Math.max(0,T.length-this.blindN)))if(of[0]<=t)of.shift();return of.length};
+  const eins=b=>{b.cc=1;saveG();doppelt(b);return true};
+  if(b&&z.on!=null&&mitX.length>this.blindN&&!rest(b))return eins(b);
+  // Erst später gelesen: Seit dem Eintragen hat sich gar nichts geregt, und er steckte schon genau so auf dem Bild vom Eintragen. Das kann nur derselbe sein
+  const s=z.wie&&z.r!=null&&z.on==null&&tap.find(d=>d.hb===z.wie&&weit(d)<30);if(s&&z.r<Tz.get(s.hb)&&rest(s)<2)return eins(s);
+  // Eingetragen, während noch etwas in Bewegung war, oder dicht bei einem eingetragenen: zählen und immer melden
+  const nah=da.length||tap.some(d=>weit(d)<30);if(nah){const l=lab(h),n=G.turn.length;setTimeout(()=>{if(G?.turn.length>n||judge().done)toast(tap.some(d=>lab(d)===l)?`${l} zweimal gezählt? Dann Rückgängig.`:`${l} kam von der Kamera dazu. Zu viel? Dann Rückgängig.`,5000)},60)}
+  selbst(h,z,nah);return false};
 // Die Kamera meldet genau den Wurf, für den gerade jemand den Knopf gedrückt hat: nicht noch einmal eintragen lassen
-function selbst(h,z){if(!auf||!wahl&&!offen()||!z||!flug(z,auf)||z.on==null||z.of.length)return;ende();if(offen())closeModal();setTimeout(()=>toast(`Die Kamera hat ${lab(h)} gerade selbst gezählt.`,4000),80)}
+function selbst(h,z,still){if(!auf||!wahl&&!offen()||!z||!flug(z,auf)||z.on==null||z.of.length)return;ende();if(offen())closeModal();if(!still)setTimeout(()=>toast(`Die Kamera hat ${lab(h)} gerade selbst gezählt.`,4000),80)}
 // Derselbe Pfeil: Das Bild der Kamera bekommt das eingetragene Feld
 // Wird der Pfeil später geändert oder zurückgenommen, geht auch das wieder mit (Kd: am Kamera-Handy)
 let zul=null;const Kd=new Map;function doppelt(q){zul=q;if(Cam.stream)CamLog.gleicher(lab(q),q.hb)}

@@ -104,6 +104,8 @@ const _f2=Watcher.prototype.feed;Watcher.prototype.feed=function(){const ref=thi
   try{if(!Cam.stream||this!==waechter())return r;const t=Date.now();
     // Zeiten für die Frage, ob ein Pfeil schon von Hand eingetragen ist (js/fehlt.js). blickT: Alles, was da steckte, kennt die Kamera, was sie danach meldet, kam später dazu.
     // einT: erste Bewegung seitdem. offen: Bewegungen dieser Aufnahme, nach denen sie nichts gemeldet hat, da könnte ein übersehener Pfeil dabei sein
+    // ruckT: zuletzt hat sich etwas geregt, auch viel weniger als bei einem Wurf, oder das Handy stand nicht ganz still
+    if(this.moveN>0||!this.stab.ok||this.last?.mv>1||this.last?.disp>=.15)this.ruckT=t;
     if(this.moveN>0){this.einT=this.einT||t;this.letztT=t}
     if(this.refI&&this.refI!==ref){const k=wann();if(this.offK!==k){this.offK=k;this.offen=[]}
       if(this.einT&&(this.meldN||0)===mt&&(this.letztT-this.einT<2500||t-(pin?.t||t)>4000))this.offen.push(this.einT);this.blickT=t;this.einT=0}
@@ -154,7 +156,13 @@ function hand(id,o){const h=Hd.get(id),d=Dp.get(id);if(d&&(o.weg||o.l!=null)){d.
   v.d.push(q);Hd.set(id,{v,q});if(Hd.size>40)Hd.delete(Hd.keys().next().value);
   window.Dienst?.wurf(v,q);window.Dienst?.richtig(v,q);clearTimeout(v.tm);v.tm=setTimeout(()=>keep(v),2500);return sicht}
 // Was die Kamera über den Zeitpunkt eines gerade gelesenen Pfeils weiß
-const zeiten=t=>{const w=waechter();return w?{p:w.blickT||0,on:w.einT||null,of:w.offK===wann()?(w.offen||[]).slice(-9):[],...(schonDa(t)?{alt:1}:{})}:null};
+const zeiten=t=>{const w=waechter();return w?{p:w.blickT||0,on:w.einT||null,of:w.offK===wann()?(w.offen||[]).slice(-9):[],r:w.ruckT||0,...(schonDa(t)?{wie:schonBild(t)}:{})}:null};
+// Zu welchem eingetragenen Pfeil gehört das Bild, auf dem er schon genau so steckte wie jetzt? Verglichen wird mit dem Bild vom Eintragen: Dort war an der Stelle etwas neu, und seitdem hat sich dort nichts geändert
+function schonBild(t){const w=waechter(),jetzt=ablicht(w),C=kl(jetzt),[bw,bh]=gr(jetzt),W=Math.ceil(bw/8),H=Math.ceil(bh/8),X=(t.img[0]-jetzt.box[0])/8|0,Y=(t.img[1]-jetzt.box[1])/8|0;
+  for(const f of[...RG].reverse()){if(!f.fuer||f.k!==wann())continue;const A=kl(passe(f,jetzt.box)),B=kl(passe(pin,jetzt.box)),ab=(P,Q,i)=>Math.abs(P[i]-Q[i])+Math.abs(P[i+1]-Q[i+1])+Math.abs(P[i+2]-Q[i+2])>42;let war=0,neu=0;
+    for(let y=Math.max(0,Y-5);y<=Math.min(H-1,Y+5);y++)for(let x=Math.max(0,X-5);x<=Math.min(W-1,X+5);x++){const i=(y*W+x)*4;if(ab(A,B,i))war++;if(ab(C,A,i))neu++}
+    if(war>=4&&neu<2)return f.fuer}
+  return null}
 // Kamera aus: Bilder sofort freigeben
 const _cs=Cam.stop;Cam.stop=function(){const r=_cs.apply(this,arguments);for(const f of RG)f.c.width=f.c.height=0;RG.length=0;pin=pinAlt=lw=null;pinne='start';return r};
 // War an dieser Stelle schon vor der letzten Bewegung etwas zu sehen, und kam daneben seitdem nichts dazu? Dann ist es kein neuer Pfeil
