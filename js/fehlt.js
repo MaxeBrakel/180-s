@@ -48,56 +48,74 @@ function lege(){const k=brett(),s=$('fehltS'),r=$('fehltR'),t=$('fehltT');if(!k|
 
 /* ---------- Fenster mit Scheibe: beim Zahlenfeld und am Kamera-Handy ---------- */
 const offen=()=>!!$('fehltF');
-function zeig(){if(!darf())return;ruft=0;if(wahl)return ende();if(brett())return waehle();const l=DEV?D().tu?.l||[]:G.turn;
+function zeig(){if(!darf())return;ruft=0;if(wahl)return ende();auf=Date.now();if(brett())return waehle();const l=DEV?D().tu?.l||[]:G.turn;
   openModal(`<div id="fehltF"><h2>Wo steckt er?</h2><p class="soft">Tippe das Feld an. Pfeil ${Math.min(3,l.length+1)} zählt dann sofort.</p>
     <svg id="fehltB" viewBox="-226 -226 452 452" role="img" aria-label="Dartscheibe, tippe das Feld an">${boardSvg(boardTheme())}</svg><div class="fe-k">${knoepfe}</div></div>`);
   $('fehltB').addEventListener('click',e=>{const r=e.currentTarget.getBoundingClientRect();nimm(hitAt((e.clientX-r.left)/r.width*452-226,226-(e.clientY-r.top)/r.height*452))})}
 function sag(d,prall){const l=lab(d),t=prall?'Abgeprallt, der Pfeil zählt 0.':d.m?`<b>${l}</b> zählt.`:'Daneben ist eingetragen.';toast(t+(!prall&&window.Sammel?.on?' Das Bild hilft beim Training.':''),2600)}
-let ausKnopf=false;
+const wart=new Map;function antwort(q){const w=wart.get(q.id);if(!w||!('ok'in q))return;wart.delete(q.id);clearTimeout(w.t);if(q.ok)sag(w.d,w.prall);else toast('Nicht gezählt, die Aufnahme ist schon vorbei.',4000)}
+let ausKnopf=false,auf=0;
 function nimm(d,prall){const ok=darf();ende();if(offen())closeModal();if(!ok)return;
-  if(DEV){const id=uid();if(!prall)CamLog.hand(id,{l:lab(d),mit:D().tu?.l||[]});CamLink.tipp({id,n:d.n,m:d.m,x:d.x,y:d.y,...(prall?{prall:1}:{})});return sag(d,prall)}
-  abpr=!!prall;ausKnopf=true;try{throwDart(d,'tap')}finally{abpr=ausKnopf=false}sag(d,prall);
+  if(DEV){const id=uid();if(!prall)CamLog.hand(id,{l:lab(d),mit:D().tu?.l||[]});CamLink.tipp({id,z:auf,n:d.n,m:d.m,x:d.x,y:d.y,...(prall?{prall:1}:{})});
+    // Erst wenn das Spielgerät geantwortet hat, steht fest, ob er zählt
+    wart.set(id,{d,prall,t:setTimeout(()=>toast('Das Spielgerät antwortet gerade nicht. Der Pfeil wird nachgereicht.',4000),4000)});return}
+  abpr=!!prall;ausKnopf=true;tippT=auf;try{throwDart(d,'tap')}finally{abpr=ausKnopf=false;tippT=0}sag(d,prall);
   if(prall&&human()&&judge().done&&G.turn.every(q=>!q.m&&q.src!=='cam'&&!q.hb))weiter()}
 Object.assign(ACT,{fehlt:()=>zeig(),fehltZu:()=>ende(),fehltDaneben:()=>nimm({n:0,m:0}),fehltPrall:()=>nimm({n:0,m:0},true)});
 
 /* ---------- Jeder von Hand eingetragene Pfeil bekommt sein Bild ----------
    hb am Pfeil ist die Nummer des Bilds. Wird der Pfeil geändert oder zurückgenommen, geht die Beschriftung mit (abgleich) */
-let abpr=false,vonFern=null,tauscht=false;const aktiv=new Map;
+let abpr=false,vonFern=null,tauscht=false,tippT=0;const aktiv=new Map;
 const _pj=Prall.ja;Prall.ja=function(){abpr=true;try{return _pj.apply(this,arguments)}finally{abpr=false}};
 // Erst die Zahl auf den Bildschirm, dann das Bild. g: die Aufnahme, zu der der Pfeil gehört, auch wenn schon der Nächste dran ist
 const schick=(id,o)=>{if(Cam.stream){const t=Date.now(),g=Leer.key();setTimeout(()=>CamLog.hand(id,{...o,g,alter:Date.now()-t}),40)}else CamLink.handSchick(id,{...o,g:G?G.t0+'|'+G.leg+'|'+G.log.length:''})};
-const bereit=vor=>Cam.stream?Cam.st==='ready'&&Cam.w?.quiet>=4:M()?.st?.w==='ready'&&M().stT>vor+800;
 const merk=(id,l)=>{aktiv.set(id,{k:Leer.key(),l});if(aktiv.size>40)aktiv.delete(aktiv.keys().next().value)};
 const _td=throwDart;
 throwDart=function(d,src){
   const g=G,s=sel,n=g?.turn.length,alt=s!==null?g?.turn[s]:null,hand=src==='tap'||src==='key',akt=!DEV&&hand&&s===null&&g&&!window.__still&&!ew()&&!!human()&&!fremd()&&kamera();
-  let blind=false,ruhig=false;if(akt){Cam.turnSync();blind=Cam.blindN>g.turn.filter(q=>q.src==='tap').length;ruhig=Cam.stream?bereit(0):M()?.st?.w==='ready'}
+  const wann=tippT||(wahl?auf:0)||Date.now();
   let r;tauscht=s!==null;try{r=_td.apply(this,arguments)}finally{tauscht=false}if(G!==g||!g)return r;
   if(s!==null&&hand){if(alt?.hb&&g.turn[s]&&!g.turn[s].hb){g.turn[s].hb=alt.hb;saveG()}abgleich();return r}
-  const q=g.turn[n];if(!akt||g.turn.length!==n+1||abpr||q.hb)return r;
+  const q=g.turn[n];if(!akt||g.turn.length!==n+1||q.hb)return r;
+  if(abpr){Tz.set(q.hb=vonFern||uid(),wann);saveG();return r}   // steckt nicht, braucht kein Bild
   if(src==='key'&&n)return r;   // eine Summe ist eine Eingabe: ein Bild für die ganze Aufnahme
   const id=q.hb=vonFern||uid();
-  if(src==='tap'){if(!blind){q.vor=Date.now();if(!ruhig)q.vorU=1}merk(id,lab(q));if(!vonFern)schick(id,{l:lab(q),mit:g.turn.slice(0,n).map(lab)});if(wahl){ende();if(!ausKnopf)sag(q)}}
+  Tz.set(id,wann);if(Tz.size>40)Tz.delete(Tz.keys().next().value);
+  if(src==='tap'){merk(id,lab(q));if(!vonFern)schick(id,{l:lab(q),mit:g.turn.slice(0,n).map(lab)});if(wahl){ende();if(!ausKnopf)sag(q)}}
   else{merk(id,null);queueMicrotask(()=>{if(G===g&&g.turn[0]?.hb===id)schick(id,{sum:g.turn.reduce((t,x)=>t+x.n*x.m,0)})})}
   ruft=0;saveG();return r};
 function abgleich(){if(DEV||!G||tauscht)return;const k=Leer.key();for(const[id,a]of aktiv)if(a.k===k){const q=G.turn.find(q=>q.hb===id);
     if(!q){aktiv.delete(id);schick(id,{weg:1});Kd.get(id)?.(null)}else if(a.l!==null&&a.l!==lab(q)){a.l=lab(q);schick(id,{l:a.l});Kd.get(id)?.(a.l)}}}
-// Die Kamera hat ihn doch noch gelesen: zählt nicht noch einmal, und ihr Bild bekommt das eingetragene Feld
+/* ---------- Die Kamera liest einen Pfeil: ist er schon eingetragen? ----------
+   Verglichen werden Zeiten, nicht Orte allein: z.p ist der letzte ruhige Blick davor (js/camlog.js), z.on die erste Bewegung danach. Tz merkt, wann von Hand eingetragen wurde.
+   Steckte beim Eintragen schon alles, was die Kamera kannte, oder begann die Bewegung erst danach, ist es ein neuer Pfeil, auch im selben Feld.
+   Nur wenn es bloß einen Wurf gab und er dicht beim eingetragenen Feld gelesen wird, ist es derselbe. Im Zweifel wird gezählt und kurz gemeldet, nie still geschluckt */
+const Tz=new Map,flug=(z,t)=>!(z.p>=t)&&!(z.on!=null&&z.on>t);
+Cam.dupe=function(h,z){this.turnSync();const tap=G.turn.filter(d=>d.src==='tap'&&!d.cc),mitX=tap.filter(d=>d.x!=null);if(!tap.length){selbst(h,z);return false}z=z||{p:0,on:null,of:[]};
+  const weit=d=>d.x==null?1e9:d.n===h.n&&d.m===h.m?0:h.x==null?1e9:Math.hypot(d.x-h.x,d.y-h.y);
+  const da=tap.filter(d=>Tz.has(d.hb)&&flug(z,Tz.get(d.hb))),b=da.filter(d=>weit(d)<30).sort((a,b)=>weit(a)-weit(b))[0];
+  if(b&&z.on!=null&&mitX.length>this.blindN&&z.of.length<tap.length-this.blindN){b.cc=1;saveG();doppelt(b);return true}
+  // Eingetragen, während noch etwas in Bewegung war, oder an der Stelle war schon vorher etwas zu sehen
+  if(da.length||z.alt&&tap.some(d=>weit(d)<30)){const l=lab(h),n=G.turn.length;setTimeout(()=>{if(G?.turn.length>n||judge().done)toast(tap.some(d=>lab(d)===l)?`${l} zweimal gezählt? Dann Rückgängig.`:`${l} kam von der Kamera dazu. Zu viel? Dann Rückgängig.`,5000)},60)}
+  selbst(h,z);return false};
+// Die Kamera meldet genau den Wurf, für den gerade jemand den Knopf gedrückt hat: nicht noch einmal eintragen lassen
+function selbst(h,z){if(!auf||!wahl&&!offen()||!z||!flug(z,auf)||z.on==null||z.of.length)return;ende();if(offen())closeModal();setTimeout(()=>toast(`Die Kamera hat ${lab(h)} gerade selbst gezählt.`,4000),80)}
+// Derselbe Pfeil: Das Bild der Kamera bekommt das eingetragene Feld
 // Wird der Pfeil später geändert oder zurückgenommen, geht auch das wieder mit (Kd: am Kamera-Handy)
 let zul=null;const Kd=new Map;function doppelt(q){zul=q;if(Cam.stream)CamLog.gleicher(lab(q),q.hb)}
 function gelesen(f,read){if(!zul)return;f(lab(zul));Kd.set(zul.hb,l=>f(l??read));zul=null}
 // Am Kamera-Handy eingetragen
 function vomKameraHandy(e){const id=/^\w{4,40}$/.test(e.id||'')?e.id:null,ok=Number.isInteger(e.n)&&Number.isInteger(e.m)&&(e.m===0||e.m>0&&e.m<4&&(e.n>0&&e.n<21||e.n===25&&e.m<3));
-  const g=G?G.t0+'|'+G.leg+'|'+G.log.length:'';if(!id||!ok||!human()||fremd()||ew()||e.g!==g||judge().done){if(id)CamLink.handSchick(id,{weg:1});return}
-  const s=sel;sel=null;vonFern=id;abpr=!!e.prall;const xy=Number.isFinite(e.x)&&Number.isFinite(e.y);
-  try{throwDart({n:e.m?e.n:0,m:e.m,...(xy?{x:e.x,y:e.y}:{})},'tap')}finally{vonFern=null;abpr=false}
+  const g=G?G.t0+'|'+G.leg+'|'+G.log.length:'';if(!id||!ok||!human()||fremd()||ew()||e.g!==g||judge().done){if(id)CamLink.handSchick(id,{weg:1,ok:0});return}
+  const s=sel;sel=null;vonFern=id;tippT=Number.isFinite(e.z)?e.z:Date.now();abpr=!!e.prall;const xy=Number.isFinite(e.x)&&Number.isFinite(e.y);
+  try{throwDart({n:e.m?e.n:0,m:e.m,...(xy?{x:e.x,y:e.y}:{})},'tap')}finally{vonFern=null;abpr=false;tippT=0}
+  CamLink.handSchick(id,e.prall?{weg:1,ok:1}:{l:lab({n:e.m?e.n:0,m:e.m}),g,ok:1});
   if(s!==null&&G?.turn[s]){sel=s;updPlay()}}
 
 const _upd=updPlay;updPlay=function(){const r=_upd.apply(this,arguments);abgleich();knopf();return r};
 const _go=go;go=function(){ende();return _go.apply(this,arguments)};
 addEventListener('resize',()=>requestAnimationFrame(knopf));addEventListener('scroll',()=>wahl&&lege(),true);
 addEventListener('keydown',e=>{if(wahl&&e.key==='Escape'){e.stopPropagation();ende()}},true);
-setInterval(()=>{husch();knopf();
-  if(!DEV&&G?.turn.some(q=>q.vor))for(const q of G.turn)if(q.vor&&Date.now()-q.vor>1200&&bereit(q.vor)){delete q.vor;delete q.vorU;q.ges=1}},400);
-window.Fehlt={darf,knopf,zeig,doppelt,vomKameraHandy,get wahl(){return wahl},gelesen};
+setInterval(()=>{husch();knopf()},400);
+window.Fehlt={darf,knopf,zeig,vomKameraHandy,selbst,antwort,get wahl(){return wahl},gelesen};
 })();

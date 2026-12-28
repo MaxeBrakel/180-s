@@ -17,6 +17,10 @@ async function packe(id){
   // Nur Bilder ohne gelesenen oder vermissten Pfeil (Hand, Licht, Leerlauf) helfen beim Lernen nicht
   if(!a.fehlt?.length&&!a.d.some(q=>q.k!=='bild'&&!q.zurueck)&&!A.zu?.includes(id))return null;   // schon verschickt und dann zurückgenommen: nochmal ohne Feld schicken
   const schlecht=a.d.some(q=>q.true!=null||q.summe!=null)||!!a.fehlt?.length;if(a.d.some(q=>!q.bx))a=await CamLog.schlank(a);
+  // Von Hand eingetragen und kaum zu sehen: Das ganze Bild wird unten stark gepackt, deshalb der Bereich um das Feld extra in guter Qualität, mit dem Bild davor zum Vergleich
+  {const g=[];let vor=a.leer,ganzV=true;for(const q of a.d){const b=q.k==='hand'&&q.sicht!=='gut'&&CamLog.feldBox(a,q.true),voll=!q.bx||q.bx[0]===0&&q.bx[1]===0&&q.bx[2]===a.box[2]-a.box[0]&&q.bx[3]===a.box[3]-a.box[1];
+      if(b&&voll&&g.length<3){for(const k of[.9,.8,.65]){q.nah=await schnitt(q.b,...b,k);if(q.nah.length<14e4)break}if(ganzV){for(const k of[.9,.8,.65]){q.nleer=await schnitt(vor,...b,k);if(q.nleer.length<14e4)break}}q.nbx=b;g.push(q)}
+      ganzV=voll;vor=q.b}}
   const W=a.box[2]-a.box[0],H=a.box[3]-a.box[1],lage=JSON.stringify([a.box,a.pts.map(p=>p.map(v=>Math.round(v/6)))]),b=A.basis,ganz=!b||b.id===id||b.lage!==lage||a.t-b.t>18e5||b.t>a.t||a.d.some(q=>!q.bx);
   if(!ganz){const B=a.d.map(q=>q.bx),x=Math.max(0,Math.min(...B.map(q=>q[0]))-32),y=Math.max(0,Math.min(...B.map(q=>q[1]))-32),w=Math.min(W,Math.max(...B.map(q=>q[0]+q[2]))+32)-x,h=Math.min(H,Math.max(...B.map(q=>q[1]+q[3]))+32)-y;
     a.leer=await schnitt(a.leer,x,y,w,h,.85);a.lbx=[x,y,w,h];a.basis=b.id}
@@ -58,7 +62,7 @@ const WAS=[
   ['Bilder der Scheibe, leer und nach jedem Pfeil. Nur der Ausschnitt um die Scheibe.','leer lbx basis box w h d.b d.bx'],
   ['Welches Feld die App gelesen hat, wo der Pfeil steckt und wie sicher sie war.','d d.k d.x d.y d.conf d.read'],
   ['Was du berichtigt oder beim Prüfen nachgetragen hast.','schlecht gepr fehlt fehlt.l fehlt.tip d.true d.tip d.ok'],
-  ['Pfeile, die du selbst eingetragen hast, weil die Kamera sie nicht gemeldet hat: das Bild dazu, dein Feld oder deine Summe, die anderen Pfeile dieser Aufnahme und wie gut der Pfeil im Bild zu sehen ist. Auch wenn du ihn zurückgenommen hast.','d.sicht d.mit d.summe d.zug d.zugleich d.zurueck'],
+  ['Pfeile, die du selbst eingetragen hast, weil die Kamera sie nicht gemeldet hat: das Bild dazu, dein Feld oder deine Summe, die anderen Pfeile dieser Aufnahme und wie gut der Pfeil im Bild zu sehen ist, und ein Ausschnitt um dein Feld, mit und ohne Pfeil. Auch wenn du ihn zurückgenommen hast.','d.sicht d.mit d.summe d.zug d.zurueck d.nah d.nleer d.nbx'],
   ['Bis zu fünf Aufnahmen vom Zettel aus den Minuten davor und danach. Auch getippte und die deiner Mitspieler.','soll soll.g soll.l soll.t'],
   ['Wie die Kamera zur Scheibe steht, und der Zoom.','pts shift zoom'],
   ['Wie hell und körnig das Bild war.','licht licht.rau licht.hell licht.abstand'],
