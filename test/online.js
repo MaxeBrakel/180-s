@@ -101,14 +101,22 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   });
   await run('Überworfen und Checkout: Sieger bei allen gleich',async()=>{
     await visit(A,['T20','T20','0']);g=await same([A,B,C],'Überworfen');eq(g.ps[0][1],121,'Überworfen: Rest bleibt 121');
+    // Kein Gegner darf einen Stand sehen, der danach zurückspringt: Jede Änderung auf dem Schirm wird mitgeschrieben
+    for(const q of[A,B,C])await E(q,()=>{window.__w=[];const o=updPlay;updPlay=function(){const r=o.apply(this,arguments);if(G&&!window.__still){const z=JSON.stringify([G.log.length,G.turn.filter(d=>d.src!=='auto').length,G.ps.map(p=>p.rem),G.cur,G.over]);if(z!==__w[__w.length-1])__w.push(z)}return r}});
     // Gezogen mit zwei Pfeilen: Abgeschickt wird erst nach „Stimmt so“, dem fehlenden Pfeil oder kurzer Zeit (js/nachtrag.js)
     const karte=p=>E(p,()=>document.getElementById('nachtrag')?.textContent||'');
     await until(B,()=>Online.state().mine,null,10000,'Ben am Zug');await E(B,()=>{throwDart(D('1'),'tap');throwDart(D('1'),'tap');Cam.gezogen({n:2,hand:900})});await sleep(600);
     ok(/Nur 2 Pfeile gezählt/.test(await karte(B)),'Online: Hinweis steht '+await karte(B));eq(await E(A,()=>G.cur),1,'noch nicht abgeschickt');await B.click('[data-act=ntRein]');await E(B,()=>throwDart(D('1'),'tap'));
     await until(A,()=>G.cur===2,null,6000,'dritter Pfeil eingetragen, dann von selbst abgeschickt');g=await same([A,B,C],'nach dem Nachtragen');eq(g.ps[1][1],238,'alle drei Pfeile zählen');
     await until(C,()=>Online.state().mine,null,10000,'Cem am Zug');await E(C,()=>{throwDart(D('0'),'tap');Cam.gezogen({n:1,hand:900})});await sleep(400);await C.click('[data-act=ntPasst]');await until(A,()=>G.cur===0,null,6000,'„Stimmt so“ schickt sofort ab');
-    await visit(A,['T20','T11','D14']);
+    // Eine volle Aufnahme wartet nicht
+    await until(A,()=>Online.state().mine,null,10000,'Anna am Zug');await E(A,()=>{for(const l of['1','1','0'])throwDart(D(l),'tap');Cam.gezogen({n:3,hand:900})});await sleep(50);ok(!await karte(A)&&await E(A,()=>G.cur!==0||Online.state().pend),'volle Aufnahme: sofort abgeschickt, kein Hinweis');
+    g=await same([A,B,C],'volle Aufnahme');eq(g.ps[0][1],119,'Anna Rest 119');await visit(B,['0','0','0']);await visit(C,['0','0','0']);
+    // Der Siegpfeil wird nachgetragen: 119 = T19, T10, D16
+    await until(A,()=>Online.state().mine,null,10000,'Anna am Zug');await E(A,()=>{throwDart(D('T19'),'tap');throwDart(D('T10'),'tap');Cam.gezogen({n:2,hand:900})});await sleep(400);ok(/Nur 2 Pfeile/.test(await karte(A)),'Hinweis bei Anna '+await karte(A));
+    await A.click('[data-act=ntRein]');await E(A,()=>throwDart(D('D16'),'tap'));for(const q of[A,B,C])await until(q,()=>G.over===0,null,8000,'nachgetragener Siegpfeil gewinnt bei allen');
     g=await same([A,B,C],'Checkout');eq(g.over,0,'Anna gewinnt');
+    for(const[q,n]of[[A,'Anna'],[B,'Ben'],[C,'Cem']]){const w=(await E(q,()=>__w)).map(z=>JSON.parse(z)),rueck=w.filter((z,i)=>i&&(z[0]<w[i-1][0]||z[0]===w[i-1][0]&&(z[1]<w[i-1][1]||z[2].some((r,k)=>r!==w[i-1][2][k]))));ok(w.length>15&&!rueck.length,`${n}: Stand springt nie zurück (${w.length} Stände, ${JSON.stringify(rueck)})`)}
     for(const p of [A,B,C])await until(p,()=>view==='summary',null,6000,'Ergebnis-Seite');
     const st=await E(A,()=>({m:me().st.m,w:me().st.w}));eq(st,{m:1,w:1},'Annas Statistik zählt das Online-Spiel');
     eq(await E(B,()=>me().st.m),1,'Ben hat ein Spiel mehr');

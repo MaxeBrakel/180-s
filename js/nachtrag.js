@@ -33,15 +33,16 @@ function buche(){snap();while(!judge().done)G.turn.push({n:0,m:0,src:'auto'});co
   const nv=G.visits.length;MODES[G.mode].apply(G,p,j);G.turn=[];if(G.visits.length>nv)G.visits[G.visits.length-1].u=j.used}
 const schl=t=>{const g=JSON.parse(t);return g.t0+'|'+g.leg+'|'+g.log.length+'|'+g.cur};
 function trage(d){const a=A;schluss();if(!a||!G)return;
-  if(a.vor){weg();if(key()!==a.k)return;throwDart(d,'tap');if(!judge().done){A={...a,l:G.turn.map(lab)};zeig()}else Leer.gleich();return}
+  if(a.vor){weg();if(key()!==a.k)return;throwDart(d,'tap');const j=judge();if(!j.done){A={...a,l:G.turn.map(lab)};zeig()}else if(j.win)Leer.gleich();else next();return}   // voll: sofort abschicken, nur ein Sieg darf kurz gefeiert werden
   let i=HIST.length-1;while(i>=0&&schl(HIST[i])!==a.k)i--;if(i<0)return weg();
   const jetzt=G,lage=jetzt.turn;clearTimeout(botTimer);G=JSON.parse(HIST[i]);HIST.length=i;sel=null;
   // Nach der alten Aufnahme kommen im Protokoll nur ganze Aufnahmen von Bots
   const nach=[];for(const q of jetzt.log.slice(a.n)){const l=nach[nach.length-1];if(l&&l.p===q.p&&l.leg===q.leg&&l.d.length<3)l.d.push(q);else nach.push({p:q.p,leg:q.leg,d:[q]})}
+  // Leg oder Match war damit schon gewonnen: Was danach flog, zählt nicht. Der Pfeil geht den normalen Weg, mit Ansage, Jubel, Siegfrage und Doppelquote
+  const sieg=MODES[G.mode].run(G,cur(),[...G.turn,{...d,src:'tap'}]).win;
+  if(sieg){weg();throwDart(d,'tap');if(!window.SiegFrage?.offen())toast(`<b>${esc(lab(d))}</b> war der Siegpfeil.${lage.length||nach.length?' Die Pfeile danach zählen nicht.':''}`,5000);Leer.gleich();return}
   const id=uid(),mit=G.turn.map(lab),neu={n:d.n,m:d.m,...(Number.isFinite(d.x)&&Number.isFinite(d.y)?{x:d.x,y:d.y}:{}),src:'tap',hb:id};
   snap();G.turn.push(neu);window.Fehlt?.bild(id,neu,a.k,mit);const j=judge(),l=G.turn.map(lab);
-  if(j.win){   // Leg oder Match war damit schon gewonnen: Was danach flog, zählt nicht. Weiter geht es wie nach jedem Siegpfeil
-    weg();saveG();updPlay();say(`Game shot! ${cur().name}`);toast(`<b>${esc(lab(neu))}</b> war der Siegpfeil.${lage.length||nach.length?' Die Pfeile danach zählen nicht.':''}`,5000);Leer.gleich();return}
   buche();const n=G.log.length;
   for(const v of nach){if(G.over!==null||G.cur!==v.p)break;G.turn=v.d.map(({p,leg,...q})=>q);buche()}
   if(G.over===null&&G.cur===jetzt.cur){for(const q of lage){snap();G.turn.push(q)}for(const f of['co','dbl'])if(jetzt[f]!==undefined)G[f]=jetzt[f]}   // Coach und Doppelquote zählen beim Werfen mit

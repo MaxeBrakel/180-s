@@ -106,7 +106,8 @@ const _f2=Watcher.prototype.feed;Watcher.prototype.feed=function(){const ref=thi
     // einT: erste Bewegung seitdem. offen: Bewegungen dieser Aufnahme, nach denen sie nichts gemeldet hat, da könnte ein übersehener Pfeil dabei sein
     // ruckT: zuletzt hat sich etwas geregt, auch viel weniger als bei einem Wurf, oder das Handy stand nicht ganz still
     if(this.moveN>0||!this.stab.ok||this.last?.mv>1||this.last?.disp>=.15)this.ruckT=t;
-    if(this.last?.mv>this.last?.n*.04||!this.stab.ok)this.hz=(this.hz||0)+Math.min(200,t-(this.hzT||t));this.hzT=t;
+    // hz: so lange war eine Hand da. Ändert sich auf einen Schlag ein Sechstel des Bilds, war es sicher eine, auch wenn sie nur kurz kam: Ein Pfeil, der herausfällt, ändert rund ein Hundertstel
+    if(this.last?.mv>this.last?.n*.04||!this.stab.ok)this.hz=(this.hz||0)+Math.max(this.stab.ok&&this.last?.mv>this.last?.n/6?120:0,Math.min(200,t-(this.hzT||t)));this.hzT=t;
     if(this.moveN>0){this.einT=this.einT||t;this.letztT=t}
     if(this.refI&&this.refI!==ref){const k=wann();if(this.offK!==k){this.offK=k;this.offen=[]}
       if(this.einT&&(this.meldN||0)===mt&&(this.letztT-this.einT<2500||t-(pin?.t||t)>4000))this.offen.push(this.einT);this.blickT=t;this.einT=0}

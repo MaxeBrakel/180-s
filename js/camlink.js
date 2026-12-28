@@ -117,7 +117,7 @@ function apply(e,seq){
     if(rec!=null){recOf.set(rec,{cid:M.cid,seq});if(recOf.size>60)recOf.delete(recOf.keys().next().value)}
     if(ew)ew.dart({...d,plen:e.plen});else camDart(d,e.erst,e.lg);return}
   if(e.t==='blind'){if(human()){Cam.turnSync();Cam.blindN++}return}
-  if(e.t==='hand')return ew?undefined:Leer.zeig();
+  if(e.t==='hand')return ew?undefined:Leer.hand();
   if(e.t==='pull'){const i=e.i&&typeof e.i==='object'?{n:+e.i.n||0,hand:+e.i.hand||0,rest:!!e.i.rest,bild:!!e.i.bild}:undefined;if(G&&view==='game'&&G.over===null&&!i?.bild)sfx('frei');if(!human()||!G.turn.length&&!i)return;Cam.gezogen(i)}}
 // Kamera steht: das Spielhandy sagt es deutlich und führt direkt zum Spiel
 const ready4=()=>!!(M.peer&&M.st&&M.st.armed&&!M.st.lost);let was4=false;

@@ -7,7 +7,11 @@ if(a<0||b<0)throw Error('test/nicht-erkannt.js hat sich geändert');
 const M=new Module(f,module);M.filename=f;M.paths=Module._nodeModulePaths(__dirname);
 M._compile(s.slice(0,a)+'await ('+ablauf+')({p,k,ZWEI,P,MATT,zeig,ruhe,tippe,ist,turn,bereit,until,sleep,ok,bild,J});\n'+s.slice(b),f);
 
-async function ablauf({p,k,ZWEI,P,MATT,zeig,ruhe,tippe,ist,turn,bereit,until,sleep,ok,bild,J}){
+async function ablauf({p,k,ZWEI,P,MATT,zeig:_zeig,ruhe,tippe,ist:_ist,turn,bereit,until,sleep,ok,bild,J}){
+  // Steht etwas anderes auf dem Zettel als erwartet, zeigt der Test, was die Kamera zuletzt gesehen hat. tarn: so viele Bildpunkte des übersehenen Pfeils sind gerade abgedeckt
+  await k.evaluate(()=>{window.__n=[];const o=Watcher.note;Watcher.note=function(i,w){const{k:was,...r}=i;__n.push([Date.now()%1e6,was,'tarn '+(window.__tarn?.l.length),'bild '+Math.round((window.__zeigT?Date.now()-__zeigT:0))+' ms',JSON.stringify(r)].join(' '));if(__n.length>60)__n.shift();return o.apply(this,arguments)}});
+  const zeig=async(l,o)=>{await k.evaluate(n=>{window.__zeigT=Date.now();__n.push('--- Bild mit '+n+' Pfeilen')},l.length);return _zeig(l,o)};
+  const ist=async(l,t,ms)=>{const da=await _ist(l,t,ms);if(J(await turn())!==J(l))console.log((await k.evaluate(()=>__n.slice(-25))).map(x=>'       '+x.slice(0,260)).join('\n'));return da};
   const X=P(20,3,MATT),Y=P(18,3,MATT),T19=P(5,3),frage=()=>p.evaluate(()=>document.getElementById('leerFrage')?.textContent||''),karte=()=>p.evaluate(()=>document.getElementById('nachtrag')?.textContent||'');
   const wer=()=>p.evaluate(()=>cur().name),dran=async(n,t)=>{await until(p,n=>cur().name===n,9000,n);const w=await wer();ok(w===n,t+' ('+w+')')};
   const klick=async a=>{const da=await p.evaluate(a=>{const e=document.querySelector(`[data-act=${a}]`);e?.click();return!!e},a);if(!da)ok(false,'Knopf fehlt: '+a)},still=l=>zeig(l,true);
@@ -17,7 +21,7 @@ async function ablauf({p,k,ZWEI,P,MATT,zeig,ruhe,tippe,ist,turn,bereit,until,sle
   await start();await zeig([X]);await ruhe(700);await tippe(20,3);await ist(['T20'],'ein übersehener Pfeil eingetragen');await sleep(1500);await zeig([]);
   await dran('Tom','gezogen: Tom ist von selbst dran');ok(/Nur 1 Pfeil gezählt.*T20.*2. Pfeil eintragen/.test(await karte()),'und es wird gesagt: '+await karte());await bild('zurueck');
   await sleep(2500);await zeig([T19]);await until(p,()=>G.turn.length>0,9000);ok(await wer()==='Tom'&&J(await turn())==='["T5"]','erster Pfeil von Tom zählt für Tom: '+await wer()+' '+J(await turn()));ok(await p.evaluate(()=>document.getElementById('nachtrag')?.classList.contains('kurz')),'Hinweis wird klein, sobald Tom wirft');await bild('kurz');
-  await start();await zeig([X]);await ruhe(700);await tippe(20,3);await zeig([X,Y]);await ruhe(700);await tippe(18,3);await ist(['T20','T18'],'zwei übersehene Pfeile eingetragen');await sleep(1500);await zeig([]);await dran('Tom','gezogen: Tom ist von selbst dran');
+  await start();await zeig([X]);await ruhe(700);await tippe(20,3);await zeig([X,Y]);await ruhe(700);await tippe(18,3);await ist(['T20','T18'],'zwei übersehene Pfeile eingetragen');await sleep(1500);await k.evaluate(()=>__cam.wink(1200));await zeig([]);await dran('Tom','mit längerer Hand gezogen: Tom ist von selbst dran, ohne Zwischenfrage');
 ok(/Nur 2 Pfeile gezählt.*T20, T18/.test(await karte()),'groß gesagt: '+await karte());
   await zeig([T19]);await ist(['T5'],'Tom hat schon geworfen');const vor=await k.evaluate(()=>CamLog.V.flatMap(v=>v.d).filter(q=>q.k==='hand').length);
   await p.click('[data-act=ntRein]');await p.waitForSelector('#fehltT');await bild('nachtrag');ok(/Maxi: Wo steckte Pfeil 3/.test(await p.textContent('#fehltT')),'Frage nennt Maxi: '+await p.textContent('#fehltT'));await tippe(1,1);
@@ -31,9 +35,30 @@ ok(/Nur 2 Pfeile gezählt.*T20, T18/.test(await karte()),'groß gesagt: '+await 
   await start();await zeig([T19]);await ist(['T5'],'noch einmal: nur einer gezählt');await sleep(1200);await zeig([]);await dran('Tom','gezogen: Tom ist dran');
   await klick('ntRein');await tippe(20,3);ok(await until(p,()=>/Nur 2 Pfeile gezählt.*3. Pfeil/.test(document.getElementById('nachtrag')?.textContent),3000),'einen nachgetragen, der dritte wird angeboten: '+await karte());await klick('ntRein');await tippe(20,3);ok(await until(p,()=>G.ps[0].rem===501-135&&!document.getElementById('nachtrag'),3000),'auch den nachgetragen, alles zählt');ok(await p.evaluate(()=>G.log.length===3),'immer noch eine Aufnahme');
   await tippe(1,1);ok(await wer()==='Tom'&&J(await turn())==='["1"]','danach gehört ein Tipp wieder Tom');await tippe(1,1);await tippe(1,1);await p.click('#bNext');await dran('Maxi','und das Spiel läuft weiter');
-  console.log(' Nachgetragener Siegpfeil und Überworfen');
-  for(const[rest,n,m,soll]of[[55,20,2,'sieg'],[30,20,1,'bust']]){await start();await p.evaluate(r=>{G.ps[0].rem=r;saveG();updPlay()},rest);await zeig([T19]);await ist(['T5'],'Rest '+rest);await sleep(1200);await zeig([]);await dran('Tom','gezogen: Tom ist dran');await zeig([P(3,3)]);await ist(['T3'],'Tom wirft');await klick('ntRein');await p.evaluate(()=>{for(let i=0;i<HIST.length;i++)HIST[i]=HIST[i].replace(/"conf":[\d.]+/g,'"conf":1')});await tippe(n,m);
-    if(soll==='sieg')ok(await until(p,()=>G.over===0,9000),'Siegpfeil nachgetragen: Maxi hat gewonnen');else{ok(await until(p,r=>G.ps[0].rem===r,3000,rest),'überworfen: Maxi bleibt auf '+rest);await ist(['T3'],'Tom behält seinen Pfeil')}}
+  console.log(' Nach einem Pfeil gezogen, der Nächste wirft schon, dann nachgetragen');
+  await start();await zeig([T19]);await ist(['T5'],'Kamera liest einen');await sleep(1200);await zeig([]);await dran('Tom','gezogen: Tom ist sofort dran');ok(await until(p,()=>{const e=document.getElementById('nachtrag'),r=e?.getBoundingClientRect();return!!r&&!e.hidden&&r.height>60&&r.top>=0&&r.bottom<=innerHeight&&/Nur 1 Pfeil gezählt.*2. Pfeil eintragen/.test(e.textContent)},1500),'sofort groß im Bild: '+await karte());ok(!await frage(),'keine Zwischenfrage');
+  await zeig([P(3,3)]);await ist(['T3'],'Tom wirft');await zeig([P(3,3),P(18,3)]);await ist(['T3','T18'],'und noch einen');const punkte=()=>p.evaluate(()=>JSON.stringify([G.cur,G.ps.map(q=>q.rem),G.turn.map(lab),G.log.map(d=>[d.p,lab(d)]),G.visits.map(v=>[v.p,v.sum])]));
+  await klick('ntRein');await tippe(20,3);await until(p,()=>G.ps[0].rem===426,3000);await klick('ntRein');await tippe(1,1);await until(p,()=>G.ps[0].rem===425,3000);
+  ok(await punkte()===J([1,[425,501],['T3','T18'],[[0,'T5'],[0,'T20'],[0,'1']],[[0,76]]]),'beide nachgetragen: Punkte und Reihenfolge stimmen, Toms Pfeile bleiben '+await punkte());
+  await zeig([P(3,3),P(18,3),P(17,3)]);await ist(['T3','T18','T17'],'Tom wirft zu Ende');await sleep(1200);await zeig([]);await dran('Maxi','Tom zieht: Maxi ist dran');ok(await punkte()===J([0,[425,387],[],[[0,'T5'],[0,'T20'],[0,'1'],[1,'T3'],[1,'T18'],[1,'T17']],[[0,76],[1,114]]]),'am Ende steht alles richtig '+await punkte());ok(!await karte(),'kein Hinweis bei drei Pfeilen');
+  console.log(' Nachgetragener Siegpfeil: gewinnt wirklich, mit Statistik und Jubel');
+  // fest: Den Pfeil davor hat die Kamera sicher gelesen (1) oder unsicher (.5), dann fragt wie bei jedem Siegpfeil zuerst die Siegfrage
+  const sieg=async(rest,legs,fest)=>{await start(undefined,'x01',{start:501,out:2,legs});
+    await p.evaluate(r=>{SET.cheer=true;window.__jubel=[];if(!window.__jo){window.__jo=window.cheer;window.cheer=function(q,t){__jubel.push(q.name+' '+t);return __jo.apply(this,arguments)}}G.ps[0].rem=r;G.ps[1].rem=40;saveG();updPlay();const s=me().st;window.__st=[s.m,s.w,s.legsW,s.coH]},rest);
+    await zeig([T19]);await ist(['T5'],`Rest ${rest}, ${legs} Leg${legs>1?'s':''}, Lesung ${fest===1?'sicher':'unsicher'}`);await sleep(1200);await zeig([]);await dran('Tom','gezogen: Tom ist dran');await zeig([P(3,3)]);await ist(['T3'],'Tom wirft schon');
+    await p.evaluate(c=>{HIST=HIST.map(h=>{const g=JSON.parse(h);for(const d of g.turn)if(d.src==='cam')d.conf=c;return JSON.stringify(g)})},fest);await klick('ntRein');await tippe(20,2)};
+  const jub=()=>p.evaluate(()=>__jubel),zahlen=()=>p.evaluate(()=>{const s=me().st;return[s.m,s.w,s.legsW,s.coH].map((v,i)=>v-__st[i])});
+  const schluss=async t=>{ok(await until(p,()=>G.over===0&&G.rec&&view==='summary',9000),t+': Maxi hat gewonnen, Ergebnis steht da '+J(await p.evaluate(()=>[G.over,view])));
+    ok(J(await p.evaluate(()=>G.log.map(d=>[d.p,lab(d)])))==='[[0,"T5"],[0,"D20"]]','im Verlauf nur T5 und D20 von Maxi, nichts von Tom '+J(await p.evaluate(()=>G.log.map(d=>[d.p,lab(d)]))));
+    ok(J(await p.evaluate(()=>G.visits.map(v=>[v.p,v.sum])))==='[[0,55]]','eine Aufnahme mit 55');ok(J(await zahlen())==='[1,1,1,1]','Statistik: ein Match, ein Sieg, ein Leg, ein Checkout '+J(await zahlen()));ok(J(await jub())==='["Maxi Sieg"]','Jubel genau einmal, für Maxi '+J(await jub()));
+    if(ZWEI)ok(await until(k,()=>CamLink.devState.gate!=='play',6000),'Kamera-Handy weiß, dass Schluss ist')};
+  await sieg(55,1,1);await bild('sieg');await schluss('sicher gelesen');
+  await sieg(55,1,.5);ok(await until(p,()=>!!document.getElementById('siegFrage'),4000),'unsicher: Siegfrage kommt');await sleep(2500);ok(await p.evaluate(()=>G.over===null)&&!(await jub()).length,'bis zur Antwort kein Sieg und kein Jubel');await p.click('[data-act=sfJa]');await schluss('nach „Ja, getroffen“');
+  await sieg(55,2,1);ok(await until(p,()=>G.ps[0].legs===1&&G.leg===1&&G.over===null,9000),'zwei Legs: das erste gehört Maxi');ok(await wer()==='Tom'&&!(await turn()).length&&J(await p.evaluate(()=>G.ps.map(q=>q.rem)))==='[501,501]','neues Leg, Tom beginnt frisch '+J(await p.evaluate(()=>[G.cur,G.turn.length,G.ps.map(q=>q.rem)])));
+  await zeig([]);await sleep(3500);ok(await wer()==='Tom','Pfeile vom alten Leg gezogen: Tom bleibt dran');await zeig([T19]);await ist(['T5'],'und wirft los');await p.evaluate(()=>{SET.cheer=false});
+  console.log(' Nachgetragener Pfeil überwirft');
+  {await start();await p.evaluate(()=>{G.ps[0].rem=30;saveG();updPlay()});await zeig([T19]);await ist(['T5'],'Rest 30');await sleep(1200);await zeig([]);await dran('Tom','gezogen: Tom ist dran');await zeig([P(3,3)]);await ist(['T3'],'Tom wirft');await klick('ntRein');await tippe(20,1);
+    ok(await until(p,()=>G.ps[0].rem===30&&G.visits[0]?.sum!==15,3000),'überworfen: Maxi bleibt auf 30');await ist(['T3'],'Tom behält seinen Pfeil')}
 
   console.log(' Unsicher: Kamera hat die Pfeile nie gesehen');
   await start();await tippe(20,3);await sleep(7000);await zeig([T19]);await ist(['T20','T5'],'gezählt');ok(await until(p,()=>/Wirft schon der Nächste/.test(document.getElementById('leerFrage')?.textContent),2000),'und gefragt: '+await frage());await bild('frage');
@@ -52,10 +77,10 @@ ok(/Nur 2 Pfeile gezählt.*T20, T18/.test(await karte()),'groß gesagt: '+await 
   await start();await zeig([X]);await ruhe(700);await p.click('#bNext');await dran('Tom','Weiter getippt, der übersehene Pfeil steckt noch');await sleep(1500);await tippe(20,1);await sleep(900);await zeig([]);await sleep(3500);ok(await wer()==='Tom','jetzt erst gezogen: Tom bleibt dran');
 
   console.log(' Allein und Training');
-  await start('allein');await zeig([T19]);await ist(['T5'],'ein Pfeil');await sleep(1200);await zeig([]);ok(await until(p,()=>/Sind die Pfeile gezogen/.test(document.getElementById('leerFrage')?.textContent),9000),'allein, einen gezogen: Frage statt Schluss');
-  await sleep(1500);await zeig([P(3,3)]);await until(p,()=>G.turn.length>1,9000);ok(/Schon die nächste Aufnahme/.test(await frage()),'nächster Pfeil: '+await frage());await klick('leerJa');await ist(['T3'],'Ja: neue Aufnahme');ok(await p.evaluate(()=>G.log.length===3),'die alte ist gebucht');
+  await start('allein');await zeig([T19]);await ist(['T5'],'ein Pfeil');await sleep(1200);await zeig([]);ok(await until(p,()=>G.log.length===3,9000),'allein, einen gezogen: ohne Zwischenfrage weiter');ok(!await frage()&&/Nur 1 Pfeil gezählt/.test(await karte()),'mit Hinweis '+await karte());
+  await sleep(1500);await zeig([P(3,3)]);await ist(['T3'],'der nächste Pfeil gehört zur neuen Aufnahme');ok(!await frage(),'keine Frage');
   await start('allein');await zeig([T19]);await ist(['T5'],'erster');await zeig([T19,P(3,3)]);await ist(['T5','T3'],'zweiter');await sleep(1200);await zeig([]);ok(await until(p,()=>G.log.length===3,9000),'allein, zwei gezogen: von selbst weiter');ok(/Nur 2 Pfeile gezählt/.test(await karte()),'mit Hinweis '+await karte());
-  for(const[m,o]of await p.evaluate(()=>Object.keys(MODES).filter(m=>m!=='x01'&&!MODES[m].multi).slice(0,3).map(m=>[m,{}]))){await start('allein',m,o);await zeig([X]);await ruhe(700);await tippe(20,3);const n=await p.evaluate(()=>G.turn.length);await sleep(1200);await zeig([]);ok(await until(p,()=>!!document.getElementById('leerFrage')||G.log.length>0,9000),`Training ${m}: nicht still (${n} eingetragen)`)}
+  for(const[m,o]of await p.evaluate(()=>Object.keys(MODES).filter(m=>m!=='x01'&&!MODES[m].multi).slice(0,3).map(m=>[m,{}]))){await start('allein',m,o);await zeig([X]);await ruhe(700);await tippe(20,3);const n=await p.evaluate(()=>G.turn.length);await sleep(1200);await zeig([]);ok(await until(p,()=>G.log.length>0,9000),`Training ${m}: gezogen, es geht weiter (${n} eingetragen)`)}
 
   console.log(' Gegen den Bot');
   await start('bot');await zeig([X]);await ruhe(700);await tippe(20,3);await sleep(1200);await zeig([]);ok(await until(p,()=>G.log.length>=3,9000),'gezogen: der Bot ist dran');ok(await until(p,()=>G.log.length>=6&&cur().kind!=='bot',20000),'Bot hat geworfen, Maxi ist wieder dran');
