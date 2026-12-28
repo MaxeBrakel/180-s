@@ -6,7 +6,7 @@ const zcap=()=>{try{const z=track()?.getCapabilities?.().zoom;return z&&z.max>z.
 let Zown=null;// eigener Zoomwert, falls das Handy ihn nicht zurückmeldet
 const zcur=()=>{try{const z=track()?.getSettings?.().zoom;if(z)return z}catch{}const c=zcap();return Zown??(c?c.min:1)};
 // Nur den Zoom ändern, Auflösung beibehalten (sonst setzen manche Browser auf 640×480 zurück)
-async function applyZ(z){const t=track();if(!t)return false;const keep={...base};try{const s=t.getSettings();if(s.width&&s.height){keep.width={ideal:s.width};keep.height={ideal:s.height}}}catch{}
+async function applyZ(z){const t=track();if(!t)return false;const keep={...base,...window.CamTakt?.rate};try{const s=t.getSettings();if(s.width&&s.height){keep.width={ideal:s.width};keep.height={ideal:s.height}}}catch{}
   try{await t.applyConstraints({...keep,advanced:[{zoom:z}]})}catch{}
   let got;try{got=t.getSettings().zoom}catch{}
   if(got!=null&&Math.abs(got-z)>.05){try{await t.applyConstraints({...keep,zoom:z});got=t.getSettings().zoom}catch{}}
