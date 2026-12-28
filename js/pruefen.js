@@ -7,9 +7,9 @@ async function start(){await CamLog.sichern();const l=CamLog.liste().filter(x=>x
 async function lade(){const v=await CamLog.hole(S.l[S.i].id).catch(()=>null);if(!v){if(S.i+1<S.l.length){S.i++;return lade()}return ende()}
   S.v=v;v.fehlt=v.fehlt||[];S.im=[];const W=v.box[2]-v.box[0],H=v.box[3]-v.box[1];let c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(await bild(v.leer),0,0);
   for(const q of v.d){const n=document.createElement('canvas');n.width=W;n.height=H;const x=n.getContext('2d');x.drawImage(c,0,0);x.drawImage(await bild(q.b),q.bx?q.bx[0]:0,q.bx?q.bx[1]:0);S.im.push(n);c=n}
-  S.cal=Vision.calibrate(v.pts,v.w,v.h);S.p=v.d.map((q,i)=>i).filter(i=>v.d[i].k!=='bild');S.sel=-1;S.neu=false;S.z=null;S.b=letztes();zeig()}
+  S.cal=Vision.calibrate(v.pts,v.w,v.h);S.p=v.d.map((q,i)=>i).filter(i=>v.d[i].k!=='bild'&&!v.d[i].zurueck&&v.d[i].summe==null);S.sel=-1;S.neu=false;S.z=null;S.b=letztes();zeig()}
 const letztes=()=>S.p[S.p.length-1]??S.v.d.length-1; // das Foto mit allen Pfeilen
-const wort=q=>q.true==='kein'?q.read+' → kein Pfeil':q.true!=null?(q.k==='unklar'?'?':q.read)+' → '+q.true:q.k==='unklar'?'?':q.read;
+const wort=q=>q.k==='hand'?(q.true==='kein'?'von Hand → kein Pfeil':'von Hand '+q.true):q.true==='kein'?q.read+' → kein Pfeil':q.true!=null?(q.k==='unklar'?'?':q.read)+' → '+q.true:q.k==='unklar'?'?':q.read;
 // Im Spiel schon geändert: das Feld stimmt, der Kreis sitzt aber noch dort, wo die Kamera falsch lag
 const ohne=q=>q.true!=null&&q.true!=='kein'&&!q.tip;
 function hinweis(){return S.z?'Jetzt genau auf die Spitze tippen.':S.neu?'Wo steckt der fehlende Pfeil? Tippe ungefähr auf die Spitze.':S.sel>=0?'Tippe im Foto ungefähr auf die Spitze dieses Pfeils.':'Stimmen alle Pfeile? Sonst den falschen antippen.'}

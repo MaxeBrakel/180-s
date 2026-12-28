@@ -33,5 +33,6 @@ while True:
 for w,l in je.items():
     l.sort(key=lambda a:a['t']);soll={e['g']:e for a in l for e in a.get('soll',[])}
     for i in range(0,len(l),25):json.dump({'art':'180s-kamera','build':l[i].get('build'),'teil':1,'aufnahmen':l[i:i+25],'soll':list(soll.values())},open(f"{ziel}/{w}-{l[i]['t']}.json",'w'))
-d=[q for l in je.values() for a in l for q in a['d'] if q['k']!='bild']
-print(f"{anz} Aufnahmen von {len(je)} Spielern, {len(d)} Pfeile, {sum(q.get('true') is not None for q in d)} korrigiert, {ohne} ohne Grundbild. Letzte Nummer {stand['ab']}")
+alle=[q for l in je.values() for a in l for q in a['d']];d=[q for q in alle if q['k'] not in('bild','hand')]
+hand=[q for q in alle if q['k']=='hand' and not q.get('zurueck')]   # von Hand eingetragen, die Kamera hat nichts gemeldet
+print(f"{anz} Aufnahmen von {len(je)} Spielern, {len(d)} Pfeile, {sum(q.get('true') is not None for q in d)} korrigiert, {len(hand)} von Hand ergänzt ({sum(q.get('sicht')=='gut' for q in hand)} davon gut zu sehen), {ohne} ohne Grundbild. Letzte Nummer {stand['ab']}")

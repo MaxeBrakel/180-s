@@ -96,8 +96,8 @@ let fails=0;const ok=(c,msg)=>{console.log((c?'  ok   ':'  FAIL ')+msg);if(!c)fa
   ok(await pull(),'Ziehen schaltet weiter');let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.rem} cur ${s.cur})`);
   await ready();
   // Tom tippt den ersten Pfeil selbst ein, bevor die Kamera ihn meldet: darf nicht doppelt zählen
-  await p.evaluate(a=>throwDart(hitAt(a[0]+1.5,a[1]-1),'tap'),at(19,1,2));
-  await add(19,1,2);await p.waitForTimeout(2500);s=await st();ok(s.turn.length===1&&s.turn[0]==='19',`Antippen + Kamera zählt einmal (${s.turn.join(' ')})`);
+  // Erst steckt er, dann wird getippt. Fliegt ein Pfeil erst nach dem Tippen, ist es ein neuer (test/nicht-erkannt.js)
+  await add(19,1,2);await p.waitForTimeout(200);await p.evaluate(a=>throwDart(hitAt(a[0]+1.5,a[1]-1),'tap'),at(19,1,2));await p.waitForTimeout(2500);s=await st();ok(s.turn.length===1&&s.turn[0]==='19',`Antippen + Kamera zählt einmal (${s.turn.join(' ')})`);
   await dart(5,1,0,'5');
   await p.evaluate(()=>ACT.miss());s=await st();ok(s.turn.join(' ')==='19 5* 0',`Daneben-Knopf (${s.turn.join(' ')})`);
   ok(await pull(),'Ziehen schaltet weiter');s=await st();ok(s.cur===0&&s.rem[1]===277,`Tom Rest 277 (${s.rem})`);
