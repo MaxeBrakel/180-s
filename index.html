@@ -837,7 +837,13 @@ class Watcher{
     // Drei stecken schon und es kommt noch einer: Stecken die alten noch, ist es keiner. Sonst wurde das Ziehen verpasst, und er gehört zur nächsten Aufnahme
     if(t&&this.darts>2&&!viel){const em=this.em;let a=0,b=0;if(em&&em.length===e.m.length)for(let i=0;i<em.length;i+=3)if(em[i]===2){a++;if(e.m[i]===2)b++}
       if(b>a*.6){this.keepRef(A);this.note('vierter',{D:D.n});this.cb.state('ready');return}this.clear();this.out()}
-    const ts=t?Vision.mehr(D,cal,R0,A.c,t,viel?3:3-this.darts,min,this.szs?.length>1?[...this.szs].sort((a,b)=>a-b)[this.szs.length>>1]:0):[];t=ts[0]||null;if(ts.length>1&&!A.raw)for(const q of ts)q.conf=Math.min(q.conf||0,.5);
+    // Sehr dunkler Pfeil auf dunklem Feld: Etwas hat sich geändert, aber kein Pfeil ist zu lesen. Vor dem Aufgeben mit feinerer Schwelle nachsehen. Er gilt als unsicher, bis die KI ihn bestätigt
+    if(!t&&D.tn<8){const F=Vision.diff(R0,A.c,cal,18,!A.raw||this.softR);if(F.n<cal.area*.03&&F.n<D.n*4){F.occ=D.occ;F.vor=D.vor;F.lens=D.lens;const z=Vision.dart(F,cal,R0,A.c);if(z&&!z.guess&&z.plen>55&&z.plen<160&&!(z.kurz<.75)){t=z;t.conf=Math.min(t.conf||0,.5);D=F}}}
+    const ts=t?Vision.mehr(D,cal,R0,A.c,t,viel?3:3-this.darts,min,this.szs?.length>1?[...this.szs].sort((a,b)=>a-b)[this.szs.length>>1]:0):[];
+    // Der Einschlag hat einen steckenden Pfeil verschoben: An seiner alten Stelle ist wieder Scheibe zu sehen, gleich daneben steckt er. Er ist schon gezählt, nur der andere ist neu
+    if(ts.length>1&&this.darts&&this.em&&this.em.length===e.m.length){let w=0;for(let i=0;i<e.m.length;i++)if(D.m[i]===2&&this.em[i]===2&&e.m[i]!==2)w++;
+      if(w>D.n*.1)this.tips.forEach((q,i)=>{const z=ts.map(v=>Math.hypot(v.x-q[0],v.y-q[1])),k=z.indexOf(Math.min(...z));if(ts.length>1&&z[k]<7){this.tips[i]=[ts[k].x,ts[k].y];if(this.pfP[i])this.pfP[i]=this.pfPunkte(D,e,ts[k]);ts.splice(k,1);this.note('verschoben',{D:D.n,weg:w})}})}
+    t=ts[0]||null;if(ts.length>1&&!A.raw)for(const q of ts)q.conf=Math.min(q.conf||0,.5);
     if(typeof KI!=='undefined')for(const q of ts)KI.pruef(q,cal,R0,A.c,D.M);
     // Änderungen über die ganze Scheibe verstreut statt an einer Stelle: das Bild ist verwackelt, kein Pfeil. Auf ein ruhiges Bild warten statt einen zu erfinden
     // Mehrere Pfeile auf einmal aus einem verwischten Bild: Echte erklären fast die ganze Änderung und sind zusammen nicht viel größer als so viele Pfeile (gemessen: test/bench/foto).
