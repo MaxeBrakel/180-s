@@ -182,13 +182,15 @@ function slots(){const end=S.phase==='end',a=end?0:Math.floor(Math.max(0,S.D.len
   return`<button data-act="ewSel" data-i="${i}" class="${S.foc===i?'on ':''}${q?q.st:''}" ${q?'':'disabled'} aria-label="Pfeil ${S.n0+i+1}${q?`: ${v?name(v):'nicht erkannt'}, ${TAG[q.st]}, antippen zum Ändern`:''}"><b>${v?name(v):q?'?':'·'}</b><small>${q?q.st==='fix'?(q.r?'gelesen '+name(q.r):'nicht erkannt'):q.r?TAG[q.st]:'Nicht erkannt':'Pfeil '+(S.n0+i+1)}</small></button>`}).join('')}</div>`}
 function html(){if(!S)return vHome();
   const q=who(),nx=S.who[S.i+1],D=S.D,f=S.foc!=null?D[S.foc]:null,n=S.n0+D.length,go2=nx?`Weiter mit ${esc(nx.name)}`:'Weiter ins Spiel';
-  const top=`<div class="ew-top"><span class="label">Einwerfen</span><button class="btn-sm" data-act="ewSkip">Überspringen</button></div><div class="ew-who"><h1>${esc(q.name)}</h1>${S.phase==='throw'?`<b class="num">${n}<small> von ${S.len}</small></b>`:''}</div>`,st=`<p id="ewSt" role="status">${status()}</p>`;
+  const top=`<div class="ew-top"><span class="label">Einwerfen</span>${S.phase==='intro'?'':'<button class="btn-sm" data-act="ewSkip">Überspringen</button>'}</div><div class="ew-who"><h1>${esc(q.name)}</h1>${S.phase==='throw'?`<b class="num">${n}<small> von ${S.len}</small></b>`:''}</div>`,st=`<p id="ewSt" role="status">${status()}</p>`;
   if(S.phase==='intro'){const l=S.base.learn,cur=l.k===setupKey()&&l.len?l:null;
-    return`<div class="wrap col ew">${top}<p class="soft">Wirf einfach los. Die App sagt jeden Pfeil an. Stimmt einer nicht, tippst du ihn an und wählst das richtige Feld. Sonst musst du nichts tun.</p>${st}
-      <button class="btn-acc" data-act="ewGo" data-n="3">Kurz: 3 Pfeile</button>
-      <section class="card col ew-learn"><h3>Einlernen</h3><p class="soft">Mehr Pfeile, damit die App deinen Aufbau kennenlernt. Aus deinen Änderungen gleicht sie kleine Abweichungen aus. ${cur&&cur.n<cur.len?`Du hast schon ${cur.n} von ${cur.len}.`:cur?'Für diesen Aufbau hast du das schon erledigt.':'Du kannst jederzeit aufhören.'}</p>
-        <div class="fx-row">${LENS.map(k=>`<button data-act="ewGo" data-n="${k}">${cur&&cur.len===k&&cur.n<k?'Noch '+mz(k-cur.n,'Pfeil','Pfeile'):k+' Pfeile'}</button>`).join('')}</div></section>
-      ${nx?`<button data-act="ewNext">Weiter mit ${esc(nx.name)}</button>`:''}<button class="btn-ghost" data-act="ewOff">Nicht mehr anbieten</button></div>`}
+    return`<div class="wrap col ew ew-intro">${top}<p>Wirf dich ein, die App sagt jeden Pfeil an. Oder starte gleich das Spiel.</p>${st}
+      <button class="btn-acc ew-los" data-act="ewSkip">Los geht’s</button>
+      <span class="label">Vorher einwerfen</span>
+      <div class="fx-row"><button data-act="ewGo" data-n="3">3 Pfeile</button>${LENS.map(k=>`<button data-act="ewGo" data-n="${k}">${cur&&cur.len===k&&cur.n<k?'Noch '+mz(k-cur.n,'Pfeil','Pfeile'):k+' Pfeile'}</button>`).join('')}</div>
+      ${cur?`<p class="soft">${cur.n<cur.len?`Du hast schon ${cur.n} von ${cur.len}.`:'Für diesen Aufbau hast du das schon erledigt.'}</p>`:''}
+      <details class="ew-was"><summary>Was bringen 15 oder 18 Pfeile?</summary><p class="soft">Die App lernt deinen Aufbau kennen und gleicht kleine Abweichungen aus. Stimmt ein Pfeil nicht, tippst du ihn an und wählst das richtige Feld. Du kannst jederzeit aufhören.</p></details>
+      <div class="ew-fuss">${nx?`<button class="btn-ghost" data-act="ewNext">Weiter mit ${esc(nx.name)}</button>`:''}<button class="btn-ghost" data-act="ewOff">Nicht mehr anbieten</button></div></div>`}
   const fix=f?`<section class="ew-read"><span class="label">Pfeil ${S.n0+S.foc+1}${f.r?(f.st==='ok'&&unsure({...f.r,src:'cam'})?', unsicher gelesen':', gelesen'):''}</span><b class="ew-big">${f.r?name(f.r):'Nicht erkannt'}</b>
       ${f.r?'':'<p class="soft">Wo steckt der Pfeil?</p>'}<div id="ewFix"></div></section>`:'';
   if(S.phase==='end'){const r=right(),ok=good(),L=[CamLearn.info(),CamFrage.info()].filter(Boolean).join('</p><p>');

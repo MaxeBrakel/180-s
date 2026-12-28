@@ -25,3 +25,9 @@
 .ew-read{display:grid;gap:var(--s2)}
 .ew-big{font:800 clamp(56px,20vw,96px)/.95 var(--f-disp);color:var(--b-titel);font-variant-numeric:tabular-nums}
 .ew-sum{padding:var(--s3);background:var(--b-surface);border-bottom:4px solid var(--b-red)}.ew-sum.ok{border-color:var(--b-green)}
+/* Vor dem Spiel: ein großer Knopf, alles andere klein darunter */
+.ew-intro .ew-los{min-height:clamp(84px,15svh,132px);font-size:clamp(38px,11vw,64px)}
+.ew-intro .fx-row button{min-height:52px;padding-inline:4px}
+.ew-was summary{min-height:44px;display:flex;align-items:center;color:var(--b-sisal-2);text-decoration:underline;text-underline-offset:4px;cursor:pointer;list-style:none}.ew-was summary::-webkit-details-marker{display:none}
+.ew-was p{margin:0}
+.ew-fuss{display:flex;gap:var(--s2)}.ew-fuss>*{flex:1 1 0;padding-inline:4px}
