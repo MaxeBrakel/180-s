@@ -127,4 +127,14 @@ feed(hand,1);feed(d4,8);ok(darts.length===nd+1,'nächster Pfeil nach dem Rest z�
   for(const[x,y,r]of[[150,250,9],[330,110,11],[150,110,8]]){n++;const q=lauf([base,10],[hand,1],[d1,10],[hand,1],[fleck(d2,x,y,r),10],[hand,1],[d2,30],[hand,1],[d3,12],[hand,1],[d2,12],[hand,1],[base,12]);
     if(!q[6]&&/^[SDT]\d+$/.test(q[8])&&q[10]==='ziehen'&&/GEZOGEN$/.test(q[12]))fest++;else console.log('     ',x,y,r,JSON.stringify(q.filter((z,i)=>i%2===0)))}
   ok(fest===n,`falsches Ziehen, obwohl alle Pfeile stecken: ${fest} von ${n} fangen sich von selbst, der dritte Pfeil zählt`)}
+// 20) Der nächste Pfeil trifft einen steckenden und schiebt ihn ein paar Millimeter weg: Der ist schon gezählt, nur der neue kommt dazu
+{const neu=()=>{let t=1e6;const L=[],w=new V.Watcher(cal,{state(){},dart(q){const h=V.hitAt(q.x,q.y);L.push('SDT'[h.m-1]+h.n)},takeout(){L.push('GEZOGEN')},blind(){L.push('UNKLAR')}});return(im,k,n=4)=>{L.length=0;for(let i=0;i<k;i++)w.feed(rgba(im,n),null,t+=140);return L.join(' ')}};
+  const pf=(o,X,Y,w,f,c)=>{const a=cx+X*S,b=cy-Y*S,l=r=>[a+Math.cos(-.55+w)*r,b+Math.sin(-.55+w)*r];line(o,a,b,...l(48),1,[240,240,240]);line(o,...l(48),...l(76),f,c);return o};let gut=0,m=0;
+  for(const[f,x,y,w]of[[7,-3,-3,.05],[7,-4,-4,0],[7,-4,-4,.05],[7,-5,2,0],[9,-3,-3,.05],[9,-4,-4,0],[9,-4,-4,.05],[9,-5,2,0]]){m++;const s=neu();s(base,10);s(hand,1);const a=s(pf(base.slice(),-20,60,0,f,[205,60,60]),14);s(hand,1);const b=s(pf(pf(base.slice(),-20+x,60+y,w,f,[205,60,60]),60,20,0,f,[60,60,205]),14);
+    if(a==='S5'&&b==='S13')gut++;else console.log('     ',f,x,y,w,a,'|',b)}
+  ok(gut===m,`steckender Pfeil wird verschoben: ${gut} von ${m} zählen nur den neuen`);
+// 21) Schwarzer Pfeil bei wenig Licht: Nur drei Stellen heben sich deutlich ab. Mit feinerer Schwelle ist er zu lesen, statt nur „nicht gelesen“ zu melden
+  gut=m=0;for(const[X,Y,w,z]of[[-30,60,-.55,'S5'],[-70,-30,2.5,'S8']])for(const st of[3,4]){m++;const d=base.slice(),a=cx+X*S,b=cy-Y*S,l=r=>[a+Math.cos(w)*r,b+Math.sin(w)*r];line(d,a,b,...l(48),1,[255,255,255]);line(d,...l(48),...l(76),7,[255,255,255]);
+    const o=base.slice();for(let i=0;i<o.length;i++)if(d[i]!==base[i])o[i]=base[i]>120?base[i]-28:base[i]+28;for(const r of[14,40,68])line(o,...l(r),...l(r+1),st,[90,95,130]);const s=neu();s(base,10,3);s(hand,1,3);const e=s(o,14,3);if(e===z)gut++;else console.log('     ',X,Y,st,z,e)}
+  ok(gut===m,`schwarzer Pfeil bei wenig Licht: ${gut} von ${m} gelesen`)}
 console.log(fails?fails+' Fehler':'alles ok');process.exit(fails?1:0);
