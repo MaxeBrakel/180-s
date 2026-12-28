@@ -69,7 +69,7 @@ const SLOW=+(process.env.SLOW||2.5);
   console.log('3) Korrektur, Pfeillänge, ohne Rückmeldung');
   await setup();await rearm();await start();ok(await E(()=>view==='einwerfen'),'nach neuem Einrichten wieder angeboten');
   await dart(20,3,{plen:150});ok(await E(()=>Einwerfen.state().phase==='throw'),'gleich werfen startet Kurz');
-  let a=await E(()=>[...document.querySelectorAll('.fx [data-how=alt]')].map(q=>q.textContent));ok(a.length===3&&a.includes('20'),'drei Vorschläge mit Single 20',a);
+  let a=await E(()=>[...document.querySelectorAll('.fx [data-how=alt]')].map(q=>q.textContent));ok(a.length===4&&['20','D20'].every(q=>a.includes(q)),'vier Vorschläge, Einfach und Doppel derselben Zahl dabei',a);
   await wide(360,'Auswahl');await wide(390,'Auswahl');
   await p.click('.fx [data-how=alt]:text-is("20")');await nap(100);
   await dart(1,1,{plen:152});await p.click('[data-fx=num]');await wide(360,'Zahlen');ok(await E(()=>document.querySelector('.fx [data-n="0"]').getBoundingClientRect().bottom<=innerHeight),'Zahlenauswahl ohne Scrollen');await shot('2_anderes_feld');

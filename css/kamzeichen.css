@@ -23,6 +23,7 @@ body.playing:has(#play) #camPill[data-z] svg{width:30px;height:30px}
 @media (orientation:landscape) and (max-height:500px) and (min-width:560px),(orientation:portrait) and (max-height:700px){
   html body #app #play .pbar #kamKl{display:grid;place-items:center;flex:none;width:44px;min-width:44px;min-height:44px;padding:0;background:var(--kz);border-color:var(--kz);color:var(--kt)}
   #kamKl svg{width:28px;height:28px;display:block}
+  html body #app #play .pbar:has(#kamKl){display:flex}#play .pbar:has(#kamKl) .info{flex:1 1 0;min-width:0}#play .pbar:has(#kamKl)>button{flex:none}
 }
 @media (orientation:portrait) and (max-width:360px) and (max-height:700px){#play .pbar:has(#kamKl) .info{display:none}#play .pbar:has(#kamKl)>[data-act=quitGame]{margin-right:auto}
 }

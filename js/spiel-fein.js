@@ -55,6 +55,7 @@ updPlay=function(){const r=_upd.apply(this,arguments),p=$('play'),sc=$('scores')
   if(b){b.textContent='Stimmt nicht';b.onclick=()=>{FRAGE=true}}
   nachher();
   if(!G.turn.length)FRAGE=false;else if(FRAGE&&sel===null&&!$('hint').querySelector('.btn-sm'))$('hint').innerHTML='<span><b>Pfeil antippen</b>, der nicht stimmt. Sonst Weiter.</span>';
+  sc.querySelectorAll('.strip span').forEach(e=>{if(/\s[-–]\s*$/.test(e.textContent))e.style.visibility='hidden'});   // noch kein Wert: nichts zeigen, der Platz bleibt
   p.classList.toggle('korr',!!b);
   // Hochkant weicht die Finish-Zeile der letzten Aufnahme. „Kein Finish möglich“ zieht dann in deren Zeile um, so bleibt es lesbar und nichts verrutscht. Andere Hinweise bleiben stehen
   const h=$('hint');p.classList.toggle('zeilefrei',!!b&&h.classList.contains('wm'));

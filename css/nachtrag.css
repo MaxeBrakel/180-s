@@ -11,6 +11,8 @@
 #nachtrag button.ja{background:var(--b-red);border-color:var(--b-red)}
 #nachtrag button:focus-visible{outline:4px solid var(--k-gelb);outline-offset:-4px}
 @container (min-height:150px){#nachtrag p{display:block}}
+/* Sehr flach: Satz links, Knöpfe rechts */
+@container (max-height:100px){#nachtrag:not(.kurz) strong{grid-area:1/1/-1/2;align-self:center;font-size:min(40cqh,4.7cqw)}#nachtrag:not(.kurz) .nt-k{grid-area:1/1/-1/2;margin-left:41%}#nachtrag:not(.kurz) button{font-size:min(34cqh,4cqw)}}
 #nachtrag.kurz{display:flex;align-items:center;gap:10px;padding:0 0 0 10px;border-width:2px;border-radius:14px;animation:none}
 #nachtrag.kurz[hidden]{display:none}
 #nachtrag.kurz strong{flex:1;min-width:0;padding:0;font-size:clamp(17px,min(48cqh,5cqw),30px);overflow:hidden;text-overflow:ellipsis}
