@@ -8,7 +8,6 @@
 .fx-num{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s1)}.fx-num button{padding:0}
 .fx-ring{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2)}.fx-ring button{min-height:88px;display:grid;align-content:center;justify-items:center;gap:var(--s1)}
 .fx-ring b{font:800 34px/1 var(--f-disp)}.fx-ring small{font:600 var(--t-small)/1 var(--f-body);color:var(--b-sisal-2)}
-#play #pRight.fx-on>*:not(#fixSheet){display:none!important}
 .ew{max-width:560px;gap:12px}
 .ew h1{font-size:var(--t-h1);margin:0;overflow-wrap:anywhere}
 .ew-top{display:flex;align-items:center;justify-content:space-between}

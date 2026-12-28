@@ -133,11 +133,10 @@ const SLOW=+(process.env.SLOW||2.5);
 
   console.log('8) Im Spiel: Kamera-Pfeil antippen');
   await E(()=>{Cam.w.cb.dart({x:0,y:103,img:[100,100],conf:.95})});await p.click('#turn [data-i="0"]');await nap(100);
-  ok(await E(()=>!!$('fixSheet')&&!$('board').checkVisibility()),'erst die Auswahl statt der Scheibe');await wide(360,'Auswahl im Spiel');await wide(390,'Auswahl im Spiel');if(process.env.EXTRA)await shot('4_spiel');
-  await p.click('[data-fx=board]');ok(await E(()=>!$('fixSheet')&&$('board').checkVisibility()),'Scheibe weiterhin erreichbar');
-  await p.click('#turn [data-i="0"]');await p.click('#turn [data-i="0"]');await p.click('[data-fx=num]');await p.click('.fx [data-n="7"]');await p.click('.fx [data-m="3"]');await nap(100);
+  ok(await E(()=>!!$('fixSheet')&&$('board').checkVisibility()),'Auswahl und Scheibe zugleich');ok(await E(()=>{const f=$('fixSheet').getBoundingClientRect(),b=$('board').getBoundingClientRect(),t=$('turn').getBoundingClientRect();return f.bottom<=t.top&&(f.bottom<=b.top||f.right<=b.left)}),'Auswahl verdeckt weder Scheibe noch Pfeile');ok(await E(()=>['T20','D20','20'].every(l=>[...document.querySelectorAll('#fixSheet [data-fx=take]')].some(b=>lab({n:+b.dataset.n,m:+b.dataset.m})===l))),'alle Ringe der Zahl');await wide(360,'Auswahl im Spiel');await wide(390,'Auswahl im Spiel');if(process.env.EXTRA)await shot('4_spiel');
+  {const q=await E(()=>{const r=$('board').getBoundingClientRect(),[x,y]=aimPoint({n:7,m:3});return[r.left+r.width*(x+226)/452,r.top+r.height*(226-y)/452]});await p.mouse.click(...q)}await nap(100);   // zweiter Tipp: das Feld auf der Scheibe
   ok(await E(()=>lab(G.turn[0])==='T7'&&G.turn[0].src==='fix'&&sel===null&&REC.at(-1).true==='T7'&&REC.at(-1).status==='korrigiert'&&$('board').checkVisibility()),'Feld übernommen, Lernaufnahme korrigiert');
-  await E(()=>throwDart({n:20,m:1,x:0,y:130},'tap'));await p.click('#turn [data-i="1"]');ok(await E(()=>!$('fixSheet')&&$('board').checkVisibility()),'getippter Pfeil: wie bisher auf der Scheibe');
+  await E(()=>throwDart({n:20,m:1,x:0,y:130},'tap'));await p.click('#turn [data-i="1"]');ok(await E(()=>!!$('fixSheet')&&$('board').checkVisibility()),'getippter Pfeil: gleiche Auswahl');await p.click('#fixSheet [data-fx=weg]');ok(await E(()=>G.turn.length===1&&lab(G.turn[0])==='T7'&&sel===null),'Kein Pfeil: nur dieser ist weg');await E(()=>throwDart({n:20,m:1,x:0,y:130},'tap'));
 
   console.log('9) Zweites Handy als Kamera (Hauptgerät)');
   await E(()=>{Cam.stop();let cb,ps;window.supabase={createClient:()=>({removeChannel(){},channel:()=>{const c={on(k,o,f){if(k==='broadcast')cb=f;else ps=f;return c},subscribe(f){setTimeout(()=>f('SUBSCRIBED'));return c},track:async()=>{},presenceState:()=>({x:[{role:'cam'}]}),send:m=>{window.__sent=window.__sent||[];window.__sent.push(m.payload)}};return c}})};
