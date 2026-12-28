@@ -1,3 +1,6 @@
+// Rechenkern der Pfeil-KI. Selbst geschrieben, js/ki.js enthält ihn fertig übersetzt als WA (767 Byte, ohne fremde Bibliothek darin).
+// Übersetzen: npm i assemblyscript && npx asc tools/ki/faltung.ts --runtime stub --enable simd -O3 --noAssert --initialMemory 64 -o faltung.wasm && base64 -w0 faltung.wasm
+// Der Übersetzer AssemblyScript wird nur dafür gebraucht und nicht mit ausgeliefert. Prüfung: test/kikern.js
 // Faltung (SAME, Kanal zuletzt), vier Kanaele auf einmal. co ist immer durch 4 teilbar. Zeiger zeigen auf f32
 export function conv(x: usize, y: usize, w: usize, b: usize, W: i32, ci: i32, co: i32, h: i32, s: i32, d: i32, p0: i32, O: i32): void {
   const cb = <usize>co << 2, ib = <usize>ci << 2;
