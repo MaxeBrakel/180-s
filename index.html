@@ -667,8 +667,16 @@ class Watcher{
   aligned(d,roi=this.cal.roi){const S=this.stab;if(S.disp<.15)return{c:d,raw:true};let H=S.H;
     // Genau an den Drähten ausrichten: die geschätzte Bewegung ist am Rand oft einige Punkte daneben, und jeder Rest sieht aus wie ein Pfeil.
     // Vergleich gegen die Drähte im Leerbild (nicht gegen die Einrichtung, die von Hand gesetzt sein kann)
-    try{const{w,h}=S,q=this.wires();if(q){const r=Vision.refine(q.map(p=>Stab.ap(S.H,p[0],p[1])),d,w,h);if(r&&r.ok&&r.shift<14&&r.res<1.5){const M=Vision.homog(q,r.pts);H=M.length===8?[...M,1]:M}}}catch(e){}
+    try{const{w,h}=S,q=this.wires();if(q){const r=Vision.refine(q.map(p=>Stab.ap(S.H,p[0],p[1])),d,w,h);if(r&&r.ok&&r.shift<14&&r.res<1.5){const M=Vision.homog(q,r.pts),N=M.length===8?[...M,1]:M,[alt,neu]=this.passt(d,H,N);if(neu<alt*.9)H=N}}}catch(e){}
     return{c:Stab.warp(d,S.w,S.h,H,roi),raw:false}}
+  // Welche von zwei Lagen legt das Bild besser auf das Leerbild? Mittlere Abweichung an den Kanten des Leerbilds, kleiner ist besser. Bei wenig Licht sind die Drähte kaum zu sehen, und das Einrasten
+  // schob das Bild bis zu 7 Punkte weg: Die ganze Scheibe sah dann verändert aus. Wo beide Lagen gar nicht passen, steckt ein Pfeil oder ist eine Hand: diese Punkte zählen nicht mit
+  passt(d,...Hs){const{w,h,roi:[x0,y0,x1,y1]}=this.cal,E=this.empty,L=(I,i)=>I[i]+2*I[i+1]+I[i+2];
+    if(this.pE!==E||this.pC!==this.cal){this.pE=E;this.pC=this.cal;const P=this.pP=[],C=Math.max(6,Math.round((x1-x0)/48));
+      for(let cy=Math.max(2,y0);cy<Math.min(h-2,y1)-C;cy+=C)for(let cx=Math.max(2,x0);cx<Math.min(w-2,x1)-C;cx+=C){let b=100,k=-1;for(let y=cy;y<cy+C;y+=2)for(let x=cx;x<cx+C;x+=2){const i=(y*w+x)*4,g=Math.abs(L(E,i+8)-L(E,i-8))+Math.abs(L(E,i+w*8)-L(E,i-w*8));if(g>b&&E[i-5]&&E[i+11]&&E[i-w*8+3]&&E[i+w*8+3]){b=g;k=i}}if(k>=0)P.push(k)}}
+    const Z=Hs.map(H=>{const R=[],B=this.pP.map(k=>{const j=k/4,x=j%w,y=j/w|0,z=H[6]*x+H[7]*y+H[8],u=(H[0]*x+H[1]*y+H[2])/z,v=(H[3]*x+H[4]*y+H[5])/z;if(!(u>=0&&v>=0&&u<w-1&&v<h-1))return NaN;const U=u|0,Q=v|0,fx=u-U,fy=v-Q,i=(Q*w+U)*4,
+        b=(L(d,i)*(1-fx)+L(d,i+4)*fx)*(1-fy)+(L(d,i+w*4)*(1-fx)+L(d,i+w*4+4)*fx)*fy;R.push((L(E,k)+40)/(b+40));return b});const g=R.sort((a,b)=>a-b)[R.length>>1];return B.map((b,i)=>Math.min(200,Math.abs(L(E,this.pP[i])+40-g*(b+40))))});
+    const s=Hs.map(()=>0);let n=0;for(let i=0;i<this.pP.length;i++){if(Z.some(z=>isNaN(z[i]))||Z.every(z=>z[i]>=200))continue;n++;Z.forEach((z,j)=>s[j]+=z[i])}return n<40?Hs.map(()=>0):s.map(v=>v/n)}
   // Drahtlage im Leerbild, einmal je Leerbild
   wires(){if(!this.empty)return null;if(this.wE!==this.empty||this.wC!==this.cal){this.wE=this.empty;this.wC=this.cal;const c=this.cal;let p=Vision.ref.map(([x,y])=>Vision.map(c.H,x,y)),ok=false;
       for(let k=0;k<3;k++){const r=Vision.refine(p,this.empty,c.w,c.h);if(!r||!r.ok)break;ok=true;p=r.pts;if(r.shift<.2)break}this.wP=ok?p:null}return this.wP}
