@@ -204,6 +204,7 @@ button.li:active,.li[data-state=pressed]{background:var(--b-raise)}
 #toast div b{font-weight:800}
 /* Frage bleibt stehen, bis sie beantwortet ist */
 #leerFrage{pointer-events:auto;display:grid;gap:4px}
+#leerFrage>b{font-size:21px;line-height:1.2}
 #leerFrage .lf{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);background:none;box-shadow:none;padding:var(--s2) 0 0;animation:none}
 #leerFrage button{min-height:48px}
 #leerFrage button{height:100%;margin:0;border:2px solid var(--b-night)}#leerFrage .btn-acc{border-color:transparent}

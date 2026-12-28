@@ -101,7 +101,12 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   });
   await run('Überworfen und Checkout: Sieger bei allen gleich',async()=>{
     await visit(A,['T20','T20','0']);g=await same([A,B,C],'Überworfen');eq(g.ps[0][1],121,'Überworfen: Rest bleibt 121');
-    await visit(B,['0','0','0']);await visit(C,['0']);
+    // Gezogen mit zwei Pfeilen: Abgeschickt wird erst nach „Stimmt so“, dem fehlenden Pfeil oder kurzer Zeit (js/nachtrag.js)
+    const karte=p=>E(p,()=>document.getElementById('nachtrag')?.textContent||'');
+    await until(B,()=>Online.state().mine,null,10000,'Ben am Zug');await E(B,()=>{throwDart(D('1'),'tap');throwDart(D('1'),'tap');Cam.gezogen({n:2,hand:900})});await sleep(600);
+    ok(/Nur 2 Pfeile gezählt/.test(await karte(B)),'Online: Hinweis steht '+await karte(B));eq(await E(A,()=>G.cur),1,'noch nicht abgeschickt');await B.click('[data-act=ntRein]');await E(B,()=>throwDart(D('1'),'tap'));
+    await until(A,()=>G.cur===2,null,6000,'dritter Pfeil eingetragen, dann von selbst abgeschickt');g=await same([A,B,C],'nach dem Nachtragen');eq(g.ps[1][1],238,'alle drei Pfeile zählen');
+    await until(C,()=>Online.state().mine,null,10000,'Cem am Zug');await E(C,()=>{throwDart(D('0'),'tap');Cam.gezogen({n:1,hand:900})});await sleep(400);await C.click('[data-act=ntPasst]');await until(A,()=>G.cur===0,null,6000,'„Stimmt so“ schickt sofort ab');
     await visit(A,['T20','T11','D14']);
     g=await same([A,B,C],'Checkout');eq(g.over,0,'Anna gewinnt');
     for(const p of [A,B,C])await until(p,()=>view==='summary',null,6000,'Ergebnis-Seite');
