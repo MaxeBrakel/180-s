@@ -183,11 +183,10 @@ function slots(){const end=S.phase==='end',a=end?0:Math.floor(Math.max(0,S.D.len
 function html(){if(!S)return vHome();
   const q=who(),nx=S.who[S.i+1],D=S.D,f=S.foc!=null?D[S.foc]:null,n=S.n0+D.length,go2=nx?`Weiter mit ${esc(nx.name)}`:'Weiter ins Spiel';
   const top=`<div class="ew-top"><span class="label">Einwerfen</span>${S.phase==='intro'?'':'<button class="btn-sm" data-act="ewSkip">Überspringen</button>'}</div><div class="ew-who"><h1>${esc(q.name)}</h1>${S.phase==='throw'?`<b class="num">${n}<small> von ${S.len}</small></b>`:''}</div>`,st=`<p id="ewSt" role="status">${status()}</p>`;
-  if(S.phase==='intro'){const l=S.base.learn,cur=l.k===setupKey()&&l.len?l:null;
-    return`<div class="wrap col ew ew-intro">${top}<p>Wirf dich ein, die App sagt jeden Pfeil an. Oder starte gleich das Spiel.</p>${st}
-      <button class="btn-acc ew-los" data-act="ewSkip">Los geht’s</button>
-      <span class="label">Vorher einwerfen</span>
-      <div class="fx-row"><button data-act="ewGo" data-n="3">3 Pfeile</button>${LENS.map(k=>`<button data-act="ewGo" data-n="${k}">${cur&&cur.len===k&&cur.n<k?'Noch '+mz(k-cur.n,'Pfeil','Pfeile'):k+' Pfeile'}</button>`).join('')}</div>
+  if(S.phase==='intro'){const l=S.base.learn,cur=l.k===setupKey()&&l.len?l:null,w=[3,...LENS].includes(store.get('ewWahl',3))?store.get('ewWahl',3):3,pf=k=>cur&&cur.len===k&&cur.n<k?'noch '+mz(k-cur.n,'Pfeil','Pfeile'):k+' Pfeile';   // w: zuletzt gewählt, steht groß da
+    return`<div class="wrap col ew ew-intro">${top}<p>Wirf einfach los, die App sagt jeden Pfeil an. Die Kamera lernt dabei mit.</p>${st}
+      <div class="ew-start"><button class="btn-acc ew-los" data-act="ewGo" data-n="${w}">Einwerfen<small>${pf(w)}</small></button><button class="ew-gleich" data-act="ewSkip">Gleich spielen</button></div>
+      <div class="fx-row">${[3,...LENS].filter(k=>k!==w).map(k=>`<button data-act="ewGo" data-n="${k}">Lieber ${pf(k)}</button>`).join('')}</div>
       ${cur?`<p class="soft">${cur.n<cur.len?`Du hast schon ${cur.n} von ${cur.len}.`:'Für diesen Aufbau hast du das schon erledigt.'}</p>`:''}
       <details class="ew-was"><summary>Was bringen 15 oder 18 Pfeile?</summary><p class="soft">Die App lernt deinen Aufbau kennen und gleicht kleine Abweichungen aus. Stimmt ein Pfeil nicht, tippst du ihn an und wählst das richtige Feld. Du kannst jederzeit aufhören.</p></details>
       <div class="ew-fuss">${nx?`<button class="btn-ghost" data-act="ewNext">Weiter mit ${esc(nx.name)}</button>`:''}<button class="btn-ghost" data-act="ewOff">Nicht mehr anbieten</button></div></div>`}
@@ -210,7 +209,7 @@ const _pill=drawPill;drawPill=function(){_pill.apply(this,arguments);
   const a=window.CamLink?.main?.st?.armed;if(a!=null){if(a&&was===false)newSetup();was=a}  // zweites Handy frisch eingerichtet
   const e=S&&view==='einwerfen'&&$('ewSt');if(e){const t=status();if(e.textContent!==t)e.textContent=t}};
 Object.assign(ACT,{
-  ewGo:el=>{if(S)begin(+el.dataset.n)},ewSkip:()=>{if(S)play()},ewNext:()=>{if(S)next()},ewAgain:()=>{if(S){player(S.i);draw()}},
+  ewGo:el=>{if(S){store.set('ewWahl',+el.dataset.n);begin(+el.dataset.n)}},ewSkip:()=>{if(S)play()},ewNext:()=>{if(S)next()},ewAgain:()=>{if(S){player(S.i);draw()}},
   ewOff:()=>{if(!S)return;SET.warm=false;saveS();play();toast('Einwerfen ist aus. In den Einstellungen kannst du es wieder einschalten.',4000)},
   ewSel:el=>{if(!S)return;const i=+el.dataset.i;clearTimeout(nextT);S.busy=false;S.foc=S.foc===i?null:i;if(S.foc==null)done();else draw()},
   ewMiss:()=>{if(S&&S.phase==='throw'&&S.D.length<total()){S.busy=false;push({r:null,man:true})}},

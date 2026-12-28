@@ -120,7 +120,7 @@ const SLOW=+(process.env.SLOW||2.5);
   for(let k=0;k<2;k++){for(let i=0;i<3;i++)await dart(20-k,1);ok(/Pfeile ziehen/.test(await text())||await E(()=>$('ewSt').textContent.includes('ziehen')),`Aufnahme ${k+1}: ziehen`);await pull()}
   t=await text();ok(/6 von 15/.test(t)&&/Wirf Pfeil 7/.test(t),'Fortschritt 6 von 15',t);
   await p.goBack().catch(()=>{});await nap(400);ok(await E(d=>me().ew.d===d+6&&me().ew.learn.n===6,d0),'Abbruch: Zwischenstand gespeichert');
-  await start();t=await text();ok(/6 von 15/.test(t)&&/Noch 9 Pfeile/.test(t),'Fortsetzen angeboten',t);await p.click('[data-act=ewGo][data-n="15"]');
+  await start();t=await text();ok(/6 von 15/.test(t)&&/noch 9 Pfeile/.test(t)&&await E(()=>document.querySelector('.ew-los').dataset.n==='15'),'Fortsetzen angeboten',t);await p.click('[data-act=ewGo][data-n="15"]');
   for(let i=0;i<9;i++){await dart(20,1);if(i%3===2)await pull()}ok(await E(()=>Einwerfen.state()?.phase==='end'&&document.querySelectorAll('.ew-slots button').length===9),'am Ende alle Pfeile zum Ändern');await shot('5_einlernen');await p.click('[data-act=ewNext]');ok(await until(()=>view==='game',4000),'nach 15 Pfeilen ins Spiel');ok(await E(d=>me().ew.d===d+15&&me().ew.learn.n===15,d0),'15 Pfeile gezählt');
 
   console.log('7b) Lernen aus Änderungen');
