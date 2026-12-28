@@ -15,14 +15,15 @@ Watcher.note=(i,w)=>{try{
   e.roi=[x0,y0,x1,y1];e.pts=(Cam.pts||[]).map(p=>p.map(v=>Math.round(v)));c.toBlob(b=>{e.b=b},'image/jpeg',.85);if(i.k==='pfeil'||i.k==='unklar')shot(i,w)}catch{}};
 const NM={leer:'leer',pfeil:'pfeil',unklar:'unklar',weg:'ziehen',gross:'verdeckt'};
 /* ---------- Aufnahmen mit Änderung ---------- */
+let gleich=null;
 const V=[],KEEP=10,MAXV=30;let sent=0;// V: letzte Aufnahmen im Speicher. Testmodus: alle werden gesichert, sonst nur, was geändert wurde
 const alle=()=>SET.testspiel!==false;
 const jpg=c=>new Promise(r=>c.toBlob(r,'image/jpeg',.82));
 // Bild auf 8er-Kästchen verkleinert, für den Vergleich zweier Fotos
 function klein(k){const z=document.createElement('canvas');z.width=Math.ceil(k.width/8);z.height=Math.ceil(k.height/8);const x=z.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(k,0,0,z.width,z.height);return x.getImageData(0,0,z.width,z.height).data}
 // Wo hat sich etwas geändert? Rechteck um die zusammenhängenden Flächen. Nachbarkästchen zulassen: eine leicht verrutschte Kamera ist keine Änderung
-function unter(n,o,w,h){const s=8,W=Math.ceil(w/s),H=Math.ceil(h/s),mk=new Uint8Array(W*H);
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const j=(y*W+x)*4;let m=999;for(let v=Math.max(0,y-1);v<=Math.min(H-1,y+1)&&m>90;v++)for(let u=Math.max(0,x-1);u<=Math.min(W-1,x+1);u++){const i=(v*W+u)*4;m=Math.min(m,Math.abs(n[j]-o[i])+Math.abs(n[j+1]-o[i+1])+Math.abs(n[j+2]-o[i+2]))}if(m>90)mk[y*W+x]=1}
+function unter(n,o,w,h,ab=90){const s=8,W=Math.ceil(w/s),H=Math.ceil(h/s),mk=new Uint8Array(W*H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const j=(y*W+x)*4;let m=999;for(let v=Math.max(0,y-1);v<=Math.min(H-1,y+1)&&m>ab;v++)for(let u=Math.max(0,x-1);u<=Math.min(W-1,x+1);u++){const i=(v*W+u)*4;m=Math.min(m,Math.abs(n[j]-o[i])+Math.abs(n[j+1]-o[i+1])+Math.abs(n[j+2]-o[i+2]))}if(m>ab)mk[y*W+x]=1}
   const F=[];for(let k=0;k<mk.length;k++)if(mk[k]===1){const q=[k],f={n:0,a:W,b:H,c:-1,d:-1};mk[k]=2;while(q.length){const j=q.pop(),X=j%W,Y=j/W|0;f.n++;f.a=Math.min(f.a,X);f.c=Math.max(f.c,X);f.b=Math.min(f.b,Y);f.d=Math.max(f.d,Y);for(let v=-2;v<3;v++)for(let u=-2;u<3;u++){const x=X+u,y=Y+v,i=y*W+x;if(x>=0&&y>=0&&x<W&&y<H&&mk[i]===1){mk[i]=2;q.push(i)}}}F.push(f)}
   const g=Math.max(0,...F.map(f=>f.n)),G=F.filter(f=>f.n>=Math.max(6,g*.1)),nz=G.reduce((t,f)=>t+f.n,0);if(!G.length)return{nz:0,bx:null};
   // Die Nadel ist dünn und zerfällt in Krümel: alles in der Nähe gehört dazu, sonst fehlt am Ende die Spitze
@@ -33,33 +34,37 @@ const lese=b=>new Promise(r=>{const f=new FileReader;f.onload=()=>r(f.result);f.
 // Aufnahme fürs Verschicken verkleinern: ganze Fotos nach dem ersten auf den geänderten Ausschnitt kürzen
 async function schlank(v){try{const bild=u=>new Promise((r,n)=>{const i=new Image;i.onload=()=>r(i);i.onerror=n;i.src=u}),W=v.box[2]-v.box[0],H=v.box[3]-v.box[1],k=document.createElement('canvas');k.width=W;k.height=H;const x=k.getContext('2d');x.drawImage(await bild(v.leer),0,0);let o=klein(k);
     if(v.leer.length>800000)v.leer=await lese(await teil(k,[0,0,W,H],.86));
-    for(const q of v.d){const i=await bild(q.b);x.drawImage(i,q.bx?q.bx[0]:0,q.bx?q.bx[1]:0);const n=klein(k);
-      if(!q.bx||q.bx[2]*q.bx[3]>W*H*.4){const u=unter(n,o,W,H),bx=u.bx||[0,0,16,16];if(bx[2]*bx[3]<W*H*.7){q.b=await lese(await teil(k,bx,.9));q.bx=bx}else if(q.b.length>800000)q.b=await lese(await teil(k,q.bx||(q.bx=[0,0,W,H]),.86))}o=n}
+    for(const q of v.d){const i=await bild(q.b),matt=q.k==='hand'&&q.sicht!=='gut';x.drawImage(i,q.bx?q.bx[0]:0,q.bx?q.bx[1]:0);const n=klein(k);
+      if(matt){if(!q.bx)q.bx=[0,0,W,H]}   // Der Pfeil ist kaum zu sehen: Dann hilft nur das ganze Bild, ein Ausschnitt läge daneben
+      else if(!q.bx||q.bx[2]*q.bx[3]>W*H*.4){const u=unter(n,o,W,H),bx=u.bx||[0,0,16,16];if(bx[2]*bx[3]<W*H*.7){q.b=await lese(await teil(k,bx,.9));q.bx=bx}else if(q.b.length>800000)q.b=await lese(await teil(k,q.bx||(q.bx=[0,0,W,H]),.86))}o=n}
   }catch{}return v}
 // Drei Zahlen zum Licht: Rauschen zwischen zwei ruhigen Bildern, Helligkeit der hellen Felder und ihr Abstand zu den dunklen. Zeigt später, ab wann die Erkennung schlechter wird
 const licht=w=>{const l=w?.lichtSt,o={...(w?.nz!=null?{rau:+w.nz.toFixed(2)}:{}),...(l?{hell:Math.round(l.hell),abstand:Math.round(l.abstand)}:{})};return Object.keys(o).length?o:undefined};
 function shot(i,w){let v=V[V.length-1];
   if(!v||v.e!==w.empty||v.rd!==(w.runde||0)){const[a,b,c,d]=w.cal.roi,x0=Math.max(0,a-40),y0=Math.max(0,b-40),x1=Math.min(w.cal.w,c+40),y1=Math.min(w.cal.h,d+40);
     v={id:uid(),t:Date.now(),rd:w.runde||0,e:w.empty,box:[x0,y0,x1,y1],w:w.cal.w,h:w.cal.h,pts:Vision.ref.map(([x,y])=>Vision.map(w.cal.H,x,y).map(q=>+q.toFixed(2))),zoom:window.CamZoom?.cur?.()||1,shift:window.CamLink?.versatz?.()||window.CamLearn?.s||[0,0],licht:licht(w),d:[]};
-    const k=document.createElement('canvas');k.width=x1-x0;k.height=y1-y0;k.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(w.empty),w.cal.w,w.cal.h),-x0,-y0);v.leer=jpg(k);if(alle())v.kl=klein(k);V.push(v);if(V.length>KEEP)V.shift()}
+    const k=document.createElement('canvas');k.width=x1-x0;k.height=y1-y0;k.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(w.empty),w.cal.w,w.cal.h),-x0,-y0);v.leer=jpg(k);v.kl=klein(k);v.hk=wann();V.push(v);if(V.length>KEEP)V.shift()}
   const[x0,y0,x1,y1]=v.box,k=document.createElement('canvas');k.width=x1-x0;k.height=y1-y0;k.getContext('2d').drawImage(work,x0,y0,k.width,k.height,0,0,k.width,k.height);
   // Testmodus: nur der Ausschnitt, der sich seit dem vorigen Bild geändert hat, unabhängig davon, was die Erkennung meint. Hält ein ganzes Spiel klein
-  let bx=null,c=null;if(alle()){const n=klein(k),o=v.kl;v.kl=n;v.nz=0;if(o){const u=unter(n,o,k.width,k.height);v.nz=u.nz;bx=u.bx;if(bx)c=teil(k,bx,.88)}}
+  let bx=null,c=null;if(alle()){const n=klein(k),o=v.kl;v.kl=n;v.nz=0;if(o){const u=unter(n,o,k.width,k.height);v.nz=u.nz;bx=u.bx;if(bx)c=teil(k,bx,.88)}}else v.kl=klein(k);
   const r=i.k==='pfeil'&&!window.CamLink?.dev?REC[REC.length-1]:null,mine=r&&Date.now()-r.t<1500&&!v.d.some(q=>q.rec===r.id);
-  v.d.push({t:Date.now()-v.t,ev:window.CamLink?.dev?CamLink.devState.seq:null,rec:mine?r.id:null,k:i.k,x:i.x,y:i.y,conf:i.conf,read:i.k==='pfeil'?(mine?r.read:gelesen(i)):null,true:null,b:jpg(k),bx,c});window.Dienst?.wurf(v,v.d[v.d.length-1]);if(alle()){clearTimeout(v.tm);v.tm=setTimeout(()=>keep(v),2500)}}
+  v.d.push({t:Date.now()-v.t,ev:window.CamLink?.dev?CamLink.devState.seq:null,rec:mine?r.id:null,k:i.k,x:i.x,y:i.y,conf:i.conf,read:i.k==='pfeil'?(mine?r.read:gelesen(i)):null,true:null,b:jpg(k),bx,c});{const q=v.d[v.d.length-1];
+    // Derselbe Pfeil steht schon von Hand auf dem Zettel: Dann ist das Eingetragene die Wahrheit
+    if(i.k==='pfeil'&&gleich&&Date.now()-gleich.t<1500){if(q.read!==gleich.l)q.true=gleich.l;Dp.set(gleich.id,{v,q});gleich=null}}
+  window.Dienst?.wurf(v,v.d[v.d.length-1]);if(alle()){clearTimeout(v.tm);v.tm=setTimeout(()=>keep(v),2500)}}
 // Änderung eintragen. Ohne Nummer: der letzte Pfeil, den die Kamera gesehen, aber nicht gelesen hat
-function mark(id,l){for(let a=V.length-1;a>=0;a--)for(let b=V[a].d.length-1;b>=0;b--){const q=V[a].d[b];if(id!=null?q.rec===id:q.k==='unklar'&&q.true==null&&Date.now()-V[a].t<180000){if(q.read===l){if(q.true!=null){q.true=null;keep(V[a]);window.Dienst?.richtig(V[a],q)}return}q.true=l;keep(V[a]);window.Dienst?.richtig(V[a],q);return}}}
+function mark(id,l){for(let a=V.length-1;a>=0;a--)for(let b=V[a].d.length-1;b>=0;b--){const q=V[a].d[b];if(id!=null?q.rec===id:q.k==='unklar'&&q.true==null&&Date.now()-V[a].t<180000){if(q.read===l){if(q.true!=null){q.true=null;keep(V[a]);window.Dienst?.richtig(V[a],q)}return}q.true=l;q.mT=Date.now();keep(V[a]);window.Dienst?.richtig(V[a],q);return}}}
 // Vom Hauptgerät geändert: Pfeil über die laufende Nummer der Meldung finden
 function markEv(ev,l){for(let a=V.length-1;a>=0;a--)for(const q of V[a].d)if(q.ev===ev){const t=q.read===l?null:l;if(q.true!==t){q.true=t;keep(V[a]);window.Dienst?.richtig(V[a],q)}return true}return false}
 const dbo=()=>new Promise((ok,no)=>{const r=indexedDB.open('180kamera',1);r.onupgradeneeded=()=>r.result.createObjectStore('v',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function tx(mode,f){const d=await dbo();try{return await new Promise((ok,no)=>{const t=d.transaction('v',mode),r=f(t.objectStore('v'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})}finally{d.close()}}
 let count=0,chain=Promise.resolve();const recount=()=>tx('readonly',s=>s.count()).then(n=>{count=n}).catch(()=>{});
-function keep(v){chain=chain.then(async()=>{const{e,kl,tm,rd,nz,...o}=v,bad=o.d.some(q=>q.true!=null)||!!o.fehlt?.length;
+function keep(v){chain=chain.then(async()=>{const{e,kl,hk,tm,rd,nz,...o}=v,bad=o.d.some(q=>q.true!=null||q.k==='hand')||!!o.fehlt?.length;
     if(!bad&&!alle()){await tx('readwrite',s=>s.delete(v.id));return recount()}
     const url=b=>new Promise(r=>{const f=new FileReader;f.onload=()=>r(f.result);f.readAsDataURL(b)});
-    o.leer=await url(await v.leer);o.d=[];for(const q of v.d){const{c,bx,...r}=q,ganz=bad||!c;o.d.push({...r,...(ganz?{}:{bx}),b:await url(await(ganz?q.b:c))})}await tx('readwrite',s=>s.put(o));
+    o.leer=await url(await v.leer);o.d=[];for(const q of v.d){const{c,bx,mT,...r}=q,ganz=bad||!c;o.d.push({...r,...(ganz?{}:{bx}),b:await url(await(ganz?q.b:c))})}await tx('readwrite',s=>s.put(o));
     // Verzeichnis im Kleinen führen statt alle Bilder zu laden. Zu viele: zuerst die ältesten ohne Änderung löschen
-    const ix=store.get('camIdx',[]).filter(x=>x.id!==v.id);ix.push({id:v.id,t:v.t,bad,ok:!!v.gepr,n:v.d.filter(q=>q.k!=='bild').length});ix.sort((a,b)=>a.t-b.t);while(ix.length>(window.Sammel?.on?120:MAXV)){let i=ix.findIndex(x=>window.Sammel?.oben(x.id));if(i<0)i=ix.findIndex(x=>!x.bad);if(i<0)i=0;const[x]=ix.splice(i,1);await tx('readwrite',s=>s.delete(x.id))}store.set('camIdx',ix);window.Sammel?.neu(v.id);
+    const ix=store.get('camIdx',[]).filter(x=>x.id!==v.id);ix.push({id:v.id,t:v.t,bad,ok:!!v.gepr,n:v.d.filter(q=>q.k!=='bild'&&!q.zurueck).length});ix.sort((a,b)=>a.t-b.t);while(ix.length>(window.Sammel?.on?120:MAXV)){let i=ix.findIndex(x=>window.Sammel?.oben(x.id));if(i<0)i=ix.findIndex(x=>!x.bad);if(i<0)i=0;const[x]=ix.splice(i,1);await tx('readwrite',s=>s.delete(x.id))}store.set('camIdx',ix);window.Sammel?.neu(v.id);
     return recount()}).catch(()=>{});return chain}
 /* ---------- Testmodus: Ablauf und Bilder, auch wenn die Kamera nichts meldet ---------- */
 let E=store.get('camVerlauf',[]),eT=0;const ereignis=e=>{E.push({t:Date.now(),...e});if(E.length>1200)E=E.slice(-1000);clearTimeout(eT);eT=setTimeout(()=>store.set('camVerlauf',E.slice(-1000)),4000)};
@@ -73,9 +78,77 @@ const _fe=Watcher.prototype.feed;Watcher.prototype.feed=function(){
   if(!this.zl){this.zl=1;const o=this.cb.state;this.cb.state=s=>{if(s!==this.zs){this.zs=s;const r=this.rz||[0,0,0];ereignis({k:'zustand',s,ms:r[1]?Math.round(r[0]/r[1]):0,max:Math.round(r[2]),mv:this.last?.mv,disp:this.last?.disp});this.rz=null}return o(s)}}
   const t=performance.now(),r=_fe.apply(this,arguments),d=performance.now()-t,z=this.rz=this.rz||[0,0,0];z[0]+=d;z[1]++;z[2]=Math.max(z[2],d);
   try{if(this.quiet===8&&!this.voll&&this.empty)stumm(this)}catch{}return r};
+/* ---------- Von Hand eingetragen: Bild trotzdem mitnehmen ----------
+   Laufend liegt je ruhiger Phase das letzte Bild der Scheibe im Speicher (höchstens acht, nie auf Platte), dazu die leere Scheibe vom Beginn der Aufnahme.
+   Trägt der Spieler einen Pfeil ein, den die Kamera nicht gemeldet hat, wird das Bild gesucht, auf dem etwas dazukam, ohne dass die Kamera es gemeldet hat.
+   Liegt dort das eingetragene Feld, gehört das Bild zu diesem Pfeil. Sonst kommt das neueste Bild mit und es steht dabei, dass der Pfeil nicht zu finden ist (sicht). Geraten wird nichts. */
+const RG=[],MAXR=8,Hd=new Map,Dp=new Map;let pin=null,pinAlt=null,pinne='start',lw=null;
+const wann=()=>window.CamLink?.dev?CamLink.devState?.auf||'':Leer.key(),waechter=()=>window.CamLink?.dev?CamLink.devState?.w:Cam.w;
+const voll3=()=>window.CamLink?.dev?(CamLink.devState?.tu?.l.length||0)>2:!!G&&G.over===null&&judge().done;
+function ablicht(w,alt){const[a,b,c,d]=w.cal.roi,box=[Math.max(0,a-40),Math.max(0,b-40),Math.min(w.cal.w,c+40),Math.min(w.cal.h,d+40)],f=alt||{c:document.createElement('canvas')};
+  const W=box[2]-box[0],H=box[3]-box[1];if(f.c.width!==W||f.c.height!==H){f.c.width=W;f.c.height=H}f.x=f.x||f.c.getContext('2d',{willReadFrequently:true});f.x.drawImage(work,box[0],box[1],W,H,0,0,W,H);
+  f.box=box;f.t=Date.now();f.k=wann();f.ph=w.phase||0;f.kl=null;f.fuer=null;return f}
+function ruhig(w){if(w!==lw){lw=w;RG.length=0;pin=pinAlt=null;pinne=pinne||'start'}
+  let f=RG[RG.length-1];
+  if(f&&f.ph===(w.phase||0)&&f.k===wann()&&f!==pin&&!f.fuer&&!pinne)ablicht(w,f);
+  else{const i=RG.length>=MAXR?RG.findIndex(q=>q!==pin&&q!==pinAlt):-1;f=ablicht(w,i>=0?RG.splice(i,1)[0]:null);RG.push(f)}
+  f.gem=w.meldPh===f.ph;if(pinne){pinAlt=pinne==='zug'&&pin&&(pin.vis??f.k)===f.k?pin:null;pin=f;f.vis=pinne==='zug'?null:f.k;pinne=''}return f}   // nach dem Ziehen ist oft noch die alte Aufnahme dran: vis steht erst beim nächsten Blick fest
+// Leere Scheibe merken: nach dem Ziehen, oder wenn eine Hand an der Scheibe war und eine neue Aufnahme läuft. Mitten in der Aufnahme könnte ein übersehener Pfeil schon mit darauf sein
+const _nt=Watcher.note;Watcher.note=function(i,w){try{if(i.k==='pfeil'||i.k==='unklar')w.meldPh=w.phase||0;
+    if(pin&&pin.vis===null)pin.vis=wann();
+    if(i.k==='leer'&&Cam.stream&&w===waechter()&&w.cal.w===work.width&&(i.hand===undefined||w!==lw||!pin||i.hand>=700&&(pin.vis!==wann()||voll3()))){pinne=i.hand===undefined?'zug':'neu';ruhig(w)}}catch{}return _nt.apply(this,arguments)};
+const _f2=Watcher.prototype.feed;Watcher.prototype.feed=function(){const r=_f2.apply(this,arguments);
+  try{if(!Cam.stream||this!==waechter())return r;const t=Date.now();
+    if(this.moveN>0){if(!this.bewA){this.bewA=t;this.phase=(this.phase||0)+1}this.bewT=t}
+    else if(this.quiet===8&&this.empty&&!this.voll&&!this.big&&!this.pull&&this.cal.w===work.width){ruhig(this);
+      // Kurz bewegt wie bei einem Wurf, aber nichts gemeldet: zählt für den Hinweis am Knopf (js/fehlt.js)
+      if(this.bewA){if(this.bewT-this.bewA<2500&&this.meldPh!==this.phase)this.husch=(this.husch||0)+1;this.bewA=0}}}catch{}return r};
+// Netz nachgezogen: Der Ausschnitt ist ein paar Punkte gewandert, das andere Bild entsprechend verschieben
+const passe=(f,box)=>{if(f.box.join()===box.join())return f;const c=document.createElement('canvas');c.width=box[2]-box[0];c.height=box[3]-box[1];c.getContext('2d').drawImage(f.c,f.box[0]-box[0],f.box[1]-box[1]);return{c,box}};
+const kl=f=>f.kl||(f.kl=klein(f.c)),gr=f=>[f.box[2]-f.box[0],f.box[3]-f.box[1]];
+// Wie gut ist zu sehen, was seit dem Bild davor dazukam? verdeckt: jemand steht davor, nichts: kein Unterschied
+function sieht(f,vor){const[W,H]=gr(f),k0=kl(passe(vor,f.box)),u=unter(kl(f),k0,W,H);if(u.nz>W*H/64*.15)return{s:'verdeckt'};if(u.nz>=6)return{s:'gut',bx:u.bx};const m=unter(kl(f),k0,W,H,42);return m.nz>=4?{s:'schwach',bx:m.bx}:{s:'nichts'}}
+// Steckt das eingetragene Feld dort, wo etwas dazukam? Daneben und Summe haben keinen festen Ort
+function dort(w,f,bx,l){const m=/^([DT]?)(\d+)$/.exec(l==='Bull'?'25':l||'');if(!m||m[2]==='0')return null;const n=+m[2],a=ORDER.indexOf(n)*Math.PI/10,tol=Math.max(...gr(f))*.06;
+  const P=n===25?[[0,0]]:(m[1]==='T'?[103]:m[1]==='D'?[166]:[40,60,80,120,134,150]).map(r=>[r*Math.sin(a),r*Math.cos(a)]);
+  return P.some(([x,y])=>{const p=Vision.map(w.cal.H,x,y),X=p[0]-f.box[0],Y=p[1]-f.box[1];return X>bx[0]-tol&&X<bx[0]+bx[2]+tol&&Y>bx[1]-tol&&Y<bx[1]+bx[3]+tol})}
+// Alle Bilder dieser Aufnahme der Reihe nach: Wo kam etwas dazu, das die Kamera nicht gemeldet hat?
+function suche(w,l,k,bis,L,ab,zug){const K=[];let vor=L;for(const f of RG){if(f===L||f===pin||f.k!==k||f.t<L.t||f.t<ab||f.t>bis)continue;const s=sieht(f,vor);if(s.s==='verdeckt')continue;
+    if(sieht(f,L).s==='nichts'){vor=L;continue}   // gezogen
+    if(s.s!=='nichts'){if(!f.gem&&!f.fuer)K.push({f,vor,...s,zug});vor=f}}
+  const mit=K.map(c=>({c,o:dort(w,c.f,c.bx,l)})),ja=mit.filter(q=>q.o).map(q=>q.c);if(ja.length)return ja[ja.length-1];
+  const offen=mit.filter(q=>q.o===null).map(q=>q.c);return offen.length===1?offen[0]:null}
+const ausLeer=(w,box)=>{const c=document.createElement('canvas');c.width=box[2]-box[0];c.height=box[3]-box[1];c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(w.empty),w.cal.w,w.cal.h),-box[0],-box[1]);return{c,box}};
+function hand(id,o){const h=Hd.get(id),d=Dp.get(id);if(d&&(o.weg||o.l!=null)){d.q.true=o.weg||d.q.read===o.l?null:o.l;keep(d.v);window.Dienst?.richtig(d.v,d.q)}
+  if(o.weg||h){if(!h)return;const q=h.q;if(o.weg){q.true=null;delete q.summe;if(q.k==='hand')q.zurueck=1}else if(o.sum!=null)q.summe=o.sum;else{q.true=q.read===o.l?null:o.l;delete q.zurueck}
+    keep(h.v);window.Dienst?.richtig(h.v,q);return}
+  const w=waechter();if(!Cam.stream||!w?.empty||w.cal.w!==work.width||o.alter>20000)return;
+  // Gesehen, aber nicht gelesen: Dann gibt es das Bild schon
+  const lv=V[V.length-1],lq=lv&&lv.d.filter(q=>q.k!=='bild').pop();
+  if(o.l!=null&&lq?.k==='unklar'&&Date.now()-lv.t<180000&&![...Hd.values()].some(z=>z.q===lq)&&(lq.true==null||lq.true===o.l&&Date.now()-(lq.mT||0)<4000)){if(lq.true==null){lq.true=o.l;keep(lv);window.Dienst?.richtig(lv,lq)}Hd.set(id,{v:lv,q:lq});return'gut'}
+  const k=wann(),jetzt=Date.now()-(o.alter||0);if(w.quiet>=4&&!w.big&&!w.pull&&!w.voll)ruhig(w);
+  let z=null;if(pin&&o.sum==null)z=suche(w,o.l,k,jetzt+900,pin,0,0);if(!z&&o.sum==null&&pinAlt&&(pinAlt.vis??k)===k)z=suche(w,o.l,k,Math.min(pin.t-1,jetzt+900),pinAlt,0,1);
+  let f=z?.f,vor=z?.vor,sicht=z?.s||'nichts';
+  if(!f){const R=RG.filter(q=>q!==pin&&q.k===k&&q.t<=jetzt+900);f=R[R.length-1]||(w.quiet<4||w.big?null:ablicht(w));if(!f){f=ablicht(w);sicht='verdeckt'}vor=pin||null}
+  vor=vor?passe(vor,f.box):ausLeer(w,f.box);const[W,H]=gr(f);if(!z){const s=sieht(f,vor).s;if(s==='verdeckt'||o.sum!=null)sicht=s}   // bei einer Summe: sind überhaupt Pfeile auf dem Bild?
+  // In dieselbe Aufnahme, wenn seit ihrem letzten Bild nichts anderes dazukam. Sonst eine eigene, damit zwischen beiden Bildern nur dieser Pfeil liegt
+  let v=lv;if(!(v&&v.hk===k&&v.kl&&v.box.join()===f.box.join()&&v.d.length<12&&!unter(kl(vor),v.kl,W,H,42).nz&&!unter(v.kl,kl(vor),W,H,42).nz)){
+    v={id:uid(),t:Date.now(),rd:w.runde||0,e:null,box:f.box.slice(),w:w.cal.w,h:w.cal.h,pts:Vision.ref.map(([x,y])=>Vision.map(w.cal.H,x,y).map(q=>+q.toFixed(2))),zoom:window.CamZoom?.cur?.()||1,shift:window.CamLink?.versatz?.()||window.CamLearn?.s||[0,0],licht:licht(w),d:[],hk:k};
+    v.leer=jpg(vor.c);v.kl=kl(vor);V.push(v);if(V.length>KEEP)V.shift()}
+  const q={t:Math.max(0,Date.now()-v.t),ev:null,rec:null,k:'hand',read:null,true:o.sum!=null?null:o.l,...(o.sum!=null?{summe:o.sum}:{}),sicht,...(o.mit?.length?{mit:o.mit}:{}),...(z?.zug?{zug:1}:{})};
+  // Kopie, denn das ruhige Bild wird überschrieben. Ausschnitt nur, wenn der Pfeil klar zu sehen ist
+  const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(f.c,0,0);q.b=jpg(c);q.bx=sicht==='gut'&&z.bx||null;q.c=q.bx?teil(c,q.bx,.88):null;
+  if(z)f.fuer=id;v.kl=kl(f);if(f===RG[RG.length-1]&&f.ph===(w.phase||0)){v.e=w.empty;v.rd=w.runde||0}else v.e=null;
+  v.d.push(q);Hd.set(id,{v,q});if(Hd.size>40)Hd.delete(Hd.keys().next().value);
+  window.Dienst?.wurf(v,q);window.Dienst?.richtig(v,q);clearTimeout(v.tm);v.tm=setTimeout(()=>keep(v),2500);return sicht}
+// War an dieser Stelle schon vor der letzten Bewegung etwas zu sehen, und kam daneben seitdem nichts dazu? Dann ist es kein neuer Pfeil
+function schonDa(t){try{if(!pin||!t?.img)return false;const w=waechter(),f0=[...RG].reverse().find(f=>f!==pin&&f.t<=(w.bewA||1e15));if(!f0||f0.t<pin.t)return false;
+    const jetzt=ablicht(w),A=kl(passe(f0,jetzt.box)),B=kl(passe(pin,jetzt.box)),C=kl(jetzt),W=Math.ceil(gr(jetzt)[0]/8),H=Math.ceil(gr(jetzt)[1]/8),X=(t.img[0]-jetzt.box[0])/8|0,Y=(t.img[1]-jetzt.box[1])/8|0;let n=0,neu=0;const war=(x,y)=>{for(let v=Math.max(0,y-1);v<=Math.min(H-1,y+1);v++)for(let u=Math.max(0,x-1);u<=Math.min(W-1,x+1);u++)if(ab(A,B,(v*W+u)*4))return true;return false};
+    const ab=(P,Q,i)=>Math.abs(P[i]-Q[i])+Math.abs(P[i+1]-Q[i+1])+Math.abs(P[i+2]-Q[i+2])>42;
+    for(let y=Math.max(0,Y-5);y<=Math.min(H-1,Y+5);y++)for(let x=Math.max(0,X-5);x<=Math.min(W-1,X+5);x++){const i=(y*W+x)*4;if(ab(A,B,i))n++;if(ab(C,A,i)&&!war(x,y))neu++}return n>=4&&neu<=Math.max(1,n*.2)}catch{return false}}
 // Aufnahme nach dem Prüfen sichern, auch wenn sie noch im Speicher liegt
 async function put(o){const v=V.find(v=>v.id===o.id);if(v){v.gepr=o.gepr;v.fehlt=o.fehlt;o.d.forEach((q,i)=>{if(v.d[i])for(const k of['true','tip','ok'])if(q[k]!==undefined)v.d[i][k]=q[k]})}
-  chain=chain.then(async()=>{await tx('readwrite',s=>s.put(o));const ix=store.get('camIdx',[]),x=ix.find(x=>x.id===o.id);if(x){x.ok=!!o.gepr;x.bad=o.d.some(q=>q.true!=null)||!!o.fehlt?.length;store.set('camIdx',ix)}window.Sammel?.neu(o.id)}).catch(()=>{});return chain}
+  chain=chain.then(async()=>{await tx('readwrite',s=>s.put(o));const ix=store.get('camIdx',[]),x=ix.find(x=>x.id===o.id);if(x){x.ok=!!o.gepr;x.bad=o.d.some(q=>q.true!=null||q.k==='hand')||!!o.fehlt?.length;store.set('camIdx',ix)}window.Sammel?.neu(o.id)}).catch(()=>{});return chain}
 const hole=id=>tx('readonly',s=>s.get(id)),liste=()=>store.get('camIdx',[]);
 const sichern=async()=>{if(alle())for(const v of V)if(v.tm){clearTimeout(v.tm);v.tm=0;keep(v)}await chain};
 const _mk=recMark;recMark=function(id,w){_mk.apply(this,arguments);try{if(id!=null)mark(id,lab(w))}catch{}};
@@ -101,7 +174,7 @@ let ready=null;const fixN=()=>alle()?store.get('camIdx',[]).filter(x=>x.bad).len
 let GRENZE=20*1048576;const mb=b=>(b/1048576).toFixed(1).replace('.',',')+' MB';
 // Ein Knopf für alles. Kann das Gerät mehrere Dateien auf einmal teilen, gehen alle Teile zusammen raus
 const zusammen=()=>ready.length>1&&!!navigator.canShare?.({files:ready});
-function view2(){const n=ready.length,z=n<2||zusammen();openModal(`<h2>Fertig zum Verschicken</h2><p class="soft" style="margin:6px 0 14px">${sent?`${sent} ${sent===1?'Aufnahme':'Aufnahmen'}, ${fixN()} davon hast du im Spiel korrigiert`:'Die letzten Kamerabilder'}. ${mb(ready.reduce((t,f)=>t+f.size,0))}${n>1?` in ${n} Dateien`:''}.</p>
+function view2(){const n=ready.length,z=n<2||zusammen();openModal(`<h2>Fertig zum Verschicken</h2><p class="soft" style="margin:6px 0 14px">${sent?`${sent} ${sent===1?'Aufnahme':'Aufnahmen'}, ${fixN()} davon hast du im Spiel korrigiert oder ergänzt`:'Die letzten Kamerabilder'}. ${mb(ready.reduce((t,f)=>t+f.size,0))}${n>1?` in ${n} Dateien`:''}.</p>
   <div class="col" style="gap:8px">${z?`<button class="btn-acc" data-act="camLogGo" ${n>1?'data-i="alle"':''}>${n>1?'Alle Dateien sichern':'Datei sichern'}</button>`:ready.map((f,i)=>`<button class="btn-acc" data-act="camLogGo" data-i="${i}">Teil ${i+1} von ${n} sichern</button>`).join('')}</div>`)}
 // Danach aufräumen, sonst steckt das alte Spiel auch in der nächsten Datei
 const weg=new Set;
@@ -110,7 +183,7 @@ async function out(i=0){const l=i==='alle'?ready:ready?.[i]&&[ready[i]];if(!l)re
   try{if(navigator.canShare?.({files:l})){await navigator.share({files:l});ok=true}}catch(e){if(e?.name==='AbortError')return}
   if(!ok)for(const f of l){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
   if(i==='alle')ready.forEach((f,k)=>weg.add(k));else weg.add(+i);if(ready.every((f,k)=>weg.has(k)))danach()}
-window.CamLog={schlank,licht,grenze:g=>{GRENZE=g},n:()=>count||L.filter(e=>e.b).length,fixes:()=>fixN(),soll,hin:()=>hin,put,hole,liste,sichern,offen:()=>liste().filter(x=>x.n&&!x.ok).length,mark,markEv,wait:()=>chain,send,list:L};
+window.CamLog={V,hand,schonDa,gleicher:(l,id)=>{gleich={l,id,t:Date.now()}},ruhe:RG,schlank,licht,grenze:g=>{GRENZE=g},n:()=>count||L.filter(e=>e.b).length,fixes:()=>fixN(),soll,hin:()=>hin,put,hole,liste,sichern,offen:()=>liste().filter(x=>x.n&&!x.ok).length,mark,markEv,wait:()=>chain,send,list:L};
 recount();
 ACT.camLog=()=>send();
 ACT.testspiel=()=>{SET.testspiel=SET.testspiel===false;saveS();settingsModal()};

@@ -1,0 +1,102 @@
+/* 180's – Pfeil fehlt? Hat die Kamera einen Pfeil nicht gesehen, trägt man ihn mit zwei Tipps ein: Knopf, dann das Feld.
+   Der Knopf steht im Spiel, sobald eine Kamera mitzählt, und auch am gekoppelten Kamera-Handy. Ist die Scheibe schon zu sehen, wird sie hervorgehoben,
+   sonst geht ein Fenster mit einer Scheibe auf. Zu jedem Pfeil, der bei laufender Kamera von Hand kommt, hält js/camlog.js das Bild fest, auch ohne den Knopf. */
+(()=>{
+const DEV=!!window.CamLink?.dev,D=()=>window.CamLink?.devState,M=()=>window.CamLink?.main;
+const fern=()=>!Cam.stream&&!!(M()?.room&&M().peer&&M().conn==='on'&&M().st?.armed&&!M().st.lost&&!M().st.steht);
+const kamera=()=>DEV?!!(Cam.on&&D()?.w&&D().conn==='on'&&D().main):(Cam.on||fern())&&window.CamLicht?.lage()?.f!=='rot';
+const fremd=()=>!!(G?.online&&!window.Online?.state().mine),ew=()=>!!window.Einwerfen?.on();
+// Darf gerade ein Pfeil eingetragen werden? Am Kamera-Handy: ein Mensch wirft und es fehlen noch Pfeile
+const darf=()=>DEV?kamera()&&D().gate==='play'&&!D().ew&&!!D().mit&&(D().tu?.l.length||0)<3:view==='game'&&kamera()&&!!human()&&!fremd()&&!judge().done&&sel===null&&!ew();
+const brett=()=>{const r=!DEV&&$('board')?.getBoundingClientRect();return r&&r.width>0?r:null};
+
+/* ---------- Knopf ---------- */
+function knopf(){
+  const da=(!DEV||view==='camlink')&&darf();let b=$('fehltK');
+  if(!da){b?.remove();document.querySelector('#play .mitfehlt')?.classList.remove('mitfehlt');ende();if(offen())closeModal();return}
+  if(!b){b=document.createElement('button');b.id='fehltK';b.dataset.act='fehlt';b.innerHTML='<span>Pfeil <br>fehlt?</span>';b.setAttribute('aria-label','Pfeil fehlt? Von Hand eintragen')}
+  if(DEV){const r=$('clRun');if(r&&b.parentNode!==r)r.append(b);b.className='dev'}else platz(b);
+  b.classList.toggle('ruf',!!ruft);if(wahl)lege()}
+// Hochkant in der freien Ecke links unten neben der runden Scheibe, auf Tablet und PC unter der Scheibe. Sonst, etwa beim Zahlenfeld, in der Kopfzeile
+const quer=matchMedia('(orientation:landscape)'),gross=matchMedia('(min-width:700px) and (min-height:560px) and (orientation:landscape)');
+function platz(b){const r=$('pRight'),s=$('board'),bar=document.querySelector('#play .pbar');if(!r||!bar)return;
+  let ort='oben',gr=null;if(gross.matches)ort='unter';
+  else if(!quer.matches){const q=r.getBoundingClientRect(),k=brett();
+    // So groß, wie es mit etwas Abstand zur Scheibe geht. Wer den Knopf knapp verfehlt, soll kein Feld treffen
+    if(k){const R=k.width/2,cx=k.left+R-q.left,cy=q.bottom-(k.top+R);gr=[[88,56],[80,56],[74,52],[68,50],[64,48],[60,46],[56,46]].find(([w,h])=>cx>w&&cy>h&&Math.hypot(cx-w,cy-h)>=R+3);if(gr)ort='ecke'}}
+  b.className=ort;b.style.width=gr?gr[0]+'px':'';b.style.minHeight=gr?gr[1]+'px':'';bar.classList.toggle('mitfehlt',ort==='oben');
+  if(ort==='oben'){const v=$('padTog')||$('vBtn');if(b.nextElementSibling!==v)v?.before(b)}
+  else if(ort==='unter'){const v=$('pad')||s;if(v.nextElementSibling!==b)v.after(b)}
+  else if(b.parentNode!==r)r.append(b)}
+// Bewegung wie bei einem Wurf, aber kein Pfeil gemeldet: Der Knopf bekommt einen gelben Rand, bis ein Pfeil zählt. Am Anfang der Aufnahme nicht, da geht man oft noch zurück zur Linie
+let ruft=0,hu=null;
+function husch(){const n=DEV||Cam.stream?waechter()?.husch||0:M()?.st?.hu||0;if(hu!==null&&n>hu&&darf()&&(DEV||Date.now()-(Leer.t||0)>4000))ruft=Date.now();hu=n;if(ruft&&(!darf()||Date.now()-ruft>20000))ruft=0}
+const waechter=()=>DEV?D()?.w:Cam.w;
+
+/* ---------- Die Scheibe im Spiel hervorheben ---------- */
+let wahl=false;
+const knoepfe='<button data-act="fehltDaneben">Daneben</button><button data-act="fehltPrall">Abgeprallt</button>';
+function ende(){if(!wahl)return;wahl=false;for(const i of['fehltS','fehltR','fehltT'])$(i)?.remove()}
+function waehle(){wahl=true;const h=(id,x='')=>{const e=document.createElement('div');e.id=id;e.innerHTML=x;document.body.append(e);return e};
+  h('fehltS').onclick=e=>{e.stopPropagation();ende()};h('fehltR');
+  const t=h('fehltT',`<button class="fe-x" data-act="fehltZu" aria-label="Schließen">×</button><b>Wo steckt er?</b><p>Tippe das Feld auf der Scheibe an.</p><div class="fe-k">${knoepfe}</div>`);t.setAttribute('role','status');lege()}
+function lege(){const k=brett(),s=$('fehltS'),r=$('fehltR'),t=$('fehltT');if(!k||!s)return ende();const R=k.width/2,x=k.left+R,y=k.top+R;
+  s.style.clipPath=`path(evenodd,"M0 0H${innerWidth}V${innerHeight}H0ZM${x-R} ${y}a${R} ${R} 0 1 0 ${2*R} 0a${R} ${R} 0 1 0 ${-2*R} 0Z")`;
+  r.style.cssText=`left:${k.left}px;top:${k.top}px;width:${k.width}px;height:${k.height}px`;
+  if(quer.matches){const b=Math.min(380,k.left-24);t.style.cssText=`width:${b}px;left:${k.left-b-14}px;`;t.style.top=Math.max(8,Math.min(innerHeight-t.offsetHeight-8,y-t.offsetHeight/2))+'px'}
+  else{t.style.cssText='left:8px;right:8px';t.style.top=Math.max(8,k.top-t.offsetHeight-8)+'px'}}
+
+/* ---------- Fenster mit Scheibe: beim Zahlenfeld und am Kamera-Handy ---------- */
+const offen=()=>!!$('fehltF');
+function zeig(){if(!darf())return;ruft=0;if(wahl)return ende();if(brett())return waehle();const l=DEV?D().tu?.l||[]:G.turn;
+  openModal(`<div id="fehltF"><h2>Wo steckt er?</h2><p class="soft">Tippe das Feld an. Pfeil ${Math.min(3,l.length+1)} zählt dann sofort.</p>
+    <svg id="fehltB" viewBox="-226 -226 452 452" role="img" aria-label="Dartscheibe, tippe das Feld an">${boardSvg(boardTheme())}</svg><div class="fe-k">${knoepfe}</div></div>`);
+  $('fehltB').addEventListener('click',e=>{const r=e.currentTarget.getBoundingClientRect();nimm(hitAt((e.clientX-r.left)/r.width*452-226,226-(e.clientY-r.top)/r.height*452))})}
+function sag(d,prall){const l=lab(d),t=prall?'Abgeprallt, der Pfeil zählt 0.':d.m?`<b>${l}</b> zählt.`:'Daneben ist eingetragen.';toast(t+(!prall&&window.Sammel?.on?' Das Bild hilft beim Training.':''),2600)}
+let ausKnopf=false;
+function nimm(d,prall){const ok=darf();ende();if(offen())closeModal();if(!ok)return;
+  if(DEV){const id=uid();if(!prall)CamLog.hand(id,{l:lab(d),mit:D().tu?.l||[]});CamLink.tipp({id,n:d.n,m:d.m,x:d.x,y:d.y,...(prall?{prall:1}:{})});return sag(d,prall)}
+  abpr=!!prall;ausKnopf=true;try{throwDart(d,'tap')}finally{abpr=ausKnopf=false}sag(d,prall);
+  if(prall&&human()&&judge().done&&G.turn.every(q=>!q.m&&q.src!=='cam'&&!q.hb))weiter()}
+Object.assign(ACT,{fehlt:()=>zeig(),fehltZu:()=>ende(),fehltDaneben:()=>nimm({n:0,m:0}),fehltPrall:()=>nimm({n:0,m:0},true)});
+
+/* ---------- Jeder von Hand eingetragene Pfeil bekommt sein Bild ----------
+   hb am Pfeil ist die Nummer des Bilds. Wird der Pfeil geändert oder zurückgenommen, geht die Beschriftung mit (abgleich) */
+let abpr=false,vonFern=null,tauscht=false;const aktiv=new Map;
+const _pj=Prall.ja;Prall.ja=function(){abpr=true;try{return _pj.apply(this,arguments)}finally{abpr=false}};
+const schick=(id,o)=>{if(Cam.stream)CamLog.hand(id,o);else CamLink.handSchick(id,o)};
+const bereit=vor=>Cam.stream?Cam.st==='ready'&&Cam.w?.quiet>=4:M()?.st?.w==='ready'&&M().stT>vor+800;
+const merk=(id,l)=>{aktiv.set(id,{k:Leer.key(),l});if(aktiv.size>40)aktiv.delete(aktiv.keys().next().value)};
+const _td=throwDart;
+throwDart=function(d,src){
+  const g=G,s=sel,n=g?.turn.length,alt=s!==null?g?.turn[s]:null,hand=src==='tap'||src==='key',akt=!DEV&&hand&&s===null&&g&&!window.__still&&!ew()&&!!human()&&!fremd()&&kamera();
+  let blind=false,ruhig=false;if(akt){Cam.turnSync();blind=Cam.blindN>g.turn.filter(q=>q.src==='tap').length;ruhig=Cam.stream?bereit(0):M()?.st?.w==='ready'}
+  let r;tauscht=s!==null;try{r=_td.apply(this,arguments)}finally{tauscht=false}if(G!==g||!g)return r;
+  if(s!==null&&hand){if(alt?.hb&&g.turn[s]&&!g.turn[s].hb){g.turn[s].hb=alt.hb;saveG()}abgleich();return r}
+  const q=g.turn[n];if(!akt||g.turn.length!==n+1||abpr||q.hb)return r;
+  if(src==='key'&&n)return r;   // eine Summe ist eine Eingabe: ein Bild für die ganze Aufnahme
+  const id=q.hb=vonFern||uid();
+  if(src==='tap'){if(!blind){q.vor=Date.now();if(!ruhig)q.vorU=1}merk(id,lab(q));if(!vonFern)schick(id,{l:lab(q),mit:g.turn.slice(0,n).map(lab)});if(wahl){ende();if(!ausKnopf)sag(q)}}
+  else{merk(id,null);queueMicrotask(()=>{if(G===g&&g.turn[0]?.hb===id)schick(id,{sum:g.turn.reduce((t,x)=>t+x.n*x.m,0)})})}
+  ruft=0;saveG();return r};
+function abgleich(){if(DEV||!G||tauscht)return;const k=Leer.key();for(const[id,a]of aktiv)if(a.k===k){const q=G.turn.find(q=>q.hb===id);
+    if(!q){aktiv.delete(id);schick(id,{weg:1});Kd.get(id)?.(null)}else if(a.l!==null&&a.l!==lab(q)){a.l=lab(q);schick(id,{l:a.l});Kd.get(id)?.(a.l)}}}
+// Die Kamera hat ihn doch noch gelesen: zählt nicht noch einmal, und ihr Bild bekommt das eingetragene Feld
+// Wird der Pfeil später geändert oder zurückgenommen, geht auch das wieder mit (Kd: am Kamera-Handy)
+let zul=null;const Kd=new Map;function doppelt(q){zul=q;if(Cam.stream)CamLog.gleicher(lab(q),q.hb)}
+function gelesen(f,read){if(!zul)return;f(lab(zul));Kd.set(zul.hb,l=>f(l??read));zul=null}
+// Am Kamera-Handy eingetragen
+function vomKameraHandy(e){const id=/^\w{4,40}$/.test(e.id||'')?e.id:null,ok=Number.isInteger(e.n)&&Number.isInteger(e.m)&&(e.m===0||e.m>0&&e.m<4&&(e.n>0&&e.n<21||e.n===25&&e.m<3));
+  const g=G?G.t0+'|'+G.leg+'|'+G.log.length:'';if(!id||!ok||!human()||fremd()||ew()||e.g!==g||judge().done){if(id)CamLink.handSchick(id,{weg:1});return}
+  const s=sel;sel=null;vonFern=id;abpr=!!e.prall;const xy=Number.isFinite(e.x)&&Number.isFinite(e.y);
+  try{throwDart({n:e.m?e.n:0,m:e.m,...(xy?{x:e.x,y:e.y}:{})},'tap')}finally{vonFern=null;abpr=false}
+  if(s!==null&&G?.turn[s]){sel=s;updPlay()}}
+
+const _upd=updPlay;updPlay=function(){const r=_upd.apply(this,arguments);abgleich();knopf();return r};
+const _go=go;go=function(){ende();return _go.apply(this,arguments)};
+addEventListener('resize',()=>requestAnimationFrame(knopf));addEventListener('scroll',()=>wahl&&lege(),true);
+addEventListener('keydown',e=>{if(wahl&&e.key==='Escape'){e.stopPropagation();ende()}},true);
+setInterval(()=>{husch();knopf();
+  if(!DEV&&G?.turn.some(q=>q.vor))for(const q of G.turn)if(q.vor&&Date.now()-q.vor>1200&&bereit(q.vor)){delete q.vor;delete q.vorU;q.ges=1}},400);
+window.Fehlt={darf,knopf,zeig,doppelt,vomKameraHandy,get wahl(){return wahl},gelesen};
+})();
