@@ -120,4 +120,11 @@ feed(hand,1);feed(d4,8);ok(darts.length===nd+1,'nächster Pfeil nach dem Rest z�
   // Belichtung und Weißabgleich springen, während die Kamera verrutscht: kein Pfeil, kein Ziehen, der nächste Wurf zählt
   for(const g of[[1.25,1.25,1.25],[.78,.78,.78],[1.12,1,.85],[.9,1,1.18]])for(const r of[[0,0],[2,1,.002,1.003]]){m++;const q=lauf([dkl,10],[rutsch(licht(dkl,...g),...r),12],[rutsch(licht(hand,.5*g[0],.46*g[1],.38*g[2]),...r),1],[rutsch(licht(dd1,...g),...r),12],[rutsch(licht(dd1,1.06*g[0],1.06*g[1],1.06*g[2]),...r),12]);if(q.join('|')==='|||T20|')hell++;else console.log('     ',g.join('/'),r.join('/'),JSON.stringify(q))}
   ok(hell===m,`Helligkeit und Farbe springen, dunkle Scheibe: ${hell} von ${m} richtig`)}
+// 18) Falsches Ziehen: Beim zweiten Pfeil war kurz noch etwas anderes verändert, das danach verschwindet. Die Pfeile stecken aber alle noch: kein „Pfeile ziehen“, der dritte zählt zur selben Aufnahme. Echtes Ziehen gilt weiter
+{const lauf=(...sq)=>{let t=1e6;const L=[],w=new V.Watcher(cal,{state(s){if(s==='pull')L.push('ziehen')},dart(q){const h=V.hitAt(q.x,q.y);L.push('SDT'[h.m-1]+h.n)},takeout(){L.push('GEZOGEN')},blind(){L.push('UNKLAR')}});return sq.map(([im,k])=>{L.length=0;for(let i=0;i<k;i++)w.feed(rgba(im,6),null,t+=140);return[...new Set(L)].join(' ')})},
+  fleck=(img,x,y,r)=>{const o=img.slice();for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)if(i*i+j*j<=r*r){const k=((y+j)*W+x+i)*3;o[k]=90;o[k+1]=60;o[k+2]=140}return o},
+  d3=d2.slice();line(d3,cx-118*S,cy-20*S,cx-118*S+45,cy-20*S+25,1,[240,240,240]);line(d3,cx-118*S+45,cy-20*S+25,cx-118*S+66,cy-20*S+37,5,[60,60,66]);let fest=0,n=0;
+  for(const[x,y,r]of[[150,250,9],[330,110,11],[150,110,8]]){n++;const q=lauf([base,10],[hand,1],[d1,10],[hand,1],[fleck(d2,x,y,r),10],[hand,1],[d2,30],[hand,1],[d3,12],[hand,1],[d2,12],[hand,1],[base,12]);
+    if(!q[6]&&/^[SDT]\d+$/.test(q[8])&&q[10]==='ziehen'&&/GEZOGEN$/.test(q[12]))fest++;else console.log('     ',x,y,r,JSON.stringify(q.filter((z,i)=>i%2===0)))}
+  ok(fest===n,`falsches Ziehen, obwohl alle Pfeile stecken: ${fest} von ${n} fangen sich von selbst, der dritte Pfeil zählt`)}
 console.log(fails?fails+' Fehler':'alles ok');process.exit(fails?1:0);
