@@ -33,9 +33,9 @@ let bad=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FAIL ')+t);if(!c)bad++},n
   await spiel({});const cam=o=>E(o=>{const m=CamLink.main;Object.assign(m,{room:'123456',conn:'on',peer:true,ruf:true,stT:Date.now()+1e7,link:{send(){return true},wake(){},close(){}}},o);CamLicht.takt()},o);
   const S=()=>E(()=>({p:$('camPill').textContent,f:$('camPill').dataset.f,b:document.getElementById('camAlarm')?.innerText.replace(/\s+/g,' ')||''}));
   const st=(w,x)=>({st:{armed:true,lost:false,w,...x}});
-  await cam(st('ready'));let s=await S();ok(s.p==='Kamera läuft'&&s.f==='gruen'&&!s.b,'grün: '+s.p);await pic('gruen');
+  await cam(st('ready'));let s=await S();ok(s.p==='Kamera sieht zu'&&s.f==='gruen'&&!s.b,'grün: '+s.p);await pic('gruen');
   await cam(st('pull'));s=await S();ok(s.p==='Pfeile ziehen'&&!s.b,'gelb: '+s.p);
-  await cam(st('blocked'));await nap(1500);s=await S();ok(s.f==='gelb'&&!s.b,'kurz verdeckt: nur das Schild');
+  await cam(st('blocked'));await nap(1500);s=await S();ok(s.f==='gruen'&&!s.b,'kurz verdeckt: nichts flackert');
   await cam({...st('ready'),peer:false});await nap(1000);ok(!(await S()).b,'kurzer Aussetzer meldet noch nichts');ok(await bis(()=>/nicht da/.test(document.getElementById('camAlarm')?.innerText||''),4000),'weg: Balken');await nap(500);await pic('rot');s=await S();ok(s.f==='rot'&&(await E(()=>__s.filter(k=>k==='camweg').length))===1,'rot mit einem Ton: '+s.b);
   await cam({peer:true});await nap(600);s=await S();ok(/läuft wieder/.test(s.b),'Rückkehr: '+s.b);await pic('wieder');await nap(3000);ok(!(await S()).b,'Balken verschwindet von selbst');
   await cam({stT:Date.now()-12000,auf:0});await nap(500);ok(/antwortet nicht/.test((await S()).b),'verbunden, aber stumm: Balken');
