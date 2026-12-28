@@ -664,7 +664,7 @@ class Stab{
 
 class Watcher{
   constructor(cal,cb){this.cal=cal;this.cb=cb;this.merk(false);this.reset()}
-  reset(){this.lichtSt=null;this.rauL=[];this.rz=null;this.liT=0;this.pfP=[];this.voll=false;this.frei=0;this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.tips=[];this.darts=0;this.seen=0;this.pull=false;this.big=0;
+  reset(){this.lichtSt=null;this.rauL=[];this.liR=null;this.liT=0;this.pfP=[];this.voll=false;this.frei=0;this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.tips=[];this.darts=0;this.seen=0;this.pull=false;this.big=0;
     this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0;this.refO=this.known=this.cand=this.klar=null;this.ad=[];this.neu=this.odd=0;this.wait=this.alt=false;this.frag=null;this.pa=this.prQ=this.ruhG=null;this.evT=0;this.dRuh=0}
   note(k,x){this.info={...x,k,disp:+this.stab.disp.toFixed(2),darts:this.darts};(this.cb.note||Watcher.note)?.(this.info,this)}
   // Mittelwert der ruhigen Bilder im Scheibenbereich (halbiert Sensorrauschen, dünne Spitzen heben sich besser ab). fr: Bilder oder Ausschnitte (box), d: volles letztes Bild.
@@ -733,7 +733,7 @@ class Watcher{
   small(d,box){const{roi:[x0,y0,x1,y1]}=this.cal,[bx,by,bw,bh]=box||[0,0,this.cal.w,this.cal.h],o=[],W4=bw*4,L=i=>d[i]+d[i+1]*2+d[i+2];
     for(let y=y0;y<Math.min(y1,by+bh)-1;y+=8)for(let x=x0;x<Math.min(x1,bx+bw)-1;x+=8){const i=((y-by)*bw+x-bx)*4;o.push((L(i)+L(i+4)+L(i+W4)+L(i+W4+4))>>4)}return o}
   // Rauschen im Mittel der letzten Messungen: einzelne Bilder liegen auch im Dunkeln mal niedrig
-  messLicht(d,box){this.rauL=[...(this.rauL||[]),this.rz||0].slice(-7);const r=[...this.rauL].sort((a,b)=>a-b)[this.rauL.length>>1];this.lichtSt=Vision.licht(this.cal,d,this.lichtSt,r,box)||this.lichtSt}
+  messLicht(d,box){this.rauL=[...(this.rauL||[]),this.liR||0].slice(-7);const r=[...this.rauL].sort((a,b)=>a-b)[this.rauL.length>>1];this.lichtSt=Vision.licht(this.cal,d,this.lichtSt,r,box)||this.lichtSt}
   feed(d,full,now=Date.now()){
     let S=this.stab;const L=S.level(d,!!full);if(!S.P)S.anchor(L);S.track(L);
     // Bewegungsprüfung: steht die Kamera still, auf dem Originalbild (empfindlich wie bisher), sonst auf dem ausgerichteten Bild
@@ -750,9 +750,9 @@ class Watcher{
     this.last={mv,n,th:+th.toFixed(1),q:+S.q.toFixed(2),disp:+S.disp.toFixed(2)};
     // Jemand war länger an der Scheibe (Hand, Arm): Zeit mit viel Bewegung zusammenzählen, ein einschlagender Pfeil ist viel kürzer
     if(mv>n*.04||!S.ok){this.handT+=Math.min(200,now-(this.handL||now));this.handL=now}else if(this.handL&&now-this.handL<200)this.handT+=now-this.handL,this.handL=0;else this.handL=0;
-    // Licht laufend messen, damit der Hinweis verschwindet, sobald die Lampe an ist. Steht vor der Bewegungsprüfung, denn im Dunkeln hält sie das Rauschen selbst für Bewegung.
+    // Licht laufend messen, damit der Hinweis verschwindet, sobald die Lampe an ist. Steht vor der Bewegungsprüfung, denn nach einem Lichtwechsel hält sie das neue Rauschen eine Weile selbst für Bewegung.
     // Eine Hand vor der Scheibe zählt nicht, und ein Bild, das die Kamera doppelt liefert, hat kein Rauschen und zählt auch nicht. An der Erkennung ändert das nichts
-    if(S.ok&&S.disp<4&&mv<n*.03){if(df.some(v=>v))this.rz=this.rz==null?mad:this.rz*.9+mad*.1;if(this.empty&&!(now-this.liT<700)){this.liT=now;this.messLicht(d,full?S.box():null)}}
+    if(S.ok&&S.disp<4&&mv<n*.03){if(df.some(v=>v))this.liR=this.liR==null?mad:this.liR*.9+mad*.1;if(this.empty&&!(now-this.liT<700)){this.liT=now;this.messLicht(d,full?S.box():null)}}
     const unruh=Math.max(4,n*.003);
     if(mv>unruh){
       // Vielleicht ein Abpraller: Beginn, Dauer und Größe der Bewegung merken (siehe prall)

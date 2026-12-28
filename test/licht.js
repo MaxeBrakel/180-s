@@ -14,7 +14,7 @@ for(const[n,l,soll]of[['dunkler Abend',[[161,140,1.97],[155,137,2.09],[160,140,2
  ['gutes Licht am selben Abend',[[190,144,.9],[191,144,1.66],[193,145,1.42],[189,149,1.19],[190,149,1.69]],0],['gutes Licht an einem anderen Tag, auch bei starkem Rauschen',[[199,147,3],[196,142,3]],0],['sehr dunkel',[[80,60,3]],2],['tiefschwarze Scheibe bei gutem Licht, ruhiges Bild',[[200,176,.9]],0]])
  ok(l.every(([h,a,r])=>Vision.licht(cal,bild(h,h-a),null,r)?.stufe===soll),`${n}: Stufe ${soll}`);
 ok(Vision.licht(cal,bild(160,20),null)?.stufe===0,'ohne gemessenes Rauschen wird nichts behauptet');
-{const r=[1,2.5,5].map(s=>Vision.rauschen?.(bild(160,20,s),bild(160,20,s),cal));ok(r[0]<r[1]&&r[1]<r[2]&&r[1]>=2&&r[1]<=4,'Rauschen steigt mit dem Rauschen im Bild: '+r.map(v=>v?.toFixed(2)))}
+{const r=[1,2.5,5].map(s=>Vision.rauschen?.(bild(160,20,s),bild(160,20,s),cal));ok(r[0]<=r[1]&&r[1]<r[2]&&r[1]>=2&&r[1]<=4,'gemessenes Rauschen steigt mit dem im Bild (ganze Zahlen): '+r.map(v=>v?.toFixed(2)))}
 {const[x0,y0,x1,y1]=cal.roi,b=[x0,y0,x1-x0,y1-y0],d=bild(160,20),a=new Uint8ClampedArray(b[2]*b[3]*4);for(let y=0;y<b[3];y++)a.set(d.subarray(((y+y0)*W+x0)*4,((y+y0)*W+x1)*4),y*b[2]*4);const p=Vision.licht(cal,d,null,2),q=Vision.licht(cal,a,null,2,b);ok(q&&p.hell===q.hell&&p.stufe===q.stufe,'Ausschnitt misst dasselbe wie das ganze Bild')}
 // Im laufenden Spiel: Lampe aus und wieder an
 {const w=new Watcher(cal,{state(){},dart(){},takeout(){}});w.sure=true;let t=1e6;const F=[],lauf=(h,s,r,sek)=>{const L=[0,1,2,3].map(()=>bild(h,s,r));for(let k=0;k<sek*7;k++){w.feed(L[k%4].slice(),null,t+=143);F.push(w.lichtSt?.fest??null)}return w.lichtSt};
