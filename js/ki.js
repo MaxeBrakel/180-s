@@ -7,11 +7,19 @@ const N=96,MM=window.KINETZ_MM||.5,K=window.KI={an:true,AENDERN:.3,EINIG:.55,AND
 let P=null;
 function laden(){if(P||!window.KINETZ)return P;P={};for(const[k,q]of Object.entries(window.KINETZ)){const b=atob(q.w),i=new Int8Array(b.length);for(let j=0;j<i.length;j++)i[j]=b.charCodeAt(j);
   const[h,,ci,co]=q.s,w=new Float32Array(i.length);for(let j=0;j<w.length;j++)w[j]=i[j]*q.m[j%co];P[k]={h,ci,co,w,b:Float32Array.from(q.b)}}return P}
+// Dieselbe Faltung als kleiner Maschinencode, der vier Kanäle auf einmal rechnet (Quelle: tools/ki/faltung.ts). Kann das Handy das nicht, rechnet JavaScript wie bisher
+const WA='AGFzbQEAAAABEAFgDH9/f39/f39/f39/fwADAgEABQMBAEAHEQIEY29udgAABm1lbW9yeQIACsYFAcMFAg9/BHsgBkECdCEYIAVBAnQhFQNAIAsgEUoEQEEAIQ4DQCALIA5KBEAgASALIBFsIA5qIBhsaiESQQAhBgNAIAYgGEkEQCAGIBJqIAMgBmoqAgA4AgAgBkEEaiEGDAELC0EAIQ8DQCAHIA9KBEAgCCARbCAKayAJIA9saiITQQBIIAQgE0xyRQRAQQAhEANAIAcgEEoEQCAIIA5sIAprIAkgEGxqIgZBAEggBCAGTHJFBEAgACAEIBNsIAZqIBVsaiEUIAIgByAPbCAQaiAFbCAYbGohBkEAIQ0DQCANIAVBA2tIBEAgFCANQQJ0av0ABAAiHf1TBH8gHSAd/Q0AAQIDAAECAwABAgMAAQIDIR4gHSAd/Q0EBQYHBAUGBwQFBgcEBQYHIRsgHSAd/Q0ICQoLCAkKCwgJCgsICQoLIRwgHSAd/Q0MDQ4PDA0ODwwNDg8MDQ4PIR0gBiAYaiIZIBhqIhYgGGohGkEAIQwDQCAMIBhJBEAgDCASaiIXIBf9AAQAIB4gBiAMav0ABAD95gEgGyAMIBlq/QAEAP3mAf3kASAcIAwgFmr9AAQA/eYBIB0gDCAaav0ABAD95gH95AH95AH95AH9CwQAIAxBEGohDAwBCwsgGCAaagUgBiAYQQJ0agshBiANQQRqIQ0MAQsLA0AgBSANSgRAIBQgDUECdGoqAgD9EyEbQQAhDANAIAwgGEkEQCAMIBJqIhYgFv0ABAAgGyAGIAxq/QAEAP3mAf3kAf0LBAAgDEEQaiEMDAELCyAGIBhqIQYgDUEBaiENDAELCwsgEEEBaiEQDAELCwsgD0EBaiEPDAELC0EAIQYDQCAGIBhJBEAgBiASaiIMIAz9AAQA/QwAAAAAAAAAAAAAAAAAAAAA/ekB/QsEACAGQRBqIQYMAQsLIA5BAWohDgwBCwsgEUEBaiERDAELCws=';let wf=0;
+function schnell(){if(wf)return wf;wf={aus:1};try{const b=atob(WA),u=new Uint8Array(b.length);for(let i=0;i<u.length;i++)u[i]=b.charCodeAt(i);const e=new WebAssembly.Instance(new WebAssembly.Module(u)).exports;
+    let q=1024;const F=new Float32Array(e.memory.buffer);for(const p of Object.values(P)){p.pw=q;F.set(p.w,q>>2);q+=p.w.length*4+15&~15;p.pb=q;F.set(p.b,q>>2);q+=p.b.length*4+15&~15}
+    wf={f:e.conv,F,x:q,y:q+96*96*24*4+64};if(wf.y+96*96*8*4+64>e.memory.buffer.byteLength)wf={aus:1}}catch{}return wf}
 // Faltung mit gleichem Rand wie beim Lernen (SAME), Kanal zuletzt
 function conv(p,x,W,ci,s=1,d=1,relu=true){const{h,co,w,b}=p,O=Math.ceil(W/s),y=new Float32Array(O*O*co),ke=(h-1)*d+1,pad=Math.max(0,(O-1)*s+ke-W),p0=pad>>1;
+  if(relu&&co%4===0&&K.schnell!==false){const f=schnell();if(!f.aus&&x.length<=96*96*24&&y.length<=96*96*8){f.F.set(x,f.x>>2);f.f(f.x,f.y,p.pw,p.pb,W,ci,co,h,s,d,p0,O);y.set(f.F.subarray(f.y>>2,(f.y>>2)+y.length));return y}}
   for(let Y=0;Y<O;Y++)for(let X=0;X<O;X++){const o=(Y*O+X)*co;for(let c=0;c<co;c++)y[o+c]=b[c];
     for(let ky=0;ky<h;ky++){const iy=Y*s-p0+ky*d;if(iy<0||iy>=W)continue;for(let kx=0;kx<h;kx++){const ix=X*s-p0+kx*d;if(ix<0||ix>=W)continue;const i=(iy*W+ix)*ci,g=(ky*h+kx)*ci*co;
-      for(let a=0;a<ci;a++){const v=x[i+a];if(v===0)continue;const q=g+a*co;for(let c=0;c<co;c++)y[o+c]+=v*w[q+c]}}}
+      // Vier Eingänge auf einmal: Der Ausgang wird viermal seltener gelesen und geschrieben, das spart rund die Hälfte der Zeit
+      let a=0;for(;a<ci-3;a+=4){const v0=x[i+a],v1=x[i+a+1],v2=x[i+a+2],v3=x[i+a+3];if(v0===0&&v1===0&&v2===0&&v3===0)continue;const q0=g+a*co,q1=q0+co,q2=q1+co,q3=q2+co;for(let c=0;c<co;c++)y[o+c]+=v0*w[q0+c]+v1*w[q1+c]+v2*w[q2+c]+v3*w[q3+c]}
+      for(;a<ci;a++){const v=x[i+a];if(v===0)continue;const q=g+a*co;for(let c=0;c<co;c++)y[o+c]+=v*w[q+c]}}}
     if(relu)for(let c=0;c<co;c++)if(y[o+c]<0)y[o+c]=0}
   return y}
 const plus=(a,b)=>{for(let i=0;i<a.length;i++)a[i]+=b[i];return a};
@@ -39,8 +47,6 @@ K.lies=function(cal,IA,IB,x,y,M){const w=cal.w,h=cal.h,F=new Map,L=K.BLICKE,gl=[
 /* Ergebnis der bisherigen Erkennung prüfen. Die KI entscheidet, außer sie weiß es selbst nicht und die bisherige war sich sicher.
    Nachgefragt wird, wenn sie bei gleicher Meinung unter EINIG oder bei anderer Meinung unter ANDERS liegt (Werte an 270 fremden Würfen gemessen).
    Ändert sich im Ausschnitt fast nichts, ist die Spitze verdeckt: dann fragt die App bei anderer Meinung immer */
-// Einmal zur Probe rechnen, sobald die leere Scheibe steht: Das Laden der Gewichte und der erste langsame Durchlauf fielen sonst auf den ersten Pfeil
-K.warm=function(cal,d){if(K.an&&!K.n&&laden())try{K.lies(cal,d,d,0,100);K.n++}catch{}};
 K.pruef=function(t,cal,IA,IB,M){if(!K.an||!t||!IA||!IB||!laden()||!Number.isFinite(t.x))return t;const t0=performance.now();
   try{const r=K.lies(cal,IA,IB,t.x,t.y,M),alt=lab(hitAt(t.x,t.y));t.ki={l:r.l,p:+r.p.toFixed(2),alt,n:+r.neu.toFixed(3)};
     const eins=r.l===alt,leer=r.neu<.03,war=t.conf||0;
