@@ -15,7 +15,7 @@ const geht=s=>view==='camera'&&Cam.stream===s&&!Cam.on&&!Cam.waitT&&Cam.pts&&dra
 async function messen(s){const cal=Vision.calibrate(Cam.pts,work.width,work.height),L=[],R=[];let vor=null,d=null;
   for(let i=0;i<14&&L.length<6;i++){await pause(100);if(!geht(s)||work.width!==cal.w||work.height!==cal.h)return null;d=wx.getImageData(0,0,cal.w,cal.h).data;if(vor){const r=rauschen(vor,d,cal);if(r!=null){L.push(r);const q=Vision.rauschen?.(vor,d,cal);if(q!=null)R.push(q)}}vor=d}
   if(L.length<4||(Vision.verify(cal,d)??0)<.75||Vision.stuck(cal,d).hit)return null;
-  const l=Vision.licht(cal,d,null,R.length?mitte(R):undefined);return l&&{rau:+mitte(L).toFixed(2),hell:Math.round(l.hell),wenig:!!(l.dunkel||l.stufe)}}
+  const l=Vision.licht(cal,d,null,R.length?R.reduce((s,v)=>s+v,0)/R.length:undefined);return l&&{rau:+mitte(L).toFixed(2),hell:Math.round(l.hell),wenig:!!(l.dunkel||l.stufe)}}
 // Rate setzen, Auflösung und Zoom bleiben. Kommt etwas anderes heraus, gilt es als misslungen
 async function setze(t,f,normal){const s=t.getSettings(),z=s.zoom;
   await t.applyConstraints({width:{ideal:s.width},height:{ideal:s.height},...(f?{frameRate:{ideal:f,max:f}}:{frameRate:{ideal:normal}}),...(z?{advanced:[{zoom:z}]}:{})});
