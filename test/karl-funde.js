@@ -20,5 +20,6 @@ for(const[w,h]of[[320,568],[393,460],[844,390],[1180,820]]){const c=await b.newC
   await p.evaluate(()=>{closeModal();ACT.clPair()});await p.waitForTimeout(500);await p.evaluate(()=>{const d=$('modal').firstElementChild;d.scrollTop=200});await p.waitForTimeout(150);
   const t=await p.evaluate(()=>{const d=$('modal').firstElementChild,a=d.getBoundingClientRect(),h=d.querySelector('h2').getBoundingClientRect(),x=d.querySelector('.mo-x').getBoundingClientRect();return{oben:Math.round(h.top-a.top),h:h.height,frei:h.right<=x.left+1,quer:d.scrollWidth-d.clientWidth,s:d.scrollTop}});
   ok(t.oben>=-1&&t.oben<40&&t.h>0&&t.frei&&t.quer<=0,'Koppeln: Titel und × bleiben oben '+JSON.stringify(t));if(O)await p.screenshot({path:`${O}/${w}-koppeln.png`});await c.close()}
-const q=await(await fetch(U.replace(/\/$/,'')+'/js/camlink.js')).text();ok(/const wait=[^;]*D\.wst!=='shift'/.test(q),'Kamera-Handy: verrutscht wird auch ohne Spiel groß gesagt');
+{const p=await b.newPage();await p.goto(U);await p.waitForFunction(()=>window.KamZ);const z=await p.evaluate(()=>{const f=(gate,ms)=>KamZ.handy({armed:true,netz:true,w:'shift',gate,ms});return[f('',3000),f('play',3000),f('',500)]});
+  ok(z.join()==='hilfe,hilfe,bereit','Kamera-Handy: verrutscht wird auch ohne Spiel groß gesagt, ein kurzer Ruck nicht '+z)}
 await b.close();console.log(f?f+' Fehler':'Alles gut');process.exit(f?1:0)})();
