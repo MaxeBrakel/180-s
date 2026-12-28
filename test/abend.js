@@ -127,7 +127,7 @@ async function abend(br,teil,ablauf){
   const brettPunkt=async(x,y)=>{const B=await p.locator('#board').boundingBox();if(!B||B.width<50)await melde('Scheibe fehlt','zum Antippen ist keine Scheibe da',true);await p.touchscreen.tap(B.x+B.width*(x+226)/452,B.y+B.height*(226-y)/452)};
   const setz=d=>{g.turn.push(d);z.pfeile++};
   // von Hand auf der Scheibe eintragen
-  async function hand(d,opt={}){await klar();const v=g.turn.length;d={...d,bild:!!k&&await p.evaluate(()=>!!window.Fehlt?.darf())};   // bild: Die Kamera läuft, also muss es ein Bild dazu geben
+  async function hand(d,opt={}){await klar();const v=g.turn.length;d={...d,bild:!!k&&await p.evaluate(()=>!!window.Fehlt?.darf())&&await k.evaluate(()=>!!CamLink.devState.w?.empty).catch(()=>false)};   // bild: Die Kamera läuft und kennt die leere Scheibe, also muss es ein Bild dazu geben
     if(!d.m){await tippe('#bMiss','Daneben');setz({...d,src:'tap'})}else{const q=opt.q||at(d.n,d.m,(R()-.5)*8);log('tippt '+lab(d)+' auf der Scheibe');await brettPunkt(...q);setz({...d,src:'tap',xy:1})}await pruef(`Pfeil ${v+1} von Hand (${lab(d)})`,opt)}
   // Pfeil i auf d ändern, wie ein Mensch: Pfeil antippen, Scheibe wählen, Feld antippen
   async function aendern(i,d,warum='Korrektur'){await klar();clearTimeout(uhr.nt);uhr.nah=0;log(`${warum}: Pfeil ${i+1} ist ${lab(d)}`);const alt=g.turn[i];await tippe(`#turn [data-i="${i}"]`,'Pfeil '+(i+1));await sleep(250);if(await p.locator('#fixSheet [data-fx=board]').count())await tippe('#fixSheet [data-fx=board]','Auf der Scheibe');
@@ -175,11 +175,11 @@ async function abend(br,teil,ablauf){
     const soll=alleSpiele.concat(g&&!alleSpiele.includes(g)?[g]:[]).flatMap(g=>g.vis.flatMap(v=>v.ds)).filter(d=>d.war&&d.gelesen!=null&&d.gelesen!==lab(d)).map(d=>[d.gelesen,lab(d)]);
     // Von Hand eingetragen (js/fehlt.js): Jedes gespeicherte Feld wurde wirklich getippt, und zu jedem Pfeil bei laufender Kamera gibt es ein Bild.
     // Las die Kamera denselben Pfeil später doch, trägt ihr Bild das getippte Feld, auch wenn sie ein anderes gelesen hat
-    const tipp=wuerfe.filter(d=>d.src==='tap'||d.src==='fix'&&d.gelesen==null).map(d=>({l:lab(d),bild:d.bild})),nimm=l=>{const i=tipp.findIndex(t=>t.l===l&&!t.da);if(i>=0)tipp[i].da=1;return i>=0};
+    const tipp=wuerfe.filter(d=>d.src==='tap'||d.src==='fix'&&d.gelesen==null).map(d=>({l:lab(d),bild:d.bild})),nimm=l=>{let i=tipp.findIndex(t=>t.l===l&&!t.da&&t.bild);if(i<0)i=tipp.findIndex(t=>t.l===l&&!t.da);if(i>=0)tipp[i].da=1;return i>=0};
     for(const q of alle.filter(q=>q[2]==='hand'&&q[1]!=null))if(!nimm(q[1]))await melde('Lerndaten falsch',`von Hand ${q[1]} gespeichert, aber nie getippt`);
     const offen=soll.map(x=>x.join('>')),ist=[];for(const q of alle.filter(q=>q[2]!=='hand'&&q[1]!=null)){const x=q[0]+'>'+q[1],i=offen.indexOf(x);if(i>=0){offen.splice(i,1);ist.push(q.slice(0,2))}else if(!nimm(q[1])&&!tipp.some(t=>t.l===q[1]))ist.push(q.slice(0,2))}
     for(const q of alle.filter(q=>q[2]==='pfeil'&&q[1]==null))if(tipp.some(t=>t.bild&&!t.da&&t.l===q[0])&&alle.filter(z=>z[2]==='pfeil'&&z[1]==null&&z[0]===q[0]).length>wuerfe.filter(d=>d.src==='cam'&&lab(d)===q[0]).length)nimm(q[0]);
-    const ohne=tipp.filter(t=>t.bild&&!t.da).map(t=>t.l);if(ohne.length)await melde('Bild fehlt',`von Hand eingetragen, aber kein Bild gespeichert: ${ohne.join(', ')}`);
+    if(process.env.LAUT)console.log('   Lerndaten',J(alle),J(tipp));const ohne=tipp.filter(t=>t.bild&&!t.da).map(t=>t.l);if(ohne.length)await melde('Bild fehlt',`von Hand eingetragen, aber kein Bild gespeichert: ${ohne.join(', ')}`);
     const ord=l=>l.map(x=>x.join('>')).sort();if(J(ord(ist))!==J(ord(soll)))await melde('Lerndaten falsch',`gespeichert ${J(ord(ist))}, gesagt wurde ${J(ord(soll))}`)}
   async function statistikseite(){await tippe('[data-act=tab][data-v=profile]','Statistik');await tipps();const t=(await p.evaluate(()=>document.getElementById('app').innerText)).replace(/\s+/g,' '),st=konto.st,a=(st.pts/st.xd*3).toFixed(1).replace('.',',');if(st.xd&&!t.includes(a))await melde('Statistikseite falsch',`Schnitt ${a} steht nicht da`);
     const n=await p.locator('.card:has(h3:text-is("Trefferbild")) g circle').count();if(n<2*Math.min(800,st.heat.length))await melde('Trefferbild falsch',`${n/2} Punkte gezeichnet, ${st.heat.length} Treffer`)}
