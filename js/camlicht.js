@@ -64,7 +64,7 @@ quer.addEventListener('change',()=>{const e=document.getElementById('camAlarm');
 function balken(l){let e=document.getElementById('camAlarm');if(!e){e=document.createElement('div');e.id='camAlarm';e.setAttribute('role','alert')}platz(e);
   e.className=l.f;e.innerHTML=`<div><b>${esc(l.t)}</b><span>${esc(l.u)}</span>${l.pegel!=null?Licht.anzeige(l.pegel):''}</div>${l.akt?`<button data-act="${l.akt[0]}"${l.akt[2]?` data-c="${l.akt[2]}"`:''}>${esc(l.akt[1])}</button>`:''}<button class="x" data-act="camZu" aria-label="Hinweis schließen">${window.ICON?.('close',20)||'×'}</button>`}
 // Die Lampe ist an: sofort sichtbar, mit vollem Balken. Danach passt das alte Leerbild oft nicht mehr, deshalb der Knopf
-function reicht(){an='';danke=Date.now()+8000;zuD=true;balken({f:'gut',t:'Jetzt reicht das Licht',u:'Pfeile raus und die leere Scheibe neu lernen, dann passt alles zum neuen Licht.',pegel:1,akt:['lichtNeu','Neu lernen']})}
+function reicht(){an='';danke=Date.now()+8000;zuD=true;balken({f:'gut',t:'Jetzt reicht das Licht',u:'Zieh die Pfeile und lass die leere Scheibe neu lernen.',pegel:1,akt:['lichtNeu','Neu lernen']})}
 ACT.lichtNeu=()=>{danke=0;document.getElementById('camAlarm')?.remove();const m=M();if(m?.room&&!Cam.stream)return ACT.clCmd({dataset:{c:'rearm'}});if(!Cam.on)return;Cam.rearm();toast('Zieh alle Pfeile und lass die Scheibe kurz frei.')};
 // Kamerabild im Spiel hochkant: so groß, wie es neben der runden Scheibe Platz hat, ohne ihren Zahlenring zu berühren.
 // Passt nicht einmal ein Tippfeld von 44 Punkten oder ist das Zahlenfeld offen, bleibt ein Kameraknopf in der Kopfzeile

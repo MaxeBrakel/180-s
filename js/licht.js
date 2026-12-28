@@ -31,11 +31,12 @@ function messen(){
 function weg(){alt=st=null;rl=[];war=false;bis=0;altP='';const e=document.getElementById('camLicht');if(e)e.hidden=true}
 const stufe=()=>view==='camera'&&sitzt&&st?.fest!=null?st.fest:null;
 function zeig(){const e=document.getElementById('camLicht'),s=stufe();if(!e)return;
+  if(e.hidden&&(window.Scan?.gross()||$('scanSuch')))return;   // „Scheibe erkannt“ (js/scan.js) darf erst ausspielen
   // Kurz bestätigen, dass es jetzt reicht, dann ist die Zeile wieder weg
   if(s===0&&war){war=false;bis=Date.now()+5000}
   const k=s>0?String(s):Date.now()<bis?'gut':'';if(s>0){war=true;bis=0}
   if(e.dataset.k!==k){e.dataset.k=k;e.className=k==='gut'?'gut':'';e.hidden=!k;
-    e.innerHTML=!k?'':k==='gut'?`<div><b>Jetzt reicht das Licht</b>${anzeige(1)}</div>`:`<div><b>${s>1?'Zu dunkel für die Kamera':'Etwas dunkel. Eine Lampe auf die Scheibe hilft.'}</b>${anzeige(st.pegel)}</div><button data-act="lichtHilfe">So geht’s</button>`;window.CamFit?.()}
+    e.innerHTML=!k?'':k==='gut'?`<div><b>Jetzt reicht das Licht</b>${anzeige(1)}</div>`:`<div><b>${s>1?'Zu dunkel<span> für die Kamera</span>':'Etwas dunkel<span>. Eine Lampe auf die Scheibe hilft.</span>'}</b>${anzeige(st.pegel)}</div><button data-act="lichtHilfe">So geht’s</button>`;window.CamFit?.()}
   else if(s>0)pegel(e,Math.min(st.pegel,.9))}
 const _stop=Cam.stop.bind(Cam);Cam.stop=function(){weg();return _stop.apply(this,arguments)};
 window.Licht={messen,stufe,anzeige,pegel};

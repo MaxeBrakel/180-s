@@ -18,3 +18,5 @@
 .li-bild .blick{stroke:#fff;stroke-width:2;opacity:.6}.li-bild .bahn{stroke:#fff;stroke-width:2.5;stroke-dasharray:3 7;stroke-linecap:round;opacity:.75;fill:none}
 .steps.li-schritte{margin:0 0 18px}
 @media (prefers-reduced-motion:reduce){#camLicht{animation:none!important}.li-b>i{transition:none}}
+/* Kleine Handys und quer: Übernehmen muss auf dem Schirm bleiben, der Rest steht hinter „So geht’s“ */
+@media (orientation:portrait) and (max-height:600px),(max-height:500px){#camLicht b span{display:none}#camLicht:not([hidden]){padding-block:4px}.li-bild{max-width:250px}}
