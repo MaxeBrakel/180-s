@@ -76,9 +76,7 @@ vShop=function(){const h=_s.apply(this,arguments);try{const c=teil(h),s=c.queryS
 const _erg=vSummary;
 vSummary=function(){const h=_erg.apply(this,arguments);try{const c=teil(h),w=c.querySelector('.wrap'),k=[...c.querySelectorAll('.grid2>.btn-acc')].find(b=>['again','tour'].includes(b.dataset.act));if(!w||!k)return h;
     const l=document.createElement('div'),t=k.dataset.act==='tour';l.className='sp-los';l.innerHTML=`<p class="sp-was"><b>${t?'Weiter im Turnier':'Noch eine Runde?'}</b><small>${t?'Tabelle und nächstes Spiel':G.ps.length>1?'Gleiche Spieler, gleiche Regeln':'Gleiches Spiel noch einmal'}</small></p>`;
-    w.classList.add('fa-erg');k.removeAttribute('style');
-    // Nach einer Übung nennt der Coach den nächsten Schritt (js/schritt.js)
-    const s=!t&&window.Schritt?.leiste(G);if(s){k.remove();l.classList.add('cs-bar');l.innerHTML=s}else l.append(k);w.append(l);const d=document.createElement('div');d.append(c);return d.innerHTML}catch(e){console.warn('Ergebnis',e);return h}};
+    w.classList.add('fa-erg');k.removeAttribute('style');l.append(k);w.append(l);const d=document.createElement('div');d.append(c);return d.innerHTML}catch(e){console.warn('Ergebnis',e);return h}};
 
 /* ---------- Aufstieg: Karte über der unteren Leiste, gleiche Bildsprache wie der Balken beim Leg-Gewinn ---------- */
 // Das Ergebnis wird manchmal neu gezeichnet (Figuren fertig, Antwort vom Server). Die Karte liegt darum außerhalb und läuft weiter. Gefeiert wird je Spiel nur einmal

@@ -138,6 +138,12 @@ const SLOW=+(process.env.SLOW||2.5);
   ok(await E(()=>lab(G.turn[0])==='T7'&&G.turn[0].src==='fix'&&sel===null&&REC.at(-1).true==='T7'&&REC.at(-1).status==='korrigiert'&&$('board').checkVisibility()),'Feld übernommen, Lernaufnahme korrigiert');
   await E(()=>throwDart({n:20,m:1,x:0,y:130},'tap'));await p.click('#turn [data-i="1"]');ok(await E(()=>!!$('fixSheet')&&$('board').checkVisibility()),'getippter Pfeil: gleiche Auswahl');await p.click('#fixSheet [data-fx=weg]');ok(await E(()=>G.turn.length===1&&lab(G.turn[0])==='T7'&&sel===null),'Kein Pfeil: nur dieser ist weg');await E(()=>throwDart({n:20,m:1,x:0,y:130},'tap'));
 
+  console.log('8b) Nie erkannter Pfeil: zwei Felder nacheinander, es gilt das letzte');
+  await setup();await rearm();await start();await until(()=>Cam.st==='ready');await p.click('[data-act=ewGo][data-n="3"]');
+  {const nie=()=>E(()=>{Cam.w.cb.blind();Cam.w.note('unklar',{D:1})}),feld=async(i,n)=>{if(await E(()=>Einwerfen.state().foc)!==i)await p.click(`.ew-slots [data-i="${i}"]`);await p.click(`.fx [data-n="${n}"]`);await p.click('.fx [data-m="1"]');await nap(150)},da=()=>E(()=>CamLog.V.flatMap(v=>v.d).filter(q=>q.k==='unklar').slice(-2).map(q=>q.true));
+   await nie();await feld(0,17);await nie();await feld(1,3);await feld(0,9);const q=await da();ok(JSON.stringify(q)==='["9","3"]','jedes Feld am richtigen Bild, geändert zählt das letzte',q)}
+  await E(()=>go('home'));await nap(300);
+
   console.log('9) Zweites Handy als Kamera (Hauptgerät)');
   await E(()=>{Cam.stop();let cb,ps;window.supabase={createClient:()=>({removeChannel(){},channel:()=>{const c={on(k,o,f){if(k==='broadcast')cb=f;else ps=f;return c},subscribe(f){setTimeout(()=>f('SUBSCRIBED'));return c},track:async()=>{},presenceState:()=>({x:[{role:'cam'}]}),send:m=>{window.__sent=window.__sent||[];window.__sent.push(m.payload)}};return c}})};
     window.__rx=q=>cb({payload:{from:'cam',cid:'c1',...q}});CamLink.open('123456');setTimeout(()=>ps(),50)});await nap(300);

@@ -194,6 +194,24 @@ feed(hand,1);feed(d4,8);ok(darts.length===nd+1,'nächster Pfeil nach dem Rest z�
       const leer=krumm(base,20,11);lauf(leer,6);w.empty=w.refI=rgba(base,2);w.softE=w.softR=true;lauf(leer,wart);lauf(krumm(pfeil(x,y,c,...q),20,11),48);if(!L.length){still++;console.log('     still:',cn,wn,wart,feld(x,y))}else if(L[0]===feld(x,y))gut++}
     if(gut<vorher[cn+' '+wn][i]){schlechter++;console.log('     ',cn,wn,wart,gut,'statt',vorher[cn+' '+wn][i])}});
   seed=merk;ok(!still&&!schlechter,`Dünne Pfeile neben einem unpassenden Leerbild: ${m-still} von ${m} gemeldet, ${schlechter} von 18 Gruppen schlechter gelesen als vorher`)}
+// 33) Grauer Pfeil auf hellem und schwarzem Feld ändert weniger Punkte als die Grenze (echter Fall): Nach einer Bewegung sieht die Kamera mit feinerer Schwelle nach. Er zählt nur, wenn die KI dort eine Spitze sieht, und nur einmal. Allein auf der Scheibe beendet er die Aufnahme nicht
+{const merk=seed,X=cx+18*S,Y=cy-55*S,blass=base.slice();line(blass,X,Y,X+42,Y+42,1,[0,0,0]);for(let i=0;i<blass.length;i++)blass[i]=base[i]+Math.max(-24,Math.min(24,blass[i]-base[i]))*(i%3===2?-1:1);
+  const hand=base.map((v,i)=>{const x=(i/3|0)%W,y=i/3/W|0;return x>W*.4&&x<W*.6&&y>H*.3?[60,50,45][i%3]:v});
+  const lauf=(p,da=true)=>{seed=7;let t=1e6;const L=[],w=new V.Watcher(cal,{state(){},dart(q){L.push('-DT'[V.hitAt(q.x,q.y).m-1]+V.hitAt(q.x,q.y).n+(q.conf<=.5?'?':''))},takeout(){L.push('gezogen')},blind(){L.push('UNKLAR')}}),s=(im,k)=>{for(let i=0;i<k;i++)w.feed(rgba(im,4),null,t+=77)};
+    globalThis.KI={an:true,ms:1,pruef:q=>q,lies:(c,I,A,x,y)=>Math.hypot(x-18,y-55)<40?{l:'x',p,x:18,y:55,neu:.1}:{l:'y',p:.1,x,y,neu:0}};
+    s(base,12);s(hand,2);s(da?blass:base,60);L.push('/');s(hand,2);s(base,60);delete globalThis.KI;return L.join(' ')};
+  const feld='-DT'[V.hitAt(18,55).m-1]+V.hitAt(18,55).n,D=V.Vision.diff(rgba(base,4),rgba(blass,4),cal,30,false).n,F=V.Vision.diff(rgba(base,4),rgba(blass,4),cal,18,false).n,min=cal.area*.0018,a=lauf(.95),b=lauf(.5),c=lauf(.95,false);
+  ok(D<min&&F>=min,`Blasser Pfeil liegt unter der üblichen Grenze (${D} von ${min|0}) und über der feinen (${F})`);
+  ok(a===feld+'? / gezogen',`Blasser Pfeil: zählt einmal mit Rückfrage, die Aufnahme endet erst beim Ziehen (${a})`);ok(b==='/',`KI unsicher: es wird kein Pfeil erfunden (${b})`);ok(c==='/',`Nur Bewegung, kein Pfeil: nichts gezählt (${c})`);
+  // Ein normaler steckt dazu und wird zuerst gezogen, dann der blasse: Der gezogene darf nie als neuer Wurf auftauchen. Einmal unter der üblichen Grenze (24), einmal darüber (60)
+  for(const h of[24,60]){const bl=blass.map((v,i)=>base[i]+(v-base[i])*h/24),beide=d1.map((v,i)=>v+bl[i]-base[i]),z=x=>x.split('/').map(q=>q.trim());seed=7;let t=1e6;const L=[],w=new V.Watcher(cal,{state(){},dart(q){L.push('-DT'[V.hitAt(q.x,q.y).m-1]+V.hitAt(q.x,q.y).n)},takeout(){L.push('gezogen')},blind(){L.push('UNKLAR')}}),s=(im,k)=>{for(let i=0;i<k;i++)w.feed(rgba(im,4),null,t+=77)};
+    globalThis.KI={an:true,ms:1,pruef:q=>q,lies:(c,I,A,x,y)=>Math.hypot(x-18,y-55)<40?{l:'x',p:.95,x:18,y:55,neu:.1}:{l:'y',p:.1,x,y,neu:0}};
+    s(base,12);s(hand,2);s(d1,45);s(hand,2);s(beide,45);L.push('/');s(hand,2);s(bl,45);L.push('/');s(hand,2);s(base,45);delete globalThis.KI;const q=z(L.join(' '));
+    ok(q[0].startsWith('T20')&&!/\d/.test(q[1]+q[2])&&/gezogen/.test(q[1]+q[2]),`Blasser Pfeil (Stärke ${h}) wird nach dem normalen gezogen: kein neuer Wurf (${L.join(' ')})`)}
+  // Die Datei mit dem Netz der KI fehlt: Die Auswertung läuft weiter wie ohne sie
+  {seed=7;let t=1e6;const L=[],w=new V.Watcher(cal,{state(){},dart(q){L.push('-DT'[V.hitAt(q.x,q.y).m-1]+V.hitAt(q.x,q.y).n)},takeout(){L.push('gezogen')},blind(){}}),s=(im,k)=>{for(let i=0;i<k;i++)w.feed(rgba(im,4),null,t+=77)};globalThis.KI={an:true,ms:0,pruef:q=>q,lies(){throw Error('kein Netz')}};
+    let e='';try{s(base,12);s(hand,2);s(blass,45);s(hand,2);s(d1,45)}catch(x){e=x.message}delete globalThis.KI;ok(!e&&L.join()==='T20',`KI-Datei fehlt: Der nächste normale Pfeil zählt (${e||L.join(' ')})`)}
+  seed=merk}
 // 29) Licht geht an (Karls Fälle): Dunkel gelernt, eine Hand steht davor, Licht an. Die Ausrichtung folgte der Hand, das Netz wanderte mit, das Spiel stand. Und: Dunkel gelernt, Pfeil steckt, Licht an. Das galt als gezogen, und beim echten Ziehen zählte ein erfundener Pfeil
 {const dk=o=>o.map(v=>v*.25),wurf=(b,x,y,a=1,dx=60,dy=70)=>{const o=b.slice(),X=cx+x*S,Y=cy-y*S;line(o,X,Y,X+dx,Y+dy,1,[240,240,240]);line(o,X+dx,Y+dy,X+dx+20,Y+dy+25,5,[40,180,230]);return o.map((v,k)=>b[k]+(v-b[k])*a)};
   const hand=b=>b.map((v,i)=>{const x=(i/3|0)%W,y=i/3/W|0;return x>W*.1&&x<W*.9&&y<H*.98?v*.05+[57,47.5,43][i%3]:v});

@@ -86,9 +86,3 @@
 
 @media (prefers-reduced-motion:no-preference){.tr-wurf img.nickt{animation:tr-nick .55s ease-out}}
 @keyframes tr-nick{0%,100%{transform:none}35%{transform:translateY(2.5%) rotate(2.5deg)}70%{transform:translateY(-.5%)}}
-
-/* ---------- Der nächste Schritt unter der Auswertung (js/schritt.js) ---------- */
-.cs-bar{gap:10px var(--s3)}.cs-bar .sp-was span{display:block;font:600 13px/1.2 var(--f-body);color:var(--b-mint,#4fd8a0);margin-bottom:2px}
-.cs-bar .sp-was b{display:block;font:400 22px/1.15 var(--f-disp)}.cs-bar .sp-was small{font:500 15px/1.35 var(--f-body);margin-top:3px}
-.cs-kn{display:grid;grid-auto-flow:column;gap:10px}#app .cs-kn button{min-height:52px;padding:0 20px;min-width:0}#app .cs-kn .btn-acc{min-width:130px}
-@media (max-width:699px){.cs-bar{grid-template-columns:1fr}.cs-kn{grid-template-columns:1fr 1.5fr;grid-auto-flow:row}#app .cs-kn button{padding:0 10px}}
