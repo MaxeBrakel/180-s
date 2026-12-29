@@ -30,6 +30,7 @@ const text=(z,g)=>`<i>${Z[z].i}</i><span>${wort(z,g)}</span>`;
 // In der Übung „Schwarze Pfeile, wenig Licht“ ist wenig Licht gewollt, da bleibt es grün (KiTraining.dunkel, am Kamera-Handy kt 2)
 const gut=(z,licht)=>licht>1?'finster':licht>0?'dunkel':z;
 // Spielgerät. l: Lage der Ampel, ms: wie lange sie schon so ist, steckt: Es stecken Pfeile
+// Solange das Bild unruhig ist, wertet die Kamera nichts aus: Dann darf es auch bei wenig Licht und in der Übung nicht grün bleiben
 function spiel(l,ms,licht,steckt){if(!l)return null;const kt=window.KiTraining?.lage(),s=!!G&&view==='game'&&G.over===null&&!!human(),ruhig=gut(s||kt?'sieht':'bereit',window.KiTraining?.dunkel()?0:licht);
   // Ein kurzes Loch in der Verbindung schließt sich meist von selbst, kein Pfeil geht dabei verloren: erst gelb, rot mit dem Balken
   if(l.f==='rot')return ms>=l.warte?'hilfe':ms>=2500?'achtung':ruhig;
@@ -37,16 +38,16 @@ function spiel(l,ms,licht,steckt){if(!l)return null;const kt=window.KiTraining?.
   const fertig=kt==='ziehen'||s&&judge().done;if(fertig&&davor(art(l))&&ms>=Math.max(ZIEHEN,l.warte))return'achtung';
   if(l.kurz==='Pfeile ziehen'||fertig)return'zieh';
   if(l.f==='gruen'||!l.warte)return ruhig;   // ohne Wartezeit: Akku fast leer, sie zählt aber noch. Der Balken sagt, was hilft
-  if(l.warte<1e8&&ms>=l.warte)return steckt&&davor(art(l))?'achtung':'hilfe';
+  if(l.warte<1e8&&ms>=l.warte)return(steckt||l.dunkel)&&davor(art(l))?'achtung':'hilfe';
   return/^(einrichten|verbindet)/.test(l.kurz)||(s||kt)&&/^sucht/.test(l.kurz)?'sucht':ruhig}
 // Kamera-Handy: [Zustand, Grund]. o: {lost,steht,armed,netz,netzMs,ab,w,ms,gate,fertig,steckt,licht,dunkelOk}. netzMs: wie lange die Verbindung schon weg ist, ab: Sie kommt nicht von selbst wieder
 function handy(o){if(o.lost)return['hilfe','aus'];if(!o.armed)return['hilfe','neu'];if(o.steht)return['hilfe','steht'];
   const n=o.netz?0:o.netzMs??1e9;if(n>=4000||!o.netz&&o.ab)return['hilfe','netz'];if(n>=2500)return['achtung','netz'];
   // Ohne eigenen Wurf sieht sie nicht hin, der letzte Zustand bleibt dann nur stehen
-  const da=o.w in GEDULD&&o.ms>=GEDULD[o.w]&&(o.gate==='play'||o.w==='shift')&&!(o.w==='move'&&o.licht>0);
+  const da=o.w in GEDULD&&o.ms>=GEDULD[o.w]&&(o.gate==='play'||o.w==='shift');
   if(da&&o.ms>=LANG)return['hilfe',o.w];if(da&&o.fertig&&o.ms>=ZIEHEN)return['achtung',nenne('achtung',o.w,true)];
   if(o.w==='pull'||o.w==='voll'||o.fertig)return['zieh'];if(o.w==='init'&&o.gate==='play')return o.ms>=9000?['hilfe','init']:['sucht'];
-  if(da)return o.steckt?['achtung',nenne('achtung',o.w,true)]:['hilfe',o.w];return[gut(o.gate==='play'?'sieht':'bereit',o.dunkelOk?0:o.licht)]}
+  if(da)return o.steckt||o.w==='move'&&o.licht>0?['achtung',nenne('achtung',o.w,true)]:['hilfe',o.w];return[gut(o.gate==='play'?'sieht':'bereit',o.dunkelOk?0:o.licht)]}
 // Die letzten Meldungen bleiben auf diesem Gerät: Zeit, Grund, Farbe, Dauer in Sekunden (null: App ging vorher zu). Sie gehen nur mit „Spiel verschicken“ raus (js/camlog.js)
 let auf=null,aufT=0;
 function merk(z,g){const da=z==='hilfe'||z==='achtung',gr=da?g||'':null;if(auf&&auf.g===gr){if(z==='hilfe'&&auf.f!=='rot'){auf.f='rot';sicher()}return}
