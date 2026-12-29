@@ -32,7 +32,7 @@ let f=0,n=0;const eq=(a,b,t)=>{const g=JSON.stringify(a)===JSON.stringify(b);g?n
   eq([(await stand(p)).over,await konto(p)===k0],[null,true],'gebucht ist noch nichts');
   // Ohne die Szene mit der goldenen Zahl: Auf einem langsamen Rechner käme die Schrift sonst erst ganz am Ende
   await p.evaluate(()=>{window.__z=window.ZAHLEN;window.ZAHLEN=null});const cdp=await p.context().newCDPSession(p),rand=async t=>cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:t,topMax:t,bottom:t?34:0,bottomMax:t?34:0}});
-  for(const[w,h,t,r=0]of[[320,568,'320'],[360,640,'360'],[393,852,'393'],[393,852,'393-insel',59],[844,390,'quer'],[1180,820,'ipad'],[820,1180,'ipadhoch']]){await p.setViewportSize({width:w,height:h});await rand(r);await los({legs:2},120,1);await cam(p,20,3);await cam(p,20,1);await cam(p,20,2,.5);await jubelAn(p);await bis(p,()=>!!document.querySelector('#cheer .cap'),9000);await warte(p,700);await bild(p,t+'-oben');
+  for(const[w,h,t,r=0]of[[320,568,'320'],[360,640,'360'],[393,852,'393'],[393,852,'393-insel',59],[844,390,'quer'],[1180,820,'ipad'],[820,1180,'ipadhoch']]){await p.setViewportSize({width:w,height:h});await rand(r);await los({legs:2},120,1);await cam(p,20,3);await cam(p,20,1);await cam(p,20,2,.5);await jubelAn(p);await bis(p,()=>!!document.querySelector('#cheer .cap')&&!!$('sgJ'),9000);await warte(p,700);await bild(p,t+'-oben');
     const m=await p.evaluate(r=>{const b=$('sgJ')?.getBoundingClientRect(),c=document.querySelector('#cheer .cap');if(!b||!c)return'fehlt';
       // Nur die Schrift zählt, nicht der leere Rand der Zeile
       const g=document.createRange();g.selectNodeContents(c.firstChild);const z=g.getBoundingClientRect(),fs=parseFloat(getComputedStyle(c).fontSize),mi=(z.top+z.bottom)/2,o=mi-fs*.42,u=mi+fs*.42;
@@ -108,6 +108,7 @@ let f=0,n=0;const eq=(a,b,t)=>{const g=JSON.stringify(a)===JSON.stringify(b);g?n
   // Ohne Wurfuhr: Wer nur feiert, dem darf niemand den Sieg wegnehmen. Bleibt das Berichtigen liegen, geht es weiter
   const uhr=async s=>{for(const q of[a,c])await q.evaluate(s=>{Online.state().room.o.clock=s},s)},skips=()=>c.locator('[data-act=onSkip]').count();
   await uhr(0);await cam(a,20,2,.5);await jubelAn(a);await jubelAus(a);await vor(60000);eq([await skips(),await knopf(a)],[0,'unten'],'ohne Uhr, nach einer Minute: kein Überspringen, solange nur der Knopf dasteht');
+  await nein(a);await warte(a,1300);await a.evaluate(()=>{ACT.sel({dataset:{i:sel}})});await warte(a,1300);eq(await a.evaluate(()=>sel),null,'Auswahl wieder zu');await vor(56000);
   await nein(a);await warte(c,500);await vor(24000);eq(await skips(),0,'erst jetzt berichtigt: die Frist beginnt von vorn');await vor(28000);eq(await skips(),1,'Berichtigen bleibt liegen: der Gegner kann überspringen');
   await a.evaluate(()=>{sel=null;ACT.undo()});await warte(a,400);await uhr(30);await a.evaluate(()=>Online.state());await vor(0);
   await cam(a,20,2,.5);await jubelAn(a);await jubelAus(a);await vor(28000);const ok2=await bis(c,()=>G.over!==null,15000);eq([ok2,(await stand(a)).over,(await stand(c)).over],[true,0,0],'Uhr läuft ab, ohne dass jemand widerspricht: der Sieg zählt auf beiden Geräten');

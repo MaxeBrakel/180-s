@@ -202,10 +202,10 @@ function onProp(m,from){
   const dup=ON.log.find(x=>x.pid===e.pid);if(dup)return send({t:'commit',gid:r.gid,e:dup});
   if((m.base|0)!==ON.log.length||!valid(e,from))return send({t:'state',room:r,log:ON.log,to:from});
   commit(e)}
-// Siegpfeil unsicher: Seit wann steht „Stimmt nicht?“ beim Werfer (t), seit wann wird berichtigt (b)? Beim Schiedsrichter kann es der eigene Pfeil sein
-const frage=id=>id===myId?window.SiegFrage?.eigen()?{t:ON.eigenT||Date.now(),b:SiegFrage.offen()?ON.eigenB||Date.now():0}:null:prueft()?{t:ON.frage.t,b:ON.frage.b?ON.frage.bt:0}:null;
-// Zu lange? Mit Wurfuhr erst, wenn sie abgelaufen ist. Ohne Uhr nur, wenn das Berichtigen liegen bleibt: Wer einfach feiert, dem nimmt keiner den Sieg weg
-const zuLang=(id,uhr,warten)=>{const f=frage(id),l=clockLeft(),alt=t=>!!t&&Date.now()-t>warten;return l!=null?l<-uhr&&(!f||alt(f.b||f.t)):!!f&&alt(f.b)};
+// Siegpfeil unsicher: Seit wann steht „Stimmt nicht?“ beim Werfer (t), seit wann ist das Berichtigen offen (b), wann war es das zum ersten Mal (e)? Beim Schiedsrichter kann es der eigene Pfeil sein
+const frage=id=>id===myId?window.SiegFrage?.eigen()?{t:ON.eigenT||Date.now(),b:SiegFrage.offen()?ON.eigenB||Date.now():0,e:ON.eigenE}:null:prueft()?{t:ON.frage.t,b:ON.frage.b?ON.frage.bt:0,e:ON.frage.e}:null;
+// Zu lange? Mit Wurfuhr erst, wenn sie abgelaufen ist, gezählt ab dem ersten Öffnen, sonst ließe sie sich mit Auf und Zu anhalten. Ohne Uhr nur, wenn das Berichtigen liegen bleibt: Wer einfach feiert, dem nimmt keiner den Sieg weg
+const zuLang=(id,uhr,warten)=>{const f=frage(id),l=clockLeft(),alt=t=>!!t&&Date.now()-t>warten;return l!=null?l<-uhr&&(!f||alt(f.e||f.t)):!!f&&alt(f.b)};
 function valid(e,from){
   if(!passt(e))return false;if(from===e.by)return e.k!=='skip'&&!e.kick;
   // Über andere bestimmen nur Mitspieler, und nur wenn der Betroffene wirklich fehlt oder weit über der Zeit ist
@@ -245,7 +245,7 @@ const luft=()=>{const l=clockLeft();if(l!=null&&l<15){ON.turnAt=Date.now()-(R().
 function onLive(m,from){
   if(!live()||m.gid!==R().gid||(m.s|0)!==ON.log.length||curId()!==from)return;
   const d=(Array.isArray(m.d)?m.d:[]).slice(0,3).map(cleanDart);if(d.some(x=>!x))return;
-  const v=window.Nah?.stand(),war=prueft();if(m.f===1){const b=war&&ON.frage.b;if(!war)ON.frage={k:runde(),t:Date.now()};ON.frage.b=m.b===1;if(ON.frage.b)ON.frage.bt=ON.frage.bt||Date.now();if(ON.frage.b&&!b)window.SiegFrage?.still()}else{ON.frage=null;if(war)luft()}
+  const v=window.Nah?.stand(),war=prueft();if(m.f===1){const b=war&&ON.frage.b;if(!war)ON.frage={k:runde(),t:Date.now()};ON.frage.b=m.b===1;ON.frage.bt=ON.frage.b?ON.frage.bt||Date.now():0;ON.frage.e=ON.frage.e||ON.frage.bt;if(ON.frage.b&&!b)window.SiegFrage?.still()}else{ON.frage=null;if(war)luft()}
   ON.lastLive=Date.now();showDarts(d,v);if(view==='game')updPlay()}
 function showDarts(d,v=window.Nah?.stand()){
   sel=null;const same=G.turn.length<=d.length&&G.turn.every((x,i)=>x.n===d[i].n&&x.m===d[i].m);
@@ -382,7 +382,7 @@ setInterval(()=>{
   if(ON.pend&&Date.now()-ON.pend.at>2500){if(darf()){const e=ON.pend.e;ON.pend=null;if(valid(e,myId))commit(e)}else sendProp()}
   const left=clockLeft();
   // Siegpfeil unsicher: Läuft die Uhr ab, zählt der Sieg, solange niemand widerspricht. Wird gerade berichtigt, trägt sie nichts ein. Der Gegner bekommt das Zeichen noch einmal, falls es verloren ging
-  const eigen=!!window.SiegFrage?.eigen();if(eigen){ON.eigenT=ON.eigenT||Date.now();ON.eigenB=ON.eigenB||(SiegFrage.offen()?Date.now():0);ON.eigenN=3}else ON.eigenT=ON.eigenB=0;
+  const eigen=!!window.SiegFrage?.eigen();if(eigen){ON.eigenT=ON.eigenT||Date.now();ON.eigenB=SiegFrage.offen()?ON.eigenB||Date.now():0;ON.eigenE=ON.eigenE||ON.eigenB;ON.eigenN=3}else ON.eigenT=ON.eigenB=ON.eigenE=0;
   if(myTurn()&&ON.eigenN>0&&jetzt-(ON.eigenS||0)>2500){ON.eigenS=jetzt;if(!eigen)ON.eigenN--;sendLive()}
   if(left!=null&&left<=0&&!ON.expired&&eigen){if(!SiegFrage.offen()&&!SiegFrage.jubel()){ON.expired=true;SiegFrage.buche()}}
   else if(left!=null&&left<=0&&!ON.expired&&myTurn()){ON.expired=true;toast('Zeit abgelaufen. Die restlichen Pfeile zählen als Daneben.');next()}

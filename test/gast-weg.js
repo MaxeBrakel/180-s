@@ -10,6 +10,6 @@ for(const[w,h]of[[320,568],[360,640],[393,852],[768,1024],[1180,820],[844,390]])
   await p.evaluate(()=>{closeModal();document.getElementById('pcStage')?.click()});await p.waitForFunction(()=>!document.getElementById('pcStage')&&!document.body.classList.contains('intro'));
   await p.evaluate(()=>{for(const[n,m]of[[20,1],[20,3],[1,1]])throwDart({n,m},'tap')});await p.waitForTimeout(500);await p.tap('#turn [data-i="1"]');await p.waitForTimeout(300);
   // 2 Pixel Luft: Die Zeilenhöhe ist größer als die Buchstaben
-  const r=await p.evaluate(()=>{const e=$('hint'),t=e.firstElementChild,a=e.getBoundingClientRect(),q=document.createRange();q.selectNodeContents(t);const z=q.getBoundingClientRect();return{da:e.checkVisibility(),x:t.innerText,oben:z.top-a.top,unten:a.bottom-z.bottom}});
-  ok(!r.da||(r.oben>=-2&&r.unten>=-2&&/Feld/.test(r.x)),'Hinweis beim Ändern steht ganz im Kasten '+JSON.stringify(r));if(O)await p.screenshot({path:`${O}/${w}-aendern.png`});await c.close()}
+  const r=await p.evaluate(()=>{const h=$('hint'),e=h.checkVisibility({visibilityProperty:true})?h:$('fixSheet'),t=e===h?e.firstElementChild:e.querySelector(':scope>:last-child'),a=e.getBoundingClientRect(),q=document.createRange();q.selectNodeContents(t);const z=q.getBoundingClientRect();return{da:e.checkVisibility(),x:t.innerText,oben:z.top-a.top,unten:a.bottom-z.bottom}});
+  ok(r.da&&(r.oben>=-2&&r.unten>=-2&&/Feld/.test(r.x)),'Hinweis beim Ändern steht ganz im Kasten '+JSON.stringify(r));if(O)await p.screenshot({path:`${O}/${w}-aendern.png`});await c.close()}
 await b.close();console.log(f?f+' Fehler':'Alles gut');process.exit(f?1:0)})();
