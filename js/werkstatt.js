@@ -45,7 +45,7 @@ function auf(){const p=me();if(!p)return;closeModal();const ts=p.av?.ts||[],i=Ma
   document.body.append(d);document.body.classList.add('tw-an');$q('.tw-i',d).focus({preventScroll:true});
   d.addEventListener('click',klick);d.addEventListener('input',tippen);d.addEventListener('keydown',taste);
   // Antippen geht, sobald sich die Figur bewegt. Ein früherer Tipp auf das Standbild wird dann nachgeholt
-  let frueh=null;$q('.tw-b',d).addEventListener('click',e=>{if(!d.classList.contains('tippbar')&&!e.target.closest('button'))frueh=[e.clientX,e.clientY]});
+  let frueh=null;d.addEventListener('click',e=>{if(!d.classList.contains('tippbar'))frueh=e.target.closest('.tw-b')&&!e.target.closest('button')?[e.clientX,e.clientY]:null});
   const lebt=()=>{if(!S||!A3D_H?.rund||!d.isConnected)return;d.classList.add('tippbar');if(frueh)getippt(S.live.treffer(...frueh))};
   try{S.live=A3D.mount($q('canvas',d),{av:fig(),eq:p.eq,anim:'idle',orbit:true,mode:'full',sanft:true,ruhig:ruhig(),tipp:getippt,vorBild:blickSeite,lebt});if(A3D_H?.rund)S.live.nah={...GANZ}}catch(e){console.warn(e)}
   hinten();malen()}
