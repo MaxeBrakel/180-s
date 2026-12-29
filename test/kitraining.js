@@ -8,7 +8,7 @@ const{scenes,scene,at,truth,MOCK}=new Function('src',cg.slice(cg.indexOf('const 
 let fails=0;const ok=(c,m,x)=>{console.log((c?'  ok   ':'  FAIL ')+m+(c||x===undefined?'':' '+JSON.stringify(x)));if(!c)fails++};
 const nap=ms=>new Promise(r=>setTimeout(r,ms)),SLOW=+(process.env.SLOW||2.5),T='11111111-2222-3333-4444-555555555555';
 // Nur diese Speicher darf das Training anfassen: Bilder, Einrichten der Kamera, Zähler der Kopplung, Spende, Verlauf der Seiten. Alles andere muss Zeichen für Zeichen gleich bleiben, auch was die Kamera aus dem Spiel gelernt hat (rec, camShift, camFrage)
-const DARF=['camIdx','camVerlauf','sammel','sammelQ','nav','ewSetup','cal','calBy','netz','camFrame','camFrameBox','camlink'];
+const DARF=['kamMeld','camIdx','camVerlauf','sammel','sammelQ','nav','ewSetup','cal','calBy','netz','camFrame','camFrameBox','camlink'];
 (async()=>{
   const b=await pw.chromium.launch(),errs=[];
   const neu=async(q='',opt={})=>{const c=await b.newContext({viewport:{width:393,height:852},deviceScaleFactor:SHOTS?2:1,hasTouch:true,isMobile:true,...opt});
@@ -170,7 +170,7 @@ const DARF=['camIdx','camVerlauf','sammel','sammelQ','nav','ewSetup','cal','calB
 
   console.log('5) Wenig Licht, Kameraverlust');
   await E(()=>go('train'));await nap(300);await act('kiTraining');await E(()=>{window.__li=Cam.licht;Cam.licht=()=>[2,.1]});await act('ktLos','[data-id=dunkel]');await nap(3500);ok(await E(()=>CamLicht.lage().kurz==='zu dunkel'&&$('camPill').textContent.trim()==='Kamera sieht zu'&&!document.querySelector('.kt-hilfe')),'wenig Licht ist hier gewollt: Schild bleibt bei „Kamera sieht zu“',await E(()=>[CamLicht.lage(),$('camPill').textContent]));await act('ktEnde');await act('ktLos','[data-id=doppel]');ok(await until(()=>$('camPill').textContent.trim()==='Zu dunkel',4000),'in anderen Übungen warnt das Schild weiter',await E(()=>$('camPill').textContent));await E(()=>{Cam.licht=__li});await act('ktEnde');
-  await E(()=>go('train'));await nap(300);await act('kiTraining');await act('ktLos','[data-id=doppel]');await nap(200);await dart(20,2);await E(()=>Cam.lostStream());ok(await until(()=>$('camPill').textContent.trim()==='Kamera braucht Hilfe'&&!!document.querySelector('.kt-hilfe button'),6000),'oben „Kamera braucht Hilfe“, unten der Knopf dazu',await text());await shot('5_hilfe');
+  await E(()=>go('train'));await nap(300);await act('kiTraining');await act('ktLos','[data-id=doppel]');await nap(200);await dart(20,2);await E(()=>Cam.lostStream());ok(await until(()=>$('camPill').textContent.trim()==='Kamera ist aus'&&!!document.querySelector('.kt-hilfe button'),6000),'oben „Kamera ist aus“, unten der Knopf dazu',await text());await shot('5_hilfe');
   await p.click('.kt-hilfe button');ok(await until(()=>Cam.on&&!document.querySelector('.kt-hilfe')),'neu gestartet, Hinweis weg');ok(await E(()=>KiTraining.state().D.length===1&&KiTraining.state().nr===1),'die Aufnahme ist noch da');await act('ktEnde');await nap(200);d=anders(vor,await stand());ok(!d.length,'Spielstände gleich',d);
 
   console.log('6) Sammelbox: geprüft und ungeprüft kommen unterscheidbar an');

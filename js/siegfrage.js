@@ -44,9 +44,10 @@ const halt=()=>{clearInterval(uhr);uhr=0};
 // Die Pfeile sind schon gezogen: Ein zweites Ziehen kommt nicht, also geht es nach Ansage und Jubel von selbst weiter
 function plane(){
   halt();const g=G,k=Leer.key();let t0=Date.now(),ruhe=t0;
+  // ende: Hängt die Seite kurz, während der Jubel verschwindet, hat die Uhr das noch nicht gesehen. Die Zeit zum Antworten beginnt trotzdem erst danach
   uhr=setInterval(()=>{if(G!==g||G.over!==null||Leer.key()!==k||!sf()?.z||!judge().done||view!=='game')return halt();
     const jetzt=Date.now();if(sel!==null)t0=jetzt;if(sel!==null||jubel())ruhe=jetzt;
-    if(sel===null&&(jetzt-t0>1200&&jetzt-ruhe>=(idx()>=0?FRIST:700)||jetzt-t0>25000))buche()},100)}
+    if(sel===null&&(jetzt-t0>1200&&jetzt-Math.max(ruhe,ende)>=(idx()>=0?FRIST:700)||jetzt-t0>25000))buche()},100)}
 // Ein Pfeil ist bestätigt oder geändert, der Sieg nicht mehr fraglich
 function geklaert(){
   window.OnBild?.frist();if(!sf()?.z)return;
