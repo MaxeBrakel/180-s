@@ -117,10 +117,12 @@ function intro(g,ms=3200){
   if(!g.ps.some(q=>q.kind==='p'||q.kind==='g'))return;
   const meta=g.o.sets?MODES.x01.label(g):`${g.o.start||501} · ${fmtLabel(g.o)}${g.o.legs>1?' Legs':''}`;
   // Eigene Trikots: große Figuren, die kurz den Rücken mit Name und Nummer zeigen
-  const E=window.TrikotEinlauf,fig=!!E?.noetig(g),derby=fig&&E.derby(g);if(fig)ms=Math.max(ms,4300);
+  const E=window.TrikotEinlauf,fig=!!E?.noetig(g),derby=fig&&E.derby(g);
   stage(`<div class="pc-duel${fig?' mit-figur':''}"><p class="pc-meta">${esc(meta)}${derby?'<b class="pc-derby">Derby</b>':''}</p>
-    ${card(g.ps[0],{cls:'pc-big pc-l',short:true,music:true})}<b class="pc-vs" aria-hidden="true">gegen</b>${card(g.ps[1],{cls:'pc-big pc-r',short:true,music:true})}</div>`,'duel',ms);
-  if(fig)try{E.zeig(document.getElementById('pcStage'),g)}catch(e){console.warn(e)}
+    ${card(g.ps[0],{cls:'pc-big pc-l',short:true,music:true})}<b class="pc-vs" aria-hidden="true">gegen</b>${card(g.ps[1],{cls:'pc-big pc-r',short:true,music:true})}</div>`,'duel',fig?7000:ms);
+  // Rechnet das Gerät länger an den Figuren, bleibt die Karte stehen, bis der Rücken zu sehen war, höchstens sieben Sekunden
+  if(fig){const s=document.getElementById('pcStage'),t0=performance.now(),noch=ms=>{if(!s.isConnected||s.classList.contains('out'))return;clearTimeout(introT);introT=setTimeout(closeStage,ms)};
+    try{E.zeig(s,g,()=>noch(Math.min(4100,t0+7000-performance.now())))}catch(e){console.warn(e);noch(4300)}}
 }
 
 /* Einbau */

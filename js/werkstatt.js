@@ -115,8 +115,12 @@ ACT.werkstatt=auf;
 
 /* ---------- Einlauf: Figuren zeigen kurz den Rücken ---------- */
 const wer=q=>{if(q.kind==='bot'){const b=BOTS[q.bot];return{av:b.av,eq:{shirt:b.sh}}}const p=q.kind==='p'?prof(q.pid):null;return p?{av:p.av,eq:p.eq}:Gaeste.figur(q)};
+// Zwei Spieler ausgewählt und einer trägt ein eigenes Trikot: Die Leinwände für den Einlauf entstehen schon jetzt
+let warmT=0;const _vPl=vPlay;vPlay=function(){clearTimeout(warmT);warmT=setTimeout(()=>{const S=SETUP,ps=S?.parts;if(view!=='play'||!SET.intro||S.mode!=='x01'||ps?.length!==2||!TrikotEinlauf.noetig({ps}))return;A3D.paarWaermen?.(ps.map(wer),()=>view==='play')},700);return _vPl.apply(this,arguments)};
 window.TrikotEinlauf={
   noetig:g=>g.ps.length===2&&g.ps.some(q=>T.dabei(wer(q).av)),derby:g=>g.ps.length===2&&T.derby(wer(g.ps[0]).av?.tr,wer(g.ps[1]).av?.tr),
-  zeig(st,g){const t0=performance.now(),still=ruhig(),L=[...st.querySelectorAll('.pc-av')].map((e,i)=>{const w=wer(g.ps[i]),o=T.dabei(w.av),c=document.createElement('canvas');e.replaceChildren(c);return{m:A3D.mount(c,{...w,anim:'idle',mode:'einlauf'}),r:!!o&&(!!o.n||o.z!=null),i}});
-    const s=(a,b,x)=>{const u=Math.min(1,Math.max(0,(x-a)/(b-a)));return u*u*(3-2*u)},f=()=>{if(!st.isConnected){L.forEach(l=>l.m.stop());return}const t=(performance.now()-t0)/1000;for(const l of L)if(l.r)l.m.rot=still?Math.PI:Math.PI*(s(.9+l.i*.12,1.45+l.i*.12,t)+s(3.3+l.i*.12,3.85+l.i*.12,t));requestAnimationFrame(f)};f()}};
+  // Die Figuren entstehen in Stücken hinter einem Standbild. Die Drehung beginnt, sobald sich beide bewegen, lebt meldet das der Karte
+  zeig(st,g,lebt){let t0=0,da=0;const still=ruhig(),L=[...st.querySelectorAll('.pc-av')].map((e,i)=>{const w=wer(g.ps[i]),o=T.dabei(w.av),c=document.createElement('canvas'),r=!!o&&(!!o.n||o.z!=null);e.style.position='relative';e.replaceChildren(c);
+      return{m:A3D.mount(c,{...w,anim:'idle',mode:'einlauf',sanft:true,rot:still&&r?Math.PI:0,lebt:()=>{if(++da===2){t0=performance.now();lebt?.()}}}),r,i}});
+    const s=(a,b,x)=>{const u=Math.min(1,Math.max(0,(x-a)/(b-a)));return u*u*(3-2*u)},f=()=>{if(!st.isConnected){L.forEach(l=>l.m.stop());return}const t=t0?(performance.now()-t0)/1000:0;for(const l of L)if(l.r)l.m.rot=still?Math.PI:Math.PI*(s(.9+l.i*.12,1.45+l.i*.12,t)+s(3.3+l.i*.12,3.85+l.i*.12,t));requestAnimationFrame(f)};f()}};
 })();

@@ -6,7 +6,7 @@ const[teil,teile]=(process.argv[2]||'1/1').split('/').map(Number),nur=process.ar
 // Hilfsdateien, reine Rechnungen für die Doku und Tests, die echte Fotos brauchen (die liegen nur lokal)
 const NICHT=new Set(['ohne-internet','kanal-nachbildung','online-nachbildung','coinsim','finishsim','achpay','gruppen','protokoll','folge','fotoabend','rand','pruefen','zweithandy','korrektur','versatz']);
 const DATEI=new Set(['autocal','leer','netz','sim','soak','watcher','zudunkel','licht','kikern']);   // bekommen die Seite als Datei, keine Adresse
-const ALLEIN=new Set(['abend','ausdauer','springen','tempo','camtakt','schnell','nah-summe','level-warten']);        // messen Zeit: nichts anderes nebenher
+const ALLEIN=new Set(['abend','ausdauer','springen','tempo','camtakt','schnell','nah-summe','level-warten','figur-schnell','buehne-schnell']);        // messen Zeit: nichts anderes nebenher
 const EIGEN=new Set(['neuling']);   // bringt seinen eigenen Server-Nachbau mit, ohne-internet.js käme ihm in die Quere
 const dauer=fs.existsSync('test/dauer.json')?JSON.parse(fs.readFileSync('test/dauer.json')):{};
 const alle=[];for(const f of fs.readdirSync('test').filter(f=>f.endsWith('.js')).map(f=>f.slice(0,-3)).sort())if(!NICHT.has(f)){if(f==='tafel')alle.push([f,'0'],[f,'1']);else alle.push([f])}

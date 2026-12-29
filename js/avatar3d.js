@@ -339,15 +339,15 @@ function scene(){const s=new T.Scene();
 const ACHSEN=(()=>{const g=(1+Math.sqrt(5))/2,k=1/g,v=(...a)=>new T.Vector3(...a);return[v(1,1,1),v(-1,1,1),v(1,1,-1),v(-1,1,-1),v(0,g,k),v(0,g,-k),v(k,0,g),v(-k,0,g),v(g,k,0),v(-g,k,0)]})();
 /* Shader nebenher übersetzen: erst alle anstoßen, dann warten, bis die Grafik fertig meldet. three.js fragt sonst jeden Shader sofort nach seinen
    Feldern ab, und so lange steht die App still. Hier bekommt es zuerst eine leere Antwort, die richtige wird nach dem Warten eingetragen.
-   netze: was übersetzt wird, fig: die Figur in der Szene, sie wird solange ausgeblendet, damit jeder Aufruf klein bleibt */
-function*vorab(r,s,cam,netze,fig){const gl=r.getContext(),px=gl.getExtension('KHR_parallel_shader_compile'),vor=new Set(r.info.programs),da=new Set(),probe=new T.Object3D(),kinder=s.children;
+   netze: was übersetzt wird, fig: die Figur in der Szene (oder mehrere Teile), sie wird solange ausgeblendet, damit jeder Aufruf klein bleibt */
+function*vorab(r,s,cam,netze,fig){r.__offen=true;const gl=r.getContext(),px=gl.getExtension('KHR_parallel_shader_compile'),vor=new Set(r.info.programs),da=new Set(),probe=new T.Object3D(),kinder=s.children;
   for(const m of netze)for(const q of[].concat(m.material||[])){if(da.has(q))continue;da.add(q);const pr=r.debug.checkShaderErrors;
-    try{r.debug.checkShaderErrors=false;gl.getProgramParameter=()=>0;probe.children=[m];s.children=(netze.includes(kinder[0])?[]:kinder.filter(k=>k!==fig)).concat(probe);r.compile(s,cam)}finally{s.children=kinder;delete gl.getProgramParameter;r.debug.checkShaderErrors=pr}yield}
-  const neu=r.info.programs.filter(p=>!vor.has(p)),t0=performance.now();if(!neu.length)return;gl.flush();
+    try{r.debug.checkShaderErrors=false;gl.getProgramParameter=()=>0;probe.children=[m];s.children=(netze.includes(kinder[0])?[]:kinder.filter(k=>![].concat(fig).includes(k))).concat(probe);r.compile(s,cam)}finally{s.children=kinder;delete gl.getProgramParameter;r.debug.checkShaderErrors=pr}yield}
+  const neu=r.info.programs.filter(p=>!vor.has(p)),t0=performance.now();if(!neu.length){r.__offen=false;return}gl.flush();
   if(px)while(performance.now()-t0<8000&&!gl.isContextLost()&&neu.some(p=>!gl.getProgramParameter(p.program,px.COMPLETION_STATUS_KHR)))yield pause(12);
   for(const p of neu){const u=p.getUniforms();Object.assign(u,new u.constructor(gl,p.program));p.getAttributes();yield}
   // Was mit der leeren Antwort angelegt wurde, beim Zeichnen neu anlegen lassen. Der übersetzte Shader bleibt
-  for(const q of da)r.properties.remove(q)}
+  for(const q of da)r.properties.remove(q);r.__offen=false}
 // Warten, bis die Grafik alles gezeichnet hat, ohne die App anzuhalten
 function*abgearbeitet(r){const gl=r.getContext();if(!gl.fenceSync)return;const f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),t0=performance.now();gl.flush();if(!f)return;
   do yield pause(8);while(performance.now()-t0<8000&&!gl.isContextLost()&&gl.getSyncParameter(f,gl.SYNC_STATUS)!==gl.SIGNALED);gl.deleteSync(f)}
@@ -359,7 +359,7 @@ function*umgebung(r,sanft){if(r.__env)return r.__env;try{const pm=new T.PMREMGen
   box(4,5,6,5,4,3.2,'#fff4e8');box(-6,3,-5,3,6,2.2,'#bfe0ff');box(-5,1,5,3,3,1.2,'#ffe2c4');
   // In Stücken: dieselben Schritte wie fromScene, nur mit Pausen dazwischen. Die Shader werden vorher nebenher übersetzt
   if(sanft&&pm._sceneToCubeUV&&pm._blur&&pm._sigmas){pm._setSize(256);const z=pm._allocateTargets(),t=r.toneMapping,cam=new T.PerspectiveCamera(90,1,.1,100);z.depthBuffer=true;yield;
-    r.setRenderTarget(z);r.toneMapping=T.NoToneMapping;yield*vorab(r,es,cam,[...es.children,new T.Mesh(pm._lodPlanes[0],pm._blurMaterial)]);r.toneMapping=t;yield;
+    r.setRenderTarget(z);r.toneMapping=T.NoToneMapping;yield*vorab(r,es,cam,[...es.children,new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial({side:T.BackSide,depthWrite:false,depthTest:false})),new T.Mesh(pm._lodPlanes[0],pm._blurMaterial)]);r.toneMapping=t;yield;
     pm._sceneToCubeUV(es,.1,100,z);yield*abgearbeitet(r);pm._blur(z,0,0,.03);yield*abgearbeitet(r);
     const alt=r.autoClear;for(let i=1;i<pm._lodPlanes.length;i++){r.autoClear=false;pm._blur(z,i-1,i,Math.sqrt(pm._sigmas[i]**2-pm._sigmas[i-1]**2),ACHSEN[(i-1)%10]);r.autoClear=alt;yield*abgearbeitet(r)}
     pm._cleanup(z);r.setRenderTarget(null);r.__env=z.texture;pm.dispose();return r.__env}
@@ -454,6 +454,8 @@ function dispose(o){o.traverse(n=>{if(n.geometry&&!n.isSkinnedMesh)n.geometry.di
 
 /* ---------- Live ---------- */
 const live=new Set(),pool=[];
+// Abgebrochen, während Umgebung oder Shader noch nicht fertig waren: diese Leinwand nicht wiederverwenden, sonst fehlen später Teile
+const wieder=r=>r.__env&&!r.__offen&&pool.length<2&&!r.getContext().isContextLost();
 // Freie Live-Renderer wiederverwenden: Kontext, Shader und Umgebung bleiben erhalten (Jubel, Editor, Vorschau starten ohne Neukompilieren)
 function liveR(canvas,w,h,bu){
   if(canvas.isConnected)for(let r;(r=pool.find(q=>!!q.__bu===!!bu)||pool.at(-1));){
@@ -490,11 +492,10 @@ function mount(canvas,o){
     if(bu)bu.takt(t);if(!st.drag&&Math.abs(st.schwung)>.0005){st.rot+=st.schwung;st.schwung*=.90}
     reset(st.rig);if(o.ruhig&&bu)A3D_H.werk.ruheStand(st.rig);else(POSE[st.anim]||POSE.idle)(st.rig,t);life(st.rig,t,st.anim);st.rig.sync&&st.rig.sync();st.rig.root.rotation.y+=st.rot;
     const W=canvas.clientWidth,H=canvas.clientHeight;if(W&&H&&(W!==st.w||H!==st.h)){st.w=W;st.h=H;r.setSize(W,H,false);if(!bu&&!st.nah)frame(cam,o.mode||'full',W/H,st.rig)}
-    if(bu||st.nah)stelle(st.w||w,st.h||h,t);o.vorBild?.(st);r.render(s,cam);if(!st.los){st.los=1;st.t0=performance.now();if(sanft)zeigen()}requestAnimationFrame(loop)};
+    if(bu||st.nah)stelle(st.w||w,st.h||h,t);o.vorBild?.(st);r.render(s,cam);if(!st.los){st.los=1;st.t0=performance.now();if(sanft)zeigen();o.lebt?.()}requestAnimationFrame(loop)};
   const ev=[];
   const stop=()=>{if(st.zu)return;st.zu=true;st.on=false;window.removeEventListener('a3d-ready',onReady);for(const[k,f]of ev)canvas.removeEventListener(k,f);bild?.remove();live.delete(st);if(!r)return;if(grob&&st.los)r.__bu=true;bu?.ende();cam?.clearViewOffset();if(sanft&&!st.los)r.setViewport(0,0,w,h);if(sz)sz.ende();if(grob||lahm){r.setPixelRatio(Math.min(2,devicePixelRatio||1))}if(st.rig){s.remove(st.rig.root);dispose(st.rig.root)}
-    // Abgebrochen, bevor die Umgebung fertig war: diese Leinwand nicht wiederverwenden
-    if(!canvas.isConnected&&r.__env&&pool.length<2&&!r.getContext().isContextLost()){r.setSize(1,1,false);pool.push(r)}else{r.dispose();try{r.forceContextLoss()}catch{}}};
+    if(!canvas.isConnected&&wieder(r)){r.setSize(1,1,false);pool.push(r)}else{r.dispose();try{r.forceContextLoss()}catch{}}};
   // Was liegt unter dem Finger? Teil der Figur, beim Rumpf dazu die Richtung vom Bauch aus (x links, y hoch, z vorn)
   st.treffer=(cx,cy)=>{if(!st.rig)return null;const b=canvas.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((cx-b.left)/b.width*2-1,1-(cy-b.top)/b.height*2),cam);const l=[];st.rig.root.traverse(m=>{if(!m.isMesh||!m.visible||m.material.transparent)return;m.geometry.boundingSphere=null;l.push(m)});
     const h=ray.intersectObjects(l,false)[0];if(!h)return null;const teil=st.rig.teilVon?.(h.object)||null;let d=null;if(teil==='rumpf'){d=st.rig.teile.rumpf.worldToLocal(h.point.clone())}return{teil,d}};
@@ -532,24 +533,36 @@ function mount(canvas,o){
     r.setViewport(0,0,w,h);start()}(),gilt).catch(hin);
   return st;
 }
+/* Zwei Leinwände für den Einlauf bereitlegen, solange noch die Spieleinstellungen offen sind: Umgebung und Shader der beiden Figuren, unsichtbar und in Stücken */
+async function paarWaermen(l,gilt){
+  for(const o of l){if(waermt||document.hidden||!window.A3D_H?.bauen||pool.length>=2||!gilt())return;waermt=true;
+    const s=scene();let r=null,rig=null;
+    try{await gang(function*(){r=mkRenderer(document.createElement('canvas'),32,40);r.setPixelRatio(1);yield;s.environment=yield*umgebung(r,true);yield;
+      rig=yield*bauen(o.av,o.eq);s.add(rig.root);const cam=new T.PerspectiveCamera(26,.8,.1,100),L=[];frame(cam,'einlauf',.8,rig);rig.root.traverse(n=>{if(n.isMesh)L.push(n)});yield;yield*vorab(r,s,cam,L,rig.root);
+      for(let i=0;i<L.length;i+=8){L.forEach((n,k)=>n.visible=k>=i&&k<i+8);r.render(s,cam);yield*abgearbeitet(r)}}(),gilt)}catch(e){console.warn('Vorbereiten',e)}
+    if(rig){s.remove(rig.root);dispose(rig.root)}waermt=false;weglegen(r)}}
 /* Der erste Jubel übersetzt alle Shader der Bühne, das hielt ihn sonst eine gute Sekunde auf. Hier passiert das vorher, unsichtbar und in kleinen Schritten,
    damit das Spiel und die Kamera weiterlaufen. Übrig bleibt nur ein warmer Renderer im Vorrat. Einmal reicht, solange er lebt */
-let waermt=false;
+let waermt=false;const weglegen=r=>{if(!r)return;r.setPixelRatio(Math.min(2,devicePixelRatio||1));if(wieder(r)){r.setSize(1,1,false);pool.push(r)}else{r.dispose();try{r.forceContextLoss()}catch{}}};
 async function vorwaermen(o){
   if(waermt||document.hidden||!window.ZAHLEN||!A3D_H.buehne||pool.some(r=>r.__bu&&!r.getContext().isContextLost())||[...live].some(s=>s.o.buehne))return;waermt=true;
-  const halt=()=>new Promise(f=>setTimeout(()=>requestAnimationFrame(f),70)),box=document.createElement('div');box.style.cssText='position:fixed;left:0;top:0;width:32px;height:40px;opacity:0;pointer-events:none;z-index:-1';box.setAttribute('aria-hidden','true');
-  let r=null,rig=null,sz=null,bu=null;const s=scene();
-  try{const c=document.createElement('canvas');box.append(c);document.body.append(box);r=liveR(c,32,40,true);r.setPixelRatio(1);await halt();s.environment=envFor(r);await halt();
-    rig=build(o.av,o.eq);s.add(rig.root);const cam=new T.PerspectiveCamera(26,.8,.1,100);frame(cam,'jubel',.8,rig);await halt();
-    if(rig.rund){sz=ZAHLEN.start(rig,s,cam,{art:'sz_fin',zahl:100,jubel:o.anim,TJ:2.05,probe:true});bu=A3D_H.buehne(s,o.buehne);
-      const M=new Map();s.traverse(m=>{if(!m.isMesh)return;m.visible=false;m.frustumCulled=false;for(const x of[].concat(m.material))if(!M.has(x))M.set(x,m)});
-      const L=[...new Set(M.values())];while(L.length&&!document.getElementById('cheer')){await halt();const t=L.splice(0,3);for(const m of t)for(let e=m;e&&e!==s;e=e.parent)e.visible=true;r.render(s,cam);for(const m of t)m.visible=false}
-      r.__bu=!document.getElementById('cheer')}}catch(e){console.warn('Vorbereiten',e)}
+  const box=document.createElement('div');box.style.cssText='position:fixed;left:0;top:0;width:32px;height:40px;opacity:0;pointer-events:none;z-index:-1';box.setAttribute('aria-hidden','true');
+  let r=null,rig=null,sz=null,bu=null;const s=scene(),gilt=()=>!document.getElementById('cheer')&&!r?.getContext().isContextLost();
+  try{await gang(function*(){const c=document.createElement('canvas');box.append(c);document.body.append(box);yield pause(70);r=liveR(c,32,40,true);r.setPixelRatio(1);yield pause();s.environment=yield*umgebung(r,true);yield;
+    rig=yield*bauen(o.av,o.eq);s.add(rig.root);const cam=new T.PerspectiveCamera(26,.8,.1,100);frame(cam,'jubel',.8,rig);yield;if(!rig.rund)return;
+    // Ziffern formen, auch für später. Für die Shader reicht eine, die anderen haben dieselben Stoffe
+    for(const n of'0123456789'){ZAHLEN.vorab(n);yield}
+    sz=ZAHLEN.start(rig,s,cam,{art:'sz_fin',zahl:1,jubel:o.anim,TJ:2.05,probe:true});yield;bu=A3D_H.buehne(s,o.buehne);yield;
+    const M=new Map();s.traverse(m=>{if(!m.isMesh)return;m.visible=false;m.frustumCulled=false;for(const x of[].concat(m.material))if(!M.has(x))M.set(x,m)});const L=[...new Set(M.values())];
+    yield*vorab(r,s,cam,L,s.children.filter(k=>{let l=false;k.traverse(n=>{l=l||n.isLight});return!l}));
+    for(const t of new Set(L.flatMap(n=>[].concat(n.material).map(m=>m.map)).filter(Boolean))){r.initTexture(t);yield}
+    while(L.length){const t=L.splice(0,2);for(const m of t)for(let e=m;e&&e!==s;e=e.parent)e.visible=true;r.render(s,cam);for(const m of t)m.visible=false;yield*abgearbeitet(r)}
+    r.__bu=true}(),gilt)}catch(e){console.warn('Vorbereiten',e)}
   bu?.ende();sz?.ende();if(rig){s.remove(rig.root);dispose(rig.root)}box.remove();waermt=false;
-  if(r){r.setPixelRatio(Math.min(2,devicePixelRatio||1));if(pool.length<2&&!r.getContext().isContextLost()){r.setSize(1,1,false);pool.push(r)}else{r.dispose();try{r.forceContextLoss()}catch{}}}}
+  weglegen(r)}
 // Standbild im Voraus, zum Beispiel während jemand das Formular vor der Figurenseite ausfüllt
 function vorrat(av,eq){if(!window.A3D_H?.rund)return;const d=document.createElement('div');d.className='wrap col';d.style.cssText='position:absolute;visibility:hidden;left:0;right:0;top:0;max-width:620px';d.innerHTML='<section class="card"><div class="editor"><div class="stage3d"><canvas></canvas></div></div></section>';(document.getElementById('app')||document.body).append(d);const c=d.querySelector('canvas'),h=c.clientHeight,w=c.clientWidth;d.remove();if(h)vorbild(av,eq,'full','idle',{w,h,r:Math.min(2,devicePixelRatio||1)})}
-window.A3D={ok:true,vorwaermen,malen,gross,vorrat,wenn:f=>diskOk?f():wart.push(f),snap,mount,build,POSE,img:(av,eq,mode='bust',cls='',pose='idle')=>{const u=snap(av,eq,mode,pose);if(!u)return null;let pa='';if(u===BLANK){const key=schluessel(av,eq,mode,pose);let id=pendId.get(key);if(!id){pendId.set(key,id=++pendN);pendImg.set(id,Object.assign([{...av},{...eq},mode,pose],{key}))}wachen();pa=` data-a3p="${id}"`}return`<img class="av3 ${cls}" src="${u}"${pa} alt="" draggable="false">`}};
+window.A3D={ok:true,vorwaermen,paarWaermen,malen,gross,vorrat,wenn:f=>diskOk?f():wart.push(f),snap,mount,build,POSE,img:(av,eq,mode='bust',cls='',pose='idle')=>{const u=snap(av,eq,mode,pose);if(!u)return null;let pa='';if(u===BLANK){const key=schluessel(av,eq,mode,pose);let id=pendId.get(key);if(!id){pendId.set(key,id=++pendN);pendImg.set(id,Object.assign([{...av},{...eq},mode,pose],{key}))}wachen();pa=` data-a3p="${id}"`}return`<img class="av3 ${cls}" src="${u}"${pa} alt="" draggable="false">`}};
 // Platzhalter-Bilder tauschen sich selbst aus, sobald Figur und Texturen geladen sind
 function swapPend(){
   const l=bilder().map(im=>{const y=im.getBoundingClientRect().top;return[im,y>-200&&y<innerHeight+100?0:1]}).sort((a,b)=>a[1]-b[1]);   // was man sieht zuerst
