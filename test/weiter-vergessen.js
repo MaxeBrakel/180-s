@@ -76,6 +76,13 @@ ok(/Nur 2 Pfeile gezählt.*T20, T18/.test(await karte()),'groß gesagt: '+await 
   await klick('leerNein');await sleep(800);await zeig([P(3,3)]);await ist(['T5','T3'],'Ich werfe noch: zählt für Maxi');
   await start();await zeig([X]);await ruhe(700);await p.click('#bNext');await dran('Tom','Weiter getippt, der übersehene Pfeil steckt noch');await sleep(1500);await tippe(20,1);await sleep(900);await zeig([]);await sleep(3500);ok(await wer()==='Tom','jetzt erst gezogen: Tom bleibt dran');
 
+  console.log(' Drei gelesen, Weiter getippt, erst viel später gezogen');
+  await start();await zeig([T19]);await ist(['T5'],'erster');await zeig([T19,P(3,3)]);await ist(['T5','T3'],'zweiter');await zeig([T19,P(3,3),P(17,3)]);await ist(['T5','T3','T17'],'dritter');await p.click('#bNext');await dran('Tom','Weiter getippt, alle drei stecken noch');
+  await sleep(6500);await zeig([]);ok(!await until(p,()=>!!document.getElementById('leerFrage'),5000),'jetzt erst gezogen: Tom wird nichts gefragt '+await frage());ok(await wer()==='Tom'&&!(await turn()).length&&await p.evaluate(()=>G.log.length===3),'und seine Aufnahme ist unberührt');
+  await zeig([X]);await ruhe(700);await sleep(4500);await zeig([]);ok(await until(p,()=>/Nichts erkannt, daneben/.test(document.getElementById('leerFrage')?.textContent),9000),'Toms Pfeil wurde wirklich nicht erkannt: Dann kommt die Frage '+await frage());ok(await wer()==='Tom','und Tom bleibt dran');
+  // Dieselbe Meldung, wie js/camlog.js sie gibt, wenn in dieser Aufnahme etwas Ungelesenes steckte und weg ist
+  await start();await sleep(3000);await p.evaluate(()=>Cam.gezogen({n:0,hand:0,rest:false,bild:true}));ok(/Nichts erkannt, daneben/.test(await frage()),'Auf den Bildern steckte etwas, gelesen wurde nichts: Auch dann kommt die Frage '+await frage());
+
   console.log(' Allein und Training');
   await start('allein');await zeig([T19]);await ist(['T5'],'ein Pfeil');await sleep(1200);await zeig([]);ok(await until(p,()=>G.log.length===3,9000),'allein, einen gezogen: ohne Zwischenfrage weiter');ok(!await frage()&&/Nur 1 Pfeil gezählt/.test(await karte()),'mit Hinweis '+await karte());
   await sleep(1500);await zeig([P(3,3)]);await ist(['T3'],'der nächste Pfeil gehört zur neuen Aufnahme');ok(!await frage(),'keine Frage');

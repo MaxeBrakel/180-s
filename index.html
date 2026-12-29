@@ -2052,6 +2052,8 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
     // Gerade wird noch ein Feld gesucht oder ein Pfeil berichtigt: Der Tipp gehört zu dieser Aufnahme, also so lange warten
     if(!judge().done&&(window.Fehlt?.sucht()||sel!==null)){const k=Leer.key();clearInterval(this.wz);this.wz=setInterval(()=>{if(Leer.key()!==k||view!=='game')return clearInterval(this.wz);if(window.Fehlt?.sucht()||sel!==null)return;clearInterval(this.wz);this.gezogen(i)},300);return}const open=this.blindN-G.turn.filter(d=>d.src==='tap'&&d.x!=null&&!d.cc).length;
     // Einen Wurf hat die Kamera gesehen, aber nicht gelesen (open), dann war es sicher kein einzelner. Angehalten wird das Spiel nie: Was fehlt, lässt sich danach nachtragen (js/nachtrag.js)
+    // Noch kein Pfeil in dieser Aufnahme, auch kein ungelesener: Gezogen wurden die Pfeile der vorigen, bei der schon jemand „Weiter“ getippt hat
+    if(i&&!i.bild&&!G.turn.length&&!this.blindN)return;
     if(i&&!judge().done){if(i.rest)return;const n=Math.max(i.n||0,G.turn.filter(d=>d.m>0).length)+Math.max(0,open);if(!G.turn.length||!(i.hand>=120||n>1))return Leer.zeig()}
     if(window.Nachtrag)Nachtrag.weiter();else next()},
   turnSync(){const k=G?G.t0+'|'+G.leg+'|'+G.log.length+'|'+G.cur:'';if(k!==this.tk){this.tk=k;this.blindN=0}},
