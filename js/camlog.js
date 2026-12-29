@@ -62,7 +62,7 @@ const dbo=()=>new Promise((ok,no)=>{const r=indexedDB.open('180kamera',1);r.onup
 async function tx(mode,f){const d=await dbo();try{return await new Promise((ok,no)=>{const t=d.transaction('v',mode),r=f(t.objectStore('v'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})}finally{d.close()}}
 let count=0,chain=Promise.resolve();const recount=()=>tx('readonly',s=>s.count()).then(n=>{count=n}).catch(()=>{});
 function keep(v){chain=chain.then(async()=>{const{e,kl,hk,tm,rd,nz,...o}=v,bad=o.d.some(q=>q.true!=null||q.k==='hand')||!!o.fehlt?.length;
-    if(!bad&&!alle()){await tx('readwrite',s=>s.delete(v.id));return recount()}
+    if(!bad&&!v.ueb&&!alle()){await tx('readwrite',s=>s.delete(v.id));return recount()}
     const url=b=>new Promise(r=>{const f=new FileReader;f.onload=()=>r(f.result);f.readAsDataURL(b)});
     o.leer=await url(await v.leer);o.d=[];for(const q of v.d){const{c,bx,mT,...r}=q,ganz=bad||!c;o.d.push({...r,...(ganz?{}:{bx}),b:await url(await(ganz?q.b:c))})}await tx('readwrite',s=>s.put(o));
     // Verzeichnis im Kleinen führen statt alle Bilder zu laden. Zu viele: zuerst die ältesten ohne Änderung löschen
@@ -178,6 +178,14 @@ function schonBild(t){const w=waechter(),jetzt=ablicht(w),C=kl(jetzt),[bw,bh]=gr
     for(let y=Math.max(0,Y-5);y<=Math.min(H-1,Y+5);y++)for(let x=Math.max(0,X-5);x<=Math.min(W-1,X+5);x++){const i=(y*W+x)*4;if(ab(A,B,i))war++;if(ab(C,A,i))neu++}
     if(war>=4&&neu<2)return f.fuer}
   return null}
+/* KI trainieren (js/kitraining.js): Aufnahmen seit Beginn der Runde kennzeichnen. ueb: das Ziel. Hat der Spieler bestätigt (ja), bekommt jeder genannte Pfeil ok:
+   wahr heißt richtig gelesen, falsch heißt berichtigt (true) oder kein Pfeil. gepr gibt es nur, wenn alle Pfeile der Aufnahme genannt sind. Ohne Bestätigung bleibt beides weg.
+   o: {ziel, ja, alter: Beginn vor so vielen ms, l und kein: Nummern der Pfeile (rec, am Kamera-Handy ev), hand: Nummern der eingetragenen} */
+function geprueft(o){const ab=Date.now()-o.alter-300,num=q=>window.CamLink?.dev?q.ev:q.rec,in_=(L,q)=>q.k==='pfeil'&&num(q)!=null&&(L||[]).includes(num(q));
+  for(const v of V){const alle=v.d.filter(q=>q.k!=='bild'&&!q.zurueck),Q=alle.filter(q=>v.t+q.t>=ab);if(!Q.length)continue;v.ueb=String(o.ziel).slice(0,12);
+    if(o.ja){for(const q of Q){if(in_(o.kein,q)){q.true='kein';q.ok=false}else if(in_(o.l,q)||q.k==='unklar'&&q.true!=null||q.k==='hand'&&(o.hand||[]).some(id=>Hd.get(id)?.q===q))q.ok=q.true==null}
+      if(alle.every(q=>q.ok!=null))v.gepr=1}
+    clearTimeout(v.tm);keep(v)}}
 // Kamera aus: Bilder sofort freigeben
 const _cs=Cam.stop;Cam.stop=function(){const r=_cs.apply(this,arguments);for(const f of RG)f.c.width=f.c.height=0;RG.length=0;pin=pinAlt=lw=null;pinne='start';return r};
 // War an dieser Stelle schon vor der letzten Bewegung etwas zu sehen, und kam daneben seitdem nichts dazu? Dann ist es kein neuer Pfeil
@@ -224,7 +232,7 @@ async function out(i=0){const l=i==='alle'?ready:ready?.[i]&&[ready[i]];if(!l)re
   try{if(navigator.canShare?.({files:l})){await navigator.share({files:l});ok=true}}catch(e){if(e?.name==='AbortError')return}
   if(!ok)for(const f of l){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
   if(i==='alle')ready.forEach((f,k)=>weg.add(k));else weg.add(+i);if(ready.every((f,k)=>weg.has(k)))danach()}
-window.CamLog={V,hand,zeiten,lage,nachtrag,feldBox,gleicher:(l,id)=>{gleich={l,id,t:Date.now()}},ruhe:RG,schlank,licht,grenze:g=>{GRENZE=g},n:()=>count||L.filter(e=>e.b).length,fixes:()=>fixN(),soll,hin:()=>hin,put,hole,liste,sichern,offen:()=>liste().filter(x=>x.n&&!x.ok).length,mark,markEv,wait:()=>chain,send,list:L};
+window.CamLog={V,hand,geprueft,zeiten,lage,nachtrag,feldBox,gleicher:(l,id)=>{gleich={l,id,t:Date.now()}},ruhe:RG,schlank,licht,grenze:g=>{GRENZE=g},n:()=>count||L.filter(e=>e.b).length,fixes:()=>fixN(),soll,hin:()=>hin,put,hole,liste,sichern,offen:()=>liste().filter(x=>x.n&&!x.ok).length,mark,markEv,wait:()=>chain,send,list:L};
 recount();
 ACT.camLog=()=>send();
 ACT.testspiel=()=>{SET.testspiel=SET.testspiel===false;saveS();settingsModal()};

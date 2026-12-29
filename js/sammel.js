@@ -27,12 +27,12 @@ async function packe(id){
   // Nie über die Grenze des Servers: zu große Aufnahmen stufenweise stärker packen statt sie zu verlieren
   const dicht=async(u,g)=>{const i=await lade(u);return schnitt(u,0,0,i.width,i.height,g)};
   for(const g of[.72,.55,.4,.25]){if(JSON.stringify(a).length<(ganz?9e5:45e4))break;a.leer=await dicht(a.leer,g);for(const q of a.d)q.b=await dicht(q.b,g)}
-  // Was am Ende auf dem Zettel stand: deckt Fehler auf, die keiner korrigiert hat
-  const soll=store.get('camSoll',[]).filter(e=>Math.abs(e.t-a.t)<18e4).slice(0,5);
+  // Was am Ende auf dem Zettel stand: deckt Fehler auf, die keiner korrigiert hat. Beim KI trainieren (ueb) gibt es keinen, der vom Spiel davor gehört nicht dazu
+  const soll=a.ueb?[]:store.get('camSoll',[]).filter(e=>Math.abs(e.t-a.t)<18e4).slice(0,5);
   return{d:{...a,schlecht,soll,build:BUILD,dev:window.CamLink?.dev?1:0},basis:ganz?{id,t:a.t,lage}:null}}
 
 // Läuft gerade ein Spiel vor dieser Kamera? Dann gehen nur leichte Aufnahmen raus, korrigierte brauchen Rechenzeit und warten bis danach
-const spielt=()=>!!Cam.stream&&(dev()?(CamLink.devState?.gate||'idle')!=='idle':view==='game');
+const spielt=()=>!!Cam.stream&&(dev()?(CamLink.devState?.gate||'idle')!=='idle':view==='game'||!!window.KiTraining?.laeuft());
 async function takt(){
   if(busy||!A||!navigator.onLine||Date.now()<Math.max(naechst,pause))return;
   const sp=spielt(),schwer=sp?new Set(CamLog.liste().filter(x=>x.bad).map(x=>String(x.id))):null,id=Object.keys(Q).filter(k=>Date.now()-Q[k].t>WARTE&&!schwer?.has(k)).sort((a,b)=>Q[a].t-Q[b].t)[0];if(!id)return;
@@ -62,6 +62,7 @@ const WAS=[
   ['Bilder der Scheibe, leer und nach jedem Pfeil. Nur der Ausschnitt um die Scheibe.','leer lbx basis box w h d.b d.bx'],
   ['Welches Feld die App gelesen hat, wo der Pfeil steckt und wie sicher sie war.','d d.k d.x d.y d.conf d.read'],
   ['Was du berichtigt oder beim Prüfen nachgetragen hast.','schlecht gepr fehlt fehlt.l fehlt.tip d.true d.tip d.ok'],
+  ['Beim KI trainieren: welches Ziel du gewählt hast.','ueb'],
   ['Pfeile, die du selbst eingetragen hast, weil die Kamera sie nicht gemeldet hat: das Bild dazu, dein Feld oder deine Summe, die anderen Pfeile dieser Aufnahme und wie gut der Pfeil im Bild zu sehen ist, und ein Ausschnitt um dein Feld, mit und ohne Pfeil. Auch wenn du ihn zurückgenommen hast.','d.sicht d.mit d.summe d.zug d.zurueck d.nah d.nleer d.nbx'],
   ['Bis zu fünf Aufnahmen vom Zettel aus den Minuten davor und danach. Auch getippte und die deiner Mitspieler.','soll soll.g soll.l soll.t'],
   ['Wie die Kamera zur Scheibe steht, und der Zoom.','pts shift zoom'],

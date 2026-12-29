@@ -3,7 +3,7 @@
    niemand kennt, bleibt sichtbar stehen, es verschwindet nichts. */
 (function(){
 /* ---------- Bereich je Ansicht ---------- */
-const B={play:['spielen','board'],summary:['spielen','board'],train:['training','train'],online:['online','board'],turniere:['turnier','trophy'],tour:['turnier','trophy'],shop:['shop','bag'],profile:['profil','user'],camera:['kamera','cam']},BILD={};
+const B={play:['spielen','board'],summary:['spielen','board'],train:['training','train'],kitraining:['training','train'],online:['online','board'],turniere:['turnier','trophy'],tour:['turnier','trophy'],shop:['shop','bag'],profile:['profil','user'],camera:['kamera','cam']},BILD={};
 const bild=k=>{if(!(k in BILD)){let s='';try{s=Icons.svg(k)}catch{}
   if(s&&!/xmlns=/.test(s))s=s.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');BILD[k]=s?`url("data:image/svg+xml,${encodeURIComponent(s.replace(/currentColor/g,'#000'))}")`:'none'}return BILD[k]};
 function faerbe(){const b=B[view],d=document.body;if(b){d.dataset.bereich=b[0];d.style.setProperty('--kopf-bild',bild(b[1]))}else delete d.dataset.bereich}
