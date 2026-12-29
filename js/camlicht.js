@@ -8,7 +8,7 @@ const M=()=>window.CamLink?.main;
 // warte: erst nach so vielen ms melden. Eine Hand vor der Scheibe ist normal, ein Ausfall nicht
 const z=(f,kurz,t,u,warte=0,akt)=>({f,kurz,t,u,warte,akt});
 function lage(){
-  const m=M(),spiel=G&&view==='game'&&G.over===null,dran=spiel?human():true;
+  const m=M(),spiel=G&&view==='game'&&G.over===null,dran=spiel?human():['einwerfen','bull','kitraining'].includes(view);   // Sonst schaut die Kamera nicht hin, und ihr letzter Zustand bliebe stehen
   if(m?.room&&!Cam.stream){
     if(m.conn!=='on')return z('rot','kein Netz','Keine Verbindung','Prüfe das Internet an diesem Handy. Deine Pfeile kannst du solange antippen.',4000);
     if(!m.peer)return z('rot','getrennt','Kamera-Handy ist nicht da','Ist die App dort offen und der Bildschirm an?',m.ruf?2500:9000,['clPair','Verbinden']);
@@ -44,12 +44,13 @@ function takt(){
   if(view==='game')ort();
   const l=lage(),k=l?l.f+l.kurz:'';if(k!==war){war=k;seit=Date.now()}
   schild(l);
-  const spiel=G&&view==='game'&&G.over===null,zeig=spiel&&l&&l.t&&Date.now()-seit>=l.warte&&zu!==k&&!(zuD&&DK(k));
+  // Alle Pfeile geworfen und jemand steht davor: Er zieht gerade, da braucht es keinen Balken
+  const spiel=G&&view==='game'&&G.over===null,zieht=spiel&&KamZ.davor(KamZ.art(l))&&judge().done,zeig=spiel&&l&&l.t&&Date.now()-seit>=(zieht?KamZ.LANG:l.warte)&&zu!==k&&!(zuD&&DK(k));
   if(l?.f==='gruen')zu='';
   // Beim Zug des Gegners ist die Ampel grün, dunkel ist es trotzdem noch. Weggetippt gilt deshalb, bis es wieder hell war
   const L=li();if(L&&!L[0]){hellT=hellT||Date.now();if(Date.now()-hellT>=RUHE)zuD=false;if(gewarnt){gewarnt=false;if(spiel&&!(zeig&&l.f==='rot'))return reicht()}}else if(L)hellT=0;
   if(danke){if(Date.now()<danke&&spiel&&!zeig&&!L?.[0])return;danke=0;if(!zeig)document.getElementById('camAlarm')?.remove()}
-  if(zeig){if(an!==k||!document.getElementById('camAlarm')){if(DK(k)&&!DK(an)){anD=Date.now();gewarnt=true}an=k;balken(l)}
+  if(zeig){if(an!==k||document.getElementById('camAlarm')?.dataset.z!==zustand(l)){if(DK(k)&&!DK(an)){anD=Date.now();gewarnt=true}an=k;balken(l)}
     if(DK(k)){Licht.pegel(document.getElementById('camAlarm'),l.pegel);if(Date.now()-anD>=ZEIGE)ACT.camZu()}if(l.f==='rot'&&!gemeldet){gemeldet=true;if($('miniG'))closeModal();   /* sonst läge die Warnung hinter dem großen Bild */sfx('camweg')}}
   else if(an){an='';const e=document.getElementById('camAlarm');
     // Kurz bestätigen, dass es wieder geht, danach verschwindet der Balken
@@ -61,8 +62,8 @@ function takt(){
 const quer=matchMedia('(min-width:700px) and (min-height:560px) and (orientation:landscape)');
 function platz(e){const r=$('pRight'),k=document.querySelector('#play .pbar');if(quer.matches&&r){if(r.firstElementChild!==e)r.prepend(e)}else if(k){if(k.nextElementSibling!==e)k.after(e)}else if(!e.isConnected)document.body.append(e)}
 quer.addEventListener('change',()=>{const e=document.getElementById('camAlarm');if(e)platz(e)});
-function balken(l){let e=document.getElementById('camAlarm');if(!e){e=document.createElement('div');e.id='camAlarm';e.setAttribute('role','alert')}platz(e);
-  e.className=zustand(l)==='hilfe'?'rot':l.f;e.innerHTML=`<div><b>${esc(l.t)}</b><span>${esc(l.u)}</span>${l.pegel!=null?Licht.anzeige(l.pegel):''}</div>${l.akt?`<button data-act="${l.akt[0]}"${l.akt[2]?` data-c="${l.akt[2]}"`:''}>${esc(l.akt[1])}</button>`:''}<button class="x" data-act="camZu" aria-label="Hinweis schließen">${window.ICON?.('close',20)||'×'}</button>`}
+function balken(l){const z=zustand(l);if(z==='achtung'&&KamZ.davor(KamZ.art(l)))l={...l,t:'Die Kamera sieht die Scheibe nicht',u:'Steht jemand davor? Sonst schau nach, ob das Handy noch richtig steht.',akt:null};let e=document.getElementById('camAlarm');if(!e){e=document.createElement('div');e.id='camAlarm';e.setAttribute('role','alert')}platz(e);
+  e.dataset.z=z;e.className=z==='hilfe'?'rot':l.f;e.innerHTML=`<div><b>${esc(l.t)}</b><span>${esc(l.u)}</span>${l.pegel!=null?Licht.anzeige(l.pegel):''}</div>${l.akt?`<button data-act="${l.akt[0]}"${l.akt[2]?` data-c="${l.akt[2]}"`:''}>${esc(l.akt[1])}</button>`:''}<button class="x" data-act="camZu" aria-label="Hinweis schließen">${window.ICON?.('close',20)||'×'}</button>`}
 // Die Lampe ist an: sofort sichtbar, mit vollem Balken. Danach passt das alte Leerbild oft nicht mehr, deshalb der Knopf
 function reicht(){an='';danke=Date.now()+8000;zuD=true;balken({f:'gut',t:'Jetzt reicht das Licht',u:'Zieh die Pfeile und lass die leere Scheibe neu lernen.',pegel:1,akt:['lichtNeu','Neu lernen']})}
 ACT.lichtNeu=()=>{danke=0;document.getElementById('camAlarm')?.remove();const m=M();if(m?.room&&!Cam.stream)return ACT.clCmd({dataset:{c:'rearm'}});if(!Cam.on)return;Cam.rearm();toast('Zieh alle Pfeile und lass die Scheibe kurz frei.')};
@@ -79,12 +80,14 @@ function ort(){const m=$('camMini'),r=$('pRight'),b=$('board');if(!m||!r||!b||m.
 ACT.camGross=()=>{openModal('<h2>Kamerabild</h2><button class="cam-g" data-act="closeM" aria-label="Kamerabild schließen"><canvas id="miniG"></canvas></button>');drawMini()};
 const _upd=updPlay;updPlay=function(){const r=_upd.apply(this,arguments);if(view==='game'&&$('camMini')&&!$('camMini').hidden){ort();requestAnimationFrame(ort)}return r};
 addEventListener('resize',()=>requestAnimationFrame(ort));
-const zustand=l=>KamZ.spiel(l,l&&l.f+l.kurz===war?Date.now()-seit:0,li()?.[0]);
-function schild(l){const b=$('camPill');if(!b)return;const z=zustand(l);b.dataset.f=z?KamZ.Z[z].f:'';if(!z){delete b.dataset.z;$('kamKl')?.remove();return}
-  b.hidden=false;if(b.dataset.z!==z||!b.querySelector('i')){b.dataset.z=z;b.innerHTML=KamZ.text(z)}
+// Stecken Pfeile? Gezählte dieser Aufnahme, sonst was die Kamera noch in der Scheibe weiß
+const steckt=()=>{const m=M();return!!(G&&view==='game'&&G.turn.length||(m?.room&&!Cam.stream?m.st?.darts?.length:Cam.w?.darts))};
+const zustand=l=>KamZ.spiel(l,l&&l.f+l.kurz===war?Date.now()-seit:0,li()?.[0],steckt());
+function schild(l){const b=$('camPill');if(!b)return;const z=zustand(l),g=KamZ.nenne(z,KamZ.art(l),steckt());KamZ.merk(z,g);b.dataset.f=z?KamZ.Z[z].f:'';if(!z){delete b.dataset.z;$('kamKl')?.remove();return}
+  b.hidden=false;const t=KamZ.wort(z,g);if(b.dataset.z!==z||b.textContent!==t||!b.querySelector('i')){b.dataset.z=z;b.innerHTML=KamZ.text(z,g)}
   // Wo die obere Leiste im Spiel keinen Platz hat (flache Handys), steht das Zeichen in der Knopfreihe
   const v=view==='game'&&$('vBtn');if(!v)return;let k=$('kamKl');if(!k){k=document.createElement('button');k.id='kamKl';k.className='btn-sm';k.dataset.act='camera';v.before(k)}
-  if(k.dataset.z!==z){k.dataset.z=z;k.innerHTML=KamZ.Z[z].i;k.setAttribute('aria-label',KamZ.Z[z].wort)}}
+  if(k.dataset.z!==z||k.getAttribute('aria-label')!==t){k.dataset.z=z;k.innerHTML=KamZ.Z[z].i;k.setAttribute('aria-label',t)}}
 const _pill=drawPill;drawPill=function(){_pill.apply(this,arguments);schild(lage())};
 const _go=go;go=function(){const r=_go.apply(this,arguments);if(view!=='game'){document.getElementById('camAlarm')?.remove();an='';danke=0}return r};
 ACT.camZu=()=>{if(DK(an))zuD=true;else zu=an;an='';danke=0;document.getElementById('camAlarm')?.remove()};

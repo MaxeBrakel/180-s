@@ -175,7 +175,7 @@ function devInit(){
   go('camlink')}
 function devMsg(p){
   if(p.k==='ack'){if(p.cid===D.cid){if(p.seq>D.acked){D.acked=p.seq;D.out=D.out.filter(e=>e.seq>D.acked);devSave()}else if(p.seq<D.seq)resend(true,p.seq)}return}
-  if(p.k==='hb'){D.main=true;D.hbT=Date.now();const g=p.gate||'idle';if(g!==D.gate){D.gate=g;devUi()}D.wantImg=!!p.img;if(Array.isArray(p.sh))D.sh=p.sh;devTu(p);if(p.soll?.length)window.CamLog?.soll(p.soll);window.Sammel?.link(p.sa);D.ew=!!p.ew;D.kt=p.kt|0;D.w?.geuebt(!!D.kt);D.hbDa?.();if(p.dienst){D.di=true;window.Dienst?.set(p.dienst.k,p.dienst.bis,true)}else if(D.di){D.di=false;window.Dienst?.set(null,0,true)}
+  if(p.k==='hb'){D.main=true;D.hbT=Date.now();const g=p.gate||'idle';if(g!==D.gate){if(g==='play')D.wstT=Date.now();   /* bis eben sah sie nicht hin, die Zeit zählt neu */D.gate=g;devUi()}D.wantImg=!!p.img;if(Array.isArray(p.sh))D.sh=p.sh;devTu(p);if(p.soll?.length)window.CamLog?.soll(p.soll);window.Sammel?.link(p.sa);D.ew=!!p.ew;D.kt=p.kt|0;D.w?.geuebt(!!D.kt);D.hbDa?.();if(p.dienst){D.di=true;window.Dienst?.set(p.dienst.k,p.dienst.bis,true)}else if(D.di){D.di=false;window.Dienst?.set(null,0,true)}
     if(p.fix&&p.fix.cid===D.cid){for(const[k,l]of Object.entries(p.fix.l||{}))if(D.fixed[k]!==l){D.fixed[k]=l;window.CamLog?.markEv(+k,String(l));if(p.fix.ja&&k in p.fix.ja)window.CamFrage?.antwort(D.cid+':'+k,!!p.fix.ja[k])}D.link.send({k:'fixok',cid:D.cid,l:p.fix.l});devUi()}
     if(Array.isArray(p.hand)){for(const q of p.hand){if(D.handR?.[q.id]===q.r)continue;(D.handR=D.handR||{})[q.id]=q.r;try{window.Fehlt?.antwort(q);window.CamLog?.hand(q.id,q)}catch(e){console.warn(e)}}D.link.send({k:'handok',l:p.hand.map(q=>[q.id,q.r])})}
     if(Array.isArray(p.gp)){for(const q of p.gp){if((D.gpR=D.gpR||[]).includes(q.id))continue;D.gpR=[...D.gpR,q.id].slice(-40);if(q.cid===D.cid)try{window.CamLog?.geprueft(q)}catch(e){console.warn(e)}}D.link.send({k:'gpok',l:p.gp.map(q=>q.id)})}
@@ -237,8 +237,9 @@ function vLink(){const armed=Cam.on&&D.w;
     <div class="cl-lock" id="clLock" aria-label="Bildschirm gesperrt. Zum Entsperren 1,5 Sekunden gedrückt halten."><div class="cl-hold"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="p" cx="22" cy="22" r="19"/></svg>${ico('lock',18)}</div><span>Gesperrt. Zum Entsperren 1,5 s gedrückt halten.</span></div></div>`}
 // Das andere Gerät meldet sich alle 3 Sekunden. Schweigt es 9 Sekunden, ist die Verbindung weg, auch wenn die Leitung noch offen aussieht
 const netzDa=()=>D.conn==='on'&&D.main&&!D.bye&&Date.now()-Math.max(D.hbT||0,D.wachT||0)<9000;
-const devZ=()=>KamZ.handy({lost:Cam.lost,armed:!!(Cam.on&&D.w),netz:netzDa(),w:D.wst,ms:Date.now()-(D.wstT||Date.now()),gate:D.gate,fertig:!!D.tu?.f,licht:D.kt===2?0:Cam.licht()?.[0]});
-let zWar='';if(DEV)setInterval(()=>{const k=devZ()+netzDa();if(k!==zWar){zWar=k;devUi()}},400);
+let nzOk=0;const steckt=()=>!!(D.darts.length||D.w?.darts||D.tu?.l?.length);
+const devZ=()=>{const netz=netzDa();if(netz)nzOk=Date.now();return KamZ.handy({lost:Cam.lost,steht:video.readyState>1&&steht(),armed:!!(Cam.on&&D.w),netz,netzMs:nzOk?Date.now()-nzOk:1e9,ab:!!D.bye||D.conn==='on'&&D.main,steckt:steckt(),w:D.wst,ms:Date.now()-(D.wstT||Date.now()),gate:D.gate,fertig:!!D.tu?.f,dunkelOk:D.kt===2,licht:Cam.licht()?.[0]})};
+let zWar='';if(DEV)setInterval(()=>{const zg=devZ(),k=zg+'|'+netzDa();KamZ.merk(...zg);if(k!==zWar){zWar=k;devUi()}},400);
 function devUi(){if(!DEV)return;drawPill();
   const cn=$('clDConn');if(cn)cn.textContent=D.bye?'Das Hauptgerät hat die Kopplung beendet':D.conn!=='on'?'Keine Verbindung, versuche es weiter':netzDa()?'Verbunden mit dem Hauptgerät':D.main?'Das Hauptgerät antwortet nicht':'Wartet auf das Hauptgerät';
   if(view!=='camlink')return;
@@ -246,14 +247,15 @@ function devUi(){if(!DEV)return;drawPill();
   const armed=!!(Cam.on&&D.w);
   run.classList.toggle('locked',D.locked&&!!armed);
   const dot=$('clDDot');dot.dataset.s=D.conn==='on'&&D.main?'on':'off';
-  const z=devZ(),netz=netzDa();dot.dataset.s=netz?'on':'off';
+  const[z,g]=devZ(),netz=netzDa();dot.dataset.s=netz?'on':'off';
   const sub=Cam.lost?'Halte das Schloss gedrückt und tippe auf „Kamera neu starten“. Am anderen Gerät geht es auch.':!armed?'Tippe auf „Einrichtung“ und übernimm die leere Scheibe.'
-    :!netz?'Keine Verbindung zum Spielgerät. '+(D.conn!=='on'?'Prüfe hier das Internet.':'Ist die App dort offen?')
+    :g==='steht'?'Halte das Schloss gedrückt und tippe auf „Kamera neu starten“.'
+    :g==='netz'?'Keine Verbindung zum Spielgerät. '+(D.conn!=='on'?'Prüfe hier das Internet.':'Ist die App dort offen?')
     :z==='zieh'?D.frage?'Ist die Scheibe leer? Antworte am anderen Gerät oder entsperre hier.':D.wst==='voll'&&!D.tu?.f?'Es stecken noch Pfeile. Zieh sie, dann geht es los.':'Danach geht es weiter.'
-    :z==='sucht'?'Lass die Scheibe kurz frei.':z==='hilfe'?D.wst==='shift'?'Das Handy hat sich bewegt. Stell es fest hin und tippe auf „Einrichtung“.':D.wst==='blocked'?'Etwas verdeckt die Scheibe.':'Das Bild ist unruhig. Steht das Handy fest?'
+    :z==='sucht'||g==='init'?'Lass die Scheibe kurz frei.':z==='achtung'?'Steht jemand davor? Sonst schau nach, ob das Handy noch richtig steht.':z==='hilfe'?D.wst==='shift'?'Das Handy hat sich bewegt. Stell es fest hin und tippe auf „Einrichtung“.':D.wst==='blocked'?'Etwas verdeckt die Scheibe.':'Das Bild ist unruhig. Steht das Handy fest?'
     :z==='dunkel'||z==='finster'?'Eine Lampe auf die Scheibe hilft.':D.gate==='play'?'Deine Pfeile zählen.':D.gate==='bot'?'Der Gegner ist dran.':'Starte das Spiel am anderen Gerät.';
   const lg=$('clDLog'),nl=window.CamLog?.liste().length||window.CamLog?.fixes()||0;if(lg){lg.hidden=!nl;lg.textContent=`Spiel verschicken (${nl})`}
-  run.dataset.z=z;const ic=$('clDZ');if(ic.dataset.z!==z){ic.dataset.z=z;ic.innerHTML=KamZ.Z[z].i}$('clDBig').textContent=KamZ.Z[z].wort;$('clDSub').textContent=sub;
+  run.dataset.z=z;const ic=$('clDZ');if(ic.dataset.z!==z){ic.dataset.z=z;ic.innerHTML=KamZ.Z[z].i}$('clDBig').textContent=KamZ.wort(z,g);$('clDSub').textContent=sub;
   $('clDDarts').innerHTML=[0,1,2].map(i=>{const d=devDarts()[i];return`<span class="${d?'has':window.Steckt?.art(i)||''}">${d?esc(d):'·'}</span>`}).join('')}
 // Sperre: alles Antippen wird geschluckt, nur langes Drücken (1,5 s) entsperrt; nach 20 s ohne Bedienung sperrt sie sich wieder
 let holdT=0,holdA=0;

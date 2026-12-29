@@ -1,7 +1,7 @@
 /* 180's – Kamera-Zustand als Fläche: Farbe und Zeichen sagen es aus zwei Metern, das Wort steht dabei (js/kamzeichen.js) */
 #camPill[data-z],#kamKl,.cl-run{--kz:var(--b-surface);--kt:#fff}
 :is(#camPill,#kamKl,.cl-run):is([data-z=bereit],[data-z=sieht]){--kz:var(--b-green)}
-:is(#camPill,#kamKl,.cl-run):is([data-z=zieh],[data-z=dunkel],[data-z=finster]){--kz:var(--k-gelb);--kt:var(--k-tinte)}
+:is(#camPill,#kamKl,.cl-run):is([data-z=zieh],[data-z=dunkel],[data-z=finster],[data-z=achtung]){--kz:var(--k-gelb);--kt:var(--k-tinte)}
 :is(#camPill,#kamKl,.cl-run)[data-z=hilfe]{--kz:var(--b-red)}
 :is(#camPill,#kamKl,.cl-run)[data-z=sucht]{--kz:var(--k-himmel);--kt:var(--k-tinte)}
 #camPill[data-z]{background:var(--kz);border-color:var(--kz);color:var(--kt)}
@@ -35,9 +35,9 @@ body.playing:has(#play,.kt-w) #camPill[data-z] svg{width:30px;height:30px}
 .cl-run #clDZ svg{width:62%;height:62%;display:block}
 .cl-run #clDBig{color:#fff;font-size:clamp(44px,13vw,96px);line-height:1.02;text-wrap:balance}
 .cl-run .cl-big small{font-size:20px;line-height:1.35;color:#fff}
-.cl-run:is([data-z=zieh],[data-z=hilfe]) .cl-big{background:var(--kz)}
-.cl-run:is([data-z=zieh],[data-z=hilfe]) :is(#clDBig,.cl-big small){color:var(--kt)}
-.cl-run:is([data-z=zieh],[data-z=hilfe]) #clDZ{background:var(--kt);color:var(--kz)}
+.cl-run:is([data-z=zieh],[data-z=achtung],[data-z=hilfe]) .cl-big{background:var(--kz)}
+.cl-run:is([data-z=zieh],[data-z=achtung],[data-z=hilfe]) :is(#clDBig,.cl-big small){color:var(--kt)}
+.cl-run:is([data-z=zieh],[data-z=achtung],[data-z=hilfe]) #clDZ{background:var(--kt);color:var(--kz)}
 @media (max-height:500px){.cl-run .cl-big{flex-direction:row;flex-wrap:wrap;gap:8px 20px}.cl-run #clDZ{width:22vh}.cl-run #clDBig{font-size:40px}.cl-run .cl-big small{max-width:none;flex-basis:100%;font-size:17px}}
 /* Kleine Handys hochkant: Zeichen und Wort kleiner, sonst liegt das Schloss auf den Pfeilfeldern */
 @media (orientation:portrait) and (max-height:640px){.cl-run .cl-big{gap:10px;padding:12px}.cl-run #clDZ{width:15vh}.cl-run #clDBig{font-size:36px}.cl-run .cl-big small{font-size:17px}}

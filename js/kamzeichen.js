@@ -1,5 +1,6 @@
 /* 180's – Ein Kamera-Zustand, ein Wort, eine Farbe, ein Zeichen. Gilt am Spielgerät (Schild oben, js/camlicht.js) und am Kamera-Handy (js/camlink.js) gleich.
-   bereit: grün, wartet auf den nächsten Wurf. sieht: grün, zählt gerade mit. zieh: gelb, Pfeile raus. hilfe: rot, sie zählt nicht und jemand muss etwas tun. dunkel, finster: gelb, sie zählt noch, das Licht reicht aber nicht. sucht: blau, gleich so weit.
+   bereit: grün, wartet auf den nächsten Wurf. sieht: grün, zählt gerade mit. zieh: gelb, Pfeile raus. hilfe: rot, sie zählt nicht und jemand muss etwas tun. achtung: gelb, sie sieht gerade nichts, das kann sich aber von selbst erledigen.
+   Bei hilfe und achtung steht statt eines festen Wortes der Grund auf dem Schild (GRUND), an beiden Geräten derselbe. dunkel, finster: gelb, sie zählt noch, das Licht reicht aber nicht. sucht: blau, gleich so weit.
    Kurzes Wackeln oder eine Hand vor der Scheibe ändert nichts: Hilfe kommt erst, wenn es wirklich anhält. */
 window.KamZ=(()=>{
 const I=(p,w=2.6)=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
@@ -11,20 +12,43 @@ const Z={
   dunkel:{wort:'Kamera etwas dunkel',f:'gelb',i:LAMPE},
   finster:{wort:'Zu dunkel',f:'gelb',i:LAMPE},
   sucht:{wort:'Kamera sucht',f:'blau',i:I('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5"/>')},
-  hilfe:{wort:'Kamera braucht Hilfe',f:'rot',i:I('<path d="M12 4v10"/><path d="M12 19.6v.01"/>',4)}};
+  achtung:{wort:'Kamera prüfen',f:'gelb',i:I('<path d="M12 4v10"/><path d="M12 19.6v.01"/>',4)},
+  hilfe:{wort:'Kamera prüfen',f:'rot',i:I('<path d="M12 4v10"/><path d="M12 19.6v.01"/>',4)}};
+const GRUND={blocked:'Scheibe verdeckt',shift:'Handy verrutscht',move:'Bild unruhig',init:'Keine leere Scheibe',netz:'Keine Verbindung',steht:'Bild steht still',aus:'Kamera ist aus',neu:'Kamera einrichten'};
+// Grund aus der Lage der Ampel (js/camlicht.js)
+const AUS={'verdeckt':'blocked','verrutscht':'shift','unruhig':'move','sucht die Scheibe':'init','kein Netz':'netz','getrennt':'netz','antwortet nicht':'netz','Bild steht':'steht','ausgefallen':'aus','einrichten':'neu'};
+const art=l=>l&&AUS[l.kurz]||'';
+const wort=(z,g)=>(z==='hilfe'||z==='achtung')&&GRUND[g]||Z[z].wort;
 const GEDULD={blocked:6000,move:9000,shift:2500};
-const text=z=>`<i>${Z[z].i}</i><span>${Z[z].wort}</span>`;
+// Stecken Pfeile und die Scheibe ist nicht zu sehen, steht fast immer jemand davor und zieht. Ob das Handy verrutscht ist, weiß die Kamera dann noch nicht:
+// Gemeldet wird genauso früh, aber gelb. Rot wird es erst, wenn es LANG anhält
+const LANG=20000,davor=g=>g==='blocked'||g==='shift'||g==='move';
+const nenne=(z,g,steckt)=>z==='achtung'&&steckt&&g==='shift'?'blocked':g;
+const text=(z,g)=>`<i>${Z[z].i}</i><span>${wort(z,g)}</span>`;
 // Sonst wäre es grün. licht: Stufe vom Licht-Check, bleibt gelb, bis es wieder reicht, auch ohne Balken und beim Zug des Gegners
 // In der Übung „Schwarze Pfeile, wenig Licht“ ist wenig Licht gewollt, da bleibt es grün (KiTraining.dunkel, am Kamera-Handy kt 2)
 const gut=(z,licht)=>licht>1?'finster':licht>0?'dunkel':z;
-// Spielgerät. l: Lage der Ampel, ms: wie lange sie schon so ist
-function spiel(l,ms,licht){if(!l)return null;const kt=window.KiTraining?.lage(),s=!!G&&view==='game'&&G.over===null&&!!human(),ruhig=gut(s||kt?'sieht':'bereit',window.KiTraining?.dunkel()?0:licht);
-  if(l.f==='rot')return ms>=Math.min(l.warte,2500)?'hilfe':ruhig;
+// Spielgerät. l: Lage der Ampel, ms: wie lange sie schon so ist, steckt: Es stecken Pfeile
+function spiel(l,ms,licht,steckt){if(!l)return null;const kt=window.KiTraining?.lage(),s=!!G&&view==='game'&&G.over===null&&!!human(),ruhig=gut(s||kt?'sieht':'bereit',window.KiTraining?.dunkel()?0:licht);
+  // Ein kurzes Loch in der Verbindung schließt sich meist von selbst, kein Pfeil geht dabei verloren: erst gelb, rot mit dem Balken
+  if(l.f==='rot')return ms>=l.warte?'hilfe':ms>=2500?'achtung':ruhig;
+  if(davor(art(l))&&ms>=LANG)return'hilfe';
   if(l.kurz==='Pfeile ziehen'||kt==='ziehen'||s&&judge().done)return'zieh';
   if(l.f==='gruen'||!l.warte)return ruhig;   // ohne Wartezeit: Akku fast leer, sie zählt aber noch. Der Balken sagt, was hilft
-  if(l.warte<1e8&&ms>=l.warte)return'hilfe';
+  if(l.warte<1e8&&ms>=l.warte)return steckt&&davor(art(l))?'achtung':'hilfe';
   return/^(einrichten|verbindet)/.test(l.kurz)||(s||kt)&&/^sucht/.test(l.kurz)?'sucht':ruhig}
-// Kamera-Handy. o: {lost,armed,netz,w,ms,gate,fertig,licht}
-function handy(o){if(o.lost||!o.armed||!o.netz)return'hilfe';if(o.w==='pull'||o.w==='voll'||o.fertig)return'zieh';if(o.w==='init'&&o.gate==='play')return'sucht';
-  if(o.w in GEDULD&&o.ms>=GEDULD[o.w])return'hilfe';return gut(o.gate==='play'?'sieht':'bereit',o.licht)}
-return{Z,text,spiel,handy}})();
+// Kamera-Handy: [Zustand, Grund]. o: {lost,steht,armed,netz,netzMs,ab,w,ms,gate,fertig,steckt,licht,dunkelOk}. netzMs: wie lange die Verbindung schon weg ist, ab: Sie kommt nicht von selbst wieder
+function handy(o){if(o.lost)return['hilfe','aus'];if(!o.armed)return['hilfe','neu'];if(o.steht)return['hilfe','steht'];
+  const n=o.netz?0:o.netzMs??1e9;if(n>=4000||!o.netz&&o.ab)return['hilfe','netz'];if(n>=2500)return['achtung','netz'];
+  // Ohne eigenen Wurf sieht sie nicht hin, der letzte Zustand bleibt dann nur stehen
+  const da=o.w in GEDULD&&o.ms>=GEDULD[o.w]&&(o.gate==='play'||o.w==='shift')&&!(o.w==='move'&&o.licht>0);
+  if(da&&o.ms>=LANG)return['hilfe',o.w];
+  if(o.w==='pull'||o.w==='voll'||o.fertig)return['zieh'];if(o.w==='init'&&o.gate==='play')return o.ms>=9000?['hilfe','init']:['sucht'];
+  if(da)return o.steckt?['achtung',nenne('achtung',o.w,true)]:['hilfe',o.w];return[gut(o.gate==='play'?'sieht':'bereit',o.dunkelOk?0:o.licht)]}
+// Die letzten Meldungen bleiben auf diesem Gerät: Zeit, Grund, Farbe, Dauer in Sekunden (null: App ging vorher zu). Sie gehen nur mit „Spiel verschicken“ raus (js/camlog.js)
+let auf=null,aufT=0;
+function merk(z,g){const da=z==='hilfe'||z==='achtung',gr=da?g||'':null;if(auf&&auf.g===gr){if(z==='hilfe'&&auf.f!=='rot'){auf.f='rot';sicher()}return}
+  if(!da&&!auf)return;if(auf){auf.d=Math.round((Date.now()-aufT)/100)/10;sicher();auf=null}
+  if(da){aufT=Date.now();auf={t:aufT,g:gr,f:Z[z].f,d:null,am:window.CamLink?.dev?'kamera':'spiel',...(typeof G!=='undefined'&&G&&view==='game'?{im:1}:{})};sicher()}}
+function sicher(){try{const l=store.get('kamMeld',[]).filter(x=>x.t!==auf.t);l.push(auf);store.set('kamMeld',l.slice(-60))}catch(e){console.warn(e)}}
+return{Z,GRUND,LANG,text,wort,art,davor,nenne,spiel,handy,merk,meldungen:()=>store.get('kamMeld',[])}})();
