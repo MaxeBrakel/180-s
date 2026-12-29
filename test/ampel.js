@@ -42,11 +42,11 @@ let bad=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FAIL ')+t);if(!c)bad++},n
   await cam(st('ready'));let s=await S();ok(s.p==='Kamera sieht zu'&&s.f==='gruen'&&!s.b,'grün: '+s.p);await pic('gruen');
   await cam(st('pull'));s=await S();ok(s.p==='Pfeile ziehen'&&!s.b,'gelb: '+s.p);
   await cam(st('blocked'));await nap(1500);s=await S();ok(s.f==='gruen'&&!s.b,'kurz verdeckt: nichts flackert');
-  await cam({...st('ready'),peer:false});await nap(1000);ok(!(await S()).b,'kurzer Aussetzer meldet noch nichts');ok(await bis(()=>/nicht da/.test(document.getElementById('camAlarm')?.innerText||''),4000),'weg: Balken');await nap(500);await pic('rot');s=await S();ok(s.f==='rot'&&(await E(()=>__s.filter(k=>k==='camweg').length))===1,'rot mit einem Ton: '+s.b);
+  await cam({...st('ready'),peer:false});await nap(1000);ok(!(await S()).b,'kurzer Aussetzer meldet noch nichts');ok(await bis(()=>/Schau nach dem Kamera-Handy/.test(document.getElementById('camAlarm')?.innerText||''),4000),'weg: Balken');await nap(500);await pic('rot');s=await S();ok(s.f==='rot'&&(await E(()=>__s.filter(k=>k==='camweg').length))===1,'rot mit einem Ton: '+s.b);
   await cam({peer:true});await nap(600);s=await S();ok(/läuft wieder/.test(s.b),'Rückkehr: '+s.b);await pic('wieder');await nap(3000);ok(!(await S()).b,'Balken verschwindet von selbst');
-  await cam({stT:Date.now()-12000,auf:0});await nap(500);ok(/antwortet nicht/.test((await S()).b),'verbunden, aber stumm: Balken');
-  await cam({...st('ready',{steht:1}),stT:Date.now()+1e7});await nap(500);ok(/steht still/.test((await S()).b),'eingefrorenes Bild: Balken');
-  await cam(st('ready',{lost:true}));await nap(1200);ok(/ausgefallen/.test((await S()).b),'Kamera aus: Balken');await p.click('#camAlarm .x');await nap(900);ok(!(await S()).b&&(await S()).f==='rot','geschlossen, Schild bleibt rot');
+  await cam({stT:Date.now()-12000,auf:0});await nap(500);ok(/Schau nach dem Kamera-Handy/.test((await S()).b),'verbunden, aber stumm: Balken');
+  await cam({...st('ready',{steht:1}),stT:Date.now()+1e7});await nap(500);ok(/Starte die Kamera neu/.test((await S()).b),'eingefrorenes Bild: Balken');
+  await cam(st('ready',{lost:true}));await nap(1200);ok(/Starte die Kamera neu/.test((await S()).b),'Kamera aus: Balken');await p.click('#camAlarm .x');await nap(900);ok(!(await S()).b&&(await S()).f==='rot','geschlossen, Schild bleibt rot');
   await cam(st('ready',{akku:15}));await nap(500);ok(/15 Prozent/.test((await S()).b),'Akku fast leer');await pic('akku');
   // Licht-Check mit Kamera-Handy: ein Hinweis mit Pegel, dann „reicht“, nie im Weg
   await cam(st('ready',{licht:[0,1],dunkel:0}));await nap(500);await cam(st('ready',{licht:[1,.45],dunkel:0}));await nap(900);s=await S();const B=()=>E(()=>Math.round(document.querySelector('#camAlarm .li-b>i')?.getBoundingClientRect().width/document.querySelector('#camAlarm .li-b')?.getBoundingClientRect().width*100)||0);

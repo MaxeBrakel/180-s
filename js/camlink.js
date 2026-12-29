@@ -250,9 +250,9 @@ function devUi(){if(!DEV)return;drawPill();
   const[z,g]=devZ(),netz=netzDa();dot.dataset.s=netz?'on':'off';
   const sub=Cam.lost?'Halte das Schloss gedrückt und tippe auf „Kamera neu starten“. Am anderen Gerät geht es auch.':!armed?'Tippe auf „Einrichtung“ und übernimm die leere Scheibe.'
     :g==='steht'?'Halte das Schloss gedrückt und tippe auf „Kamera neu starten“.'
-    :g==='netz'?'Keine Verbindung zum Spielgerät. '+(D.conn!=='on'?'Prüfe hier das Internet.':'Ist die App dort offen?')
+    :g==='netz'?D.conn!=='on'?'Prüfe hier das Internet.':'Ist die App am Spielgerät offen?'
     :z==='zieh'?D.frage?'Ist die Scheibe leer? Antworte am anderen Gerät oder entsperre hier.':D.wst==='voll'&&!D.tu?.f?'Es stecken noch Pfeile. Zieh sie, dann geht es los.':'Danach geht es weiter.'
-    :z==='sucht'||g==='init'?'Lass die Scheibe kurz frei.':z==='achtung'?'Steht jemand davor? Sonst schau nach, ob das Handy noch richtig steht.':z==='hilfe'?D.wst==='shift'?'Das Handy hat sich bewegt. Stell es fest hin und tippe auf „Einrichtung“.':D.wst==='blocked'?'Etwas verdeckt die Scheibe.':'Das Bild ist unruhig. Steht das Handy fest?'
+    :z==='sucht'||g==='init'?'Lass die Scheibe kurz frei.':z==='achtung'?'Steht jemand davor? Sonst schau nach, ob das Handy noch richtig steht.':z==='hilfe'?D.wst==='shift'?'Stell es fest hin und tippe auf „Einrichtung“.':D.wst==='blocked'?'Geh kurz aus dem Bild, dann geht es weiter.':'Stell das Handy fest hin.'
     :z==='dunkel'||z==='finster'?'Eine Lampe auf die Scheibe hilft.':D.gate==='play'?'Deine Pfeile zählen.':D.gate==='bot'?'Der Gegner ist dran.':'Starte das Spiel am anderen Gerät.';
   const lg=$('clDLog'),nl=window.CamLog?.liste().length||window.CamLog?.fixes()||0;if(lg){lg.hidden=!nl;lg.textContent=`Spiel verschicken (${nl})`}
   run.dataset.z=z;const ic=$('clDZ');if(ic.dataset.z!==z){ic.dataset.z=z;ic.innerHTML=KamZ.Z[z].i}$('clDBig').textContent=KamZ.wort(z,g);$('clDSub').textContent=sub;

@@ -22,7 +22,8 @@ const wort=(z,g)=>(z==='hilfe'||z==='achtung')&&GRUND[g]||Z[z].wort;
 const GEDULD={blocked:6000,move:9000,shift:2500};
 // Stecken Pfeile und die Scheibe ist nicht zu sehen, steht fast immer jemand davor und zieht. Ob das Handy verrutscht ist, weiß die Kamera dann noch nicht:
 // Gemeldet wird genauso früh, aber gelb. Rot wird es erst, wenn es LANG anhält
-const LANG=20000,davor=g=>g==='blocked'||g==='shift'||g==='move';
+// Sind alle Pfeile geworfen, wird erst einmal gezogen: Vor ZIEHEN sagt sie dann gar nichts
+const LANG=20000,ZIEHEN=8000,davor=g=>g==='blocked'||g==='shift'||g==='move';
 const nenne=(z,g,steckt)=>z==='achtung'&&steckt&&g==='shift'?'blocked':g;
 const text=(z,g)=>`<i>${Z[z].i}</i><span>${wort(z,g)}</span>`;
 // Sonst wäre es grün. licht: Stufe vom Licht-Check, bleibt gelb, bis es wieder reicht, auch ohne Balken und beim Zug des Gegners
@@ -33,7 +34,8 @@ function spiel(l,ms,licht,steckt){if(!l)return null;const kt=window.KiTraining?.
   // Ein kurzes Loch in der Verbindung schließt sich meist von selbst, kein Pfeil geht dabei verloren: erst gelb, rot mit dem Balken
   if(l.f==='rot')return ms>=l.warte?'hilfe':ms>=2500?'achtung':ruhig;
   if(davor(art(l))&&ms>=LANG)return'hilfe';
-  if(l.kurz==='Pfeile ziehen'||kt==='ziehen'||s&&judge().done)return'zieh';
+  const fertig=kt==='ziehen'||s&&judge().done;if(fertig&&davor(art(l))&&ms>=Math.max(ZIEHEN,l.warte))return'achtung';
+  if(l.kurz==='Pfeile ziehen'||fertig)return'zieh';
   if(l.f==='gruen'||!l.warte)return ruhig;   // ohne Wartezeit: Akku fast leer, sie zählt aber noch. Der Balken sagt, was hilft
   if(l.warte<1e8&&ms>=l.warte)return steckt&&davor(art(l))?'achtung':'hilfe';
   return/^(einrichten|verbindet)/.test(l.kurz)||(s||kt)&&/^sucht/.test(l.kurz)?'sucht':ruhig}
@@ -42,7 +44,7 @@ function handy(o){if(o.lost)return['hilfe','aus'];if(!o.armed)return['hilfe','ne
   const n=o.netz?0:o.netzMs??1e9;if(n>=4000||!o.netz&&o.ab)return['hilfe','netz'];if(n>=2500)return['achtung','netz'];
   // Ohne eigenen Wurf sieht sie nicht hin, der letzte Zustand bleibt dann nur stehen
   const da=o.w in GEDULD&&o.ms>=GEDULD[o.w]&&(o.gate==='play'||o.w==='shift')&&!(o.w==='move'&&o.licht>0);
-  if(da&&o.ms>=LANG)return['hilfe',o.w];
+  if(da&&o.ms>=LANG)return['hilfe',o.w];if(da&&o.fertig&&o.ms>=ZIEHEN)return['achtung',nenne('achtung',o.w,true)];
   if(o.w==='pull'||o.w==='voll'||o.fertig)return['zieh'];if(o.w==='init'&&o.gate==='play')return o.ms>=9000?['hilfe','init']:['sucht'];
   if(da)return o.steckt?['achtung',nenne('achtung',o.w,true)]:['hilfe',o.w];return[gut(o.gate==='play'?'sieht':'bereit',o.dunkelOk?0:o.licht)]}
 // Die letzten Meldungen bleiben auf diesem Gerät: Zeit, Grund, Farbe, Dauer in Sekunden (null: App ging vorher zu). Sie gehen nur mit „Spiel verschicken“ raus (js/camlog.js)
@@ -51,4 +53,4 @@ function merk(z,g){const da=z==='hilfe'||z==='achtung',gr=da?g||'':null;if(auf&&
   if(!da&&!auf)return;if(auf){auf.d=Math.round((Date.now()-aufT)/100)/10;sicher();auf=null}
   if(da){aufT=Date.now();auf={t:aufT,g:gr,f:Z[z].f,d:null,am:window.CamLink?.dev?'kamera':'spiel',...(typeof G!=='undefined'&&G&&view==='game'?{im:1}:{})};sicher()}}
 function sicher(){try{const l=store.get('kamMeld',[]).filter(x=>x.t!==auf.t);l.push(auf);store.set('kamMeld',l.slice(-60))}catch(e){console.warn(e)}}
-return{Z,GRUND,LANG,text,wort,art,davor,nenne,spiel,handy,merk,meldungen:()=>store.get('kamMeld',[])}})();
+return{Z,GRUND,LANG,ZIEHEN,text,wort,art,davor,nenne,spiel,handy,merk,meldungen:()=>store.get('kamMeld',[])}})();
