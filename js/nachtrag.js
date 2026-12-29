@@ -49,7 +49,7 @@ function trage(d){const a=A;schluss();if(!a||!G)return;
   saveG();window.CamLog?.nachtrag?.(a.k,l);
   if(G.over!==null){weg();return finishGame()}
   if(j.done)weg();else{A={...a,l,n};zeig()}
-  updPlay();botTick();toast(`${vorn(a.p)}<b>${esc(lab(neu))}</b> ${j.bust?'eingetragen, überworfen':'zählt'}.`,3000)}
+  updPlay();botTick()}
 // Tippt jemand auf die hervorgehobene Scheibe, gehört der Pfeil dem Vorigen
 const _throw=throwDart;throwDart=function(d,src){if(wahl&&A&&(src==='tap'||src==='key')&&sel===null)return trage(d);return _throw.apply(this,arguments)};
 const _upd=updPlay;updPlay=function(){const r=_upd.apply(this,arguments);sync();

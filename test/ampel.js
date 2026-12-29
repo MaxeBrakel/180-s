@@ -11,9 +11,12 @@ let bad=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FAIL ')+t);if(!c)bad++},n
   const spiel=(o,ps)=>E(([o,ps])=>{clearTimeout(botTimer);LegBild.weg(true);startGame('x01',{start:101,out:2,legs:3,...o},ps||[{kind:'p',pid:me().id,name:'Max'},{kind:'g',name:'Tom'}]);document.getElementById('pcStage')?.remove();document.body.classList.remove('intro')},[o,ps]);
   const wirf=(...l)=>E(l=>{for(const[n,m,c]of l)throwDart({n,m,x:0,y:100,...(c?{conf:c}:{})},c?'cam':'tap')},l),da=()=>E(()=>document.querySelector('#legBild .lb-s')?.innerText.replace(/\s+/g,' ')||'');
   const bis=async(f,ms)=>{const t=Date.now();while(Date.now()-t<ms){if(await E(f))return Date.now()-t+1;await nap(50)}return 0};
+  // Misst in der Seite selbst: wie lange nach dem letzten Jubel oder der Nahaufnahme (oder nach dem Start) der Balken kommt. Was ein ausgelasteter Rechner die Seite aufhält, wird abgezogen
+  const messe=()=>E(()=>{window.__m=new Promise(r=>{const t0=performance.now();let frei=t0,halt=0,war=t0;const i=setInterval(()=>{const t=performance.now(),da=!!document.getElementById('legBild');halt+=Math.max(0,t-war-40);war=t;
+    if(!da&&(document.getElementById('cheer')||document.getElementById('nah')||window.Nah?.laeuft())){frei=t;halt=0}if(da||t-t0>25000){clearInterval(i);r({da,ms:Math.round(t-frei-halt)})}},20)});0}),kam=()=>E(()=>__m);
   // ---- Leg-Balken ----
   await spiel({});await wirf([20,1],[1,1],[20,2]);const t1=await E(()=>judge().rem);await E(()=>next());await wirf([1,1],[1,1],[1,1]);await E(()=>next());ok(t1===40,'Rest 40');
-  await wirf([20,2]);const q=await bis(()=>!!document.getElementById('legBild'),3000);ok(q&&q<1200&&await E(()=>G.turn.length===1&&G.legLog.length===0),`Balken kommt ${q} ms nach dem Siegpfeil, noch vor dem Ziehen`);
+  await messe();await wirf([20,2]);const q=await kam();ok(q.da&&q.ms<1000&&await E(()=>G.turn.length===1&&G.legLog.length===0),`Balken kommt ${q.ms} ms nach dem Siegpfeil, noch vor dem Ziehen`);
   await nap(900);await pic('leg');ok(/Max.*1.*:.*0.*Tom/i.test(await da()),'Spielstand stimmt schon: '+await da());ok(await E(()=>/Tom wirft an/i.test(document.querySelector('#legBild .lb-a').innerText)),'richtiger Spieler wirft an');
   ok(await E(()=>/mit 4 Pfeilen/i.test(document.getElementById('legBild').innerText)),'Pfeile gezählt');
   await E(()=>next());await nap(300);ok(await E(()=>document.querySelectorAll('#legBild').length===1&&cur().name==='Tom'),'nach dem Ziehen bleibt derselbe Balken stehen, Tom ist dran');
@@ -22,9 +25,9 @@ let bad=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FAIL ')+t);if(!c)bad++},n
   // Korrektur: aus dem Siegpfeil wird eine 20
   await spiel({});await wirf([20,3],[1,1],[20,2]);await nap(200);await E(()=>{sel=2});await wirf([20,1]);await nap(1500);ok(!await da(),'korrigierter Siegpfeil: kein Balken');
   // Unsicherer Siegpfeil: erst nach der Bestätigung
-  await spiel({});await wirf([20,3],[1,1],[20,2,.4]);await nap(1200);ok(!await da(),'unsicherer Siegpfeil: Balken wartet');await E(()=>{sel=2;updPlay();ACT.okDart()});ok(await bis(()=>!!document.getElementById('legBild'),7500),'nach dem Bestätigen kommt er');
+  await spiel({});await wirf([20,3],[1,1],[20,2,.4]);await nap(1200);ok(!await da(),'unsicherer Siegpfeil: Balken wartet');await messe();await E(()=>{sel=2;updPlay();ACT.okDart()});const q2=await kam();ok(q2.da&&q2.ms<1000,`nach dem Bestätigen kommt er, ${q2.ms} ms nach dem Jubel`);
   // Schnell weitergeschaltet: kommt trotzdem
-  await spiel({});await wirf([20,3],[1,1],[20,2]);await E(()=>next());ok(await bis(()=>!!document.getElementById('legBild'),7500),'schnell auf Weiter: Balken kommt trotzdem, einmal');
+  await spiel({});await messe();await wirf([20,3],[1,1],[20,2]);await E(()=>next());const q3=await kam();ok(q3.da&&q3.ms<1000,`schnell auf Weiter: Balken kommt trotzdem, einmal, ${q3.ms} ms nach dem Jubel`);
   // Sätze
   await spiel({legs:1,sets:2});await wirf([20,1],[1,1],[20,2]);await E(()=>next());await wirf([1,1],[1,1],[1,1]);await E(()=>next());await wirf([20,2]);await bis(()=>!!document.getElementById('legBild'),3000);ok(await E(()=>/Satz für/i.test(document.getElementById('legBild')?.innerText||'')),'Satzgewinn heißt Satz');
   // Letztes Leg: kein Balken, dafür die Auswertung
