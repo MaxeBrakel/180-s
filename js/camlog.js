@@ -31,15 +31,12 @@ function unter(n,o,w,h,ab=90){const s=8,W=Math.ceil(w/s),H=Math.ceil(h/s),mk=new
   const p=18,X=Math.max(0,Math.min(...l.map(f=>f.a))-p)*s,Y=Math.max(0,Math.min(...l.map(f=>f.b))-p)*s;return{nz,bx:[X,Y,Math.min(w,(Math.max(...l.map(f=>f.c))+p)*s)-X,Math.min(h,(Math.max(...l.map(f=>f.d))+p)*s)-Y]}}
 const teil=(k,bx,g)=>{const q=document.createElement('canvas');q.width=bx[2];q.height=bx[3];q.getContext('2d').drawImage(k,-bx[0],-bx[1]);return new Promise(r=>q.toBlob(r,'image/jpeg',g))};
 const lese=b=>new Promise(r=>{const f=new FileReader;f.onload=()=>r(f.result);f.readAsDataURL(b)});
-// Gemeldet, aber gegenüber dem Bild davor hat sich kaum etwas geändert: ein kleines Stück um die gemeldete Stelle, sonst lässt sich später nicht klären, was die Kamera gelesen hat. Die Stelle darf knapp neben dem Brett liegen (gesehen: 230 mm, der Pfeil steckte im Double), das Stück selbst reicht nie über das Brett hinaus
-function fleck(v,q){if(q.k!=='pfeil'||q.x==null||!(Math.hypot(q.x,q.y)<=260))return null;const H=Vision.homog(Vision.ref,v.pts);if(!H)return null;const m=(x,y)=>{const p=Vision.map(H,x,y);return[p[0]-v.box[0],p[1]-v.box[1]]},K=[...Array(24)].map((_,i)=>m(226*Math.sin(i*Math.PI/12),226*Math.cos(i*Math.PI/12))),g=(f,i)=>f(...K.map(p=>p[i]));
-  const[X,Y]=m(q.x,q.y),l=Math.max(0,g(Math.min,0),X-80),o=Math.max(0,g(Math.min,1),Y-80),r=Math.min(v.box[2]-v.box[0],g(Math.max,0),X+80),u=Math.min(v.box[3]-v.box[1],g(Math.max,1),Y+80),b=[Math.ceil(l),Math.ceil(o),Math.floor(r)-Math.ceil(l),Math.floor(u)-Math.ceil(o)];return b[2]>16&&b[3]>16?b:null}
 // Aufnahme fürs Verschicken verkleinern: ganze Fotos nach dem ersten auf den geänderten Ausschnitt kürzen
 async function schlank(v){try{const bild=u=>new Promise((r,n)=>{const i=new Image;i.onload=()=>r(i);i.onerror=n;i.src=u}),W=v.box[2]-v.box[0],H=v.box[3]-v.box[1],k=document.createElement('canvas');k.width=W;k.height=H;const x=k.getContext('2d');x.drawImage(await bild(v.leer),0,0);let o=klein(k);
     if(v.leer.length>800000)v.leer=await lese(await teil(k,[0,0,W,H],.86));
     for(const q of v.d){const i=await bild(q.b),matt=q.k==='hand'&&q.sicht!=='gut';x.drawImage(i,q.bx?q.bx[0]:0,q.bx?q.bx[1]:0);const n=klein(k);
       if(matt){if(!q.bx)q.bx=[0,0,W,H]}   // Der Pfeil ist kaum zu sehen: Dann hilft nur das ganze Bild, ein Ausschnitt läge daneben
-      else if(!q.bx||q.bx[2]*q.bx[3]>W*H*.4){const u=unter(n,o,W,H),bx=u.bx||fleck(v,q)||[0,0,16,16];if(bx[2]*bx[3]<W*H*.7){q.b=await lese(await teil(k,bx,.9));q.bx=bx}else if(q.b.length>800000)q.b=await lese(await teil(k,q.bx||(q.bx=[0,0,W,H]),.86))}o=n}
+      else if(!q.bx||q.bx[2]*q.bx[3]>W*H*.4){const u=unter(n,o,W,H),bx=u.bx||[0,0,16,16];if(bx[2]*bx[3]<W*H*.7){q.b=await lese(await teil(k,bx,.9));q.bx=bx}else if(q.b.length>800000)q.b=await lese(await teil(k,q.bx||(q.bx=[0,0,W,H]),.86))}o=n}
   }catch{}return v}
 // Drei Zahlen zum Licht: Rauschen zwischen zwei ruhigen Bildern, Helligkeit der hellen Felder und ihr Abstand zu den dunklen. Zeigt später, ab wann die Erkennung schlechter wird
 const licht=w=>{const l=w?.lichtSt,o={...(w?.nz!=null?{rau:+w.nz.toFixed(2)}:{}),...(l?{hell:Math.round(l.hell),abstand:Math.round(l.abstand)}:{}),...(window.CamTakt?.wert?{takt:CamTakt.wert}:{})};return Object.keys(o).length?o:undefined};
@@ -51,18 +48,14 @@ function shot(i,w){let v=V[V.length-1];
   // Testmodus: nur der Ausschnitt, der sich seit dem vorigen Bild geändert hat, unabhängig davon, was die Erkennung meint. Hält ein ganzes Spiel klein
   let bx=null,c=null;if(alle()){const n=klein(k),o=v.kl;v.kl=n;v.nz=0;if(o){const u=unter(n,o,k.width,k.height);v.nz=u.nz;bx=u.bx;if(bx)c=teil(k,bx,.88)}}else v.kl=klein(k);
   const r=i.k==='pfeil'&&!window.CamLink?.dev?window.KiTraining?.on()?KiTraining.letzt():REC[REC.length-1]:null,mine=r&&Date.now()-r.t<1500&&!v.d.some(q=>q.rec===r.id);
-  v.d.push({t:Date.now()-v.t,ev:window.CamLink?.dev?CamLink.devState.seq:null,rec:mine?r.id:null,k:i.k,x:i.x,y:i.y,conf:i.conf,...(i.ki?{ki:[i.ki.l,i.ki.p,i.ki.um||0]}:{}),...(i.rand?{rand:1}:{}),...(i.ms?{ms:i.ms}:{}),read:i.k==='pfeil'?(mine?r.read:gelesen(i)):null,true:null,b:jpg(k),bx,c});{const q=v.d[v.d.length-1];
-    if(i.k==='unklar'&&bw){if(Date.now()-bw.t<1500){Bl.set(bw.id,{v,q});if(Bl.size>40)Bl.delete(Bl.keys().next().value)}bw=null}
+  v.d.push({t:Date.now()-v.t,ev:window.CamLink?.dev?CamLink.devState.seq:null,rec:mine?r.id:null,k:i.k,x:i.x,y:i.y,conf:i.conf,...(i.ms?{ms:i.ms}:{}),read:i.k==='pfeil'?(mine?r.read:gelesen(i)):null,true:null,b:jpg(k),bx,c});{const q=v.d[v.d.length-1];
     // Derselbe Pfeil steht schon von Hand auf dem Zettel: Dann ist das Eingetragene die Wahrheit
     if(i.k==='pfeil'&&gleich&&Date.now()-gleich.t<1500){if(q.read!==gleich.l)q.true=gleich.l;q.art='gleich';Dp.set(gleich.id,{v,q});gleich=null}}
   window.Dienst?.wurf(v,v.d[v.d.length-1]);if(alle()){clearTimeout(v.tm);v.tm=setTimeout(()=>keep(v),2500)}}
 // Änderung eintragen. Ohne Nummer: der letzte Pfeil, den die Kamera gesehen, aber nicht gelesen hat
 function mark(id,l){for(let a=V.length-1;a>=0;a--)for(let b=V[a].d.length-1;b>=0;b--){const q=V[a].d[b];if(id!=null?q.rec===id:q.k==='unklar'&&q.true==null&&Date.now()-V[a].t<180000&&passtU(V[a],q,l)){if(q.read===l){if(q.true!=null){q.true=null;keep(V[a]);window.Dienst?.richtig(V[a],q)}return}q.true=l;q.mT=Date.now();keep(V[a]);window.Dienst?.richtig(V[a],q);return{v:V[a],q}}}}
-// Beim Üben und Einwerfen: Feld für einen nie erkannten Pfeil. id: seine Nummer dort, damit ein zweites Feld denselben trifft. l null nimmt es wieder weg
-const Bl=new Map;let bw=null;
-// Gerade nicht erkannt: Die Aufnahme dazu kommt gleich (shot). So gehört das Feld auch dann zu diesem Bild, wenn es erst nach dem nächsten Pfeil eingetragen wird
-function blindDa(id){bw={id,t:Date.now()};window.CamLink?.blindDa?.(id)}
-function blind(id,l){const h=Bl.get(id);if(!h){const n=l!=null&&mark(null,l);if(n){Bl.set(id,n);if(Bl.size>40)Bl.delete(Bl.keys().next().value)}return}
+// Beim Üben: Feld für einen nie erkannten Pfeil. id: seine Nummer dort, damit ein zweites Feld denselben trifft. l null nimmt es wieder weg
+const Bl=new Map;function blind(id,l){const h=Bl.get(id);if(!h){const n=l!=null&&mark(null,l);if(n){Bl.set(id,n);if(Bl.size>40)Bl.delete(Bl.keys().next().value)}return}
   h.q.true=l!=null&&passtU(h.v,h.q,l)?l:null;h.q.mT=Date.now();keep(h.v);window.Dienst?.richtig(h.v,h.q)}
 // Gesehen, aber nicht gelesen: Das getippte Feld gehört nur dazu, wenn dort im Bild auch etwas dazukam
 const passtU=(v,q,l)=>{try{return q.k!=='unklar'||!q.bx||dort(waechter(),v,q.bx,l)!==false}catch{return true}};
@@ -255,7 +248,7 @@ async function out(i=0){const l=i==='alle'?ready:ready?.[i]&&[ready[i]];if(!l)re
   try{if(navigator.canShare?.({files:l})){await navigator.share({files:l});ok=true}}catch(e){if(e?.name==='AbortError')return}
   if(!ok)for(const f of l){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
   if(i==='alle')ready.forEach((f,k)=>weg.add(k));else weg.add(+i);if(ready.every((f,k)=>weg.has(k)))danach()}
-window.CamLog={V,hand,geprueft,zeiten,lage,nachtrag,feldBox,gleicher:(l,id)=>{gleich={l,id,t:Date.now()}},ruhe:RG,schlank,licht,grenze:g=>{GRENZE=g},n:()=>count||L.filter(e=>e.b).length,fixes:()=>fixN(),soll,hin:()=>hin,put,hole,liste,sichern,offen:()=>liste().filter(x=>x.n&&!x.ok).length,mark,markEv,blind,blindDa,wait:()=>chain,send,list:L};
+window.CamLog={V,hand,geprueft,zeiten,lage,nachtrag,feldBox,gleicher:(l,id)=>{gleich={l,id,t:Date.now()}},ruhe:RG,schlank,licht,grenze:g=>{GRENZE=g},n:()=>count||L.filter(e=>e.b).length,fixes:()=>fixN(),soll,hin:()=>hin,put,hole,liste,sichern,offen:()=>liste().filter(x=>x.n&&!x.ok).length,mark,markEv,blind,wait:()=>chain,send,list:L};
 recount();
 ACT.camLog=()=>send();
 ACT.testspiel=()=>{SET.testspiel=SET.testspiel===false;saveS();settingsModal()};

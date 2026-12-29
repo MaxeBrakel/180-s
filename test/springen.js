@@ -4,7 +4,7 @@ const{chromium}=require('playwright');const URL=process.argv[2]||'http://localho
 const STUB=`(()=>{const q=()=>{const p=Promise.resolve({data:[],error:null});const o=new Proxy(function(){},{get:(t,k)=>k==='then'?p.then.bind(p):()=>o});return o};
 window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>{},signOut:async()=>{}},rpc:async()=>({data:null,error:null}),from:()=>q(),
  channel:()=>{const c={on(){return c},subscribe(f){setTimeout(()=>f&&f('SUBSCRIBED'),30);return c},unsubscribe(){},send:async()=>'ok',track:async()=>'ok',untrack:async()=>{},presenceState:()=>({})};return c},removeChannel(){}})}})()`;
-const TABU=/^(esave|delprof|cOut|cWipe|camPill|tab|navInstall|onShare|voicePick|pcShare|share)$/;
+const TABU=/^(esave|delprof|cOut|cWipe|camPill|tab|navInstall|onShare|pcShare|share)$/;
 const TEILE=[['home'],['play'],['train'],['shop'],['profile'],['online','raum'],['tour'],['summary']];
 (async()=>{const b=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});let fehler=[],zahl=0;
 async function lauf(nr){

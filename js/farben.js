@@ -76,9 +76,7 @@ vShop=function(){const h=_s.apply(this,arguments);try{const c=teil(h),s=c.queryS
 const _erg=vSummary;
 vSummary=function(){const h=_erg.apply(this,arguments);try{const c=teil(h),w=c.querySelector('.wrap'),k=[...c.querySelectorAll('.grid2>.btn-acc')].find(b=>['again','tour'].includes(b.dataset.act));if(!w||!k)return h;
     const l=document.createElement('div'),t=k.dataset.act==='tour';l.className='sp-los';l.innerHTML=`<p class="sp-was"><b>${t?'Weiter im Turnier':'Noch eine Runde?'}</b><small>${t?'Tabelle und nächstes Spiel':G.ps.length>1?'Gleiche Spieler, gleiche Regeln':'Gleiches Spiel noch einmal'}</small></p>`;
-    w.classList.add('fa-erg');k.removeAttribute('style');
-    // Nach einer Übung nennt der Coach den nächsten Schritt (js/schritt.js)
-    const s=!t&&window.Schritt?.leiste(G);if(s){k.remove();l.classList.add('cs-bar');l.innerHTML=s}else l.append(k);w.append(l);const d=document.createElement('div');d.append(c);return d.innerHTML}catch(e){console.warn('Ergebnis',e);return h}};
+    w.classList.add('fa-erg');k.removeAttribute('style');l.append(k);w.append(l);const d=document.createElement('div');d.append(c);return d.innerHTML}catch(e){console.warn('Ergebnis',e);return h}};
 
 /* ---------- Aufstieg: Karte über der unteren Leiste, gleiche Bildsprache wie der Balken beim Leg-Gewinn ---------- */
 // Das Ergebnis wird manchmal neu gezeichnet (Figuren fertig, Antwort vom Server). Die Karte liegt darum außerhalb und läuft weiter. Gefeiert wird je Spiel nur einmal
@@ -124,7 +122,7 @@ addEventListener('resize',()=>{if(LV.el)lkSetz(steiger())});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&LV.el)lkWeg()});
 
 /* ---------- Einstellungen in Klappen ---------- */
-const GR=[['Ton und Ansage',['tonTest','voice','callerPick','voicePick','volPick','sfx','tonLaut']],['Kamera',['mini','nah','onBild','ggSehenAn','camLog','testspiel','sammel']],['Im Spiel',['padtogS','wegeArt','cheer','intro','warm','clock','tipreset']],['App und Daten',['navHow','backup','restore','dienstAus','delprof']]];
+const GR=[['Ton und Ansage',['tonTest','voice','callerPick','volPick','sfx','tonLaut']],['Kamera',['mini','nah','onBild','ggSehenAn','camLog','testspiel','sammel']],['Im Spiel',['padtogS','wegeArt','cheer','intro','warm','clock','tipreset']],['App und Daten',['navHow','backup','restore','dienstAus','delprof']]];
 // Vier Klappen, Ton und Kamera zuerst. Rechts steht, was gerade gilt. Offen bleibt offen, bis die App neu geladen wird (AUF merkt es sich)
 const GS=(t,da)=>({'Ton und Ansage':()=>SET.voice?SET.sfx?'An':'Nur Ansage':SET.sfx?'Nur Geräusche':'Aus','Kamera':()=>da('sammel')?'Spenden '+(da('sammel').querySelector(':scope>.chip').textContent==='An'?'an':'aus'):'Livebild '+(SET.mini?'an':'aus'),'Im Spiel':()=>SET.clock?`Wurfuhr ${SET.clock} s`:'Wurfuhr aus','App und Daten':()=>da('dienstAus')?'Würfe teilen an':'Sicherung'})[t]?.()||'';
 const _e=settingsModal;

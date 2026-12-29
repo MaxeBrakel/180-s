@@ -1,4 +1,4 @@
-/* 180's – Caller-Studio: eigene Stimme statt Computerstimme.
+/* 180's – Caller-Studio: eigene Stimme statt George.
    Man nimmt kurze Clips auf (Ansagen + Zahl-Bausteine), die App setzt daraus jede Punktzahl zusammen:
    141 = hundert · ein · und · vierzig. Ganze Zahlen (z. B. 100, 140) kann man zusätzlich am Stück aufnehmen.
    Alles bleibt auf dem Gerät (IndexedDB), nichts wird hochgeladen. */
@@ -39,12 +39,12 @@ function playSeq(ids,queue){
   let a;try{a=actx();if(a.state==='suspended')a.resume().catch?.(()=>{})}catch{return false}
   const now=a.currentTime;
   // Anschluss-Ansage (z. B. „du brauchst“ nach der Punktzahl) hinten anstellen – alles andere bricht die laufende ab
-  let t=now+.02;if(queue&&cur.length&&curEnd>now&&curEnd-now<4)t=curEnd+.12;else stop();
+  let t=now+.02;if(queue&&cur.length&&curEnd>now)t=curEnd+.12;else stop();
   const g=a.createGain();g.gain.value=SET.vol??1;g.connect(a.destination);
   const srcs=[];for(const c of parts){const s=a.createBufferSource();s.buffer=buf(c);s.connect(g);s.start(t);srcs.push(s);t+=s.buffer.duration+.015}
-  cur=cur.concat(srcs);curEnd=t;return true}
+  cur=cur.concat(srcs);curEnd=sprEnd=t;return true}
 // Zahl in Bausteine zerlegen
-// parts: Bausteine ohne Rücksicht auf vorhandene Clips (0–180); numIds: nur wenn alle Clips da sind, sonst null (→ Computerstimme)
+// parts: Bausteine ohne Rücksicht auf vorhandene Clips (0–180); numIds: nur wenn alle Clips da sind, sonst null (→ George)
 function parts(n){n=+n;if(!Number.isInteger(n)||n<0||n>180)return null;if(n===0)return['noscore'];if(n===180)return['s180'];
   const p=[];const r=n%100;if(n>=100)p.push('hundert');
   if(r===0){}else if(r<20)p.push('n'+r);else if(r%10===0)p.push('t'+r);else{const u=r%10;p.push(u===1?'ein':'n'+u,'und','t'+(r-u))}
@@ -55,14 +55,12 @@ const own=()=>SET.own&&NEED.some(k=>clips[k]);
 /* ---------- Ansagen übernehmen ---------- */
 let inScore=false;
 const _cs=callScore;callScore=function(){inScore=true;try{_cs.apply(this,arguments)}finally{inScore=false}};
-const _say=say,_hush=hush;
+const _hush=hush;
 hush=function(){stop();_hush()};
-// Fehlt ein Clip, spricht die Computerstimme – lieber gemischt als stumm. Läuft noch ein Clip, wartet sie bei Anschluss-Ansagen.
-const tts=(t,rate,pitch,queue)=>{const w=queue?left():0;if(!queue)stop();if(w>0){const g=sayGen;setTimeout(()=>{if(g===sayGen)_say(t,rate,pitch)},w*1000+80)}else _say(t,rate,pitch,queue)};
+// rate und pitch stammen von der früheren Computerstimme und wirken nicht mehr
 say=function(t,rate,pitch,queue){
-  if(thOn())return thSay(t,rate,pitch,queue);
-  if(!own())return _say(t,rate,pitch,queue);
   if(!SET.voice)return;
+  if(!own())return thSay(t,queue);
   t=String(t??'');let ids=null,m;
   if(/^Hundert-achtzig/.test(t))ids=['s180'];
   else if(/^\d+$/.test(t)){if(!inScore)return;ids=numIds(+t)}   // einzelne Pfeile sagt ein Caller nicht an
@@ -74,26 +72,24 @@ say=function(t,rate,pitch,queue){
   else if(m=t.match(/du brauchst (\d+)/)){const n=numIds(+m[1]);ids=n?['require',...n]:null}
   else if(/^Spiel gewonnen/.test(t))ids=clips.match?['gameshot','match']:['gameshot'];
   else if(/^Satz für/.test(t))ids=['set'];
-  if(!(ids&&ids.every(i=>clips[i])&&playSeq(ids,queue)))tts(t,rate,pitch,queue)};
+  if(!ids||!ids.every(i=>clips[i])){if(G)TH.leg=G.leg;return thSay(t,queue)}   // fehlt eine Aufnahme, ruft George
+  if(!queue){thTok++;playSeq(ids);return}
+  // Wartet noch eine Ansage von George aufs Laden, bleibt die Reihenfolge erhalten
+  const gen=sayGen,tok=thTok;if(!thOffen)playSeq(ids,true);else thChain=thChain.then(()=>{if(gen===sayGen&&tok===thTok)playSeq(ids,true)})};
 
-/* ---------- Fertige Stimmen: Ansagen aus audio/caller/<stimme> ----------
+/* ---------- Fertige Stimme: Ansagen aus audio/caller/george ----------
    george: englischer Caller (Kokoro 82M, Apache 2.0), erzeugt mit tools/caller_george.py. Standard.
-   thorsten: deutsch (Piper, Modell de_DE-thorsten-high, Datensatz CC0), erzeugt mit tools/caller_thorsten.py.
+   Deutsche Ansagen gibt es nicht mehr. „Caller.thorsten“ unten heißt nur noch aus Gewohnheit so, es ist der Abspieler für George.
    Läuft über denselben AudioContext, dieselbe Anschluss-Regel (queue), dieselbe Lautstärke und hush() wie die eigenen Aufnahmen.
    Beim ersten Spielstart werden alle Dateien geladen und komprimiert im Speicher gehalten, dekodiert wird erst beim Abspielen. */
-const PAKET=['george','thorsten'];
-// Gleich „version“ in beiden Manifesten, bei neuen Aufnahmen erhöhen: Alte Dateien aus dem Browserspeicher passen nicht zu neuen Zeiten
+// Gleich „version“ im Manifest, bei neuen Aufnahmen erhöhen: Alte Dateien aus dem Browserspeicher passen nicht zu neuen Zeiten
 const TH_V='?v=2';
-// Wer noch die alte Vorgabe hat, bekommt einmalig den englischen Caller. „cvE“ merkt sich, dass umgestellt ist.
-if(!SET.cvE){SET.cvE=1;if(SET.cv==='thorsten')delete SET.cv;saveS()}
-const cv=()=>SET.cv||'george';
-const TH={get base(){return`audio/caller/${this.id}/`},id:null,man:null,manP:null,ab:{},dec:new Map(),last:{},loaded:false,leg:-1};
-function thWahl(){const v=PAKET.includes(cv())?cv():'george';if(TH.id!==v)Object.assign(TH,{id:v,man:null,manP:null,ab:{},dec:new Map(),last:{},loaded:false})}
-thWahl();
-const thOn=()=>!!SET.voice&&PAKET.includes(cv())&&!own();
-const en=()=>TH.id==='george';
+// Früher gab es Thorsten und die Systemstimme. Wer sie noch eingestellt hat, bekommt George
+if(SET.cv&&SET.cv!=='own'||SET.vname){if(SET.cv!=='own')delete SET.cv;delete SET.vname;saveS()}
+const TH={base:'audio/caller/george/',id:'george',man:null,manP:null,ab:{},dec:new Map(),last:{},loaded:false,leg:-1};
+const thOn=()=>!!SET.voice&&!own();
 const p3=n=>String(n).padStart(3,'0');
-function thManifest(){const v=TH.id;return TH.manP||(TH.manP=fetch(TH.base+'manifest.json'+TH_V).then(r=>r.ok?r.json():null).catch(()=>null).then(m=>{if(TH.id!==v)return null;if(m)TH.man=m;else TH.manP=null;return m}))}
+function thManifest(){return TH.manP||(TH.manP=fetch(TH.base+'manifest.json'+TH_V).then(r=>r.ok?r.json():null).catch(()=>null).then(m=>{if(m)TH.man=m;else TH.manP=null;return m}))}
 function thName(key){const v=TH.man&&TH.man.clips[key];if(!v)return key+'.mp3';if(v.length<2)return v[0];
   let i=Math.floor(Math.random()*v.length);if(v[i]===TH.last[key])i=(i+1)%v.length;return TH.last[key]=v[i]}
 function thFile(name){const ab=TH.ab;return ab[name]||(ab[name]=fetch(TH.base+name+TH_V).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(b=>{if(!b||!b.byteLength){delete ab[name];return null}return b}))}
@@ -104,10 +100,10 @@ function thBuf(name){
   TH.dec.set(name,b);if(TH.dec.size>40)TH.dec.delete(TH.dec.keys().next().value);return b}
 // Vorladen: wichtigste Ansagen zuerst, dann Punktzahlen, dann Restwerte. Vier Downloads gleichzeitig.
 async function thPreload(){
-  if(TH.loaded)return;TH.loaded=true;const id=TH.id,m=await thManifest();if(TH.id!==id)return;if(!m){TH.loaded=false;return}
+  if(TH.loaded)return;TH.loaded=true;const m=await thManifest();if(!m){TH.loaded=false;return}
   const rank=k=>/^(leg\d*|set|match|bust|start|first|noscore|bull)$/.test(k)?0:/^s\d/.test(k)?1:k[0]==='n'?2:3;
   const files=[...new Set(Object.keys(m.clips).sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b)).flatMap(k=>m.clips[k]))];
-  let i=0;const worker=async()=>{while(i<files.length&&TH.id===id)await thFile(files[i++])};
+  let i=0;const worker=async()=>{while(i<files.length)await thFile(files[i++])};
   await Promise.all([worker(),worker(),worker(),worker()])}
 
 // Abspielen in fester Reihenfolge: eine neue Ansage bricht die laufende ab, eine Anschluss-Ansage (queue) stellt sich hinten an.
@@ -115,6 +111,7 @@ const played=[];   // für Tests und Fehlersuche
 let thTok=0,thChain=Promise.resolve();
 const _stop=stop;
 stop=function(){const n=AC?AC.currentTime:0;for(const r of played)if(r.ctx&&r.end>n){r.end=Math.max(r.start,n);r.sp=Math.min(r.sp,r.end)}_stop()};
+let thOffen=0;   // Ansagen, die noch aufs Laden warten
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // Der Hall läuft nach dem letzten Wort noch aus. Der nächste Satz beginnt kurz nach der Sprache (enden im Manifest) und darf in den Hall hinein,
 // Sprache liegt nie über Sprache. Dateien ohne Eintrag, etwa die 180 mit Publikum, laufen ganz aus.
@@ -125,19 +122,14 @@ function thSchedule(b,it){const a=actx();if(a.state==='suspended')a.resume().cat
   const g=a.createGain();g.gain.value=SET.vol??1;g.connect(a.destination);
   const s=a.createBufferSource();s.buffer=b;s.connect(g);s.start(t);cur.push(s);curEnd=Math.max(cur.length>1?curEnd:0,t+b.duration);sprEnd=t+sp;
   played.push({ctx:true,key:it.key,file:it.file,start:t,sp:t+sp,end:t+b.duration});if(played.length>300)played.shift()}
-async function thSpeak(it,gen){   // Rückfall: Computerstimme, wenn die Datei fehlt
-  const w=left();if(w>0)await wait(w*1000+80);if(gen!==sayGen)return;
-  played.push({text:it.text,at:Date.now()});_say(it.text,it.rate,it.pitch);
-  const ss=window.speechSynthesis,t0=Date.now();if(!ss)return;
-  while(Date.now()-t0<6000&&(Date.now()-t0<250||ss.speaking||ss.pending))await wait(120)}
+// Fehlt eine Datei oder kommt sie nicht in 2,5 s, bleibt es still. Das Spiel wartet nie auf eine Ansage.
 function thPlay(items,queue){
   const gen=sayGen;if(!queue){thTok++;stop()}const tok=thTok;
-  const list=items.map(it=>it.key?{...it,file:thName(it.key)}:it);
-  const bufs=list.map(it=>it.file?thBuf(it.file):Promise.resolve(null));
+  const list=items.map(it=>({...it,file:thName(it.key)})),bufs=list.map(it=>thBuf(it.file));thOffen++;
   thChain=thChain.then(async()=>{for(let i=0;i<list.length;i++){
     const b=await Promise.race([bufs[i],wait(2500).then(()=>null)]);
     if(gen!==sayGen||tok!==thTok)return;
-    if(b)thSchedule(b,list[i]);else if(list[i].text)await thSpeak(list[i],gen)}}).catch(()=>{})}
+    if(b)thSchedule(b,list[i])}}).catch(()=>{}).then(()=>{thOffen--})}
 
 // Game Shot: Leg, Satz oder Match? Wird angesagt, bevor das Leg verbucht ist.
 function shotKey(){if(!G)return'leg';const p=cur_();if(!p)return'leg';if(G.mode!=='x01')return'match';
@@ -148,28 +140,26 @@ const FIN_BOGEY=[159,162,163,165,166,168,169];
 function restKey(n){const c=TH.man&&TH.man.clips;if(c){if(c['n'+p3(n)])return'n'+p3(n);if(c['r'+p3(n)])return'r'+p3(n);return null}
   return(n>=2&&n<=170&&!FIN_BOGEY.includes(n)?'n':'r')+p3(n)}
 const EN={Daneben:'miss',Zeit:'zeit',Bereit:'ready',Geschafft:'done','Training beendet':'ende','Ton an':'ton','Zieh erst die Pfeile':'zieh','Nichts erkannt':'nix','Zu knapp, nochmal':'knapp'};
-// Texte der App in Ansagen übersetzen. Unbekannte Texte: im X01 still, sonst Computerstimme.
-function thSay(t,rate,pitch,queue){
-  t=String(t??'').trim();if(!t)return;const x01=!!G&&G.mode==='x01';let m;
-  const one=(key,text)=>thPlay([{key,text:text||t,rate,pitch}],queue);
-  if(/^Hundert-achtzig/.test(t))return one('s180',en()?'One hundred and eighty':'Hundertachtzig');
-  if(/^No score/.test(t))return one('noscore',en()?'No score':'Keine Punkte');
-  if(/^\d+$/.test(t)){const n=+t;if(inScore&&n>=0&&n<=180)return one(n?'s'+p3(n):'noscore');if(!x01){if(n>0&&TH.man?.clips['s'+p3(n)])return one('s'+p3(n));thPlay([{text:t,rate,pitch}],queue)}return}
+// Texte der App in Ansagen übersetzen. Was George nicht aufgenommen hat, bleibt still.
+function thSay(t,queue){
+  t=String(t??'').trim();if(!t)return;const x01=!!G&&G.mode==='x01',hat=k=>!TH.man||!!TH.man.clips[k];let m;
+  const one=key=>thPlay([{key}],queue);
+  if(/^Hundert-achtzig/.test(t))return one('s180');
+  if(/^No score/.test(t))return one('noscore');
+  if(/^\d+$/.test(t)){const n=+t;if(inScore&&n>=0&&n<=180)return one(n?'s'+p3(n):'noscore');if(!x01&&n>0&&n<=180&&hat('s'+p3(n)))one('s'+p3(n));return}
   if(t==='Bull')return one('bull');
-  if(/^Game on/.test(t)||G&&t===MODES[G.mode]?.name){TH.leg=G?G.leg:0;return one('start',en()?'Game on':'Spielbeginn')}
+  if(/^Game on/.test(t)||G&&t===MODES[G.mode]?.name){TH.leg=G?G.leg:0;return one('start')}
   if(/^Game shot/.test(t)||(!x01&&/ gewinnt$/.test(t))){const k=shotKey();try{sfx('leg')}catch(e){}
-    const nr=k==='leg'&&en()&&x01?'leg'+(G.ps.reduce((a,p)=>a+(p.legs||0),0)+1):k;   // „and the second leg“
-    return thPlay([{key:TH.man?.clips[nr]?nr:k,text:(en()?{leg:'Game shot and the leg',set:'Game shot and the set',match:'Game shot and the match'}:{leg:'Game Shot und das Leg',set:'Game Shot und der Satz',match:'Game Shot und das Match'})[k]}],false)}
-  if(/^Überworfen/.test(t))return one('bust',en()?'Bust':'Überworfen');
+    const nr=k==='leg'&&x01?'leg'+(G.ps.reduce((a,p)=>a+(p.legs||0),0)+1):k;   // „and the second leg“
+    return thPlay([{key:TH.man?.clips[nr]?nr:k}],false)}
+  if(/^Überworfen/.test(t))return one('bust');
   if(/^(Spiel gewonnen|Satz für)/.test(t))return;   // schon mit Game Shot angesagt
   if(x01&&G.ps.some(p=>t===p.name||t.startsWith(p.name+', du brauchst'))){
-    const items=[];if(G.leg!==TH.leg){TH.leg=G.leg;items.push({key:'first',text:en()?'Game on':'Erster Pfeil'})}
-    if(m=t.match(/du brauchst (\d+)$/)){const k=restKey(+m[1]);if(k)items.push({key:k,text:en()?(k[0]==='n'?'You require '+m[1]:m[1]+' remaining'):(k[0]==='n'?'Du brauchst ':'Noch ')+m[1]})}
-    return items.length&&thPlay(items,queue)}
+    const items=[];if(G.leg!==TH.leg){TH.leg=G.leg;items.push({key:'first'})}
+    if(m=t.match(/du brauchst (\d+)$/)){const k=restKey(+m[1]);if(k)items.push({key:k})}
+    return items.length?thPlay(items,queue):undefined}
   if(x01&&/^(Triple|Double|Daneben)/.test(t))return;   // einzelne Pfeile sagt ein Caller nicht an
-  if(en()){const k=(m=t.match(/^(Triple|Double) (\d+)$/))?(m[1]==='Triple'?'t':'d')+p3(+m[2]):EN[t.replace(/[.!]$/,'')];if(k&&(!TH.man||TH.man.clips[k]))return one(k)}
-  if(TH.man&&G&&G.ps.some(p=>t===p.name))return;   // Namen hat kein Caller aufgenommen: lieber still als eine zweite, fremde Stimme
-  thPlay([{text:t,rate,pitch}],queue)}
+  const k=(m=t.match(/^(Triple|Double) (\d+)$/))?(m[1]==='Triple'?'t':'d')+p3(+m[2]):EN[t.replace(/[.!]$/,'')];if(k&&hat(k))one(k)}
 
 /* ---------- Aufnahme ---------- */
 let rec=null,asking=false;
@@ -207,38 +197,35 @@ Object.assign(ACT,{
   callerStudio:async()=>{await ready;studio()},
   cRec:el=>record(el.dataset.id),
   cPlay:el=>playSeq([el.dataset.id]),
-  cOwn:()=>{SET.own=!SET.own;saveS();if(SET.own&&done()<NEED.length)toast('Fehlende Clips spricht die Computerstimme. Nimm sie nach und nach auf.');studio()},
+  cOwn:()=>{SET.own=!SET.own;saveS();if(SET.own&&done()<NEED.length)toast('Was noch fehlt, ruft George. Nimm es nach und nach auf.');studio()},
   cTry:el=>{const v=el.dataset.n;const ids=v[0]==='r'?['require',...(numIds(+v.slice(1))||[])]:numIds(+v);if(!ids||!playSeq(ids))toast('Dafür fehlen noch Clips.')},
   cWipe:async()=>{if(!confirm('Alle Aufnahmen löschen?'))return;for(const k of Object.keys(clips))delete clips[k];try{await tx('readwrite',s=>s.clear())}catch{}studio()}});
 const done=()=>NEED.filter(k=>clips[k]).length;
 /* ---------- Stimme wählen ---------- */
-const VOICES=[['george','George, Englisch','Ruft wie auf der großen Bühne: „Game shot, and the first leg!“ Lädt beim ersten Spiel einmal rund 4 MB.'],
-  ['thorsten','Thorsten, Deutsch','Klare deutsche Ansagen. Lädt beim ersten Spiel einmal rund 3 MB.'],
-  ['system','Systemstimme','Die Stimme deines Handys. Braucht keinen Download.'],
-  ['own','Eigene Stimme','Deine Aufnahmen aus dem Caller-Studio.']];
-const cvName=()=>own()?'Eigene Stimme':(VOICES.find(v=>v[0]===cv())||VOICES[0])[1];
+const VOICES=[['george','George, Englisch','Ruft wie auf der großen Bühne: „Game shot, and the first leg!“ Stimme künstlich erzeugt. Lädt beim ersten Spiel einmal rund 4 MB.'],
+  ['own','Eigene Stimme','Deine Aufnahmen aus dem Caller-Studio. Was fehlt, ruft George.']];
+const cvName=()=>VOICES[SET.own?1:0][1];
 function callerModal(){
-  const act=own()?'own':cv();
+  const act=SET.own?'own':'george';
   openModal(`<h2>Ansagestimme</h2><p class="soft cv-lead">Wer deine Würfe ausruft.</p>
    <div class="list cv-list" role="radiogroup" aria-label="Ansagestimme">${VOICES.map(([v,n,d])=>`<button class="li ${act===v?'on':''}" role="radio" aria-checked="${act===v}" data-act="cVoice" data-v="${v}"><div class="grow"><b>${n}</b><small>${d}</small></div><span class="cv-dot" aria-hidden="true"></span></button>`).join('')}</div>
    <h3 class="cv-h">Probe hören</h3>
-   <div class="cv-try">${[['60','s060'],['100','s100'],['140','s140'],['180','s180'],[en()?'You require 32':'Du brauchst 32','n032'],[en()?'Bust':'Überworfen','bust'],['Game Shot',en()?'leg1':'leg']].map(([l,k])=>`<button class="btn-sm" data-act="cHear" data-k="${k}" data-t="${l}">${l}</button>`).join('')}</div>
+   <div class="cv-try">${[['60','s060'],['100','s100'],['140','s140'],['180','s180'],['You require 32','n032'],['Bust','bust'],['Game Shot','leg1']].map(([l,k])=>`<button class="btn-sm" data-act="cHear" data-k="${k}" data-t="${l}">${l}</button>`).join('')}</div>
    <div class="list cv-list"><button class="li" data-act="callerStudio"><div class="grow"><b>Caller-Studio</b><small>Nimm deine eigene Stimme auf</small></div><span class="chev">${ICON('chevron-right',20)}</span></button></div>`)}
 Object.assign(ACT,{
   callerPick:()=>callerModal(),
-  cVoice:el=>{const v=el.dataset.v;sfx('tap');SET.cv=v;SET.own=v==='own';saveS();stop();thWahl();
-    if(v==='own'&&done()<NEED.length){toast('Fehlende Clips spricht die Computerstimme. Nimm sie im Caller-Studio auf.')}
-    if(PAKET.includes(v))thPreload();callerModal()},
+  cVoice:el=>{const v=el.dataset.v;sfx('tap');SET.cv=v;SET.own=v==='own';saveS();stop();
+    if(v==='own'&&done()<NEED.length){toast('Was noch fehlt, ruft George. Aufnehmen kannst du im Caller-Studio.')}
+    thPreload();callerModal()},
   cHear:el=>{const k=el.dataset.k,t=el.dataset.t;
     if(own()){const n=+t;const ids=k==='n032'?['require',...(numIds(32)||[])]:k==='bust'?['bust']:/^leg/.test(k)?['gameshot']:numIds(n);if(!ids||!playSeq(ids))toast('Dafür fehlen noch Clips.');return}
-    if(PAKET.includes(cv())){thPlay([{key:k,text:t}],false);return}
-    _say(k==='s180'?'Hundert-achtzig!':t)}});
+    thPlay([{key:k}],false)}});
 const _set=settingsModal;
 settingsModal=function(){_set();const l=document.querySelector('#modal .list');if(l)l.insertAdjacentHTML('afterbegin',`<button class="li" data-act="callerPick"><div class="grow"><b>Ansagestimme</b><small>${esc(cvName())}</small></div><span class="chev">${ICON('chevron-right',20)}</span></button>`)};
 // Ansagen laden, sobald das erste Spiel startet
 const _sg=startGame;
-startGame=function(...a){if(thOn())thPreload();return _sg.apply(this,a)};
-const _go=go;go=function(v,...a){if(v==='game'&&thOn())thPreload();return _go.call(this,v,...a)};
+startGame=function(...a){if(SET.voice)thPreload();return _sg.apply(this,a)};
+const _go=go;go=function(v,...a){if(v==='game'&&SET.voice)thPreload();return _go.call(this,v,...a)};
 
 /* ---------- Geräusche der Oberfläche ----------
    Trocken und hölzern wie ein Pfeil, der im Sisal landet. Alles synthetisch, keine Dateien.
@@ -261,7 +248,8 @@ const SFX={
 function ton(a,t,f,len){const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0008,t);g.gain.exponentialRampToValueAtTime(.4,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g).connect(a.destination);o.start(t);o.stop(t+len+.02)}
 // Geräusch und Ansage treten sich nicht auf die Füße: Die Ansage wartet das Klopfen ab. Die Töne (Kamera, Frage) warten bis 1,5 s auf das Ende der Sprache.
 const DAUER={tap:.02,hit:.1,miss:.1,leg:.27,camweg:.92,frage:.3,camda:.27};
-sfx=function(k){if(!SET.sfx)return;const f=SFX[k];if(!f)return;try{const a=actx();if(a.state==='suspended')a.resume();const n=a.currentTime;let t=n+.005;
+// „frage“ ruft den Spieler an die Kamera: kommt auch, wenn nur die Ansagen an sind
+sfx=function(k){if(!SET.sfx&&!(k==='frage'&&SET.voice))return;const f=SFX[k];if(!f)return;try{const a=actx();if(a.state==='suspended')a.resume();const n=a.currentTime;let t=n+.005;
   if(/^(cam|frage)/.test(k)&&cur.length&&sprEnd>n&&sprEnd-n<1.5)t=sprEnd+.05;
   f(a,t);sfxEnd=t+DAUER[k]}catch(e){}};
 

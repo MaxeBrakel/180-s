@@ -27,7 +27,7 @@ const ichWerfe=()=>{const b=da()&&st(),i=b&&!b.aus&&ich(b);return i&&!bot(i)?i:n
 function setz(d,cam){if(!ichWerfe())return;const b=st();if(cam&&mein&&!mein.cam)return;   // schon von Hand gesetzt: derselbe Pfeil
   mein={k:schl(b)+ich(b),d:wurf(d),cam};sfx(mein.d.weg?'miss':'hit');clearTimeout(uhr);if(cam)uhr=setTimeout(passt,4500);mal()}
 function passt(){clearTimeout(uhr);const i=ichWerfe();if(!i||!mein||mein.k!==schl(st())+i)return;const d=mein.d;mein=null;
-  if(L){L.b.w[i]=d;say(d.weg?'Daneben':Math.round(mm(d))+' Millimeter');lokal()}else OnBull.wurf(d);mal()}
+  if(L){L.b.w[i]=d;d.weg?say('Daneben'):sfx('camda');lokal()}else OnBull.wurf(d);mal()}
 
 /* ---------- Gemeinsame Scheibe ---------- */
 let botT=0,ausT=0;
@@ -69,7 +69,7 @@ function mal(){
   svg.querySelector('.marks').innerHTML=P.map(([w,f,g])=>`<line x1="0" y1="0" x2="${w.x}" y2="${-w.y}" stroke="${f}" stroke-width="${1.6*s}" stroke-dasharray="${4*s} ${3*s}"/><circle cx="${w.x}" cy="${-w.y}" r="${(g?6:4.6)*s}" fill="${f}" stroke="#000" stroke-width="${1.8*s}"/>`).join('');
   $('buL').innerHTML=(a?a.order:b.order).map(x=>{const w=b.w[x],jetzt=!a&&b.dran.includes(x);return`<div class="${a&&a.ids.includes(x)?'vorn':''}"><i style="background:${farbe(b,x)}"></i><b>${esc(name(x))}${du(x)?' <small>Du</small>':''}</b><span>${w?(L||a||du(x))?mmT(w):'Hat geworfen':jetzt?x===i||!L?'Wirft':'Danach':'Schon entschieden'}</span></div>`}).join('');
   $('buF').innerHTML=a?'':(m?`<button class="btn-acc" data-act="buOk">Passt</button>`:i?`<button data-act="buWeg">Scheibe verfehlt</button>`:!L&&OnBull.leiter()?`<button data-act="buLos">Nicht warten, auslosen</button>`:'')+`<button class="btn-ghost" data-act="buAb">${L||OnBull.leiter()?'Abbrechen':'Zum Warteraum'}</button>`;
-  if(a){const g=schl(b)+a.art;if(g!==gesagt){gesagt=g;say(a.art==='ende'?`${name(a.ids[0])} fängt an`:'Zu knapp, nochmal');if(a.art==='ende')sfx('hit')}}}
+  if(a){const g=schl(b)+a.art;if(g!==gesagt){gesagt=g;a.art==='ende'?sfx('hit'):say('Zu knapp, nochmal')}}}
 const camDa=()=>Cam.on||!!window.CamLink?.hold?.();
 document.addEventListener('click',e=>{const s=e.target.closest?.('#buB');if(!s||!ichWerfe())return;const q=s.getBoundingClientRect(),r=s.viewBox.baseVal.width/2;setz({x:((e.clientX-q.left)/q.width*2-1)*r,y:(1-(e.clientY-q.top)/q.height*2)*r},false)});
 Object.assign(ACT,{buOk:()=>passt(),buWeg:()=>{mein=null;setz(null,false)},buLos:()=>OnBull.auslosen(),

@@ -65,7 +65,7 @@ z('leg','Game shot! And the leg!','gross')
 for i,o_ in enumerate(ORD):z(f'leg{i+1}',f'Game shot! And the {o_} leg!','gross')
 z('set','Game shot! And the set!','ganz');z('match','Game shot! And the match!','ganz')
 for k,t in dict(zeit='Time!',ready='Ready.',done='Well done!',ende='Training complete.',ton='Sound on.',zieh='Please remove your darts.',nix='No dart detected.',knapp='Too close. Throw again.',miss='Missed.').items():z(k,t)
-alt=json.load(open(Z+'../thorsten/manifest.json'))['clips']
+alt=json.load(open(Z+'manifest.json'))['clips']
 c=lambda s:s[0].upper()+s[1:]
 for k in alt:
     m=re.match(r'([snr])(\d+)$',k)

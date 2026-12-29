@@ -3,7 +3,7 @@
    (von vorn gerechnet, 72 x 72 mm) und sagt für jeden Punkt, wie wahrscheinlich dort die Spitze steckt.
    Gelernt aus geprüften Würfen mit tools/ki. Die Gewichte stehen in js/ki-netz.js. */
 (function(){
-const N=96,MM=window.KINETZ_MM||.5,K=window.KI={an:true,AENDERN:.3,EINIG:.55,DRAHT:.7,ANDERS:.9,UM:.2,ms:0,n:0};
+const N=96,MM=window.KINETZ_MM||.5,K=window.KI={an:true,AENDERN:.3,EINIG:.55,DRAHT:.7,ANDERS:.9,ms:0,n:0};
 let P=null;
 function laden(){if(P||!window.KINETZ)return P;P={};for(const[k,q]of Object.entries(window.KINETZ)){const b=atob(q.w),i=new Int8Array(b.length);for(let j=0;j<i.length;j++)i[j]=b.charCodeAt(j);
   const[h,,ci,co]=q.s,w=new Float32Array(i.length);for(let j=0;j<w.length;j++)w[j]=i[j]*q.m[j%co];P[k]={h,ci,co,w,b:Float32Array.from(q.b)}}return P}
@@ -49,18 +49,12 @@ K.lies=function(cal,IA,IB,x,y,M){const w=cal.w,h=cal.h,F=new Map,L=K.BLICKE,gl=[
    Nachgefragt wird, wenn sie bei gleicher Meinung unter EINIG oder bei anderer Meinung unter ANDERS liegt (Werte an 270 fremden Würfen gemessen).
    Ändert sich im Ausschnitt fast nichts, ist die Spitze verdeckt: dann fragt die App bei anderer Meinung immer */
 K.pruef=function(t,cal,IA,IB,M){if(!K.an||!t||!IA||!IB||!laden()||!Number.isFinite(t.x))return t;const t0=performance.now();
-  try{let r=K.lies(cal,IA,IB,t.x,t.y,M),um=0;const alt=lab(hitAt(t.x,t.y));
-    // Sieht die KI hier fast sicher keine Spitze, hält die Erkennung vielleicht das Flight dafür: Links auf der Scheibe schaut die Kamera fast von hinten auf den Pfeil, beide Enden
-    // liegen dann ähnlich weit von ihr weg. Darum auch am anderen Ende nachsehen. Steckt die Spitze klar dort und auf dem Brett, gilt dieses Ende (gemessen: am Flight eines richtig gelesenen Pfeils höchstens .26).
-    // Still gezählt wird es nie: Stecken zwei Pfeile zugleich neu, kann das andere Ende auch zum zweiten gehören. Ohne Tausch hätte die App hier ebenfalls gefragt
-    if(r.p<K.UM&&!t.guess&&t.sg&&t.img){const e=Vision.map(cal.inv,t.img[0]+t.sg[2]-t.sg[0],t.img[1]+t.sg[3]-t.sg[1]),z=Number.isFinite(e[0])?K.lies(cal,IA,IB,e[0],e[1],M):r;
-      if(z.p>=.25&&z.p>r.p*4&&Math.hypot(z.x,z.y)<226){r=z;um=1;const[a,b,c,d]=t.sg;t.sg=[c,d,a,b];t.img=[t.img[0]+c-a,t.img[1]+d-b];t.ende=null}}
-    t.ki={l:r.l,p:+r.p.toFixed(2),alt,n:+r.neu.toFixed(3),...(um?{um}:{})};
-    const eins=!um&&r.l===alt,leer=r.neu<.03,war=t.conf||0;
-    if(um||!eins&&(leer?r.p>=.5:r.p>=K.AENDERN||war<.65)){t.x=r.x;t.y=r.y;t.ki.neu=1;if(Vision.map&&cal.H)t.img=Vision.map(cal.H,r.x,r.y)}
+  try{const r=K.lies(cal,IA,IB,t.x,t.y,M),alt=lab(hitAt(t.x,t.y));t.ki={l:r.l,p:+r.p.toFixed(2),alt,n:+r.neu.toFixed(3)};
+    const eins=r.l===alt,leer=r.neu<.03,war=t.conf||0;
+    if(!eins&&(leer?r.p>=.5:r.p>=K.AENDERN||war<.65)){t.x=r.x;t.y=r.y;t.ki.neu=1;if(Vision.map&&cal.H)t.img=Vision.map(cal.H,r.x,r.y)}
     // Dicht am Draht oder bei verdeckter Spitze reicht ein knappes Ja nicht: Lieber fragen als still das Nachbarfeld zählen
     const knapp=r.p<K.DRAHT&&(leer||edgeDist(t.x,t.y)<4);
-    t.conf=!um&&(eins?r.p>=K.EINIG&&!knapp:!leer&&r.p>=K.ANDERS)?Math.max(.8,eins?war:0):.5}
+    t.conf=(eins?r.p>=K.EINIG&&!knapp:!leer&&r.p>=K.ANDERS)?Math.max(.8,eins?war:0):.5}
   catch(e){K.err=String(e)}
   K.ms=performance.now()-t0;K.n++;return t};
 })();

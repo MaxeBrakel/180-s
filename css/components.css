@@ -204,7 +204,10 @@ button.li:active,.li[data-state=pressed]{background:var(--b-raise)}
 #toast div b{font-weight:800}
 /* Frage bleibt stehen, bis sie beantwortet ist */
 #leerFrage{pointer-events:auto;display:grid;gap:4px}
-#leerFrage>b{font-size:21px;line-height:1.2}
+/* Muss man von der Wurflinie lesen: Hier gibt es nur einen Ton, keine Ansage */
+#toast:has(#leerFrage){width:min(94vw,720px);max-width:none;justify-items:stretch}
+@media (orientation:landscape) and (max-height:520px){#toast:has(#leerFrage){width:min(94vw,520px)}}
+#toast #leerFrage>b{font:800 clamp(38px,min(10.5vw,13vh),76px)/1.02 var(--f-disp);text-wrap:balance}#toast #leerFrage>span{font-size:19px}
 #leerFrage .lf{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);background:none;box-shadow:none;padding:var(--s2) 0 0;animation:none}
 #leerFrage button{min-height:48px}
 #leerFrage button{height:100%;margin:0;border:2px solid var(--b-night)}#leerFrage .btn-acc{border-color:transparent}
