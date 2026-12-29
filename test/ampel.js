@@ -42,6 +42,15 @@ let bad=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FAIL ')+t);if(!c)bad++},n
   await cam({...st('ready',{steht:1}),stT:Date.now()+1e7});await nap(500);ok(/steht still/.test((await S()).b),'eingefrorenes Bild: Balken');
   await cam(st('ready',{lost:true}));await nap(1200);ok(/ausgefallen/.test((await S()).b),'Kamera aus: Balken');await p.click('#camAlarm .x');await nap(900);ok(!(await S()).b&&(await S()).f==='rot','geschlossen, Schild bleibt rot');
   await cam(st('ready',{akku:15}));await nap(500);ok(/15 Prozent/.test((await S()).b),'Akku fast leer');await pic('akku');
+  // Licht-Check mit Kamera-Handy: ein Hinweis mit Pegel, dann „reicht“, nie im Weg
+  await cam(st('ready',{licht:[0,1],dunkel:0}));await nap(500);await cam(st('ready',{licht:[1,.45],dunkel:0}));await nap(900);s=await S();const B=()=>E(()=>Math.round(document.querySelector('#camAlarm .li-b>i')?.getBoundingClientRect().width/document.querySelector('#camAlarm .li-b')?.getBoundingClientRect().width*100)||0);
+  ok(/Etwas dunkel/.test(s.b)&&/So geht/.test(s.b)&&s.p==='Kamera etwas dunkel'&&s.f==='gelb','etwas dunkel: '+s.b);let w0=await B();ok(w0>40&&w0<50,'Pegel im Balken: '+w0+' %');await pic('dunkel');
+  await wirf([20,1]);ok(await E(()=>G.turn.length)>0,'spielen geht trotzdem');await cam(st('ready',{licht:[1,.8],dunkel:0}));await nap(1100);ok(await B()>w0+25&&await E(()=>document.querySelectorAll('#camAlarm').length)===1,'etwas heller: derselbe Balken steigt auf '+await B()+' %');
+  await p.click('#camAlarm [data-act=lichtHilfe]');await nap(400);ok(await E(()=>!!document.querySelector('#modal .li-bild')),'Hilfe mit Bild');await pic('hilfe');await E(()=>closeModal());
+  await cam(st('ready',{licht:[0,1],dunkel:0}));await nap(700);s=await S();ok(/Jetzt reicht das Licht/.test(s.b)&&await B()>95,'Lampe an: '+s.b);await pic('reicht');await nap(8500);ok(!(await S()).b,'danach von selbst weg');
+  await cam(st('ready',{licht:[1,.6],dunkel:0}));await nap(1200);s=await S();ok(!s.b&&s.f==='gelb','gleich wieder dunkel: nur das Schild, kein zweiter Hinweis');
+  await cam(st('ready',{dunkel:0}));await nap(500);ok(!(await S()).b,'Kamera-Handy mit älterer Fassung: kein falscher Hinweis');
+  ok(await E(()=>!__s.includes('camlicht')&&__s.filter(k=>k==='camweg').length<4),'ohne Ton');
   await E(()=>go('home'));await nap(200);ok(!(await S()).b,'außerhalb des Spiels kein Balken');
   ok(await E(()=>document.documentElement.scrollWidth<=innerWidth),'nichts ragt hinaus');await p.close()}));
  ok(!err.length,'keine Skriptfehler '+err.slice(0,3).join(' | '));await b.close();console.log(bad?bad+' Fehler':'alles ok');process.exit(bad?1:0)})().catch(e=>{console.error(e);process.exit(2)});
