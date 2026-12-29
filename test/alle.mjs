@@ -7,6 +7,7 @@ const[teil,teile]=(process.argv[2]||'1/1').split('/').map(Number),nur=process.ar
 const NICHT=new Set(['ohne-internet','kanal-nachbildung','online-nachbildung','coinsim','finishsim','achpay','gruppen','protokoll','folge','fotoabend','rand','pruefen','zweithandy','korrektur','versatz']);
 const DATEI=new Set(['autocal','leer','netz','sim','soak','watcher','zudunkel','licht','kikern']);   // bekommen die Seite als Datei, keine Adresse
 const ALLEIN=new Set(['abend','ausdauer','springen','tempo','camtakt','schnell','nah-summe','level-warten']);        // messen Zeit: nichts anderes nebenher
+const EIGEN=new Set(['neuling']);   // bringt seinen eigenen Server-Nachbau mit, ohne-internet.js käme ihm in die Quere
 const dauer=fs.existsSync('test/dauer.json')?JSON.parse(fs.readFileSync('test/dauer.json')):{};
 const alle=[];for(const f of fs.readdirSync('test').filter(f=>f.endsWith('.js')).map(f=>f.slice(0,-3)).sort())if(!NICHT.has(f)){if(f==='tafel')alle.push([f,'0'],[f,'1']);else alle.push([f])}
 const nm=t=>t.join(' '),s=t=>dauer[nm(t)]??60;
@@ -19,7 +20,7 @@ const wurzel=process.cwd(),srv=http.createServer((q,r)=>{let p=path.normalize(de
     r.writeHead(200,{'content-type':art,'accept-ranges':'bytes','content-length':b.length});r.end(b)})});
 await new Promise(r=>srv.listen(0,'127.0.0.1',r));const U=`http://localhost:${srv.address().port}/`;
 const erg=[],bilder=fs.mkdtempSync(path.join(os.tmpdir(),'bilder-'));
-const lauf=t=>new Promise(fertig=>{const[n,x]=t,a=['-r','./test/ohne-internet.js',`test/${n}.js`];
+const lauf=t=>new Promise(fertig=>{const[n,x]=t,a=[...(EIGEN.has(n)?[]:['-r','./test/ohne-internet.js']),`test/${n}.js`];
   if(n==='tafel')a.push(bilder,x);else if(!DATEI.has(n)&&n!=='stats')a.push(U);
   const t0=Date.now(),k=spawn(process.execPath,a,{env:{...process.env,U,NACHBILDUNG:'1'}});let o='';const mehr=d=>o+=d;k.stdout.on('data',mehr);k.stderr.on('data',mehr);
   const uhr=setTimeout(()=>{o+='\nABBRUCH nach 15 Minuten';k.kill('SIGKILL')},9e5);
