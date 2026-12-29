@@ -109,7 +109,7 @@ let fails=0;const ok=(c,msg)=>{console.log((c?'  ok   ':'  FAIL ')+msg);if(!c)fa
   await p.evaluate(()=>{if(sel!==null)ACT.sel({dataset:{i:sel}})});
   await dart(5,2,0,'D5');
   // Gemalte Bilder: Ist die KI bei einem Pfeil der Siegaufnahme unsicher, fragt die App erst (test/siegfrage.js). Hier mit Ja beantworten
-  await p.waitForTimeout(1500);if(await p.evaluate(()=>SiegFrage.offen()))await p.click('[data-act=sfJa]');
+  await p.waitForTimeout(1500);{const[f,u]=await p.evaluate(()=>[SiegFrage.offen(),G.turn.some(unsure)]);ok(f===u,`Siegfrage nur bei einem unsicheren Pfeil (${u?'unsicher, gefragt':'alle sicher, keine Frage'})`);if(f)await p.click('[data-act=sfJa]')}
   ok(await pull(),'Ziehen nach dem Checkout');s=await st();ok(s.over===0,`Leg gewonnen (over=${s.over}, Rest ${s.rem})`);
   await p.waitForTimeout(800);
 
