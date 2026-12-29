@@ -21,6 +21,16 @@ S,n=W.sperre(o);f=0
 for a,z in L:
     g=(a['id'] in S)==bool(z);f+=not g;print('ok  ' if g else 'FEHLER',a['id'],S.get(a['id'],'frei'))
 f+=json.load(open(o+'/sperre.json'))==[] or n!=len(L)
+# Prüfung älter als die Aufnahmen: tools/ki/frei.js bricht ab, das Training beginnt nicht
+def frei(was,soll,tu=lambda:None):
+    global f;tu();r=subprocess.run(['node',hier+'/frei.js',o],capture_output=True,text=True);g=(r.returncode==0)==soll;f+=not g;print('ok  ' if g else 'FEHLER',was,'|',(r.stdout+r.stderr).strip()[:110])
+AL=[a for a,_ in L];schreib=lambda l,n='alle.json':json.dump(l if n!='alle.json' else {'aufnahmen':l},open(o+'/'+n,'w'))
+frei('frisch geprüft: frei',True)
+frei('eine Aufnahme kam dazu: halt',False,lambda:schreib(AL+[A('spaeter',p(b(30)))]))
+frei('Markierung seitdem geändert: halt',False,lambda:schreib([dict(AL[0],d=[dict(AL[0]['d'][0],true='19')]+AL[0]['d'][1:])]+AL[1:]))
+frei('von Hand gesperrt, Liste kennt es nicht: halt',False,lambda:(schreib(AL),schreib([{'id':'liste'},{'id':'sauber'}],'nicht-verwenden.json')))
+frei('neu geprüft: wieder frei',True,lambda:W.sperre(o))
+frei('nie geprüft: halt',False,lambda:os.remove(o+'/geprueft.json'))
 # Abholen: Widersprüchliches wird kein Prüffall, auch nicht, wenn es schon in faelle.json lag
 o=tempfile.mkdtemp();open(o+'/k','w').write('x');json.dump({'aufnahmen':[L[1][0]]},open(o+'/faelle.json','w'));Z=[{'id':i+1,'wer':'aa','d':L[k][0]} for i,k in enumerate((1,2))]
 urllib.request.urlopen=lambda r,timeout=0:io.BytesIO(json.dumps([z for z in Z if z['id']>json.loads(r.data)['p_ab']]).encode())
