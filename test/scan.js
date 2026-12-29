@@ -32,7 +32,9 @@ for(const k of['a','b'])ok(erg[k+true].log[0]?.[0]==='voll'&&erg[k+true].log[0][
 for(const k of['schief','rand'])ok(!(erg[k+true].log||[]).some(l=>l[1]||l[2]),`Szene ${k}: kein Jubel (${erg[k+true].msg.slice(0,60)})`)}
 
 if(!NUR||NUR==='schau'){console.log('Schau');
-{const p=await neu();await start(p,'a');await p.waitForFunction(()=>!!$('scanSuch'));ok(await p.evaluate(()=>getComputedStyle($('scanSuch')).pointerEvents)==='none','Suche sichtbar und nicht im Weg');const y0=await p.evaluate(()=>$('camView').getBoundingClientRect().top);await gefunden(p);
+// Der Fächer steht nur gut eine Sekunde. Auf einem langsamen Rechner ist er vorbei, bevor der Test nachsieht. Darum schreibt die Seite selbst mit
+{const p=await neu();await p.evaluate(()=>{new MutationObserver(()=>{const s=$('scanSuch');if(s)window.FAECHER={pe:getComputedStyle(s).pointerEvents,y:$('camView').getBoundingClientRect().top}}).observe(document.body,{childList:true,subtree:true,characterData:true})});
+  await start(p,'a');await p.waitForTimeout(+process.env.WARTE||0);await gefunden(p);const F=await p.evaluate(()=>window.FAECHER),y0=F?.y;ok(F?.pe==='none','Suche sichtbar und nicht im Weg');
   const y1=await p.evaluate(()=>$('camView').getBoundingClientRect().top);ok(Math.abs(y1-y0)<1,`Bild springt nicht (${y0} ${y1})`);
   await p.evaluate(()=>{window.OKS=0;const o=ACT.camOk;ACT.camOk=function(){OKS++;OKG=Scan.gross();return o.apply(this,arguments)}});await p.evaluate(()=>Scan.neu());await p.evaluate(()=>Scan.da('voll'));await p.click('[data-act=camOk]');ok(await p.evaluate(()=>OKS===1&&!Scan.gross()),'„Leere Scheibe übernehmen“ geht mitten in der Schau, sie endet');await p.waitForFunction(()=>Cam.on);
   await p.evaluate(()=>{if(view!=='camera')go('camera');Scan.neu();Scan.da('voll')});ok(await p.evaluate(()=>Scan.gross()),'Schau läuft');await p.locator('#camView').click({position:{x:10,y:10}});ok(await p.evaluate(()=>!Scan.gross()&&!$('scanFx')),'Tipp ins Bild beendet sie');
