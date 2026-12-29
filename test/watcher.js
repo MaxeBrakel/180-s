@@ -148,5 +148,6 @@ feed(hand,1);feed(d4,8);ok(darts.length===nd+1,'nächster Pfeil nach dem Rest z�
 // 24) „Pfeil steckt“: Jeder Wurf meldet sich vor der Zahl, auch wenn der Arm oft im Bild war. Kommt keine Zahl (Pfeil fällt wieder heraus), folgt „verworfen“, sonst nie
 {const lauf=sq=>{let t=1e6;const L=[],w=new V.Watcher(cal,{state(){},dart(){L.push('Z')},takeout(){L.push('G')},blind(){L.push('U')},steckt(){L.push('s')},verworfen(){L.push('v')}});for(const[im,k]of sq)for(let i=0;i<k;i++)w.feed(rgba(im,6),null,t+=80);return L.join('')};
   const a=lauf([[base,12],[hand,2],[d1,14],[hand,3],[d2,14]]),b=lauf([[base,12],[hand,2],[base,14],[hand,2],[base,14],[hand,2],[base,14],[hand,2],[d1,14]]),c=lauf([[base,12],[hand,1],[d1,3],[hand,1],[base,14]]);
+  const d=lauf([[base,14],[hand,6],[d1,14],[hand,7],[d2,14]]);ok(d==='sZsZ',`Pfeil steckt: auch wenn die Hand davor kurz stillhält (${d})`);
   ok(a==='sZsZ'&&/sZ$/.test(b)&&!/v/.test(b),`Pfeil steckt: vor jeder Zahl gemeldet (${a}, nach viel Arm ${b})`);ok(/^sv/.test(c)&&!/Z/.test(c),`Pfeil fällt heraus: als verworfen gemeldet (${c})`)}
 console.log(fails?fails+' Fehler':'alles ok');process.exit(fails?1:0);

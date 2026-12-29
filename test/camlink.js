@@ -179,6 +179,8 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
   await dart(17,3,0,'T17');
   await m.evaluate(()=>{if(sel!==null)ACT.sel({dataset:{i:sel}})});
   await dart(5,2,0,'D5');
+  // Die Bilder sind gemalt, die KI ist sich da nicht immer sicher. Ist ein Pfeil der Siegaufnahme fraglich, fragt die App erst (test/siegfrage.js): mit Ja beantworten
+  await sleep(1500);if(await m.evaluate(()=>SiegFrage.offen()))await m.click('[data-act=sfJa]');
   ok(await pull(),'Ziehen nach dem Checkout');s=await st();ok(s.over===0,`Leg gewonnen (over=${s.over}, Rest ${s.rem})`);
   ok(await until(c,()=>CamLink.devState.gate==='idle',5000),'Kamera-Gerät wartet nach Spielende');
 
