@@ -867,6 +867,8 @@ class Watcher{
     if(D.n>cal.area*.14&&!(this.darts&&e.n<cal.area*.14&&e.n<D.n*.5)){
       // Dauerhaft anderes, aber ruhiges Bild (Licht an/aus, Handy umgestellt): nach einigen Runden als neuen Ausgangspunkt nehmen
       // Ist die Scheibe dabei klar zu sehen, schon nach kurzer Zeit, sonst fehlt der nächste Pfeil
+      // Noch kein Pfeil gezählt, und es ist einfach eine freie Scheibe: Eben stand noch etwas davor, sofort neu lernen
+      const neu=!this.darts&&!this.pull&&!this.ad.length&&(Vision.verify(cal,A.c)??0)>=.75&&!Vision.stuck(cal,A.c).hit;if(neu)this.big=2;
       const v=++this.big>2?Vision.verify(cal,A.c):null;
       if(this.big>6||v!=null&&v>=.75){this.refI=this.keep(A);this.softR=!A.raw;this.big=0;if(!this.darts||this.pull||v!=null&&v>=.75&&e.n>cal.area*.14){const had=this.darts;this.empty=this.refI;this.softE=this.softR;this.clear();this.cb.state('ready');if(had)this.out();return}}
       this.note('gross',{e:e.n,D:D.n});this.cb.state(this.big>3?'blocked':'move');return}
