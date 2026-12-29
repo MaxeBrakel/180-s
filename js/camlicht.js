@@ -62,7 +62,7 @@ const quer=matchMedia('(min-width:700px) and (min-height:560px) and (orientation
 function platz(e){const r=$('pRight'),k=document.querySelector('#play .pbar');if(quer.matches&&r){if(r.firstElementChild!==e)r.prepend(e)}else if(k){if(k.nextElementSibling!==e)k.after(e)}else if(!e.isConnected)document.body.append(e)}
 quer.addEventListener('change',()=>{const e=document.getElementById('camAlarm');if(e)platz(e)});
 function balken(l){let e=document.getElementById('camAlarm');if(!e){e=document.createElement('div');e.id='camAlarm';e.setAttribute('role','alert')}platz(e);
-  e.className=l.f;e.innerHTML=`<div><b>${esc(l.t)}</b><span>${esc(l.u)}</span>${l.pegel!=null?Licht.anzeige(l.pegel):''}</div>${l.akt?`<button data-act="${l.akt[0]}"${l.akt[2]?` data-c="${l.akt[2]}"`:''}>${esc(l.akt[1])}</button>`:''}<button class="x" data-act="camZu" aria-label="Hinweis schließen">${window.ICON?.('close',20)||'×'}</button>`}
+  e.className=zustand(l)==='hilfe'?'rot':l.f;e.innerHTML=`<div><b>${esc(l.t)}</b><span>${esc(l.u)}</span>${l.pegel!=null?Licht.anzeige(l.pegel):''}</div>${l.akt?`<button data-act="${l.akt[0]}"${l.akt[2]?` data-c="${l.akt[2]}"`:''}>${esc(l.akt[1])}</button>`:''}<button class="x" data-act="camZu" aria-label="Hinweis schließen">${window.ICON?.('close',20)||'×'}</button>`}
 // Die Lampe ist an: sofort sichtbar, mit vollem Balken. Danach passt das alte Leerbild oft nicht mehr, deshalb der Knopf
 function reicht(){an='';danke=Date.now()+8000;zuD=true;balken({f:'gut',t:'Jetzt reicht das Licht',u:'Zieh die Pfeile und lass die leere Scheibe neu lernen.',pegel:1,akt:['lichtNeu','Neu lernen']})}
 ACT.lichtNeu=()=>{danke=0;document.getElementById('camAlarm')?.remove();const m=M();if(m?.room&&!Cam.stream)return ACT.clCmd({dataset:{c:'rearm'}});if(!Cam.on)return;Cam.rearm();toast('Zieh alle Pfeile und lass die Scheibe kurz frei.')};
@@ -79,8 +79,12 @@ function ort(){const m=$('camMini'),r=$('pRight'),b=$('board');if(!m||!r||!b||m.
 ACT.camGross=()=>{openModal('<h2>Kamerabild</h2><button class="cam-g" data-act="closeM" aria-label="Kamerabild schließen"><canvas id="miniG"></canvas></button>');drawMini()};
 const _upd=updPlay;updPlay=function(){const r=_upd.apply(this,arguments);if(view==='game'&&$('camMini')&&!$('camMini').hidden){ort();requestAnimationFrame(ort)}return r};
 addEventListener('resize',()=>requestAnimationFrame(ort));
-function schild(l){const b=$('camPill');if(!b)return;b.dataset.f=l?l.f:'';if(!l)return;const t='Kamera '+l.kurz;
-  b.hidden=false;if(l.kurz==='Pfeile ziehen')b.textContent=l.kurz;else if(b.textContent!==t)b.textContent=t}
+const zustand=l=>KamZ.spiel(l,l&&l.f+l.kurz===war?Date.now()-seit:0);
+function schild(l){const b=$('camPill');if(!b)return;const z=zustand(l);b.dataset.f=z?KamZ.Z[z].f:'';if(!z){delete b.dataset.z;$('kamKl')?.remove();return}
+  b.hidden=false;if(b.dataset.z!==z||!b.querySelector('i')){b.dataset.z=z;b.innerHTML=KamZ.text(z)}
+  // Wo die obere Leiste im Spiel keinen Platz hat (flache Handys), steht das Zeichen in der Knopfreihe
+  const v=view==='game'&&$('vBtn');if(!v)return;let k=$('kamKl');if(!k){k=document.createElement('button');k.id='kamKl';k.className='btn-sm';k.dataset.act='camera';v.before(k)}
+  if(k.dataset.z!==z){k.dataset.z=z;k.innerHTML=KamZ.Z[z].i;k.setAttribute('aria-label',KamZ.Z[z].wort)}}
 const _pill=drawPill;drawPill=function(){_pill.apply(this,arguments);schild(lage())};
 const _go=go;go=function(){const r=_go.apply(this,arguments);if(view!=='game'){document.getElementById('camAlarm')?.remove();an='';danke=0}return r};
 ACT.camZu=()=>{if(DK(an))zuD=true;else zu=an;an='';danke=0;document.getElementById('camAlarm')?.remove()};

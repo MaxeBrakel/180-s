@@ -50,6 +50,8 @@
 <link rel="stylesheet" href="css/bilanz.css?v=261228172831">
 <link rel="stylesheet" href="css/bericht.css?v=261228172831">
 <link rel="stylesheet" href="css/spiel-fein.css?v=261228172831">
+<link rel="stylesheet" href="css/kamzeichen.css?v=261228172831">
+<link rel="stylesheet" href="css/fernsicht.css?v=261228172831">
 <link rel="stylesheet" href="css/siegfrage.css?v=261228172831">
 <link rel="stylesheet" href="css/pc.css?v=261228172831">
 <link rel="stylesheet" href="css/scan.css?v=261228172831">
@@ -797,7 +799,6 @@ class Watcher{
     // Zwischen zwei Auswertungen: Ist ohne Bewegung ein Fleck dazugekommen, sofort auswerten statt bis zur nächsten Runde zu warten. Nur mit den Bildern, die ihn schon zeigen
     if(this.empty){this.lauer(s);if(this.quiet===1&&this.lbW&&this.lg.length>1&&!this.pull&&!this.alt&&this.handT-this.stH<250){const f=this.fleck(this.lg,this.lb);if(f>.15&&f<4)this.cb.steckt?.()}
       if(this.quiet>1)this.stH=this.handT;   // Arm im Bild zählt nur für diesen Wurf, sonst bliebe das Zeichen nach ein paar Würfen aus
-     
       if(this.quiet>3&&!this.pull&&!this.big&&!this.alt&&this.lg.length>2&&now-this.lauT>600){const f=this.fleck(this.lg,this.lb);if(f>.08&&f<4){this.lauT=this.anT=now;this.lbW=true;this.rdN=0;this.quiet=3;this.hist=this.hist.slice(-3);this.note('lauer',{f:+f.toFixed(2)})}}}
     if(++this.quiet!==4){
       if(this.empty&&this.warm<3&&this.quiet>6&&!this.darts&&!this.pull&&!this.lbW){this.warm=Watcher.geuebt?3:this.warm+1;if(this.warm===3)Watcher.geuebt=true;else return this.ueben()}
@@ -2046,7 +2047,7 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
   calFor(w,h){const c=store.get('cal',null);if(c&&c.w===w&&c.h===h)return c.pts;return store.get('calBy',{})[w+'x'+h]||null},
   // Kamera ist während eines Spiels weggebrochen (Spur beendet, z. B. App im Hintergrund): mit den alten Punkten neu starten
   lostStream(){const was=this.on,w=this.w;this.stop();if(!was)return;this.lost=true;this.alt=w&&{w,t:Date.now(),k:Leer.key()};drawPill();if(view==='game'&&!window.CamLicht)toast('Kamera unterbrochen. Tippe oben auf „Kamera neu starten“.',5000)},
-  async revive(){if(!this.lost||this.stream||this.reviving)return false;this.reviving=true;try{const a=this.alt;await this.start();this.arm();this.w=this.fort(this.w,a);drawPill();toast(this.w===a?.w?'Kamera läuft wieder und zählt weiter.':'Kamera läuft wieder. Lass die Scheibe frei, bis „Bereit“ erscheint.');return true}catch{toast('Kamera ließ sich nicht starten');return false}finally{this.reviving=false}},
+  async revive(){if(!this.lost||this.stream||this.reviving)return false;this.reviving=true;try{const a=this.alt;await this.start();this.arm();this.w=this.fort(this.w,a);drawPill();toast(this.w===a?.w?'Kamera läuft wieder und zählt weiter.':'Kamera läuft wieder. Lass die Scheibe kurz frei.');return true}catch{toast('Kamera ließ sich nicht starten');return false}finally{this.reviving=false}},
   // Nach einem Ausfall mitten im Spiel: Der alte Wächter kennt die leere Scheibe und die Pfeile, die schon gezählt sind. Mit ihm geht es genau da weiter.
   // Ein neuer hielte steckende Pfeile im schlechten Fall für die leere Scheibe und zählte sie beim Ziehen noch einmal. a: {w,t,k} vom Ausfall, k: welche Aufnahme es war
   fort(neu,a,k=Leer.key(),n=G?.turn.length){const w=a?.w;if(!w||!neu||w===neu||!w.empty||Date.now()-a.t>300000||w.cal.w!==neu.cal.w||w.cal.h!==neu.cal.h)return neu;
@@ -2233,7 +2234,7 @@ const ACT={
     if(Cam.netz==='schief'){Cam.on=false;Cam.w=null;drawPill();drawCam('Das Netz passt nicht zu den Farben der Scheibe. Tippe auf „Automatisch finden“ oder drehe die Zahlen, bis die 20 oben steht.');toast('Das Netz liegt noch falsch. Bitte erst ausrichten.');return}
     if(!sure&&Cam.voll()){Cam.on=false;Cam.w=null;drawPill();drawCam('Es stecken noch Pfeile in der Scheibe. Zieh sie und lass die Scheibe frei, dann übernehme ich sie von selbst.');say('Zieh erst die Pfeile.');Cam.waitClear();return}
     const ab=window.CamAuto?.where(Vision.cut(Cam.pts,work.width,work.height));
-    if(camFrom==='game'&&G&&G.over===null&&G.turn.some(d=>d.src!=='auto'))toast('Wichtig: Die Scheibe muss beim Übernehmen leer sein. Stecken noch Pfeile, erst ziehen und dann nochmal „Leere Scheibe übernehmen“.',6000);toast(ab?`Kamera eingerichtet. Die Scheibe ist aber ${ab} abgeschnitten. Dort sieht die Kamera keine Pfeile.`:Cam.fineOk?'Kalibrierung automatisch verfeinert. Scheibe frei lassen, bis „Bereit“ erscheint.':'Kamera eingerichtet. Feinabgleich nicht möglich. Punkte genau auf den äußeren Doppeldraht setzen und für gutes Licht sorgen.');go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom)},
+    if(camFrom==='game'&&G&&G.over===null&&G.turn.some(d=>d.src!=='auto'))toast('Wichtig: Die Scheibe muss beim Übernehmen leer sein. Stecken noch Pfeile, erst ziehen und dann nochmal „Leere Scheibe übernehmen“.',6000);toast(ab?`Kamera eingerichtet. Die Scheibe ist aber ${ab} abgeschnitten. Dort sieht die Kamera keine Pfeile.`:Cam.fineOk?'Kalibrierung automatisch verfeinert. Lass die Scheibe kurz frei.':'Kamera eingerichtet. Feinabgleich nicht möglich. Punkte genau auf den äußeren Doppeldraht setzen und für gutes Licht sorgen.');go(camFrom==='camera'||camFrom==='onboard'?'home':camFrom)},
   recExport:()=>recExport(),
   quitGame:()=>openModal(`<h2>Spiel pausieren</h2><p class="soft" style="margin:6px 0 16px">Das Spiel bleibt gespeichert. Du kannst es auf der Startseite fortsetzen.</p><div class="list"><button class="btn-acc" data-act="closeM">Weiterspielen</button><button data-act="${G?.tag?'tour':'tab'}" data-v="home">${G?.tag?'Zum Turnier':'Zur Startseite'}</button>${window.CamLog?.n()?'<button data-act="camLog">Spiel verschicken</button>':''}<button class="btn-hot" data-act="abort" style="margin-top:20px">Spiel abbrechen</button></div>`),
   closeM:()=>closeModal(),
@@ -2297,6 +2298,7 @@ window.Start?.einbau();go(P.length?'home':'onboard');
 <script src="js/weg.js?v=261228172831"></script>
 <script src="js/turnier.js?v=261228172831"></script>
 <script src="js/online.js?v=261228172831"></script>
+<script src="js/kamzeichen.js?v=261228172831"></script>
 <script src="js/camlink.js?v=261228172831"></script>
 <script src="js/bull.js?v=261228172831"></script>
 <script src="js/ki-netz.js?v=261228172831"></script>
@@ -2328,6 +2330,7 @@ window.Start?.einbau();go(P.length?'home':'onboard');
 <script src="js/sieg.js?v=261228172831"></script>
 <script src="js/zielfeld.js?v=261228172831"></script>
 <script src="js/spiel-fein.js?v=261228172831"></script>
+<script src="js/steckt.js?v=261228172831"></script>
 <script>/* Zweite Sicherung gegen eingeschleusten Code: ab hier laufen nur noch eigene Dateien, keine Skripte im Text oder in Attributen (onclick="…"), Verbindungen nur zum eigenen Server.
    Steht absichtlich am Ende: Die eingebauten Skripte oben sind schon gelaufen. Fest im Kopf lädt der Browser alle Skripte nacheinander, der Start dauert dann fast dreimal so lang. */
 {const m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://asubokxviovyxrfuygil.supabase.co wss://asubokxviovyxrfuygil.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'";document.head.append(m)}</script>

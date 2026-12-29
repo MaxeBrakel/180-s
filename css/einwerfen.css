@@ -8,7 +8,6 @@
 .fx-num{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s1)}.fx-num button{padding:0}
 .fx-ring{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2)}.fx-ring button{min-height:88px;display:grid;align-content:center;justify-items:center;gap:var(--s1)}
 .fx-ring b{font:800 34px/1 var(--f-disp)}.fx-ring small{font:600 var(--t-small)/1 var(--f-body);color:var(--b-sisal-2)}
-#play #pRight.fx-on>*:not(#fixSheet){display:none!important}
 .ew{max-width:560px;gap:12px}
 .ew h1{font-size:var(--t-h1);margin:0;overflow-wrap:anywhere}
 .ew-top{display:flex;align-items:center;justify-content:space-between}
@@ -26,3 +25,12 @@
 .ew-read{display:grid;gap:var(--s2)}
 .ew-big{font:800 clamp(56px,20vw,96px)/.95 var(--f-disp);color:var(--b-titel);font-variant-numeric:tabular-nums}
 .ew-sum{padding:var(--s3);background:var(--b-surface);border-bottom:4px solid var(--b-red)}.ew-sum.ok{border-color:var(--b-green)}
+/* Vor dem Spiel: groß Einwerfen, daneben „Gleich spielen“, alles andere klein darunter */
+.ew-start{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:var(--s2)}
+.ew-start button{min-height:clamp(88px,15svh,132px);padding-inline:8px}
+.ew-start .ew-los{display:grid;align-content:center;justify-items:center;gap:6px;font-size:clamp(30px,9vw,52px);line-height:1}.ew-los small{font:600 17px/1 var(--f-body);text-transform:none;letter-spacing:0}
+.ew-start .ew-gleich{font:400 clamp(22px,6vw,32px)/1.05 var(--f-disp);border:2px solid var(--b-sisal);white-space:normal}
+.ew-intro .fx-row button{min-height:56px;padding-inline:4px}
+.ew-was summary{min-height:44px;display:flex;align-items:center;color:var(--b-sisal-2);text-decoration:underline;text-underline-offset:4px;cursor:pointer;list-style:none}.ew-was summary::-webkit-details-marker{display:none}
+.ew-was p{margin:0}
+.ew-fuss{display:flex;gap:var(--s2)}.ew-fuss>*{flex:1 1 0;padding-inline:4px}

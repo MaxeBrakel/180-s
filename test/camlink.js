@@ -127,7 +127,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const st=()=>m.evaluate(()=>({cur:G.cur,turn:G.turn.map(d=>lab(d)+(d.src==='cam'?'*':'')),rem:G.ps.map(q=>q.rem),over:G.over,log:G.log.length}));
   const ready=()=>until(c,()=>CamLink.devState.wst==='ready'&&CamLink.devState.gate==='play',10000);
   ok(await ready(),'Kamera-Gerät: bereit und zählt');
-  ok(await until(m,()=>$('camPill').textContent==='Kamera bereit'||$('camPill').textContent==='Kamera läuft',5000),'Hauptgerät zeigt „Kamera läuft“');
+  ok(await until(m,()=>['Kamera bereit','Kamera sieht zu'].includes($('camPill').textContent),5000),'Hauptgerät zeigt „Kamera bereit“');
   await sleep(3500);await shot(c,'3-kamera-gesperrt');
   // Geprüft wird die Übertragung: was das Kamera-Gerät erkannt hat, kommt genau einmal am Hauptgerät an.
   // Liest die Bilderkennung unter Last mal ein falsches Feld (kommt auch in test/camgame.js vor), wird es wie im echten Spiel
@@ -151,7 +151,7 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
   await dart(19,1,2,'19');
   await c.evaluate(()=>CamLink.devState.link.drop(true));await sleep(300);
   ok(await until(m,()=>!CamLink.main.peer,10000),'Hauptgerät merkt die Trennung');
-  ok(await m.evaluate(()=>/getrennt/.test($('camPill').textContent)),'Anzeige: Handy-Kamera getrennt');
+  ok(await until(m,()=>$('camPill').dataset.z==='hilfe',5000),'Anzeige: Kamera braucht Hilfe');
   await add(5,1,0);await sleep(2500);
   ok(await c.evaluate(()=>CamLink.devState.out.length===1),'Pfeil wartet auf dem Kamera-Gerät');
   s=await st();ok(s.turn.length===1,'Hauptgerät hat ihn noch nicht ('+s.turn.join(' ')+')');
