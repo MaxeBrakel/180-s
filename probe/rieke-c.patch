@@ -1,0 +1,68 @@
+diff --git a/js/avatar3d.js b/js/avatar3d.js
+index 575e96d..0ec702e 100644
+--- a/js/avatar3d.js
++++ b/js/avatar3d.js
+@@ -348,7 +348,7 @@ function*vorab(r,s,cam,netze,fig){r.__offen=true;const gl=r.getContext(),px=gl.g
+   if(px)while(performance.now()-t0<8000&&!gl.isContextLost()&&neu.some(p=>!gl.getProgramParameter(p.program,px.COMPLETION_STATUS_KHR)))yield pause(12);
+   for(const p of neu){const u=p.getUniforms();Object.assign(u,new u.constructor(gl,p.program));p.getAttributes();yield}
+   // Was mit der leeren Antwort angelegt wurde, beim Zeichnen neu anlegen lassen. Der übersetzte Shader bleibt
+-  for(const q of da)r.properties.remove(q);r.__offen=false}
++  for(const k of kinder)k.traverse(n=>[].concat(n.material||[]).forEach(q=>da.add(q)));for(const q of da)r.properties.remove(q);r.__offen=false}
+ // Warten, bis die Grafik alles gezeichnet hat, ohne die App anzuhalten
+ function*abgearbeitet(r){const gl=r.getContext();if(!gl.fenceSync)return;const f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),t0=performance.now();gl.flush();if(!f)return;
+   do yield pause(8);while(performance.now()-t0<8000&&!gl.isContextLost()&&gl.getSyncParameter(f,gl.SYNC_STATUS)!==gl.SIGNALED);gl.deleteSync(f)}
+@@ -454,11 +454,12 @@ function dispose(o){o.traverse(n=>{if(n.geometry&&!n.isSkinnedMesh)n.geometry.di
+   for(const m of[].concat(n.material||[]))if(m.map?._eigen)m.map.dispose()})}
+ 
+ /* ---------- Live ---------- */
+-const live=new Set(),pool=[];
++const live=new Set(),pool=[];let uebergabe=null;
+ // Abgebrochen, während Umgebung oder Shader noch nicht fertig waren: diese Leinwand nicht wiederverwenden, sonst fehlen später Teile
+ const wieder=r=>r.__env&&!r.__offen&&pool.length<2&&!r.getContext().isContextLost();
+ // Freie Live-Renderer wiederverwenden: Kontext, Shader und Umgebung bleiben erhalten (Jubel, Editor, Vorschau starten ohne Neukompilieren)
+ function liveR(canvas,w,h,bu){
++  if(bu)uebergabe?.();
+   if(canvas.isConnected)for(let r;(r=pool.find(q=>!!q.__bu===!!bu)||pool.at(-1));){
+     pool.splice(pool.indexOf(r),1);
+     if(r.getContext().isContextLost()){try{r.dispose()}catch{}continue}
+@@ -550,9 +551,12 @@ let waermt=false;const weglegen=r=>{if(!r)return;r.setPixelRatio(Math.min(2,devi
+ async function vorwaermen(o){
+   if(waermt||document.hidden||!window.ZAHLEN||!A3D_H.buehne||pool.some(r=>r.__bu&&!r.getContext().isContextLost())||[...live].some(s=>s.o.buehne))return;waermt=true;
+   const box=document.createElement('div');box.style.cssText='position:fixed;left:0;top:0;width:32px;height:40px;opacity:0;pointer-events:none;z-index:-1';box.setAttribute('aria-hidden','true');
+-  let r=null,rig=null,sz=null,bu=null;const s=scene(),gilt=()=>!document.getElementById('cheer')&&!r?.getContext().isContextLost();
++  let r=null,rig=null,sz=null,bu=null,zu=false;const s=scene(),gilt=()=>!zu&&!document.getElementById('cheer')&&!r?.getContext().isContextLost();
+   // Die Wiederholung der Kamera hat Vorrang: Ihre Uhr läuft mit den gezeigten Bildern
+-  try{await gang(function*(){const c=document.createElement('canvas');box.append(c);document.body.append(box);yield pause(70);r=liveR(c,32,40,true);r.setPixelRatio(1);yield pause();s.environment=yield*umgebung(r,true);yield;
++  const weg=()=>{if(zu)return;zu=true;uebergabe=null;bu?.ende();sz?.ende();if(rig){s.remove(rig.root);dispose(rig.root)}box.remove();waermt=false;weglegen(r)};
++  const g=function*(){const c=document.createElement('canvas');box.append(c);document.body.append(box);yield pause(70);r=liveR(c,32,40,true);r.setPixelRatio(1);
++    // Kommt der Jubel mittendrin, nimmt er die angefangene Leinwand. Ein offener Schritt wird noch zu Ende gebracht, sonst finge er ganz von vorn an
++    uebergabe=()=>{try{for(const t=performance.now();(!r.__env||r.__offen)&&performance.now()-t<4000&&!g.next().done;);}catch(e){console.warn('Vorbereiten',e)}weg()};yield pause();s.environment=yield*umgebung(r,true);yield;
+     rig=yield*bauen(o.av,o.eq);s.add(rig.root);const cam=new T.PerspectiveCamera(26,.8,.1,100);frame(cam,'jubel',.8,rig);yield;if(!rig.rund)return;
+     // Ziffern formen, auch für später. Für die Shader reicht eine, die anderen haben dieselben Stoffe
+     for(const n of'0123456789'){ZAHLEN.vorab(n);yield}
+@@ -561,9 +565,9 @@ async function vorwaermen(o){
+     yield*vorab(r,s,cam,L,s.children.filter(k=>{let l=false;k.traverse(n=>{l=l||n.isLight});return!l}));
+     for(const t of new Set(L.flatMap(n=>[].concat(n.material).map(m=>m.map)).filter(Boolean))){r.initTexture(t);yield}
+     while(L.length){const t=L.splice(0,2);for(const m of t)for(let e=m;e&&e!==s;e=e.parent)e.visible=true;r.render(s,cam);for(const m of t)m.visible=false;yield*abgearbeitet(r)}
+-    r.__bu=true}(),gilt,()=>!document.getElementById('nah'))}catch(e){console.warn('Vorbereiten',e)}
+-  bu?.ende();sz?.ende();if(rig){s.remove(rig.root);dispose(rig.root)}box.remove();waermt=false;
+-  weglegen(r)}
++    r.__bu=true}();
++  try{await gang(g,gilt,()=>!document.getElementById('nah'))}catch(e){console.warn('Vorbereiten',e)}
++  weg()}
+ // Standbild im Voraus, zum Beispiel während jemand das Formular vor der Figurenseite ausfüllt
+ function vorrat(av,eq){if(!window.A3D_H?.rund)return;const d=document.createElement('div');d.className='wrap col';d.style.cssText='position:absolute;visibility:hidden;left:0;right:0;top:0;max-width:620px';d.innerHTML='<section class="card"><div class="editor"><div class="stage3d"><canvas></canvas></div></div></section>';(document.getElementById('app')||document.body).append(d);const c=d.querySelector('canvas'),h=c.clientHeight,w=c.clientWidth;d.remove();if(h)vorbild(av,eq,'full','idle',{w,h,r:Math.min(2,devicePixelRatio||1)})}
+ window.A3D={ok:true,vorwaermen,paarWaermen,malen,gross,vorrat,wenn:f=>diskOk?f():wart.push(f),snap,mount,build,POSE,img:(av,eq,mode='bust',cls='',pose='idle')=>{const u=snap(av,eq,mode,pose);if(!u)return null;let pa='';if(u===BLANK){const key=schluessel(av,eq,mode,pose);let id=pendId.get(key);if(!id){pendId.set(key,id=++pendN);pendImg.set(id,Object.assign([{...av},{...eq},mode,pose],{key}))}wachen();pa=` data-a3p="${id}"`}return`<img class="av3 ${cls}" src="${u}"${pa} alt="" draggable="false">`}};
+diff --git a/js/werkstatt.js b/js/werkstatt.js
+index fcd5ecb..ac0bd67 100644
+--- a/js/werkstatt.js
++++ b/js/werkstatt.js
+@@ -45,7 +45,7 @@ function auf(){const p=me();if(!p)return;closeModal();const ts=p.av?.ts||[],i=Ma
+   document.body.append(d);document.body.classList.add('tw-an');$q('.tw-i',d).focus({preventScroll:true});
+   d.addEventListener('click',klick);d.addEventListener('input',tippen);d.addEventListener('keydown',taste);
+   // Antippen geht, sobald sich die Figur bewegt. Ein früherer Tipp auf das Standbild wird dann nachgeholt
+-  let frueh=null;$q('.tw-b',d).addEventListener('click',e=>{if(!d.classList.contains('tippbar')&&!e.target.closest('button'))frueh=[e.clientX,e.clientY]});
++  let frueh=null;d.addEventListener('click',e=>{if(!d.classList.contains('tippbar'))frueh=e.target.closest('.tw-b')&&!e.target.closest('button')?[e.clientX,e.clientY]:null});
+   const lebt=()=>{if(!S||!A3D_H?.rund||!d.isConnected)return;d.classList.add('tippbar');if(frueh)getippt(S.live.treffer(...frueh))};
+   try{S.live=A3D.mount($q('canvas',d),{av:fig(),eq:p.eq,anim:'idle',orbit:true,mode:'full',sanft:true,ruhig:ruhig(),tipp:getippt,vorBild:blickSeite,lebt});if(A3D_H?.rund)S.live.nah={...GANZ}}catch(e){console.warn(e)}
+   hinten();malen()}

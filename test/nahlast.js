@@ -27,7 +27,7 @@ const weg=async(q,was,echt)=>{let r=await q.evaluate(echt=>{const e=document.get
   if(r==='frei'){const v=q.viewportSize();await q.mouse.click(v.width/2,v.height/2);r=await q.evaluate(()=>document.getElementById('nah')?'noch da':'weg')}
   if(r==='weg')getippt++;ok(r==='weg'||r==='schon vorbei','Antippen beendet die Wiederholung ('+was+'): '+r)};
 const p=await auf('Maxi',{width:1180,height:820});await kamera(p);
-await p.evaluate(ohne=>{const Z=window.__m={start:performance.now(),lag:[]};if(ohne)A3D.vorwaermen=()=>Promise.resolve();
+await p.waitForTimeout(+process.env.WARTE||0);await p.evaluate(ohne=>{const Z=window.__m={start:performance.now(),lag:[]};if(ohne)A3D.vorwaermen=()=>Promise.resolve();
  new MutationObserver(()=>{const e=document.getElementById('nah');if(e&&!Z.da)Z.da=performance.now();if(!e&&Z.da&&!Z.weg)Z.weg=performance.now();if(document.getElementById('cheer')&&!Z.jubel)Z.jubel=performance.now()}).observe(document.body,{childList:true,subtree:true});
  let v=performance.now();const c=new MessageChannel();setInterval(()=>{const j=performance.now();if(j-v>120)Z.lag.push([v,j-v]);v=j},20);
  const T0=WebGL2RenderingContext.prototype,G=Z.gl={};for(const k of['getProgramParameter','getShaderParameter','getError','readPixels','finish','clientWaitSync','getSyncParameter','linkProgram','compileShader','texImage2D','texSubImage2D','drawElements','drawArrays','getActiveUniform','getUniformLocation','getAttribLocation','getExtension','getParameter','renderbufferStorage','renderbufferStorageMultisample','checkFramebufferStatus','bufferData']){const f=T0[k];if(f)T0[k]=function(...a){const t=performance.now(),r=f.apply(this,a),d=performance.now()-t;if(d>60)(G[k]??=[]).push([Math.round(t),Math.round(d)]);return r}}
