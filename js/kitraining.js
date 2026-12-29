@@ -50,7 +50,7 @@ const API={bild:true,
     // Mehr als drei: Einer ist doppelt oder erfunden. Alle bleiben stehen, sonst fehlte am Ende der echte dritte
     if(!on()||S.D.length>5)return;
     sfx('hit');say(spoken(d));S.D.push({r:d,t:Date.now()});pruefen();draw(1)},
-  blind(){steckt++;if(S.phase!=='wurf'||S.schritt!=='werfen'||S.D.length>2)return;S.D.push({r:null,bid:uid(),t:Date.now()});S.foc=S.D.length-1;pruefen();draw(1)},
+  blind(){steckt++;if(S.phase!=='wurf'||S.schritt!=='werfen'||S.D.length>2)return;const bid=uid();CamLog.blindDa(bid);S.D.push({r:null,bid,t:Date.now()});S.foc=S.D.length-1;pruefen();draw(1)},
   pull(){steckt=0;if(S.phase!=='wurf')return draw(1);if(S.schritt==='ziehen'){say('Bereit');weiter()}else if(S.D.length){S.gezogen=true;S.schritt='pruefen'}draw(1)}};
 
 /* ---------- Berichtigen ---------- */

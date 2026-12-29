@@ -140,9 +140,9 @@ const API={
     // Gerade von Hand gemeldet und die Kamera kommt doch noch: gehört zusammen
     if(l&&l.man&&!l.r&&Date.now()-l.t<5000){l.r=d;if(l.w){l.st=same(l.w,d)?'ok':'fix';recMark(d.rec,l.w)}else{l.st='ok';l.man=false;S.busy=false}return done()}
     push({r:d})},
-  blind(){S.stuck++;push({r:null})},
+  blind(){S.stuck++;const bid=uid();window.CamLog?.blindDa(bid);push({r:null,bid})},
   pull(){S.stuck=0;settle();if(S.phase==='throw'&&S.D.length&&S.D.length<total())say('Bereit');done()}};
-function answer(i,r){const q=S.D[i];q.w={n:r.n,m:r.m};q.st=q.r&&same(q.r,q.w)?'ok':'fix';if(q.r)recMark(q.r.rec,q.w);else{window.CamLog?.mark(null,lab(q.w));window.CamLink?.fixBlind?.(lab(q.w))}
+function answer(i,r){const q=S.D[i];q.w={n:r.n,m:r.m};q.st=q.r&&same(q.r,q.w)?'ok':'fix';if(q.r)recMark(q.r.rec,q.w);else if(q.bid){window.CamLog?.blind(q.bid,lab(q.w));window.CamLink?.fixBlind?.(lab(q.w),q.bid)}else{window.CamLog?.mark(null,lab(q.w));window.CamLink?.fixBlind?.(lab(q.w))}
   S.busy=false;const o=S.D.findIndex(x=>x.st==='open');S.foc=o<0?null:o;done()}
 
 /* ---------- Ablauf ---------- */
