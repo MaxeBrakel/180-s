@@ -10,6 +10,7 @@ Die Datenbank läuft bei Supabase. Hier liegt ihr kompletter Bauplan, ohne Spiel
 | `abdruck.txt` | Abdruck des Live-Servers vom 27.12.2026 |
 | `bonus.sql` | Fertig, aber **noch nicht eingespielt** |
 | `haertung.sql` | Eingespielt, bis auf Block 5 und 13. Die Datei erklärt jeden Block und wie man ihn zurücknimmt |
+| `spiele_sperre.sql`, `spiele_sperre_test.sql` | Fertig und im Nachbau geprüft, aber **noch nicht eingespielt**: Spiele liest nur, wer mitgespielt hat. Ersetzt Block 13 |
 | `vor_haertung.sql` | Alte Fassungen der Funktionen, zum Zurücknehmen |
 | `seed.sql`, `wardrobe.sql`, `jubel_neu.sql`, `sammelbox.sql`, `checkin_auskunft.sql` | Einzelne Teile, alle auch in `migrations/` enthalten |
 | `proposals/` | Alte Vorschläge, nicht einspielen |

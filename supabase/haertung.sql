@@ -387,7 +387,7 @@ begin
 end $$;
 
 ------------------------------------------------------------------------------
--- BLOCK 13  WAHLWEISE, auskommentiert: Spiele nur für Beteiligte lesbar
+-- BLOCK 13  WAHLWEISE, auskommentiert: Spiele nur für Beteiligte lesbar. ERSETZT durch spiele_sperre.sql
 -- WARUM   Heute liest jeder Angemeldete alle Spiele, Pfeile und frei getippte Gastnamen aller Leute. Für einen Freundeskreis vertretbar, für Fremde nicht.
 -- APP     js/cloud.js liest nur eigene Spiele samt Mitspielern, das bleibt. Kommt später eine Rangliste, braucht sie eine eigene Funktion.
 -- ZURÜCK  die drei Regeln wieder mit using(true) anlegen
