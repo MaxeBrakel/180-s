@@ -83,7 +83,8 @@ async function nachholen(){
 /* Vor dem Anlegen gemerkt, welcher Spieler auf das neue Konto soll (pid) oder dass keiner soll (pid null). So klappt es auch, wenn die Antwort fehlt oder die Seite neu lädt.
    Der Server übernimmt je Konto nur einmal und nichts lässt sich zurücknehmen. Darum gilt das nur für ein Konto, das gerade erst entstanden ist: Wer sich an ein älteres Konto anmeldet, bekommt nie den Fortschritt eines anderen */
 const planVon=mail=>{const v=store.get('impPlan',null);return v&&v.mail===String(mail||'').trim().toLowerCase()?v:null};
-const planen=(mail,p,uid)=>store.set('impPlan',{mail:String(mail||'').trim().toLowerCase(),pid:p?.id||null,uid:uid||null,t:Date.now()});
+// Derselbe Spieler auf dieselbe E-Mail: Der erste Versuch zählt für die Zeit, das Konto kann schon da entstanden sein
+const planen=(mail,p,uid)=>{const v=planVon(mail),pid=p?.id||null;store.set('impPlan',{mail:String(mail||'').trim().toLowerCase(),pid,uid:uid||null,t:v&&v.pid===pid?v.t:Date.now()})};
 const frisch=(u,t)=>new Date(u?.created_at||0).getTime()>t-6e5;
 const vorgemerkt=u=>{const v=planVon(u?.email);return v?.pid&&(v.uid?v.uid===u.id:frisch(u,v.t))&&P.find(q=>q.id===v.pid&&!q.cloud)||null};
 // Der Haken nennt einen Spieler, und genau der wird genommen
@@ -281,7 +282,7 @@ function authModal(note){
   if(authTab==='up')body=`<form class="col" data-form="signup" style="gap:10px"><input id="uName" maxlength="16" placeholder="Spielername (für immer deiner)" value="${esc(imp?p.name:'')}" autocomplete="username" required aria-label="Spielername">
     <input id="uPw" type="password" minlength="6" placeholder="Passwort (mind. 6 Zeichen)" autocomplete="new-password" required aria-label="Passwort">${pinF()}
     <input id="uMail" type="email" placeholder="E-Mail" autocomplete="email" required aria-label="E-Mail">
-    ${imp?`<label class="soft" style="min-height:44px;display:flex;align-items:center;gap:10px;font-size:14px"><input type="checkbox" id="uImp" data-pid="${imp.id}" checked style="width:24px;height:24px;min-height:0;flex:none;margin:0"><span>Fortschritt von „${esc(p.name)}“ übernehmen (bis 3.000 Münzen)</span></label>`:''}
+    ${imp?`<label class="soft" style="min-height:44px;display:flex;align-items:center;gap:10px;font-size:14px"><input type="checkbox" id="uImp" data-pid="${p.id}" checked style="width:24px;height:24px;min-height:0;flex:none;margin:0"><span>Fortschritt von „${esc(p.name)}“ übernehmen (bis 3.000 Münzen)</span></label>`:''}
     <button class="btn-acc">Konto erstellen</button></form><p class="soft" style="font-size:13px;margin-top:8px">Mit E-Mail und Passwort meldest du dich auf jedem Handy an.</p>`;
   if(authTab==='reset')body=`<form class="col" data-form="reset" style="gap:10px"><input id="rMail" type="email" placeholder="Hinterlegte E-Mail" required aria-label="E-Mail"><button class="btn-acc">Link schicken</button></form><p class="soft" style="font-size:13px;margin-top:8px">Klappt nur, wenn beim Konto eine E-Mail hinterlegt ist. Sonst hilft der Besitzer der App weiter.</p><button class="btn-ghost btn-sm" data-act="cAuth" data-v="in" style="margin-top:6px">Zurück</button>`;
   openModal(`<h2>Dein Konto</h2><p class="soft" style="margin:6px 0 12px">Münzen, Level, Outfits und Statistiken liegen auf dem Server und sind auf jedem Gerät da.</p>${authTab==='reset'?'':tabs}<div style="margin-top:12px">${body}</div><p id="aMsg" class="hot" role="status" style="margin-top:10px">${esc(note||'')}</p>`);
