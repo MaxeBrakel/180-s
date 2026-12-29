@@ -1,11 +1,15 @@
 // Einlass: ohne eigenes Konto kommt niemand in die App. Server nachgebildet. Aufruf: node test/start.js http://localhost:8099/ [Bildordner]
 const{chromium}=require('playwright');const U=process.argv[2]||'http://localhost:8099/',O=process.argv[3];let f=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FEHLER ')+t);if(!c)f++};
 const K={},prof={};let nr=0;   // Konten auf dem nachgebildeten Server
-const srv=(n,a,uid)=>{a=a||{};const n2=Object.values(K).find(k=>k.name.toLowerCase()===String(a.p_username||a.email||'').toLowerCase()||k.email===a.email);
+let LOCH=null,TOT=null;  // TOT: schon der Aufruf kommt nie an
+// LOCH:                 // Funkloch: der Server arbeitet, aber die Antwort auf diesen Aufruf kommt einmal nie an
+const srv=(n,a,uid)=>{if(n===TOT){TOT=null;return new Promise(()=>{})}const r=srv0(n,a,uid);if(n===LOCH){LOCH=null;return new Promise(()=>{})}return r};
+const srv0=(n,a,uid)=>{a=a||{};const n2=Object.values(K).find(k=>k.name.toLowerCase()===String(a.p_username||a.email||'').toLowerCase()||k.email===a.email);
   if(n==='signin')return n2&&n2.pw===a.password?{data:{user:{id:n2.id,email:n2.email}}}:{error:{message:'Invalid login credentials'}};
-  if(n==='register_account'){if(n2)return{data:{error:'Den Namen gibt es schon.'}};const id='konto00'+(++nr);K[id]={id,name:a.p_username,pw:a.p_password,email:a.p_email||a.p_username.toLowerCase()+'@spieler.invalid'};return{data:{email:K[id].email}}}
+  if(n==='register_account'){if(n2)return{data:{error:'Den Namen gibt es schon.'}};if(Object.values(K).some(k=>k.email===a.p_email))return{data:{error:'Mit dieser E-Mail gibt es schon ein Konto. Bitte anmelden.'}};const id='konto00'+(++nr);K[id]={id,name:a.p_username,pw:a.p_password,email:a.p_email||a.p_username.toLowerCase()+'@spieler.invalid'};return{data:{email:K[id].email}}}
   if(n==='login_email')return{data:n2&&!/invalid$/.test(n2.email)?'EMAIL':n2?.email||'x@spieler.invalid'};
   if(n==='create_profile'){prof[uid]={...(prof[uid]||{xp:0,coins:300,level:1,ledger:[],loadout:{shirt:a.p_shirt||'sh_black'}}),id:uid,username:a.p_username,avatar:a.p_avatar,has_pin:!!a.p_pin};return{data:prof[uid]}}
+  if(n==='import_local'){const q=prof[uid];if(!q)return{error:{message:'kein Profil'}};if(q.imp)return{error:{message:'Schon übernommen'}};q.imp=true;q.xp+=a.p.xp;q.coins+=a.p.coins;return{data:q}}
   if(n==='get_me')return{data:prof[uid]||null};return{data:null}};
 const STUB=`(()=>{const A='180.auth',s=()=>{try{return JSON.parse(localStorage.getItem(A))}catch{return null}};let cb=()=>{};
 const q=()=>{const p=Promise.resolve({data:[],error:null});const o=new Proxy(function(){},{get:(t,k)=>k==='then'?p.then.bind(p):()=>o});return o};
@@ -39,5 +43,27 @@ ok(await bis(r,()=>!!document.querySelector('.st #uName'))&&await r.inputValue('
 K.alt={id:'alt',name:'Altkonto',pw:'altpw12',email:'altkonto@spieler.invalid'};prof.alt={id:'alt',username:'Altkonto',avatar:{},xp:0,coins:5,level:1,ledger:[],loadout:{shirt:'sh_black'}};
 const a=await geraet();await a.goto(U);await a.click('[data-act=stTab][data-v=in]');await a.fill('#lName','Altkonto');await a.fill('#lPw','altpw12');await a.click('.st-form .btn-acc');ok(await bis(a,()=>view==='home'&&me()?.name==='Altkonto'),'altes Konto ohne E-Mail kommt weiter mit dem Namen rein');
 const w=await geraet();await w.goto(U);await w.waitForSelector('.st');await w.evaluate(()=>{localStorage.setItem('180.auth',JSON.stringify({user:{id:'konto001',email:'tom@example.com'}}));__reset()});ok(await bis(w,()=>view==='home'&&!!$('nPw')&&!$('modal').hidden),'Link aus der Mail: Fenster für das neue Passwort');
+// Funkloch beim Registrieren: niemand hängt fest, der zweite Versuch geht dort weiter, wo es abriss
+for(const[wo,name,mail,ziel]of[['register_account','Lena','lena@example.com','figur'],['signin','Jan','jan@example.com','figur'],['create_profile','Mia','mia@example.com','figur']]){
+  const g=await geraet();await g.clock.install();await g.goto(U);await g.waitForSelector('#uName');await g.fill('#uName',name);await g.fill('#uPw','geheim7');await g.fill('#uMail',mail);LOCH=wo;await g.click('.st-form .btn-acc');
+  await g.waitForTimeout(300);ok(await g.textContent('.st-form .btn-acc')==='Konto wird erstellt'&&await g.isDisabled('.st-form .btn-acc'),`Funkloch bei ${wo}: der Knopf sagt, was gerade läuft`);await foto(g,'warten-'+wo);
+  await g.clock.runFor(16000);ok(await bis(g,()=>/antwortet nicht/.test($('aMsg')?.textContent)),`Funkloch bei ${wo}: nach 15 Sekunden klare Meldung`);ok(!await g.isDisabled('.st-form .btn-acc')&&await g.textContent('.st-form .btn-acc')!=='Konto wird erstellt','Knopf geht wieder');await foto(g,'funkloch-'+wo);
+  if(await g.$('#uName')){ok(await g.inputValue('#uName')===name&&await g.inputValue('#uPw')==='geheim7','Eingaben stehen noch da');}else await g.fill('#cName',name);
+  await g.click('.st-form .btn-acc');ok(await bis(g,z=>z==='figur'||!EDIT?.id&&view!=='onboard'?view==='home'||!!EDIT?.id:!!EDIT?.id,ziel),`zweiter Versuch nach ${wo} kommt weiter`);if(await g.evaluate(()=>!!EDIT?.id))await g.click('[data-act=esave]');
+  ok(await bis(g,n=>view==='home'&&me()?.name===n&&isOwnCloud(me()),name)&&Object.values(K).filter(x=>x.name===name).length===1,`${name} ist drin, mit genau einem Konto`);await g.context().close()}
+// Alter Spieler mit Fortschritt: egal wo das Netz abreißt, am Ende liegt alles genau einmal auf dem Konto
+for(const[wo,art]of[['register_account','LOCH'],['create_profile','LOCH'],['import_local','LOCH'],['import_local','TOT']]){
+  const g=await geraet(),nm='Alt'+wo.slice(0,3)+art[0],ml=nm.toLowerCase()+'@example.com';await g.clock.install();await g.addInitScript(()=>{if(!localStorage.getItem('180.alt')){localStorage.setItem('180.alt','1');localStorage.removeItem('180.torTest')}});await g.goto(U);await g.fill('#eName',nm);await g.click('[data-act=esave]');await bis(g,()=>!!me());
+  await g.evaluate(()=>{me().xp=700;me().coins=500;saveP();localStorage.setItem('180.torTest','1')});await g.reload();await g.waitForSelector('#uImp');await g.fill('#uPw','geheim7');await g.fill('#uMail',ml);if(art==='TOT')TOT=wo;else LOCH=wo;await g.click('.st-form .btn-acc');await g.waitForTimeout(400);await g.clock.runFor(16000);
+  if(wo!=='import_local'){await bis(g,()=>/antwortet nicht/.test($('aMsg')?.textContent));await g.click('.st-form .btn-acc')}
+  await bis(g,()=>view==='home'||!!EDIT?.id);if(await g.evaluate(()=>!!EDIT?.id))await g.click('[data-act=esave]');await bis(g,()=>view==='home');await g.reload();await bis(g,()=>CL.ready&&me()?.xp>=700);
+  const e=await g.evaluate(()=>[me().xp,me().coins,P.length,Object.keys(JSON.parse(localStorage.getItem('180.impOffen')||'{}')).length]);ok(e[0]===700&&e[1]===800&&e[2]===1&&!e[3],`alter Spieler, ${art==='TOT'?'Aufruf':'Antwort'} weg bei ${wo}: Fortschritt genau einmal da `+e);await g.context().close()}
+// Dauerhaft träges Netz: Jede Antwort braucht 16 Sekunden. Nach dem ersten Versuch wartet die App länger, der zweite kommt durch
+{const g=await geraet();await g.clock.install();await g.goto(U);await g.fill('#uName','Schnecke');await g.fill('#uPw','geheim7');await g.fill('#uMail','schnecke@example.com');
+  await g.evaluate(()=>{const s=window.__srv;window.__srv=async(...a)=>{const r=await s(...a);await new Promise(f=>setTimeout(f,16e3));return r}});await g.click('.st-form .btn-acc');let tipps=1;
+  for(let i=0;i<60&&!await g.evaluate(()=>!!EDIT?.id||view==='home');i++){await g.waitForTimeout(60);await g.clock.runFor(4000);if(await g.evaluate(()=>/antwortet nicht/.test($('aMsg')?.textContent||'')&&!document.querySelector('.st-form .btn-acc').disabled)){tipps++;if(await g.$('#cName'))await g.fill('#cName','Schnecke');await g.click('.st-form .btn-acc')}}
+  ok(await g.evaluate(()=>!!EDIT?.id||view==='home')&&tipps<=3&&Object.values(K).filter(x=>x.name==='Schnecke').length===1,'jede Antwort braucht 16 Sekunden: trotzdem drin, Tipps '+tipps);await g.context().close()}
+// Fremde E-Mail mit falschem Passwort: kommt nicht hinein und bekommt weiter die klare Meldung
+{const g=await geraet();await g.goto(U);await g.fill('#uName','Dieb');await g.fill('#uPw','ratespiel');await g.fill('#uMail','tom@example.com');await g.click('.st-form .btn-acc');ok(await bis(g,()=>/gibt es schon ein Konto/.test($('aMsg').textContent))&&await g.evaluate(()=>!localStorage.getItem('180.auth')),'fremde E-Mail: kein Zutritt, klare Meldung');await g.context().close()}
 const k=await geraet();await k.goto(U+'?cam=123456');await k.waitForTimeout(700);ok(!await k.$('.st')&&await k.evaluate(()=>view==='camlink'),'Kamera-Handy braucht kein Konto');
 ok(!err.length,'keine Seitenfehler '+err.slice(0,3).join(' | '));await b.close();process.exit(f?1:0)})().catch(e=>{console.log('  FEHLER Abbruch',e.message.slice(0,400));process.exit(1)});
