@@ -45,7 +45,7 @@ window.partVorab=p=>{const h=partAv(p);return h.includes('data-a3p')?h.replace(/
 const kopf=(p,i,j,over)=>koepfe[i]?.[miene(p,i,j,over)]||partVorab(p);
 
 function scoresHtml(m,j,over){vorbereiten();
-  const sieg=j.win&&!window.SiegFrage?.offen();   // Noch nicht bestätigt: Der Legstand bleibt
+  const sieg=j.win&&!window.SiegFrage?.offen();   // Wird der Siegpfeil gerade berichtigt, zählt das Leg nicht
   return G.ps.map((p,i)=>{const t=m.tile(G,p,i,j),now=!over&&i===G.cur,win=over&&i===G.over;
     const st=now&&j.bust?' bust':now&&sieg?' out':'';
     const tag=p.kind==='bot'?`<em class="tag">Bot ${String(BOTS[p.bot].a).replace('~','Ø ')}</em>`:'';

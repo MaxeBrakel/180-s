@@ -7,7 +7,7 @@
 #play #pRight #fehltK.ecke{position:absolute;left:0;bottom:0;z-index:2;padding:2px;font-size:16px}
 #play #pRight:has(#fehltK.ecke){position:relative}
 #play #pRight #fehltK.unter{justify-self:center;min-width:min(100%,220px)}
-#play .pbar.mitfehlt{display:flex;align-items:center}
+#play .pbar.mitfehlt{display:flex;align-items:center}#play .pbar #fehltK{height:44px;min-height:44px;padding-block:0}   /* So hoch wie die Nachbarn, sonst wächst die Kopfzeile */
 #play .pbar.mitfehlt .info{flex:1 1 0;min-width:0}
 #play .pbar #fehltK.oben{flex:none;min-height:44px;padding:4px 8px;font-size:14px}
 @media (max-width:420px){#play .pbar.mitfehlt .info{visibility:hidden}}

@@ -1,56 +1,75 @@
-/* 180's – Siegfrage: Ist ein Pfeil der Siegaufnahme unsicher erkannt, fragt die App nach, bevor etwas zählt.
-   Gilt, wenn es danach kein Zurück mehr gibt: beim letzten Leg und online bei jedem Leg.
-   Bis zur Antwort gibt es keine Ansage, keine Wiederholung, keinen Jubel, keine Münzen, und der Legstand bleibt.
-   Ziehen ohne Antwort zählt nicht, es wird nur gemerkt (G.sf). „Weiter“ von Hand gilt als Ja.
-   Der Gegner online bekommt mit den Pfeilen ein Zeichen (js/online.js) und feiert erst nach der Antwort. */
+/* 180's – Siegfrage: Ist ein Pfeil der Siegaufnahme unsicher erkannt, wird trotzdem sofort gefeiert. Daneben steht „Stimmt nicht?“.
+   Im Jubel steht der Knopf oben, danach unten anstelle von „Daneben“. Antippen beendet den Jubel und öffnet das Berichtigen.
+   Gebucht wird erst, wenn der Knopf weg ist: Bis dahin gibt es den Sieg nur auf der Anzeige, es muss also nichts zurückgerechnet werden.
+   Gezogen: Der Knopf bleibt noch drei Sekunden nach dem Jubel, dann bucht die App selbst (gemerkt in G.sf, auch über das Neuladen).
+   „Weiter“ von Hand bucht sofort. Geprüft ist der Pfeil dadurch nicht, das ist er nur mit „D20 stimmt“ oder einem neu gewählten Feld.
+   Nicht gehalten wird das Ziehen bei einem Leg auf einem Gerät, das das Match nicht entscheidet: Dort wirft gleich der Nächste, und „Rückgängig“ reicht.
+   Ist dort aber gerade die Auswahl offen, wartet auch das, sonst zählte der Tipp auf das richtige Feld für den Nächsten.
+   Der Gegner online feiert sofort mit und bekommt mit den Pfeilen ein Zeichen (js/online.js). Abgeschickt wird erst beim Buchen. */
 (()=>{
-let el=null,seit=0,uhr=0;
-// Welcher Pfeil ist gefragt? -1: keiner. Nur für den, der selbst wirft
+const FRIST=3000,N='Stimmt nicht?';let seit=0,wach=null,uhr=0,durch=false,ende=0,oben=null,wegT=0;
+// Welcher Pfeil ist fraglich? -1: keiner. Nur für den, der selbst wirft
 function idx(){
   if(!G||G.over!==null||G.mode!=='x01'||!G.turn.length||!G.turn.some(unsure)||G.online&&!window.OnBild?.dran())return-1;
-  const j=judge();if(!j.win||!G.online&&!canWinMatch(G,cur()))return-1;
-  return G.turn.findIndex((d,i)=>i<j.used&&unsure(d))}
-const offen=()=>idx()>=0||!!window.OnBild?.prueft();
+  const j=judge();return j.win?G.turn.findIndex((d,i)=>i<j.used&&unsure(d)):-1}
+// Wird gerade berichtigt, hier oder beim Gegner online, gilt der Sieg auf der Anzeige nicht mehr
+const offen=()=>sel!==null&&idx()>=0||!!window.OnBild?.berichtigt();
 const sf=()=>G?.sf?.k===Leer.key()?G.sf:null;
-const weg=()=>{if(!el)return;el.remove();el=null;for(const i of['app','top','nav']){const e=$(i);if(e)e.inert=false}};
-function zeig(){
-  const i=view==='game'&&sel===null?idx():-1;if(i<0)return weg();
-  const t=`<div class="sf-t"><strong>${esc(lab(G.turn[i]))}?</strong><p>Damit ist das ${canWinMatch(G,cur())?'Match':'Leg'} gewonnen.</p></div><div class="sf-k"><button class="ja" data-act="sfJa">Ja, getroffen</button><button data-act="sfNein">Nein, ändern</button></div>`;
-  if(el?.dataset.i===String(i)&&el.t===t)return;
-  weg();el=document.createElement('div');el.id='siegFrage';el.dataset.i=i;el.t=t;el.tabIndex=-1;el.setAttribute('role','alertdialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Letzten Pfeil prüfen');el.innerHTML=t;
-  for(const k of['app','top','nav']){const e=$(k);if(e)e.inert=true}
-  document.body.append(el);seit=Date.now();el.focus({preventScroll:true})}
-function ja(){
-  const i=idx();if(i<0)return;const v=window.Nah?.stand(),d=G.turn[i];sel=null;d.conf=1;recMark(d.rec,d);saveG();
-  if(idx()<0){window.OnBild?.frist();window.Nah?.nach(v);fertig()}
-  window.OnBild?.live();updPlay()}
-// Die Pfeile sind schon gezogen: Ein zweites Ziehen kommt nicht, also geht es nach Ansage und Jubel von selbst weiter
-function fertig(){
-  clearInterval(uhr);if(!sf()?.z)return;
-  if(!judge().done){Cam.turnSync();Cam.offen=Cam.tk;return toast('Trag die übrigen Pfeile ein, dann „Weiter“.',5000)}
-  const g=G,k=Leer.key(),t0=Date.now();let ruhe=t0;
-  uhr=setInterval(()=>{if(G!==g&&G?.t0!==g.t0||!G||G.over!==null||Leer.key()!==k||!judge().done||view!=='game'||offen())return clearInterval(uhr);
-    if(sel!==null||$('cheer')||$('nah')||window.Nah?.laeuft())ruhe=Date.now();
-    if(Date.now()-t0>1200&&(Date.now()-ruhe>=700||sel===null&&Date.now()-t0>16000)){clearInterval(uhr);next()}},100)}
-const _next=next;next=function(){
-  if(idx()>=0){G.sf={k:Leer.key(),z:1};saveG();if(view==='game')updPlay();return}
-  clearInterval(uhr);return _next.apply(this,arguments)};
-const _weiter=weiter;weiter=function(){if(el&&!reif())return;for(let n=0;n<3&&idx()>=0;n++)ja();return _weiter.apply(this,arguments)};
-const _ok=ACT.okDart;ACT.okDart=function(){return sel!==null&&sel===idx()?ja():_ok.apply(this,arguments)};
-const _throw=throwDart;throwDart=function(){
-  const g=G,war=sel!==null&&idx()>=0,r=_throw.apply(this,arguments);
-  if(war&&G===g&&sel===null&&idx()<0){window.OnBild?.frist();fertig()}
-  return r};
-const _upd=updPlay;updPlay=function(){const r=_upd.apply(this,arguments);zeig();return r};
-const _go=go;go=function(v){if(v!=='game')weg();return _go.apply(this,arguments)};
-const _undo=undo;undo=function(){clearInterval(uhr);const war=idx()>=0;if(G?.sf)delete G.sf;const r=_undo.apply(this,arguments);if(war)window.OnBild?.frist();if(G?.sf){delete G.sf;saveG()}return r};
-// Die Frage kommt von selbst: Ein Finger, der gerade woanders hin wollte, darf sie nicht beantworten
+const jubel=()=>!!($('cheer')||$('nah')||window.jubelKommt?.()||window.Nah?.laeuft());
+// Der Knopf und das Buchen kommen von selbst: Ein Finger, der gerade woanders hin wollte, darf nichts auslösen
 const reif=()=>Date.now()-seit>400;
-ACT.sfJa=()=>{if(reif())ja()};
-ACT.sfNein=()=>{const i=idx();if(i>=0&&reif()){sel=i;updPlay()}};
-// Tastatur: Eine Taste darf nichts, was ein Tipp nicht darf. Enter gilt wie „Weiter“, auf einem Knopf drückt es diesen, das Zahlenfeld dahinter bekommt nichts
-addEventListener('keydown',e=>{if(!el)return;
-  if(e.key==='Enter'){e.stopPropagation();if(e.target.tagName!=='BUTTON'){e.preventDefault();weiter()}}
-  else if(/^\d$/.test(e.key)||SET.pad&&e.key==='Backspace')e.stopPropagation()},true);
-window.SiegFrage={offen,ja,eigen:()=>idx()>=0,ton:()=>{if(idx()>=0)sfx('frage')}};
+const knopf=id=>{const b=document.createElement('button');b.id=id;b.type='button';b.dataset.act='sgNein';b.textContent=N;return b};
+function zeig(){
+  const an=view==='game'&&idx()>=0,da=an&&sel===null,k=an?Leer.key():null;
+  if(k!==wach){wach=k;if(an)seit=Date.now()}
+  const m=$('bMiss');let b=$('sgN');
+  if(m){if(da&&!b)m.after(b=knopf('sgN'));if(!da)b?.remove();m.hidden=da;if(G?.over!=null)m.disabled=true}
+  const w=$('bNext');if(w&&offen())w.disabled=true;
+  // Zwischen Wiederholung und Jubel ist kurz nichts offen: Der Knopf bleibt so lange oben stehen
+  if(da&&($('cheer')||$('nah'))){clearTimeout(wegT);wegT=0;if(!oben)document.body.append(oben=knopf('sgJ'))}
+  else if(!da){clearTimeout(wegT);wegT=0;oben?.remove();oben=null}
+  else if(oben&&!wegT)wegT=setTimeout(()=>{wegT=0;oben?.remove();oben=null},350);
+  if(!uhr&&view==='game'&&sf()?.z&&judge().done)plane()}
+let war=false;new MutationObserver(()=>{const j=!!($('cheer')||$('nah'));if(j===war)return;war=j;if(!j)ende=Date.now();zeig()}).observe(document.body,{childList:true});
+const buche=()=>{halt();durch=true;try{return next()}finally{durch=false}};
+const halt=()=>{clearInterval(uhr);uhr=0};
+// Die Pfeile sind schon gezogen: Ein zweites Ziehen kommt nicht, also geht es nach Ansage und Jubel von selbst weiter
+function plane(){
+  halt();const g=G,k=Leer.key();let t0=Date.now(),ruhe=t0;
+  uhr=setInterval(()=>{if(G!==g||G.over!==null||Leer.key()!==k||!sf()?.z||!judge().done||view!=='game')return halt();
+    const jetzt=Date.now();if(sel!==null)t0=jetzt;if(sel!==null||jubel())ruhe=jetzt;
+    if(sel===null&&(jetzt-t0>1200&&jetzt-ruhe>=(idx()>=0?FRIST:700)||jetzt-t0>25000))buche()},100)}
+// Ein Pfeil ist bestätigt oder geändert, der Sieg nicht mehr fraglich
+function geklaert(){
+  window.OnBild?.frist();if(!sf()?.z)return;
+  if(judge().done)return plane();
+  Cam.turnSync();Cam.offen=Cam.tk;toast('Trag die übrigen Pfeile ein, dann „Weiter“.',5000)}
+const _next=next;next=function(){
+  if(!durch&&idx()>=0&&(sel!==null||G.online||canWinMatch(G,cur()))){if(!sf()?.z){G.sf={k:Leer.key(),z:1};saveG();halt()}if(!uhr)plane();return}
+  halt();const r=_next.apply(this,arguments);zeig();return r};
+// Unter dem Jubel liegt „Weiter“: Wer ihn wegtippt, überspringt nur den Jubel
+const _weiter=weiter;weiter=function(){
+  if(idx()<0)return _weiter.apply(this,arguments);
+  if(!reif()||jubel()||Date.now()-ende<400||sel!==null)return;   // Wird gerade berichtigt, erst wählen, was es war
+  halt();durch=true;try{return _weiter.apply(this,arguments)}finally{durch=false}};
+// Der erste Pfeil auf leerer Scheibe gehört schon zum nächsten Leg: Dann hat niemand widersprochen, und der Pfeil darf nicht verloren gehen
+const _cam=camDart;camDart=function(d,erst){
+  if(!erst||sel!==null||idx()<0||canWinMatch(G,cur()))return _cam.apply(this,arguments);
+  durch=true;try{return _cam.apply(this,arguments)}finally{durch=false}};
+const _ok=ACT.okDart;ACT.okDart=function(){
+  const w=sel!==null&&idx()>=0,r=_ok.apply(this,arguments);if(w){if(idx()<0)geklaert();window.OnBild?.live()}return r};
+const _throw=throwDart;throwDart=function(){
+  const g=G,w=sel!==null&&idx()>=0,r=_throw.apply(this,arguments);
+  if(w&&G===g&&sel===null&&idx()<0)geklaert();return r};
+const _sel=ACT.sel;ACT.sel=function(){const r=_sel.apply(this,arguments);if(idx()>=0){if(sel!==null)still();window.OnBild?.live()}return r};
+const _upd=updPlay;updPlay=function(){const r=_upd.apply(this,arguments);zeig();return r};
+const _go=go;go=function(v){const r=_go.apply(this,arguments);if(v!=='game')halt();zeig();return r};
+const _undo=undo;undo=function(){halt();const w=idx()>=0;if(G?.sf)delete G.sf;const r=_undo.apply(this,arguments);if(w)window.OnBild?.frist();if(G?.sf){delete G.sf;saveG()}zeig();return r};
+// Alles, was gerade feiert, hört sofort auf
+function still(){window.Nah?.aus();window.jubelAus?.();hush();fxP.length=0;window.LegBild?.weg(true)}
+ACT.sgNein=()=>{const i=idx();if(i<0||!reif())return;still();sel=i;updPlay();window.OnBild?.live()};
+// Tastatur: Im Jubel und kurz danach beendet eine Taste nur den Jubel, gebucht wird davon nichts
+addEventListener('keydown',e=>{if(view!=='game'||idx()<0||sel!==null||e.target.id==='sgJ'||e.target.id==='sgN')return;
+  if((jubel()||!reif()||Date.now()-ende<400)&&(e.key==='Enter'||/^\d$/.test(e.key)||SET.pad&&e.key==='Backspace')){e.preventDefault();e.stopPropagation()}},true);
+window.SiegFrage={offen,buche,still,eigen:()=>idx()>=0,jubel};
 })();

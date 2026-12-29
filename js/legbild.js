@@ -1,7 +1,7 @@
 /* 180's – Leg oder Satz gewonnen: breiter Balken quer über das Bild mit Figur, Finish und neuem Spielstand.
    Nur Darstellung, bewegt wird nur transform und opacity. Fängt keine Berührung ab und verschwindet mit dem ersten Pfeil des nächsten Legs.
    Er kommt direkt nach dem Siegpfeil, nicht erst beim Ziehen. Nahaufnahme und Jubel laufen vorher zu Ende.
-   Ist ein Pfeil noch unsicher, wartet er auf die Bestätigung. Wird der Siegpfeil korrigiert, verschwindet er wieder. */
+   Wird der Siegpfeil korrigiert, verschwindet er wieder. */
 (()=>{
 const DAUER=4600;let el=null,uhr=0,warte=0;
 const weg=sofort=>{clearTimeout(uhr);clearInterval(warte);warte=0;const e=el;el=null;if(!e)return;if(sofort)return e.remove();e.classList.add('zu');setTimeout(()=>e.remove(),380)};
@@ -18,12 +18,12 @@ function zeig(d){
   document.getElementById('legBild')?.remove();document.body.append(e);el=e;
   const n=e.querySelector('strong');if(n.scrollWidth>n.clientWidth+1)n.style.fontSize=Math.max(.5,n.clientWidth/n.scrollWidth)*parseFloat(getComputedStyle(n).fontSize)+'px';
   uhr=setTimeout(weg,DAUER)}
-const frei=()=>!document.getElementById('cheer')&&!document.getElementById('nah')&&!window.Nah?.laeuft();
+const frei=()=>!document.getElementById('cheer')&&!document.getElementById('nah')&&!window.Nah?.laeuft()&&!window.jubelKommt?.();
 const nr=(k=0)=>G.t0+'|'+(G.legLog.length-k);
 let fuer=null,stumm=false;   // fuer: Leg, dessen Balken schon läuft oder lief
 // Steht nach diesem Pfeil ein Leg oder Satz fest, ohne dass das Spiel vorbei ist? Rechnet nur vor, geändert wird nichts (Regeln wie in js/match.js)
 function sieg(){
-  if(!G||G.mode!=='x01'||G.over!==null||view!=='game'||!G.turn.length)return null;const j=judge();if(!j.win||G.turn.some(unsure)||window.SiegFrage?.offen())return null;
+  if(!G||G.mode!=='x01'||G.over!==null||view!=='game'||!G.turn.length)return null;const j=judge();if(!j.win)return null;
   const o=G.o,n=G.ps.length,i=G.cur,p=G.ps[i],voll=p.legs+1>=o.legs;let satz=false,an;
   if(o.sets){satz=voll;if(satz&&(p.sets||0)+1>=o.sets)return null;an=satz?((G.set||0)+1)%n:((G.set||0)+G.ps.reduce((a,q)=>a+q.legs,0)+1)%n}
   else{if(voll)return null;an=(G.leg+1)%n}
