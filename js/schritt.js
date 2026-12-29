@@ -1,6 +1,7 @@
 /* 180's: Was kommt als Nächstes? Nach jeder Übung genau ein Schritt mit einem Satz Begründung aus den eigenen Würfen.
    Tagebuch p.st.coach.tag: d der Tag, l die Übungen von heute, erst das Doppel vom letzten Mal (dafür reicht heute ein Durchgang), erstW die Pfeile darauf.
-   Eintrag: m Übung, n Feld, v Variante, t0 Anfang, t Ende, w eigene Pfeile, h Treffer aufs Ziel, f Pfeile in der Zahl, x Ergebnis, a mit „Weiter“ aufgefüllt, pz Pause danach.
+   Eintrag: m Übung, n Feld, v Variante, t0 Anfang, t Ende, w eigene Pfeile, h Treffer aufs Ziel, f Pfeile in der Zahl, x Ergebnis, a mit „Weiter“ aufgefüllt, id Kennung des Spiels, pz Pause danach (alt).
+   tag.pz: wann zuletzt auf „Pause“ geantwortet wurde. erstD: der Tag, von dem erst stammt.
    Die Treffer entscheiden nur, wohin gewechselt wird. Nach zwei gleichen Durchgängen wird immer gewechselt. „Besser geworden“ sagt die App nicht: Das gäben 60 Pfeile nicht her. */
 (function(){
 const RUHE=6e5,HINWEIS=90,PAUSE=150,WENIG=6,VIEL=15;
@@ -12,14 +13,23 @@ const kopf=s=>s.m==='dfocus'&&s.o.v!=='p'?feld(s.o.n):s.name;
 // Nur saubere Einträge bleiben: Ein beschädigter oder fremder Stand darf nicht bis in die Sätze kommen
 const zahl=v=>Number.isFinite(v)&&v>=0,feldOk=n=>Number.isInteger(n)&&(n>0&&n<21||n===25);
 const heil=e=>isObj(e)&&typeof e.m==='string'&&Object.hasOwn(MODES,e.m)&&(e.n===undefined?e.m!=='dfocus'&&e.m!=='seg':feldOk(e.n))&&(e.v===undefined||['p','any','dbl','trp'].includes(e.v))&&['t0','t','w','h','f'].every(k=>zahl(e[k]))&&typeof e.x==='string';
+/* Zwei Quellen, ein Tagebuch: tag.l schreibt dieses Gerät, coach.fern.l holt js/coach-konto.js vom Konto. Dieselbe Übung hat überall dieselbe Kennung (id)
+   und denselben Anfang (t0), darum zählt sie nur einmal, und der eigene Eintrag geht vor. Ohne Netz und ohne Konto bleibt fern leer oder alt, sonst ändert sich nichts */
+const ALTER=14*864e5,tagVon=e=>dayKey(new Date(e.t)),gleich=(a,b)=>!!a.id&&a.id===b.id||a.t0===b.t0&&key(a)===key(b);
+const fern=p=>{const f=p.st.coach.fern,j=Date.now();return(isObj(f)&&f.u===p.cloud&&Array.isArray(f.l)?f.l:[]).filter(e=>heil(e)&&j-e.t<ALTER&&e.t<j+3e5).slice(-120)};
+// Das Doppel, das an dem Tag mindestens zweimal dran war
+const doppelt=l=>{const e=l.find(q=>q.m==='dfocus'&&!q.v&&l.filter(r=>key(r)===key(q)).length>1);return e?{erst:e.n,erstW:l.filter(r=>key(r)===key(e)).reduce((a,r)=>a+r.w,0)}:{erst:0,erstW:0}};
 // Lesen verändert den Spieler nicht. Nur buch() schreibt: nach einer beendeten Übung und nach der Antwort auf „Pause“
-function tag(p){coachPlan(p);const d=dayKey(),t=isObj(p.st.coach.tag)?p.st.coach.tag:{},l=(Array.isArray(t.l)?t.l:[]).filter(heil),erst=feldOk(t.erst)?t.erst:0,erstW=zahl(t.erstW)?t.erstW:0;
-  if(t.d===d)return{d,l,erst,erstW};
-  const e=l.find(q=>q.m==='dfocus'&&!q.v&&l.filter(r=>key(r)===key(q)).length>1);
-  return{d,l:[],erst:e?e.n:l.length?0:erst,erstW:e?l.filter(r=>key(r)===key(e)).reduce((a,r)=>a+r.w,0):l.length?0:erstW}}
-const buch=p=>{const t=tag(p);return p.st.coach.tag=t};
+function tag(p){coachPlan(p);const d=dayKey(),t=isObj(p.st.coach.tag)?p.st.coach.tag:{},eig=(Array.isArray(t.l)?t.l:[]).filter(heil),heut=t.d===d,F=fern(p);
+  const alle=[...eig.map(e=>({e,d:t.d})),...F.filter(e=>!eig.some(q=>gleich(q,e))).map(e=>({e,d:tagVon(e)}))],l=alle.filter(q=>q.d===d).map(q=>q.e).sort((a,b)=>a.t0-b.t0);
+  const vor=alle.filter(q=>q.d<d),D=vor.reduce((a,q)=>q.d>a?q.d:a,''),neu=doppelt(vor.filter(q=>q.d===D).map(q=>q.e));
+  let erst=feldOk(t.erst)?t.erst:0,erstW=zahl(t.erstW)?t.erstW:0,erstD=typeof t.erstD==='string'?t.erstD:'';
+  // Heute schon gemerkt: Das Konto geht nur vor, wenn es von einem späteren Tag weiß oder am selben Tag mehr
+  if(D&&(!heut&&D>=erstD||heut&&(D>erstD||D===erstD&&!erst)))({erst,erstW}=neu),erstD=D;
+  return{d,l,erst,erstW,erstD,pz:zahl(t.pz)?t.pz:0,eig:heut?eig:[]}}
+const buch=p=>{const t=tag(p);return p.st.coach.tag={d:t.d,l:t.eig,erst:t.erst,erstW:t.erstW,erstD:t.erstD,pz:t.pz}};
 function merke(p,G,i){const s=gameStats(G,i);if(!ownHalf(s))return;const ds=G.log.filter(d=>d.p===i),n=G.o.n,l=buch(p).l;
-  l.push({...wahl(G.mode,G.o),t0:G.t0,t:Date.now(),w:ds.filter(d=>d.src!=='auto').length,h:ds.filter(d=>d.n===n&&d.m===2).length,f:ds.filter(d=>d.n===n&&d.m).length,x:MODES[G.mode].res?.(G)?.txt||'',a:ds.some(d=>d.src==='auto')?1:0});if(l.length>40)l.splice(0,l.length-40)}
+  l.push({...wahl(G.mode,G.o),...(G.cid?{id:G.cid}:{}),t0:G.t0,t:Date.now(),w:ds.filter(d=>d.src!=='auto').length,h:ds.filter(d=>d.n===n&&d.m===2).length,f:ds.filter(d=>d.n===n&&d.m).length,x:MODES[G.mode].res?.(G)?.txt||'',a:ds.some(d=>d.src==='auto')?1:0});if(l.length>40)l.splice(0,l.length-40)}
 
 /* Der nächste Schritt aus der Liste l. grund: der Satz dazu. fest: Teil ohne Zahlen, gilt auch für später */
 const S=(m,o,grund,x)=>({m,o,name:name(m,o),grund,...x});
@@ -41,9 +51,9 @@ function naechster(p,l){const t=tag(p);l=l||t.l;const e=l[l.length-1];if(!e)retu
   return ausPlan()}
 
 /* Pfeile am Stück: zehn Minuten Ruhe oder eine Antwort auf den Vorschlag „Pause“ fangen neu an */
-function amStueck(p){const l=tag(p).l;let n=0,bis=Date.now();for(let i=l.length-1;i>=0;i--){const e=l[i];if(e.pz||bis-e.t>=RUHE)break;n+=e.w||0;bis=e.t0}return n}
+function amStueck(p){const{l,pz}=tag(p);let n=0,bis=Date.now();for(let i=l.length-1;i>=0;i--){const e=l[i];if(e.pz||e.t<=pz||bis-e.t>=RUHE)break;n+=e.w||0;bis=e.t0}return n}
 const starte=(m,o)=>{closeModal();if(m==='quiz')return ACT.quiz();if(G&&G.over===null&&!confirm('Das laufende Spiel wird ersetzt. Weiter?'))return;const p=me();startGame(m,{...o},[{kind:'p',pid:p.id,name:p.name}])};
-const ruhe=p=>{const e=buch(p).l.slice(-1)[0];if(e){e.pz=1;saveP()}};
+const ruhe=p=>{if(tag(p).l.length){buch(p).pz=Date.now();saveP()}};
 Object.assign(ACT,{
   csgo:el=>{const p=me();if(!p)return;if(el.dataset.m)return starte(el.dataset.m,{...(el.dataset.n?{n:+el.dataset.n}:{}),...(el.dataset.v?{v:el.dataset.v}:{})});const s=naechster(p);if(!s)return;if(amStueck(p)>=PAUSE)ruhe(p);starte(s.m,s.o)},
   cspause:()=>{const p=me();if(p)ruhe(p);go('train')},
@@ -78,5 +88,5 @@ function liste(p){const l=tag(p).l;if(!l.length)return null;const it=coachPlan(p
     if(!da.has(K)){da.add(K);r.push({m:s.m,o:s.o,name:s.name,k:K,klein:k?'Danach'+(s.fest?'. '+s.fest:''):'Als Nächstes'})}
     sim.push({h:0,f:0,...[...l].reverse().find(q=>key(q)===K),...e})}
   return r}
-window.Schritt={tag,merke,naechster,amStueck,leiste,heute,liste,name,key,wahl};
+window.Schritt={heil,gleich,fern,ALTER,tag,merke,naechster,amStueck,leiste,heute,liste,name,key,wahl};
 })();
