@@ -668,7 +668,7 @@ class Stab{
 
 class Watcher{
   constructor(cal,cb){this.cal=cal;this.cb=cb;this.merk(false);this.reset()}
-  reset(){this.lichtSt=null;this.rauL=[];this.liR=null;this.liT=0;this.pfP=[];this.voll=false;this.frei=0;this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.tips=[];this.darts=0;this.seen=0;this.pull=false;this.big=0;
+  reset(){this.davT=0;this.unklar=false;this.lichtSt=null;this.rauL=[];this.liR=null;this.liT=0;this.pfP=[];this.voll=false;this.frei=0;this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.tips=[];this.darts=0;this.seen=0;this.pull=false;this.big=0;
     this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0;this.refO=this.known=this.cand=this.klar=null;this.ad=[];this.neu=this.odd=0;this.wait=this.alt=false;this.frag=null;this.pa=this.prQ=this.ruhG=null;this.evT=0;this.dRuh=0;this.lb=null;this.lg=[];this.lq=[];this.lauT=0;this.wird=false;this.wirdN=0;this.lbW=false;this.rdN=0;this.warm=3;this.anT=0;this.stH=0;this.stW=false;this.lbV=null}
   note(k,x){this.info={...x,k,disp:+this.stab.disp.toFixed(2),darts:this.darts};(this.cb.note||Watcher.note)?.(this.info,this)}
   // Mittelwert der ruhigen Bilder im Scheibenbereich (halbiert Sensorrauschen, dünne Spitzen heben sich besser ab). fr: Bilder oder Ausschnitte (box), d: volles letztes Bild.
@@ -772,6 +772,8 @@ class Watcher{
   schau(d,full,now){
     this.f0=performance.now();
     let S=this.stab;const L=S.level(d,!!full);if(!S.P)S.anchor(L);S.track(L);
+    // Vor dem Lernen der leeren Scheibe stand jemand im Bild und die Ausrichtung hängt noch an ihm: Sind die Farben jetzt frei an ihrem Platz zu sehen, von diesem Bild ausgehen
+    if((!this.empty||this.unklar&&!this.darts)&&!S.ok&&(Vision.verify(this.cal,full?full():d)??0)>=.75){this.empty=this.refI=null;this.unklar=false;S.anchor(L);S.track(L);this.prev=this.prevR=null;this.quiet=0}
     // Bewegungsprüfung: steht die Kamera still, auf dem Originalbild (empfindlich wie bisher), sonst auf dem ausgerichteten Bild
     const s=S.grid(L),r=this.small(d,full?S.box():null),pr=this.prevR;this.prevR=r;
     if(!this.prev){this.prev=s;return}
@@ -826,10 +828,13 @@ class Watcher{
       // Beim Übernehmen stecken noch Pfeile: nicht als leere Scheibe nehmen, sondern warten, bis sie gezogen sind (sure: der Spieler sagt, sie ist leer)
       // Erst das Netz einrasten: daneben liegende Drähte sähen sonst aus wie ein Pfeil
       this.sitz(d);
+      // Steht jemand davor? Dann sind die Farben der Ringe nicht zu sehen (an 36 echten leeren Scheiben, auch dunklen, stimmten immer alle). Kurz warten, sonst wäre er mit auf dem Leerbild.
+      // Höchstens vier Sekunden: Auf mancher Scheibe sind bei wenig Licht gar keine Farben zu erkennen, oder das Netz sitzt noch falsch. Werden sie später doch noch frei (unklar), wird neu gelernt. Auf so einer Scheibe wird nur beim ersten Mal gewartet (farblos)
+      const klar=(Vision.verify(this.cal,d)??0)>=.6;if(!this.sure&&!klar&&!Watcher.farblos){this.davT=this.davT||now;if(now-this.davT<4000){this.quiet=0;this.cb.state('blocked');return}}
       if(!this.sure&&(Vision.stuck(this.cal,d).hit||this.frag&&!this.gezogen(d))){this.quiet=-6;this.frei=0;if(!this.voll){this.voll=true;this.netzW=3000;this.netzT=now+3000;this.note('voll',{})}else if(!this.frag)this.neuNetz(d,now);this.cb.state('voll');return}
       // Frisch gezogen: eine Hand, die kurz stillhält, darf nicht mit aufs Leerbild. Erst übernehmen, wenn die freie Scheibe danach noch eine halbe Sekunde ohne Bewegung zu sehen ist
       if(this.voll&&!this.sure){this.frei=this.frei||now;if(now-this.frei<500){this.quiet=0;return}}
-      this.voll=false;this.frag=null;if(this.einmal)this.sure=this.einmal=false;this.merk((Vision.verify(this.cal,d)??0)>=.75);this.empty=this.refI=d.slice();this.softE=this.softR=false;this.lichtSt=null;this.messLicht(d);this.cb.state('ready');this.warm=0;return}
+      Watcher.farblos=!klar;if(!klar&&!this.sure)this.cb.farblos?.();this.davT=0;this.unklar=!klar;this.voll=false;this.frag=null;if(this.einmal)this.sure=this.einmal=false;this.merk((Vision.verify(this.cal,d)??0)>=.75);this.empty=this.refI=d.slice();this.softE=this.softR=false;this.lichtSt=null;this.messLicht(d);this.cb.state('ready');this.warm=0;return}
     const cal=this.cal,e=Vision.diff(this.empty,A.c,cal,30,!A.raw||this.softE),min=cal.area*.0018;
     // Starker örtlicher Lichtwechsel (Schatten, Hand): erst noch einmal ruhige Bilder abwarten, bleibt er, wird ausgewertet
     if(!Vision.flat(e.M,.15,.1)&&!this.lw){this.lw=1;this.pa=pa;this.quiet=0;this.cb.state('move');return}this.lw=0;
@@ -863,6 +868,8 @@ class Watcher{
     if(D.n>cal.area*.14&&!(this.darts&&e.n<cal.area*.14&&e.n<D.n*.5)){
       // Dauerhaft anderes, aber ruhiges Bild (Licht an/aus, Handy umgestellt): nach einigen Runden als neuen Ausgangspunkt nehmen
       // Ist die Scheibe dabei klar zu sehen, schon nach kurzer Zeit, sonst fehlt der nächste Pfeil
+      // Noch kein Pfeil gezählt, und es ist einfach eine freie Scheibe: Eben stand noch etwas davor, sofort neu lernen
+      const neu=!this.darts&&!this.pull&&!this.ad.length&&(Vision.verify(cal,A.c)??0)>=.75&&!Vision.stuck(cal,A.c).hit;if(neu)this.big=2;
       const v=++this.big>2?Vision.verify(cal,A.c):null;
       if(this.big>6||v!=null&&v>=.75){this.refI=this.keep(A);this.softR=!A.raw;this.big=0;if(!this.darts||this.pull||v!=null&&v>=.75&&e.n>cal.area*.14){const had=this.darts;this.empty=this.refI;this.softE=this.softR;this.clear();this.cb.state('ready');if(had)this.out();return}}
       this.note('gross',{e:e.n,D:D.n});this.cb.state(this.big>3?'blocked':'move');return}
@@ -2053,6 +2060,8 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
         if(s==='voll'&&!this.vollWarn){this.vollWarn=1;toast('Es stecken noch Pfeile. Zieh sie, dann geht es los.',5000)}if(s==='ready')this.vollWarn=0;Frei.pruef(s,this.w);
         if(s!==this.st){this.st=s;drawPill()}},
       dart:t=>{const ew=window.Einwerfen?.on();if(!ew&&!human())return;const[sx,sy]=!t.ki?.neu&&window.CamLearn?.s||[0,0],h=hitAt(t.x+sx,t.y+sy);if(!ew&&this.dupe(h,window.CamLog?.zeiten(t)))return;const rec=recShot(t,h),d={...h,rec,edge:edgeDist(t.x+sx,t.y+sy),conf:t.field?(t.unsure?.5:Math.max(UNSURE,t.conf)):window.CamFrage?CamFrage.lesen(t,rec):t.conf};if(ew)ew.dart({...d,plen:t.plen});else camDart(d,t.erst,window.CamLog?.lage())},viel:()=>!!window.Einwerfen?.on(),
+      // Gelernt, ohne die Farben der Scheibe zu sehen: einmal sagen, gezählt wird trotzdem
+      farblos:()=>{if(!Cam.flWarn){Cam.flWarn=1;toast('Die Farben der Scheibe sind schlecht zu sehen. Die Kamera zählt trotzdem, schau bei den ersten Pfeilen kurz hin.',6000)}},
       // Etwas Neues steckt, gelesen ist es noch nicht: Das Pfeilfeld darf schon leuchten. Kommt keine Zahl, war es keiner
       steckt:()=>{if(human())document.dispatchEvent(new Event('pfeil-steckt'))},verworfen:()=>{if(human())document.dispatchEvent(new Event('pfeil-verworfen'))},
       blind:()=>{const ew=window.Einwerfen?.on();if(ew)return ew.blind();if(human()){this.turnSync();this.blindN++}},
