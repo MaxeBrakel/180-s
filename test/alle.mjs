@@ -25,7 +25,7 @@ const lauf=t=>new Promise(fertig=>{const[n,x]=t,a=[...(EIGEN.has(n)?[]:['-r','./
   const t0=Date.now(),k=spawn(process.execPath,a,{env:{...process.env,U,NACHBILDUNG:'1'}});let o='';const mehr=d=>o+=d;k.stdout.on('data',mehr);k.stderr.on('data',mehr);
   const uhr=setTimeout(()=>{o+='\nABBRUCH nach 15 Minuten';k.kill('SIGKILL')},9e5);
   k.on('close',c=>{clearTimeout(uhr);const sek=Math.round((Date.now()-t0)/1e3),gut=c===0||c===77;erg.push({t:nm(t),c,sek,gut});
-    console.log(`::group::${gut?c===77?'ausgelassen':'grün':'ROT'}  ${nm(t)}  ${sek} s  (Code ${c})`);console.log(o.slice(-15000));console.log('::endgroup::');if(!gut)console.log(`::error title=${nm(t)}::${o.trim().split('\n').filter(z=>/fehl|error|rot|falsch|✗/i.test(z)).slice(0,6).join(' | ').slice(0,900)||o.trim().slice(-400).replace(/\n/g,' | ')}`);fertig()})});
+    console.log(`::group::${gut?c===77?'ausgelassen':'grün':'ROT'}  ${nm(t)}  ${sek} s  (Code ${c})`);console.log(o.slice(-15000));console.log('::endgroup::');if(!gut)console.log(`::error title=${nm(t)}::${o.trim().split('\n').filter(z=>/^\s*(-- )?(FAIL|FEHL)|error|✗/i.test(z)).slice(0,6).join(' | ').slice(0,900)||o.trim().slice(-400).replace(/\n/g,' | ')}`);fertig()})});
 const neben=plan.filter(t=>!ALLEIN.has(t[0])),allein=plan.filter(t=>ALLEIN.has(t[0]));
 await Promise.all([0,1].map(async()=>{while(neben.length)await lauf(neben.shift())}));for(const t of allein)await lauf(t);
 srv.close();const rot=erg.filter(e=>!e.gut);
