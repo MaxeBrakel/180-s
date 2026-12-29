@@ -54,7 +54,8 @@ K.pruef=function(t,cal,IA,IB,M){if(!K.an||!t||!IA||!IB||!laden()||!Number.isFini
     if(!eins&&(leer?r.p>=.5:r.p>=K.AENDERN||war<.65)){t.x=r.x;t.y=r.y;t.ki.neu=1;if(Vision.map&&cal.H)t.img=Vision.map(cal.H,r.x,r.y)}
     // Dicht am Draht oder bei verdeckter Spitze reicht ein knappes Ja nicht: Lieber fragen als still das Nachbarfeld zählen
     const knapp=r.p<K.DRAHT&&(leer||edgeDist(t.x,t.y)<4);
-    t.conf=(eins?r.p>=K.EINIG&&!knapp:!leer&&r.p>=K.ANDERS)?Math.max(.8,eins?war:0):.5}
+    t.conf=(eins?r.p>=K.EINIG&&!knapp:!leer&&r.p>=K.ANDERS)?Math.max(.8,eins?war:0):.5;
+    if(t.gerechnet)t.conf=Math.min(t.conf,.5)}   // Spitze war verdeckt und ist nur berechnet: immer nachfragen
   catch(e){K.err=String(e)}
   K.ms=performance.now()-t0;K.n++;return t};
 })();
