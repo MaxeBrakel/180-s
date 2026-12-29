@@ -23,14 +23,16 @@ const feld=(id,l,rest,hilfe)=>`<div class="st-f"><label for="${id}">${l}</label>
 function html(){
   if(!document.querySelector('.st'))merk={};
   tab=tab||(letzter()?'in':'up');const imp=me()&&!me().cloud?me():null,wer=lies('kontoMail')||letzter()?.name||'',einl=EINLADUNG||lies('onJoin');
-  const profil=window.CL?.user&&CL.fehlt;let f='';
-  if(profil)f=`<h2>Noch ein Schritt</h2><form data-form="cprof" class="st-form">${feld('cName','Spielername',`maxlength="16" value="${esc(imp?.name||'')}" autocomplete="off" required`)}<button class="btn-acc">Fertig</button></form><button class="btn-ghost" data-act="cOut">Abmelden</button>`;
+  const profil=window.CL?.user&&CL.fehlt;const plan=profil&&CL.planVon?.(CL.user.email),mit=!plan||!!plan.pid;let f='';
+  if(profil)f=`<h2>Noch ein Schritt</h2><form data-form="cprof" class="st-form">${feld('cName','Spielername',`maxlength="16" value="${esc(merk.name||(mit&&imp?.name)||'')}" autocomplete="off" required`)}
+      ${imp?`<label class="st-imp"><input type="checkbox" id="cImp" data-pid="${imp.id}"${mit?' checked':''}><span>Fortschritt von ${esc(imp.name)} auf diesem Gerät übernehmen</span></label>`:''}
+      <button class="btn-acc">Fertig</button></form><button class="btn-ghost" data-act="cOut">Abmelden</button>`;
   else if(tab==='reset')f=`<h2>Passwort vergessen</h2><form data-form="reset" class="st-form">${feld('rMail','E-Mail von deinem Konto',`type="email" value="${esc(merk.mail||(/@/.test(wer)?wer:''))}" autocomplete="email" required`,'Du bekommst einen Link, mit dem du ein neues Passwort festlegst.')}<button class="btn-acc">Link schicken</button></form><button class="btn-ghost" data-act="stTab" data-v="in">Zurück zum Anmelden</button>`;
   else f=`<div class="seg st-tabs"><button data-act="stTab" data-v="up" aria-pressed="${tab==='up'}">Neu hier</button><button data-act="stTab" data-v="in" aria-pressed="${tab==='in'}">Ich habe ein Konto</button></div>`+(tab==='up'
     ?`<form data-form="signup" class="st-form">${feld('uName','Spielername',`maxlength="16" value="${esc(merk.name||imp?.name||'')}" autocomplete="username" autocapitalize="words" required`)}
       ${feld('uPw','Passwort','type="password" minlength="6" autocomplete="new-password" required','Mindestens 6 Zeichen')}
       ${feld('uMail','E-Mail',`type="email" value="${esc(merk.mail||'')}" autocomplete="email" required`,'Damit meldest du dich später an. Schau kurz, ob sie stimmt.')}
-      ${imp?`<label class="st-imp"><input type="checkbox" id="uImp" checked><span>Fortschritt von ${esc(imp.name)} auf diesem Gerät übernehmen</span></label>`:''}
+      ${imp?`<label class="st-imp"><input type="checkbox" id="uImp" data-pid="${imp.id}" checked><span>Fortschritt von ${esc(imp.name)} auf diesem Gerät übernehmen</span></label>`:''}
       <button class="btn-acc">Konto erstellen</button></form>`
     :`<form data-form="login" class="st-form">${feld('lName','E-Mail',`value="${esc(merk.mail||wer)}" autocomplete="username" autocapitalize="none" required`,'Altes Konto ohne E-Mail? Dann nimm deinen Spielernamen.')}
       ${feld('lPw','Passwort','type="password" autocomplete="current-password" required')}
