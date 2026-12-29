@@ -13,7 +13,7 @@
 const ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789',MAXP=6,CLOCKS=[0,30,45,60,90];
 const myId=(()=>{let v=store.get('onId',null);if(typeof v!=='string'||!/^\w{8,24}$/.test(v)){v=uid()+uid();store.set('onId',v)}return v})();
 const st0=store.get('online',null);
-const ON=window.ON={me:myId,code:null,room:null,log:[],pid:null,tp:null,conn:'off',pres:{},gone:{},pend:null,applying:false,sync:false,hoer:{},turnKey:'',turnAt:Date.now(),expired:false,left:false,err:''};
+const ON=window.ON={me:myId,kam:{},code:null,room:null,log:[],pid:null,tp:null,conn:'off',pres:{},gone:{},pend:null,applying:false,sync:false,hoer:{},turnKey:'',turnAt:Date.now(),expired:false,left:false,err:''};
 const save=()=>store.set('online',ON.code?{code:ON.code,room:ON.room,log:ON.log,pid:ON.pid,t:ON.t}:null);
 /* Verwaister Raum: ohne laufendes Spiel und seit 12 Stunden war niemand sonst da. ON.t = zuletzt gebraucht */
 const laeuft=()=>live()&&G.over===null,andere=()=>Object.keys(ON.pres).filter(id=>id!==myId),alt=()=>ON.code&&!laeuft()&&!andere().length&&!(Date.now()-ON.t<432e5);
@@ -100,7 +100,12 @@ function connect(){
 function onStatus(s){
   if(s==='SUBSCRIBED'){clearTimeout(retryT);ON.conn='on';ON.err='';ON.tp.track(meMeta());if(ON.frisch){ON.frisch=false;synchron();hello()}else abgleich();paint();return}
   if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(s)){ON.conn='off';ON.sync=false;paint();clearTimeout(retryT);retryT=setTimeout(connect,2500+Math.random()*1500)}}
-window.OnBild={berichtigt:()=>prueft()&&!!ON.frage.b,live:()=>{if(live())sendLive()},
+window.OnBild={ich:myId,gid:()=>R()?.gid||null,hallo:()=>ON.conn==='on'&&hello(),
+  // Mitspieler am Tisch, die gerade verbunden sind. zeigt: Hat der Mitspieler sein Kamerabild freigegeben?
+  andere:()=>(R()?.seats||[]).filter(i=>i!==myId),mit:id=>id!==myId&&!!R()?.seats?.includes(id)&&seated()&&here(id)&&!isOut(id),zeigt:(id,v)=>v===undefined?!!ON.kam[id]:(ON.kam[id]=v),
+  // Alle anderen, die im Raum gerade verbunden sind, auch Zuschauer. am: sitzt am Tisch und ist nicht ausgeschieden, auch wenn das Netz kurz weg ist
+  raum:()=>[...new Set([...Object.keys(ON.pres),...(R()?.order||[]),...(R()?.seats||[])])].filter(i=>i!==myId&&here(i)),am:id=>!!R()?.seats?.includes(id)&&!isOut(id),
+  berichtigt:()=>prueft()&&!!ON.frage.b,live:()=>{if(live())sendLive()},
   // Das Berichtigen hat Zeit gekostet: Danach bleiben zum Ziehen oder für die übrigen Pfeile noch 15 Sekunden
   frist:()=>{if(myTurn())luft()},
   senden:m=>send({...m,gid:R()?.gid}),dran:()=>myTurn(),wer:()=>curId(),name:id=>nameOf(id),stand:()=>ON.log.length,
@@ -108,7 +113,7 @@ window.OnBild={berichtigt:()=>prueft()&&!!ON.frage.b,live:()=>{if(live())sendLiv
   look:pt=>{if(pt?.kind!=='net')return null;if(!G?.online)return pt.bild||null;const i=G.ps.findIndex(p=>p===pt||p.name===pt.name),id=G.online.seats?.[i],m=id&&(ON.pres[id]||R()?.meta?.[id]);return m?.av?{av:m.av,eq:{shirt:m.sh}}:pt.bild||null}};
 // Das Aussehen der anderen am Spiel merken: Nach dem Verlassen des Raums zeigt das Ergebnis weiter ihre eigene Figur
 const merkBild=()=>G.ps.forEach(p=>{const b=window.OnBild.look(p);if(b)p.bild=b});
-function hello(){const r=R();send({t:'hello',gid:r?.gid||null,have:ON.log.length,h:abdruck(ON.log),ver:r?r.ver:-1,nr:r?.nr||0,von:r?.von||null,neu:!ON.sync||!r,meta:meMeta()})}
+function hello(){const r=R();send({t:'hello',gid:r?.gid||null,have:ON.log.length,h:abdruck(ON.log),ver:r?r.ver:-1,nr:r?.nr||0,von:r?.von||null,kam:window.Gegner?.bereit()?1:0,neu:!ON.sync||!r,meta:meMeta()})}
 /* Nach Verbinden oder Aufwachen: erst den Stand der anderen holen. Antwortet niemand, gilt der eigene. */
 function abgleich(){ON.sync=false;clearTimeout(syncT);const t0=Date.now();
   (function frag(){if(ON.sync||ON.conn!=='on')return;if(R()&&Date.now()-t0>4000)return synchron();hello();syncT=setTimeout(frag,1300)})()}
@@ -125,13 +130,14 @@ function onMsg(m,tab){
   if(['state','full'].includes(m.t)&&R()&&rang().includes(from))antwortWeg(m.to);   // jemand hat schon geantwortet
   if(m.to&&m.to!==myId)return;
   try{switch(m.t){
-    case'hello':return onHello(m,from);
+    case'hello':ON.kam[from]=m.kam===1;return onHello(m,from);
     case'state':return onState(m,from);
     case'need':return R()&&send({t:'state',room:R(),log:ON.log,to:from});
     case'prop':return darf()&&onProp(m,from);
     case'commit':return onCommit(m,from);
     case'live':return onLive(m,from);
     case'bild':if(live()&&from===curId())window.Nah?.fremd(m,from);return;
+    case'gg':return window.Gegner?.netz(m,from);
     case'bull':if(darf())bullWurf(from,m);return;
     case'bye':return onBye(from);
     case'full':if(!R()||!R().order.includes(myId)){leave(true);ON.err='Der Raum ist voll.';go('online')}return;
@@ -420,7 +426,7 @@ function leave(silent,stumm){
   if(G?.online)merkBild();
   if(ON.code&&ON.tp&&!stumm)send({t:'bye'});ON.left=true;clearTimeout(retryT);clearTimeout(syncT);antwortWeg();ON.suche=null;
   if(ON.tp){const tp=ON.alt=ON.tp;setTimeout(()=>{if(ON.alt===tp)ON.alt=null;try{tp.close()}catch{}},300)}
-  ON.tp=null;ON.code=null;ON.room=null;ON.log=[];ON.pend=null;ON.pres={};ON.gone={};ON.hoer={};ON.sync=ON.frisch=false;ON.will=null;ON.conn='off';save();
+  ON.tp=null;ON.code=null;ON.room=null;ON.log=[];ON.pend=null;ON.pres={};ON.kam={};ON.gone={};ON.hoer={};ON.sync=ON.frisch=false;ON.will=null;ON.conn='off';save();
   if(G?.online){if(G.over===null)G=null;else delete G.online;saveG()}
   if(!silent)go('play')}
 function share(){
@@ -511,13 +517,13 @@ function vOnline(){
     <div class="row on-share"><button class="btn-acc grow" data-act="onShare">Einladen</button><button class="grow" data-act="onCopy">Code kopieren</button></div>
     <details class="on-qr" ${ON.qrOpen?'open':''}><summary>QR-Code zeigen</summary>${qr}</details>
     <small class="soft">Der Link öffnet 180's direkt in diesem Raum. Wer die App nicht hat, spielt im Browser.</small></section>
-  <section class="card col on-card"><div class="row"><h3 class="grow">Spieler</h3><span class="soft">${ids.length} von ${MAXP}</span></div><div class="list">${ids.map(row).join('')}</div></section>
+  <section class="card col on-card"><div class="row"><h3 class="grow">Spieler</h3><span class="soft">${ids.length} von ${MAXP}</span></div><div class="list">${ids.map(row).join('')}</div>${window.Gegner?.tipp(ids.length)||''}</section>
   <section class="card col on-card"><h3>Spiel</h3>${host?'':`<small class="soft">Legt ${esc(nameOf(r.host))} fest.</small>`}
     ${opt('mode',[['x01','X01'],['cricket','Cricket']],'Spielart')}
     ${o.mode==='x01'?opt('start',[[301,'301'],[501,'501'],[701,'701']],'Punkte')+opt('out',[[2,'Double Out'],[1,'Single Out'],[3,'Master Out']],'Checkout')+opt('legs',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']],o.sets?'Legs je Satz':'Legs zum Sieg')+opt('sets',[[0,'Aus'],[2,'2'],[3,'3'],[4,'4']],'Sätze zum Sieg'):opt('rounds',[[15,'15'],[20,'20'],[25,'25']],'Runden')}
     ${opt('clock',CLOCKS.map(c=>[c,c?c+' s':'Aus']),'Wurfuhr je Aufnahme')}
     ${opt('first',[['rand','Zufall'],['list','Liste'],['bull','Ausbullen']],'Wer fängt an')}</section>
-  <button id="onBildS" class="li ${SET.onBild?'on':''}" data-act="nahAn" data-k="onBild"><div class="grow"><b>Meine Scheibe zeigen</b><small>Mit Kamera: Die anderen sehen nach jedem Pfeil ein Foto deiner Scheibe. Nichts wird gespeichert.</small></div><span class="chip ${SET.onBild?'acc':''}">${SET.onBild?'An':'Aus'}</span></button>
+  <button id="onBildS" class="li ${SET.onBild?'on':''}" data-act="nahAn" data-k="onBild"><div class="grow"><b>Meine Scheibe zeigen</b><small>${window.Gegner?.text()||''}</small></div><span class="chip ${SET.onBild?'acc':''}">${window.Gegner?.stand()||'Aus'}</span></button>
   <button class="btn-ghost" data-act="onLeave">Raum verlassen</button>
   <div class="sp-los"><p class="sp-was"><b>${art}</b><small class="on-wait" role="status">${warte||(running?'Das Spiel läuft':'Ausbullen')}</small></p>${startBtn}</div></div>`}
 

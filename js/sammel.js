@@ -2,8 +2,6 @@
    Nach jeder Aufnahme wartet die App kurz auf Korrekturen, schneidet die Bilder klein und legt sie im geschützten Speicher ab (supabase/sammelbox.sql).
    Ohne Netz bleibt alles auf dem Gerät und geht später raus. Namen gehen nicht mit. Mit zweitem Handy lädt das Kamera-Handy hoch, das Spielhandy gibt ihm die Spendernummer weiter. */
 (()=>{
-// Fassung des Textes „Was genau?“. Was mit einer neuen Fassung dazukommt, geht nur bei denen mit, die mit diesem Text eingeschaltet haben. Alle anderen spenden weiter wie bisher
-const WORT=2;
 const WARTE=90000,UU=/^[0-9a-f-]{36}$/;
 let A=store.get('sammel',null),Q=store.get('sammelQ',{}),busy=false,naechst=0,pause=0;if(!A||!UU.test(A.token||''))A=null;
 // gast: Nummer kommt vom Spielhandy. Gilt nur, solange dieses Gerät dessen Kamera ist. Umgekehrt ruht die eigene Spende, solange man für andere filmt
@@ -23,8 +21,6 @@ async function packe(id){
   {const g=[];let vor=a.leer,ganzV=true;for(const q of a.d){const b=q.k==='hand'&&q.sicht!=='gut'&&CamLog.feldBox(a,q.true),voll=!q.bx||q.bx[0]===0&&q.bx[1]===0&&q.bx[2]===a.box[2]-a.box[0]&&q.bx[3]===a.box[3]-a.box[1];
       if(b&&voll&&g.length<3){for(const k of[.9,.8,.65]){q.nah=await schnitt(q.b,...b,k);if(q.nah.length<14e4)break}if(ganzV){for(const k of[.9,.8,.65]){q.nleer=await schnitt(vor,...b,k);if(q.nleer.length<14e4)break}}q.nbx=b;g.push(q)}
       ganzV=voll;vor=q.b}}
-  // Es zählt die Zustimmung, unter der die Aufnahme in die Reihe kam
-  if(((Q[id]||A).wort||0)<2)for(const q of a.d){delete q.ki;delete q.rand}
   const W=a.box[2]-a.box[0],H=a.box[3]-a.box[1],lage=JSON.stringify([a.box,a.pts.map(p=>p.map(v=>Math.round(v/6)))]),b=A.basis,ganz=!b||b.id===id||b.lage!==lage||a.t-b.t>18e5||b.t>a.t||a.d.some(q=>!q.bx);
   if(!ganz){const B=a.d.map(q=>q.bx),x=Math.max(0,Math.min(...B.map(q=>q[0]))-32),y=Math.max(0,Math.min(...B.map(q=>q[1]))-32),w=Math.min(W,Math.max(...B.map(q=>q[0]+q[2]))+32)-x,h=Math.min(H,Math.max(...B.map(q=>q[1]+q[3]))+32)-y;
     a.leer=await schnitt(a.leer,x,y,w,h,.85);a.lbx=[x,y,w,h];a.basis=b.id}
@@ -53,13 +49,13 @@ async function takt(){
 const raus=nr=>{for(const k in Q)if(Q[k].k===nr)delete Q[k]};
 setInterval(takt,3000);addEventListener('online',()=>{pause=0;takt()});
 
-const an=(token,gast,wort)=>{const eigen=gast?A?.gast?A.eigen:A:null;A={...(A?.token===token&&!!A.gast===!!gast?A:{}),token,an:true,wort:gast?wort|0:WORT,...(gast?{gast:1,eigen}:{weissLicht:1})};if(SET.testspiel===false){SET.testspiel=true;saveS()}// Was von heute noch auf dem Gerät liegt, geht gleich mit: Wer erst nach dem Spiel einschaltet, verliert nichts
-  for(const x of CamLog.liste())if(x.n&&Date.now()-x.t<864e5&&!Q[x.id]&&!A.zu?.includes(x.id))Q[x.id]={t:Date.now()-WARTE,k:token,wort:A.wort};
+const an=(token,gast)=>{const eigen=gast?A?.gast?A.eigen:A:null;A={...(A?.token===token&&!!A.gast===!!gast?A:{}),token,an:true,...(gast?{gast:1,eigen}:{weissLicht:1})};if(SET.testspiel===false){SET.testspiel=true;saveS()}// Was von heute noch auf dem Gerät liegt, geht gleich mit: Wer erst nach dem Spiel einschaltet, verliert nichts
+  for(const x of CamLog.liste())if(x.n&&Date.now()-x.t<864e5&&!Q[x.id]&&!A.zu?.includes(x.id))Q[x.id]={t:Date.now()-WARTE,k:token};
   sich();if(!gast)toast(kam()?'Danke! Deine Würfe gehen ab jetzt in die Sammelbox.':'Danke! Sobald deine Kamera mitzählt, gehen deine Würfe in die Sammelbox.')};
 const aus=()=>{if(!A)return;raus(A.token);A=A.gast?A.eigen||null:{...A,an:false};sich()};
-window.Sammel={get was(){return WAS},get on(){return S.on},key:()=>S.on?A.token:null,wort:()=>S.on?A.wort|0:0,oben:id=>!!A?.zu?.includes(id)&&!Q[id],neu(id){if(S.on){Q[id]={t:Date.now(),k:A.token,wort:A.wort|0};store.set('sammelQ',Q)}},
+window.Sammel={get was(){return WAS},get on(){return S.on},key:()=>S.on?A.token:null,oben:id=>!!A?.zu?.includes(id)&&!Q[id],neu(id){if(S.on){Q[id]={t:Date.now(),k:A.token};store.set('sammelQ',Q)}},
   // vom Spielhandy: k Nummer oder null. Fehlt die Angabe (ältere Version), bleibt alles, wie es ist
-  link(k,w){if(k===undefined)return;if(k&&UU.test(k)){if(!A?.an||!A.gast||A.token!==k)an(k,true,w);else if((A.wort|0)!==(w|0)){A.wort=w|0;sich()}}else if(k===null&&A?.gast)aus()},
+  link(k){if(k===undefined)return;if(k&&UU.test(k)){if(!A?.an||!A.gast||A.token!==k)an(k,true)}else if(k===null&&A?.gast)aus()},
   stand:()=>({n:A?.n||0,offen:offen(),voll:S.voll}),packe,jetzt:async()=>{if(spielt())return toast('Das geht nach dem Spiel.');pause=naechst=0;for(const k in Q)if(k!==busy)Q[k].t=1;   // was gerade hochgeht, bleibt unberührt, sonst käme es zweimal
     // Fängt ein Spiel an, fällt das Netz weg oder ist nichts mehr dran, ist hier Schluss. Den Rest schickt takt von selbst, Berichtigtes nach dem Spiel
     while(A&&!S.voll&&!pause&&navigator.onLine&&!spielt()&&(busy||reif())){naechst=0;await takt();await new Promise(r=>setTimeout(r,50))}}};
@@ -68,7 +64,6 @@ window.Sammel={get was(){return WAS},get on(){return S.on},key:()=>S.on?A.token:
 const WAS=[
   ['Bilder der Scheibe, leer und nach jedem Pfeil. Nur der Ausschnitt um die Scheibe.','leer lbx basis box w h d.b d.bx'],
   ['Welches Feld die App gelesen hat, wo der Pfeil steckt und wie sicher sie war.','d d.k d.x d.y d.conf d.read'],
-  ['Auch, was die KI an der Stelle sah und ob der Pfeil bei der Suche neben den Ringen auffiel.','d.ki d.rand',2],
   ['Was du berichtigt oder beim Prüfen nachgetragen hast.','schlecht gepr fehlt fehlt.l fehlt.tip d.true d.tip d.ok'],
   ['Was daran falsch war: falsches Feld, nicht gelesen, zweimal gezählt oder gar kein Pfeil. Beim zweimal gezählten auch, welcher der echte war, sein Feld und wie lange danach er kam. Und ob die Kamera einen Pfeil gelesen hat, den du schon eingetragen hattest.','d.art d.dop d.dt d.feld'],
   ['Beim KI trainieren: welches Ziel du gewählt hast.','ueb'],
@@ -82,7 +77,7 @@ const WAS=[
   ['Nicht dabei: Namen, Raumcode und dein Standort.','']];
 /* ---------- Bedienung ---------- */
 const fenster=()=>{const s=Sammel.stand();openModal(`<h2>Würfe spenden</h2><p class="soft" style="margin:6px 0 14px">Damit lernt die KI, Pfeile besser zu erkennen, auch an deiner Scheibe. Du schickst die Bilder der Scheibe und was dazu gezählt wurde, auch von deinen Mitspielern. Ohne Namen. Falsch gelesene Pfeile helfen am meisten, wenn du sie korrigierst.</p>
-  <details class="mehr" id="saWas"><summary>Was genau?</summary><p>Das geht nach jeder Aufnahme mit der Kamera von selbst in einen geschützten Speicher:</p><ul class="steps">${WAS.map(([t,,w])=>`<li>${t}${w&&S.on&&Sammel.wort()<w?' Bei dir geht das noch nicht mit, erst wenn du das Spenden einmal aus- und wieder einschaltest.':''}</li>`).join('')}</ul></details>
+  <details class="mehr" id="saWas"><summary>Was genau?</summary><p>Das geht nach jeder Aufnahme mit der Kamera von selbst in einen geschützten Speicher:</p><ul class="steps">${WAS.map(([t])=>`<li>${t}</li>`).join('')}</ul></details>
   ${S.on?`<p style="margin:0 0 14px"><b>${s.n} ${s.n===1?'Aufnahme':'Aufnahmen'} gespendet</b>${s.offen?`, ${mz(s.offen,'wartet','warten')} noch`:''}${s.voll?'. Der Speicher ist gerade voll, der Rest folgt später':''}.</p>`:'<p class="soft" style="margin:0 0 14px">Aufnahmen von heute, die noch auf dem Handy liegen, gehen gleich mit. Am besten im WLAN. Lass die App nach dem Spiel noch zwei Minuten offen, dann ist alles oben.</p>'}
   ${kam()?'':'<p style="margin:0 0 14px"><b>Du hast noch keine Kamera eingerichtet.</b> Erst mit Kamera entstehen Bilder. Einschalten kannst du trotzdem schon.</p>'}
   <div class="col${S.on?'':' mo-fuss'}" style="gap:8px">${S.on&&!kam()?'<button class="btn-acc" data-act="saKam">Kamera einrichten</button>':''}${S.on?`${s.offen?'<button class="btn-acc" data-act="saJetzt">Jetzt alles hochladen</button>':''}<button data-act="saAus">Ausschalten</button><button class="btn-ghost" data-act="saWeg">Meine Bilder vom Server löschen</button>`:'<button class="btn-acc" data-act="saAn">Einschalten</button>'}</div>`)};

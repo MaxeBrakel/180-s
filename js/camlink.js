@@ -75,7 +75,7 @@ function geprueft(o){if(!M.room)return;const ev=l=>l.map(r=>recOf.get(r)).filter
 const gpL=()=>{const l=[];for(const[id,e]of Object.entries(M.gp)){const w=Date.now()-e.t;if(w>120000)delete M.gp[id];else{const{t,...q}=e;l.push({...q,alter:e.alter+w})}}return l};
 function hb(force){if(!M.link)return;const g=gateNow(),want=!!($('clModal')||view==='camera'),tu=tuNow(),tk=(tu?tu.g+tu.l.join()+(tu.f||''):'')+(window.KiTraining?.on()?'|kt'+KiTraining.dunkel():'');
   if(!force&&g===M.gate&&tk===M.tk&&Date.now()-M.hbT<HB)return;M.gate=g;M.tk=tk;M.hbT=Date.now();
-  M.link.send({k:'hb',gate:g,tu,sh:window.CamLearn?.s||[0,0],ew:!!window.Einwerfen?.on(),...(window.KiTraining?.on()?{kt:KiTraining.dunkel()?2:1}:{}),img:want,ack:M.cid?{cid:M.cid,seq:M.last}:null,...(M.fix&&Object.keys(M.fix).length?{fix:{cid:M.cid,l:M.fix,ja:M.fixJa}}:{}),...(M.hand&&Object.keys(M.hand).length?{hand:handL()}:{}),...(M.gp&&Object.keys(M.gp).length?{gp:gpL()}:{}),dienst:window.Dienst?.key()||null,sa:window.Sammel?.key()||null,sw:window.Sammel?.wort()||0,soll:window.CamLog?.hin()||[]})}
+  M.link.send({k:'hb',gate:g,tu,sh:window.CamLearn?.s||[0,0],ew:!!window.Einwerfen?.on(),...(window.KiTraining?.on()?{kt:KiTraining.dunkel()?2:1}:{}),img:want,ack:M.cid?{cid:M.cid,seq:M.last}:null,...(M.fix&&Object.keys(M.fix).length?{fix:{cid:M.cid,l:M.fix,ja:M.fixJa}}:{}),...(M.hand&&Object.keys(M.hand).length?{hand:handL()}:{}),...(M.gp&&Object.keys(M.gp).length?{gp:gpL()}:{}),dienst:window.Dienst?.key()||null,sa:window.Sammel?.key()||null,soll:window.CamLog?.hin()||[]})}
 // Was über die Leitung kommt, kann jeder schicken, der den Code kennt: nur echte Bilder und echte Felder annehmen
 const bildOk=d=>typeof d==='string'&&d.length<3e6&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d);
 const feldOk=(n,m)=>Number.isInteger(n)&&Number.isInteger(m)&&(m===0||m>=1&&m<=3&&(n>=1&&n<=20||n===25&&m<3));
@@ -85,6 +85,7 @@ const hier=t=>Number.isFinite(t)&&M.uhr?.length?t+Math.min(...M.uhr):null;
 const zeit=z=>{if(!z||typeof z!=='object')return null;const p=hier(z.p),on=hier(z.on);return p==null?null:{p,on,of:(Array.isArray(z.of)?z.of:[]).slice(0,9),r:hier(z.r),dick:!!z.dick,weg:Array.isArray(z.weg)&&hier(z.weg[1])!=null?[hier(z.weg[0]),hier(z.weg[1])]:null,vor:!!z.vor,wie:typeof z.wie==='string'?z.wie:null}};
 function mainMsg(p){
   if(!p||typeof p!=='object')return;
+  if(p.k==='gg')return window.Gegner?.vomKam?.(p);   // Scheibe live zeigen (js/gegner.js)
   if(p.k==='st'||p.k==='ev'){M.stT=Date.now();uhr(p.jz);if(p.k==='st')M.ruf=true}
   if(p.k==='ev'){M.peer=true;
     if(p.cid!==M.cid){M.cid=p.cid;M.last=0;M.buf={};M.fix=M.fixJa=null;M.uhr=null;uhr(p.jz)}
@@ -107,9 +108,8 @@ const recOf=new Map();let blindEv=null;
 // ja: die Lesung wurde bestätigt, undefined: unbekannt, weil die Aufnahme fehlt. Damit lernt das Kamera-Handy, wann es nachfragen soll
 function fixBack(ev,l,ja){if(!M.room||!ev||ev.cid!==M.cid)return;(M.fix=M.fix||{})[ev.seq]=l;M.fixJa=M.fixJa||{};if(ja==null)delete M.fixJa[ev.seq];else M.fixJa[ev.seq]=!!ja;hb(true)}
 const _rm=recMark;recMark=function(id,w){_rm.apply(this,arguments);if(id!=null){const r=REC.find(r=>r.id===id);fixBack(recOf.get(id),lab(w),r&&r.status==='bestaetigt')}};
-// id: Nummer des Pfeils beim Üben und Einwerfen (js/kitraining.js, js/einwerfen.js). So trifft ein zweites Feld denselben, und l null nimmt es wieder weg
-const blindOf=new Map;function blindDa(id){if(!blindEv)return;blindOf.set(id,blindEv);if(blindOf.size>40)blindOf.delete(blindOf.keys().next().value)}
-function fixBlind(l,id){const b=id&&blindOf.get(id);if(b){if(blindEv===b)blindEv=null;return fixBack(b,l||'',l?false:null)}if(l==null)return;if(id)blindDa(id);
+// id: Nummer des Pfeils beim Üben (js/kitraining.js). So trifft ein zweites Feld denselben, und l null nimmt es wieder weg
+const blindOf=new Map;function fixBlind(l,id){const b=id&&blindOf.get(id);if(b)return fixBack(b,l||'',l?false:null);if(l==null)return;if(id&&blindEv){blindOf.set(id,blindEv);if(blindOf.size>40)blindOf.delete(blindOf.keys().next().value)}
   if(blindEv&&Date.now()-blindEv.t<180000){fixBack(blindEv,l,false);blindEv=null}}
 const _td=throwDart;throwDart=function(d,src){if(src==='tap'&&sel===null&&d&&!DEV)fixBlind(lab(d));return _td.apply(this,arguments)};
 // Pfeile genau dort einspeisen, wo auch die eigene Kamera sie abliefert (vgl. Cam.arm)
@@ -177,8 +177,9 @@ function devInit(){
   setInterval(()=>{resend(false);status(false);img()},500);
   go('camlink')}
 function devMsg(p){
+  if(p.k==='gg')return window.Gegner?.amKam?.(p);
   if(p.k==='ack'){if(p.cid===D.cid){if(p.seq>D.acked){D.acked=p.seq;D.out=D.out.filter(e=>e.seq>D.acked);devSave()}else if(p.seq<D.seq)resend(true,p.seq)}return}
-  if(p.k==='hb'){D.main=true;D.hbT=Date.now();const g=p.gate||'idle';if(g!==D.gate){if(g==='play'&&D.wst!=='shift')D.wstT=Date.now();   /* Bis eben sah sie nicht hin, die Zeit zählt neu. Verrutscht bleibt verrutscht, das sagt auch das Spielgerät */D.gate=g;devUi()}D.wantImg=!!p.img;if(Array.isArray(p.sh))D.sh=p.sh;devTu(p);if(p.soll?.length)window.CamLog?.soll(p.soll);window.Sammel?.link(p.sa,p.sw);D.ew=!!p.ew;D.kt=p.kt|0;D.w?.geuebt(!!D.kt);D.hbDa?.();if(p.dienst){D.di=true;window.Dienst?.set(p.dienst.k,p.dienst.bis,true)}else if(D.di){D.di=false;window.Dienst?.set(null,0,true)}
+  if(p.k==='hb'){D.main=true;D.hbT=Date.now();const g=p.gate||'idle';if(g!==D.gate){if(g==='play'&&D.wst!=='shift')D.wstT=Date.now();   /* Bis eben sah sie nicht hin, die Zeit zählt neu. Verrutscht bleibt verrutscht, das sagt auch das Spielgerät */D.gate=g;devUi()}D.wantImg=!!p.img;if(Array.isArray(p.sh))D.sh=p.sh;devTu(p);if(p.soll?.length)window.CamLog?.soll(p.soll);window.Sammel?.link(p.sa);D.ew=!!p.ew;D.kt=p.kt|0;D.w?.geuebt(!!D.kt);D.hbDa?.();if(p.dienst){D.di=true;window.Dienst?.set(p.dienst.k,p.dienst.bis,true)}else if(D.di){D.di=false;window.Dienst?.set(null,0,true)}
     if(p.fix&&p.fix.cid===D.cid){for(const[k,l]of Object.entries(p.fix.l||{}))if(D.fixed[k]!==l){D.fixed[k]=l;window.CamLog?.markEv(+k,String(l));if(p.fix.ja&&k in p.fix.ja)window.CamFrage?.antwort(D.cid+':'+k,!!p.fix.ja[k])}D.link.send({k:'fixok',cid:D.cid,l:p.fix.l});devUi()}
     if(Array.isArray(p.hand)){for(const q of p.hand){if(D.handR?.[q.id]===q.r)continue;(D.handR=D.handR||{})[q.id]=q.r;try{window.Fehlt?.antwort(q);window.CamLog?.hand(q.id,q)}catch(e){console.warn(e)}}D.link.send({k:'handok',l:p.hand.map(q=>[q.id,q.r])})}
     if(Array.isArray(p.gp)){for(const q of p.gp){if((D.gpR=D.gpR||[]).includes(q.id))continue;D.gpR=[...D.gpR,q.id].slice(-40);if(q.cid===D.cid)try{window.CamLog?.geprueft(q)}catch(e){console.warn(e)}}D.link.send({k:'gpok',l:p.gp.map(q=>q.id)})}
@@ -319,7 +320,7 @@ Object.assign(ACT,{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(DEV){D.wachT=Date.now();D.link?.wake();if(Cam.lost&&!Cam.stream)Promise.all([Cam.revive(),frisch()]).then(([ok])=>{if(ok)fort();devUi()});wake()}else M.link?.wake()});
 setInterval(()=>{if(!DEV&&M.link)hb(false)},300);
 
-CL.zeichne=devUi;CL.empfange=devMsg;CL.handSchick=handSchick;CL.tipp=e=>push({t:'tipp',g:D.auf,...e});CL.fixBlind=fixBlind;CL.blindDa=blindDa;CL.geprueft=geprueft;CL.fixRec=(id,l)=>fixBack(recOf.get(id),l);CL.inject=e=>apply(e,0);CL.main=M;CL.devState=D;CL.open=c=>mainOpen(c||newCode());CL.close=mainClose;CL.pair=pairModal;
+CL.zeichne=devUi;CL.empfange=devMsg;CL.handSchick=handSchick;CL.tipp=e=>push({t:'tipp',g:D.auf,...e});CL.fixBlind=fixBlind;CL.zumKam=p=>M.link?.send(p);CL.zumHaupt=p=>D.link?.send(p);CL.geprueft=geprueft;CL.fixRec=(id,l)=>fixBack(recOf.get(id),l);CL.inject=e=>apply(e,0);CL.main=M;CL.devState=D;CL.open=c=>mainOpen(c||newCode());CL.close=mainClose;CL.pair=pairModal;
 if(DEV)devInit();
 else{const s=store.get('camlink',null);if(s&&s.room)mainOpen(s.room)}
 })();
