@@ -4,8 +4,8 @@ const netz=require('./online-nachbildung.js')();
 const STAENDE=process.argv.slice(2).map(a=>a.split(/=(.*)/)),R={};console.log=((o)=>(...a)=>{if(/^(NAH|MITTE|  FEHLER)/.test(a[0]))o(...a)})(console.log);
 (async()=>{for(let rr=0;rr<(+process.env.N||6);rr++)for(const[nam,url]of STAENDE){const U=url.replace('#ohne','');let b;try{b=await chromium.launch();const errs=[];
 const auf=async(name,vp)=>{const c=await b.newContext({viewport:vp,serviceWorkers:'block'});await netz.anschliessen(c);const p=await c.newPage();p.on('pageerror',e=>errs.push(name+': '+e.message));
-  await p.addInitScript(()=>{localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1}));if(!localStorage.getItem('180.settings'))localStorage.setItem('180.settings',JSON.stringify({voice:false,sfx:false,mini:false}))});
-  await p.goto(U);await p.waitForSelector('#eName');await p.evaluate(n=>{$('eName').value=n;ACT.esave();closeModal()},name);await p.waitForFunction(()=>me()&&window.Online&&window.Nah);return p};
+  await p.addInitScript(()=>{localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1}));if(!localStorage.getItem('180.settings'))localStorage.setItem('180.settings',JSON.stringify({intro:'$INTRO'!=='0',voice:false,sfx:false,mini:false}))});
+  await p.goto(U);await p.waitForSelector('#eName');await p.waitForTimeout(+process.env.FORM||0);await p.evaluate(n=>{$('eName').value=n;ACT.esave();closeModal()},name);if(process.env.NEULADEN==='1'){await p.waitForTimeout(500);await p.reload()}await p.waitForFunction(()=>me()&&window.Online&&window.Nah);return p};
 // Künstliche Kamera: gemalte Scheibe als Videobild, Eckpunkte wie nach dem Einrichten
 const kamera=p=>p.evaluate(async()=>{const c=document.createElement('canvas');c.width=1920;c.height=1080;const x=c.getContext('2d'),mal=()=>{x.fillStyle='#777';x.fillRect(0,0,1920,1080);for(const[r,f]of[[226,'#111'],[170,'#d3262f'],[162,'#efe3c2'],[107,'#17885a'],[99,'#efe3c2'],[16,'#17885a'],[6,'#d3262f']]){x.fillStyle=f;x.beginPath();x.arc(960,540,r*2,0,7);x.fill()}
     for(const d of window.__darts||[]){x.fillStyle='#00f';x.beginPath();x.arc(960+d[0]*2,540-d[1]*2,8,0,7);x.fill()}};mal();setInterval(mal,60);
