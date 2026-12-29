@@ -23,7 +23,11 @@ html body #app #play.fein #letzte span.neu>i{font-style:normal;min-width:30px;te
 html body #app #play.fein #letzte .zp{flex:none;min-width:48px;min-height:44px;padding:0 7px;border-radius:12px;border:1px solid var(--b-wire);background:var(--b-surface);color:#fff;font:400 24px/1 var(--f-disp);letter-spacing:0}
 html body #app #play.fein #letzte .btn-sm{font:400 19px/1.05 var(--f-disp);letter-spacing:.01em}
 @media (max-width:699px){html body #app #play.fein #letzte{gap:8px}html body #app #play.fein #letzte .btn-sm{width:78px;padding:0 6px;white-space:normal}
-  html body #app #play.fein:not(.fein-viele) #letzte span.neu small{display:none}}
+  html body #app #play.fein:not(.fein-viele) #letzte span.neu small{display:none}
+  /* Ab drei Spielern steht der Vorname dabei, dafür rücken die Pfeile enger. Ganz schmal weicht die Summe, sonst passt der Name nicht */
+  html body #app #play.fein.fein-viele #letzte span.neu{gap:3px}#play.fein-viele #letzte small em{display:none}html body #app #play.fein.fein-viele #letzte .zp{min-width:44px;padding:0 3px}html body #app #play.fein.fein-viele #letzte span.neu small{flex:1 1 0}html body #app #play.fein.fein-viele #letzte span.neu>b{margin-left:3px}html body #app #play.fein.fein-viele #letzte span.neu>b.wort{font-size:17px}}
+@media (max-width:374px){html body #app #play.fein.fein-viele #letzte span.neu>b{display:none}html body #app #play.fein.fein-viele #letzte span.neu small{font-size:15px}}
+#play #letzte small em{font-style:normal}
 @media (min-width:700px) and (min-height:560px){html body #app #play.fein #letzte span.neu{font-size:32px;gap:10px}html body #app #play.fein #letzte span.neu small{font-size:22px}html body #app #play.fein #letzte span.neu>b{font-size:40px}
   html body #app #play.fein #letzte .zp{font-size:32px;min-width:68px;min-height:52px}html body #app #play.fein #letzte .btn-sm{font-size:26px;min-height:52px}
   html body #app #play.fein[data-mode="x01"] #letzte{height:52px;min-height:52px}}
