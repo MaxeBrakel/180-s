@@ -62,7 +62,7 @@ updPlay=function(){const r=_upd.apply(this,arguments),p=$('play'),sc=$('scores')
   p.classList.toggle('korr',!!b);
   // Hochkant weicht die Finish-Zeile der letzten Aufnahme. „Kein Finish möglich“ zieht dann in deren Zeile um, so bleibt es lesbar und nichts verrutscht. Andere Hinweise bleiben stehen
   const h=$('hint');p.classList.toggle('zeilefrei',!!b&&h.classList.contains('wm'));
-  if(b&&/kein finish möglich/i.test(h.textContent)&&matchMedia('(orientation:portrait) and (min-height:601px)').matches)l.querySelector('div').innerHTML=`<span class="neu"><b>Kein Finish möglich.</b> <small>Zuletzt ${esc(String(z?.s??''))}</small></span>`;
+  if(b&&/kein finish möglich/i.test(h.textContent)&&matchMedia('(orientation:portrait)').matches)l.querySelector('div').innerHTML=`<span class="neu"><b>Kein Finish möglich.</b> <small>Zuletzt ${esc(String(z?.s??''))}</small></span>`;
   return r};
 // Die Kamera meldet nicht, wenn sie bereit ist: zwischen zwei Aufnahmen kurz nachsehen
 setInterval(()=>{const p=$('play');if(!G||view!=='game'||!p||G.turn.length&&!$('camAlarm')||!(Cam.on||p.classList.contains('feinkam')))return;const v=p.classList.contains('feinkam');kamera(p);if(v!==p.classList.contains('feinkam'))window.Passt?.lauf(true)},1000);

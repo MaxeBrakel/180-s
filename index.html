@@ -1948,8 +1948,9 @@ function updPlay(){
   let ht=h.fin?`<span class="label">Finish</span><b>${h.fin}</b>`:esc(h.t||'');
   const sd=sel!==null&&!over?G.turn[sel]:null;
   if(unsure(sd)){const alt=altHit(sd.x,sd.y);ht=`Unsicher erkannt: <b>${lab(sd)}</b>${alt?` oder <b>${lab(alt)}</b>`:''}? <button class="btn-sm" data-act="okDart">${lab(sd)} stimmt</button>${alt?` <button class="btn-sm" data-act="altDart">${lab(alt)}</button>`:''} <span class="soft">oder richtiges Feld auf der Scheibe tippen.</span>`}
+  else if(sel===null&&!over&&!bot&&j.done&&!j.win&&G.turn.some(unsure))ht=`<span>${j.bust?'Überworfen. ':''}Pfeil mit <b>?</b> prüfen, dann ${Cam.on||window.CamLink?.hold()?'ziehen':'weiter'}.</span>`;   // eine Zeile, mehr passt auf dem Handy nicht hin
   else if(sel===null&&!over&&!bot&&!window.SiegFrage?.eigen()&&G.turn.some(unsure))ht+=' <span class="soft">Pfeil mit <b>?</b> antippen und prüfen.</span>';
-  if(!over&&!bot&&j.done&&sel===null)ht+=Cam.on?' <span class="soft">Pfeile ziehen, dann geht es weiter.</span>':' <span class="soft">Weiter drücken.</span>';
+  if(!over&&!bot&&j.done&&sel===null&&(j.win||!G.turn.some(unsure)))ht+=Cam.on?' <span class="soft">Pfeile ziehen, dann geht es weiter.</span>':' <span class="soft">Weiter drücken.</span>';
   if(!over&&!bot&&!G.turn.length&&!h.fin&&Cam.on)ht+=' <span class="soft">Kamera zählt mit.</span>';
   $('hint').className=h.fin?'fin':'';$('hint').innerHTML=ht||'&nbsp;';
   $('bUndo').disabled=!HIST.length;$('bMiss').disabled=over||bot||(j.done&&sel===null);$('bNext').disabled=bot;$('bNext').textContent=over?'Ergebnis':'Weiter';
