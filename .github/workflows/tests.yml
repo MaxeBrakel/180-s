@@ -34,11 +34,12 @@ jobs:
         env:
           NODE_PATH: /opt/node22/lib/node_modules
         run: |
-          k=${{ matrix.teil }}; F=(6000 0 6000 0 6000 0); N1=(0 1 0 1 0 1); I=(1 1 0 0 0 0); L=(0 0 0 0 2 2); export FORM=${F[$((k-1))]} NEULADEN=${N1[$((k-1))]} WARTE=1500; echo NAH LAGE Formular $FORM neu geladen $NEULADEN Einlauf ${I[$((k-1))]} Last ${L[$((k-1))]}; sed -i "s/\$INTRO/${I[$((k-1))]}/" test/nahlast.js; LASTN=${L[$((k-1))]}
+          t=${{ matrix.teil }}; F=(0 0 5000 5000 6000 6000); export FORM=${F[$((t-1))]} NEULADEN=0 WARTE=1500; I=(1 1 1 1 1 0); echo NAH LAGE Teil $t Formular $FORM Einlauf ${I[$((t-1))]}; sed -i "s/\$INTRO/${I[$((t-1))]}/" test/nahlast.js
           git fetch -q --depth 1 origin 84e96829988d664088033e89857eca0a1ece07ce
           mkdir /tmp/live /tmp/neu /tmp/a /tmp/b; git archive FETCH_HEAD | tar x -C /tmp/live; for d in neu a b; do git archive HEAD | tar x -C /tmp/$d; done
           (cd /tmp/a && patch -p1 < probe/rieke-c.patch)
           k=8101; for d in live neu a b; do (cd /tmp/$d; python3 -m http.server $k >/dev/null 2>&1 &); k=$((k+1)); done; sleep 2
-          (cd /tmp/live; python3 -m http.server 8109 >/dev/null 2>&1 &); (while :; do node -r ./test/ohne-internet.js test/texte.js http://localhost:8109/ >/dev/null 2>&1; done) &
-          for i in $(seq $LASTN); do (while :; do :; done) & done
-          N=6 node -r ./test/ohne-internet.js test/nahlast.js live=http://localhost:8101/ neu=http://localhost:8102/ ohne=http://localhost:8102/#ohne c=http://localhost:8103/
+          ST="live=http://localhost:8101/ neu=http://localhost:8102/ c=http://localhost:8103/"
+          if [ $t -le 4 ]; then node -r ./test/ohne-internet.js test/uhrlast.js $ST; exit; fi
+          (while :; do node -r ./test/ohne-internet.js test/texte.js http://localhost:8101/ >/dev/null 2>&1; done) &
+          N=8 node -r ./test/ohne-internet.js test/nahlast.js $ST
