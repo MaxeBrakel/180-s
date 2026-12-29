@@ -79,7 +79,7 @@ const feldOk=(n,m)=>Number.isInteger(n)&&Number.isInteger(m)&&(m===0||m>=1&&m<=3
 // Uhr des Kamera-Handys: der kleinste Abstand der letzten Nachrichten ist der mit der kürzesten Laufzeit. So lässt sich vergleichen, was zuerst war, der Einschlag oder der Tipp
 function uhr(jz){if(!Number.isFinite(jz))return;(M.uhr=M.uhr||[]).push(Date.now()-jz);if(M.uhr.length>20)M.uhr.shift()}
 const hier=t=>Number.isFinite(t)&&M.uhr?.length?t+Math.min(...M.uhr):null;
-const zeit=z=>{if(!z||typeof z!=='object')return null;const p=hier(z.p),on=hier(z.on);return p==null?null:{p,on,of:(Array.isArray(z.of)?z.of:[]).slice(0,9),r:hier(z.r),wie:typeof z.wie==='string'?z.wie:null}};
+const zeit=z=>{if(!z||typeof z!=='object')return null;const p=hier(z.p),on=hier(z.on);return p==null?null:{p,on,of:(Array.isArray(z.of)?z.of:[]).slice(0,9),r:hier(z.r),vor:!!z.vor,wie:typeof z.wie==='string'?z.wie:null}};
 function mainMsg(p){
   if(!p||typeof p!=='object')return;
   if(p.k==='st'||p.k==='ev'){M.stT=Date.now();uhr(p.jz);if(p.k==='st')M.ruf=true}
@@ -112,14 +112,14 @@ function apply(e,seq){
   if(e.t==='prall'){blindEv=null;return Prall.zeig()}   // „Zählt 0“ gehört zum Abpraller, nicht zu einem früheren Pfeil, den die Kamera nicht lesen konnte
   const ew=window.Einwerfen?.on();
   if(e.t==='blind')blindEv={cid:M.cid,seq,t:Date.now()};else blindEv=null;
-  if(ew&&e.t==='blind')return ew.blind();if(ew&&e.t==='pull')return ew.pull();
+  if(ew&&e.t==='blind')return ew.blind();if(ew&&e.t==='pull')return e.i?.bild?undefined:ew.pull();
   if(e.t==='dart'){if(!ew&&!human())return;const xy=Number.isFinite(e.x)&&Number.isFinite(e.y),[sx,sy]=!e.ki&&window.CamLearn?.s||[0,0],h=xy?hitAt(e.x+sx,e.y+sy):{n:e.n,m:e.m};if(!feldOk(h.n,h.m))return;
     if(!ew&&Cam.dupe(h,zeit(e.zt))){window.Fehlt?.gelesen(l=>fixBack({cid:M.cid,seq},l),lab(h));return}const rec=recShot(e,h),d={...h,rec,conf:e.conf,edge:xy?edgeDist(e.x+sx,e.y+sy):undefined};
     if(rec!=null){recOf.set(rec,{cid:M.cid,seq});if(recOf.size>60)recOf.delete(recOf.keys().next().value)}
-    if(ew)ew.dart({...d,plen:e.plen});else camDart(d,e.erst);return}
+    if(ew)ew.dart({...d,plen:e.plen});else camDart(d,e.erst,e.lg);return}
   if(e.t==='blind'){if(human()){Cam.turnSync();Cam.blindN++}return}
-  if(e.t==='hand')return ew?undefined:Leer.zeig();
-  if(e.t==='pull'){if(G&&view==='game'&&G.over===null)sfx('frei');if(!human()||!G.turn.length)return;Cam.gezogen()}}
+  if(e.t==='hand')return ew?undefined:Leer.hand();
+  if(e.t==='pull'){const i=e.i&&typeof e.i==='object'?{n:+e.i.n||0,hand:+e.i.hand||0,rest:!!e.i.rest,bild:!!e.i.bild}:undefined;if(G&&view==='game'&&G.over===null&&!i?.bild)sfx('frei');if(!human()||!G.turn.length&&!i)return;Cam.gezogen(i)}}
 // Kamera steht: das Spielhandy sagt es deutlich und führt direkt zum Spiel
 const ready4=()=>!!(M.peer&&M.st&&M.st.armed&&!M.st.lost);let was4=false;
 const remoteOn=()=>!!(M.room&&M.peer&&M.st&&M.st.armed);
@@ -200,9 +200,9 @@ function img(){if(!D.wantImg||!Cam.stream||!work.width||D.link.state!=='on'||Dat
     D.link.send({k:'img',d:c.toDataURL('image/jpeg',.5)})}catch{}}
 // Eigener Wächter: dieselbe Erkennung wie im Spiel, nur meldet er an das Hauptgerät statt ins Spiel
 function watch(){D.w=new Watcher(Cam.cal,{state:s=>{if(s==='ready')D.voll=false;const f=!!D.w?.frag&&s==='voll';if(s!==D.wst||f!==D.frage){if(s!==D.wst)D.wstT=Date.now();D.wst=s;D.frage=f;devUi();status(true)}if(!D.locked||s==='ready')Frei.pruef(s,D.w)},
-  dart:t=>{const h=hitAt(t.x,t.y),zt=window.CamLog?.zeiten(t);window.Fehlt?.selbst(h,zt);D.darts.unshift(lab(h));D.darts.length=Math.min(3,D.darts.length);push({t:'dart',...(t.erst?{erst:1}:{}),...(zt?{zt}:{}),n:h.n,m:h.m,x:+t.x.toFixed(1),y:+t.y.toFixed(1),conf:t.field?(t.unsure?.5:Math.max(UNSURE,t.conf)):window.CamFrage?CamFrage.lesen(t,D.cid+':'+(D.seq+1)):t.conf,...(t.plen>0?{plen:t.plen}:{}),...(t.ki?.neu?{ki:1}:{})});devUi();status(true);window.Nah?.senden(p=>D.link.send(p))},
+  dart:t=>{const h=hitAt(t.x,t.y),zt=window.CamLog?.zeiten(t);window.Fehlt?.selbst(h,zt);D.darts.unshift(lab(h));D.darts.length=Math.min(3,D.darts.length);push({t:'dart',...(t.erst?{erst:1,lg:window.CamLog?.lage()}:{}),...(zt?{zt}:{}),n:h.n,m:h.m,x:+t.x.toFixed(1),y:+t.y.toFixed(1),conf:t.field?(t.unsure?.5:Math.max(UNSURE,t.conf)):window.CamFrage?CamFrage.lesen(t,D.cid+':'+(D.seq+1)):t.conf,...(t.plen>0?{plen:t.plen}:{}),...(t.ki?.neu?{ki:1}:{})});devUi();status(true);window.Nah?.senden(p=>D.link.send(p))},
   steckt:()=>{document.dispatchEvent(new Event('pfeil-steckt'));D.link?.send({k:'steckt'})},verworfen:()=>{document.dispatchEvent(new Event('pfeil-verworfen'));D.link?.send({k:'verworfen'})},viel:()=>!!D.ew,blind:()=>push({t:'blind'}),hand:()=>push({t:'hand'}),prall:()=>push({t:'prall'}),
-  takeout:()=>{D.darts=[];D.weg=D.tu?.g;D.wegT=Date.now();D.tu=null;push({t:'pull'});devUi();status(true)}});D.w.sure=!!Cam.sure;D.wst='init';D.wstT=Date.now();devUi()}
+  takeout:i=>{D.darts=[];D.weg=D.tu?.g;D.wegT=Date.now();D.tu=null;push({t:'pull',i});devUi();status(true)}});D.w.sure=!!Cam.sure;D.wst='init';D.wstT=Date.now();devUi()}
 // Stecken noch Pfeile, wartet der Wächter, bis sie gezogen sind. Zweites Mal übernehmen heißt: die Scheibe ist leer
 function rearm(remote){if(!Cam.stream||!Cam.pts)return;Cam.sure=!!(D.voll||D.w?.voll);Cam.arm();D.voll=!Cam.sure&&Cam.voll();
   toastDev(D.voll?'Es stecken noch Pfeile. Zieh sie, dann übernehme ich die leere Scheibe von selbst.':remote?'Leere Scheibe wird neu übernommen. Scheibe frei lassen.':'Leere Scheibe übernommen. Scheibe frei lassen.')}
