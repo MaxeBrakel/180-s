@@ -73,10 +73,25 @@ function eigen(p){const alt=active;wechsel(p);active=p.id;store.set('kontoAktiv'
 
 /* ---------- Sitzung ---------- */
 async function refresh(){await abgleich();await pendingCheckin()}
+/* Fortschritt aus der Zeit ohne Konto: Er bleibt auf dem Gerät gemerkt, bis der Server ihn hat. Fällt das Netz dabei aus, holt der nächste Abgleich es nach.
+   Der Server nimmt ihn je Konto nur einmal an, doppelt senden schadet also nicht */
+async function nachholen(){
+  const alle=store.get('impOffen',{})||{},id=CL.user?.id,d=id&&alle[id];if(!d)return;
+  const weg=()=>{const a=store.get('impOffen',{})||{};delete a[id];store.set('impOffen',a)};
+  try{const m=await frist(rpc('import_local',{p:d}));if(m)CL.me=m;weg()}catch(e){if(/Schon übernommen|Daten zu groß/.test(e.message))weg();else console.warn(e)}
+}
+// Vor dem Anlegen gemerkt, welcher Spieler auf das neue Konto soll. So klappt es auch, wenn die Antwort fehlt oder die Seite neu lädt
+const vorgemerkt=mail=>{const v=store.get('impPlan',null);return v&&v.mail===String(mail||'').trim().toLowerCase()&&P.find(q=>q.id===v.pid&&!q.cloud)||null};
+async function uebernehmen(p){
+  store.set('impPlan',null);
+  const st=p.st,id=CL.user.id;store.set('impOffen',{...(store.get('impOffen',{})||{}),[id]:{coins:p.coins,xp:p.xp,own:p.own,summary:{thrown:st.darts,xd:st.xd||0,pts:st.pts,f9p:st.f9p,f9d:st.f9d,v100:st.v100,v140:st.v140,v180:st.v180,hiv:st.hiV,coa:st.coA,coh:st.coH,hico:st.hiCo,legs:st.legs,legsw:st.legsW,best:st.best,vb:st.vb}}});
+  await nachholen();
+  p.cloud=id;p.self=true;const dup=P.filter(q=>q!==p&&q.cloud===id);if(dup.length){P=P.filter(q=>!dup.includes(q));if(dup.some(q=>q.id===active))active=p.id}
+}
 async function abgleich(){
   if(!sb)return;
   try{const{data}=await sb.auth.getSession();CL.user=data.session?.user||null;const m=CL.user?.email;if(m)store.set('kontoMail',/@spieler\.invalid$/.test(m)?null:m)}catch{CL.user=null}
-  if(CL.user){try{const m=await rpc('get_me');if(m||CL.me?.id!==CL.user?.id){CL.me=m;CL.fehlt=!m}if(CL.me){const p=mirror(CL.me,true);if(p&&(store.get('kontoAktiv',null)!==CL.me.id||!P.some(q=>q.id===active)))eigen(p);saveP()}}catch(e){console.warn(e)}}
+  if(CL.user){await nachholen();try{const m=await rpc('get_me');if(m||CL.me?.id!==CL.user?.id){CL.me=m;CL.fehlt=!m}const alt=m&&vorgemerkt(CL.user.email);if(alt)await uebernehmen(alt);if(CL.me){const p=mirror(CL.me,true);if(p&&(store.get('kontoAktiv',null)!==CL.me.id||!P.some(q=>q.id===active)))eigen(p);saveP()}}catch(e){console.warn(e)}}
   else CL.me=null;
   if(!CL.prices){try{const{data}=await sb.from('items').select('id,price,min_level');(data||[]).forEach(r=>{const i=item(r.id);if(i){i.p=r.price;if(r.min_level)i.lv=r.min_level}});CL.prices=true}catch{}}
   CL.ready=true;await flush();if(CL.me)trefferbild(CL.me.id);
@@ -265,8 +280,10 @@ function authModal(note){
   if(authTab==='reset')body=`<form class="col" data-form="reset" style="gap:10px"><input id="rMail" type="email" placeholder="Hinterlegte E-Mail" required aria-label="E-Mail"><button class="btn-acc">Link schicken</button></form><p class="soft" style="font-size:13px;margin-top:8px">Klappt nur, wenn beim Konto eine E-Mail hinterlegt ist. Sonst hilft der Besitzer der App weiter.</p><button class="btn-ghost btn-sm" data-act="cAuth" data-v="in" style="margin-top:6px">Zurück</button>`;
   openModal(`<h2>Dein Konto</h2><p class="soft" style="margin:6px 0 12px">Münzen, Level, Outfits und Statistiken liegen auf dem Server und sind auf jedem Gerät da.</p>${authTab==='reset'?'':tabs}<div style="margin-top:12px">${body}</div><p id="aMsg" class="hot" role="status" style="margin-top:10px">${esc(note||'')}</p>`);
 }
-// Bleibt die Antwort aus (Funkloch), hängt niemand fest: nach 15 Sekunden eine klare Meldung, dann geht der Knopf wieder
-const FRIST=15e3,frist=(v,ms=FRIST)=>{let t;return Promise.race([v,new Promise((_,n)=>{t=setTimeout(()=>n(new Error('Der Server antwortet nicht. Prüf dein Netz und versuch es nochmal.')),ms)})]).finally(()=>clearTimeout(t))};
+// Bleibt die Antwort aus (Funkloch), hängt niemand fest: nach 15 Sekunden eine klare Meldung, dann geht der Knopf wieder.
+// Danach ist das Netz bekannt langsam: Ab dann wird 45 Sekunden gewartet, sonst käme man bei dauerhaft trägem Netz nie hinein
+let geduld=15e3;
+const frist=(v,mind=0)=>{let t;const ms=Math.max(geduld,mind);return Promise.race([v,new Promise((_,n)=>{t=setTimeout(()=>{geduld=45e3;n(new Error('Der Server antwortet nicht. Prüf dein Netz und versuch es nochmal.'))},ms)})]).finally(()=>clearTimeout(t))};
 /* Konto anlegen (auch mit zweitem Client an der Station) */
 async function createAccount(client,{name,pw,pin,email,av,shirt}){
   if(pin&&!/^\d{4}$/.test(pin))throw new Error('Die PIN braucht genau 4 Ziffern.');
@@ -361,11 +378,13 @@ document.addEventListener('submit',async e=>{
     }
     if(k==='signup'){
       if(!$('uMail').value.trim())throw new Error('Bitte gib deine E-Mail an.');
-      const p=me(),imp=$('uImp')?.checked&&p&&!p.cloud;
+      const mail=$('uMail').value,p=vorgemerkt(mail)||me(),imp=$('uImp')?.checked&&p&&!p.cloud;store.set('impPlan',imp?{mail:mail.trim().toLowerCase(),pid:p.id}:null);
       CL.me=await createAccount(sb,{name:$('uName').value.trim(),pw:$('uPw').value,pin:$('uPin')?.value.trim()||'',email:$('uMail').value.trim(),av:p&&!p.cloud?p.av:undefined,shirt:p&&!p.cloud?p.eq?.shirt:undefined});
       const{data}=await frist(sb.auth.getSession());CL.user=data.session?.user||null;
-      if(CL.me.altes){CL.fehlt=false;await frist(refresh(),25e3);if(tor){go('home');toast(`Willkommen zurück, <b>${esc(CL.me.username)}</b>.`)}else accountModal('Das Konto gab es schon. Du bist angemeldet.');return}
-      if(imp){const st=p.st;try{CL.me=await frist(rpc('import_local',{p:{coins:p.coins,xp:p.xp,own:p.own,summary:{thrown:st.darts,xd:st.xd||0,pts:st.pts,f9p:st.f9p,f9d:st.f9d,v100:st.v100,v140:st.v140,v180:st.v180,hiv:st.hiV,coa:st.coA,coh:st.coH,hico:st.hiCo,legs:st.legs,legsw:st.legsW,best:st.best,vb:st.vb}}}))}catch(er){console.warn(er)}p.cloud=CL.user.id;p.self=true;const dup=P.filter(q=>q!==p&&q.cloud===p.cloud);if(dup.length){P=P.filter(q=>!dup.includes(q));if(dup.some(q=>q.id===active))active=p.id}}
+      if(CL.me.altes){CL.fehlt=false;if(imp)await uebernehmen(p);await frist(refresh(),25e3);
+        if(tor&&geduld>15e3&&!imp){const mp=mirror(CL.me,true);eigen(mp);saveP();return Start.figur(mp)}  // Konto eben erst angelegt, nur die Antwort kam nicht: Die Figur fehlt noch
+        if(tor){go('home');toast(`Willkommen zurück, <b>${esc(CL.me.username)}</b>.`)}else accountModal('Das Konto gab es schon. Du bist angemeldet.');return}
+      if(imp)await uebernehmen(p);
       try{CL.me=await frist(rpc('get_me'))}catch{}
       CL.fehlt=false;const mp=mirror(CL.me,true);eigen(mp);saveP();if(tor)return Start.figur(mp);accountModal('Konto erstellt. Viel Spaß!');go(['game','camera'].includes(view)?view:view);
     }
@@ -386,8 +405,7 @@ document.addEventListener('submit',async e=>{
       const name=$('cName').value.trim(),pin=$('cPin')?.value.trim()||'';if(pin&&!/^\d{4}$/.test(pin))throw new Error('Die PIN braucht genau 4 Ziffern.');
       const p=me(),imp=(tor||$('cImp')?.checked)&&p&&!p.cloud;
       CL.me=await frist(rpc('create_profile',{p_username:name,p_avatar:p&&!p.cloud?p.av:{},p_pin:pin||null,p_shirt:p&&!p.cloud?p.eq?.shirt:'sh_black'}));
-      if(imp){const st=p.st;try{CL.me=await frist(rpc('import_local',{p:{coins:p.coins,xp:p.xp,own:p.own,summary:{thrown:st.darts,xd:st.xd||0,pts:st.pts,f9p:st.f9p,f9d:st.f9d,v100:st.v100,v140:st.v140,v180:st.v180,hiv:st.hiV,coa:st.coA,coh:st.coH,hico:st.hiCo,legs:st.legs,legsw:st.legsW,best:st.best,vb:st.vb}}}))}catch(er){console.warn(er)}
-        p.cloud=CL.user.id;p.self=true;}
+      if(imp)await uebernehmen(p);
       CL.fehlt=false;const mp=mirror(CL.me,true);eigen(mp);saveP();if(tor)return Start.figur(mp);accountModal('Profil angelegt.');go(view==='game'?'game':view);
     }
     if(k==='cpinset'){const pin=$('nPin').value.trim();if(!/^\d{4}$/.test(pin))throw new Error('Genau 4 Ziffern.');await rpc('set_pin',{p_pin:pin});CL.me.has_pin=true;accountModal('PIN gespeichert.')}
