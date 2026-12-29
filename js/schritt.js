@@ -12,11 +12,13 @@ const kopf=s=>s.m==='dfocus'&&s.o.v!=='p'?feld(s.o.n):s.name;
 // Nur saubere Einträge bleiben: Ein beschädigter oder fremder Stand darf nicht bis in die Sätze kommen
 const zahl=v=>Number.isFinite(v)&&v>=0,feldOk=n=>Number.isInteger(n)&&(n>0&&n<21||n===25);
 const heil=e=>isObj(e)&&typeof e.m==='string'&&Object.hasOwn(MODES,e.m)&&(e.n===undefined?e.m!=='dfocus'&&e.m!=='seg':feldOk(e.n))&&(e.v===undefined||['p','any','dbl','trp'].includes(e.v))&&['t0','t','w','h','f'].every(k=>zahl(e[k]))&&typeof e.x==='string';
-function tag(p){coachPlan(p);const c=p.st.coach,d=dayKey(),t=isObj(c.tag)?c.tag:{},alt=Array.isArray(t.l)?t.l:[],l=alt.filter(heil);if(!feldOk(t.erst))t.erst=0;if(!zahl(t.erstW))t.erstW=0;
-  if(t===c.tag&&t.d===d){if(t.l!==alt||l.length<alt.length)t.l=l;return t}
-  const e=l.find(q=>q.m==='dfocus'&&!q.v&&l.filter(r=>key(r)===key(q)).length>1),o=e||l.length?{}:t;
-  return c.tag={d,l:[],erst:e?.n||o.erst||0,erstW:e?l.filter(r=>key(r)===key(e)).reduce((a,r)=>a+r.w,0):o.erstW||0}}
-function merke(p,G,i){const s=gameStats(G,i);if(!ownHalf(s))return;const ds=G.log.filter(d=>d.p===i),n=G.o.n,l=tag(p).l;
+// Lesen verändert den Spieler nicht. Nur buch() schreibt: nach einer beendeten Übung und nach der Antwort auf „Pause“
+function tag(p){coachPlan(p);const d=dayKey(),t=isObj(p.st.coach.tag)?p.st.coach.tag:{},l=(Array.isArray(t.l)?t.l:[]).filter(heil),erst=feldOk(t.erst)?t.erst:0,erstW=zahl(t.erstW)?t.erstW:0;
+  if(t.d===d)return{d,l,erst,erstW};
+  const e=l.find(q=>q.m==='dfocus'&&!q.v&&l.filter(r=>key(r)===key(q)).length>1);
+  return{d,l:[],erst:e?e.n:l.length?0:erst,erstW:e?l.filter(r=>key(r)===key(e)).reduce((a,r)=>a+r.w,0):l.length?0:erstW}}
+const buch=p=>{const t=tag(p);return p.st.coach.tag=t};
+function merke(p,G,i){const s=gameStats(G,i);if(!ownHalf(s))return;const ds=G.log.filter(d=>d.p===i),n=G.o.n,l=buch(p).l;
   l.push({...wahl(G.mode,G.o),t0:G.t0,t:Date.now(),w:ds.filter(d=>d.src!=='auto').length,h:ds.filter(d=>d.n===n&&d.m===2).length,f:ds.filter(d=>d.n===n&&d.m).length,x:MODES[G.mode].res?.(G)?.txt||'',a:ds.some(d=>d.src==='auto')?1:0});if(l.length>40)l.splice(0,l.length-40)}
 
 /* Der nächste Schritt aus der Liste l. grund: der Satz dazu. fest: Teil ohne Zahlen, gilt auch für später */
@@ -41,7 +43,7 @@ function naechster(p,l){const t=tag(p);l=l||t.l;const e=l[l.length-1];if(!e)retu
 /* Pfeile am Stück: zehn Minuten Ruhe oder eine Antwort auf den Vorschlag „Pause“ fangen neu an */
 function amStueck(p){const l=tag(p).l;let n=0,bis=Date.now();for(let i=l.length-1;i>=0;i--){const e=l[i];if(e.pz||bis-e.t>=RUHE)break;n+=e.w||0;bis=e.t0}return n}
 const starte=(m,o)=>{closeModal();if(m==='quiz')return ACT.quiz();if(G&&G.over===null&&!confirm('Das laufende Spiel wird ersetzt. Weiter?'))return;const p=me();startGame(m,{...o},[{kind:'p',pid:p.id,name:p.name}])};
-const ruhe=p=>{const e=tag(p).l.slice(-1)[0];if(e){e.pz=1;saveP()}};
+const ruhe=p=>{const e=buch(p).l.slice(-1)[0];if(e){e.pz=1;saveP()}};
 Object.assign(ACT,{
   csgo:el=>{const p=me();if(!p)return;if(el.dataset.m)return starte(el.dataset.m,{...(el.dataset.n?{n:+el.dataset.n}:{}),...(el.dataset.v?{v:el.dataset.v}:{})});const s=naechster(p);if(!s)return;if(amStueck(p)>=PAUSE)ruhe(p);starte(s.m,s.o)},
   cspause:()=>{const p=me();if(p)ruhe(p);go('train')},

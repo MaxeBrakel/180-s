@@ -110,6 +110,10 @@ eq(await nach([['seg',{n:19}]]),['scoring',0,''],'Selbst gewählt: weiter mit de
   q.st.coach.tag={d:dayKey(),l:[{...g,x:B}],erst:0};q.st.coach.plan.items[0]={id:'a',mode:'dfocus',o:{n:20},name:B,why:B,done:true};q.st.coach.plan.items[1]={id:'b',mode:'scoring',o:{n:'"><img class=boese>',v:'"><img class=boese>'},name:B,why:B,done:false};go('train');o.push(document.querySelectorAll('.boese').length);return o});
  eq(r,[...Array(10).fill([1,0,0]).flat(),0,0],'Fremde Einträge fliegen raus, saubere bleiben, Text wird nie zu Bauteilen');await n.context().close()}
 
+/* Ansehen verändert den Spieler nicht: Nur eine beendete Übung und die Antwort auf „Pause“ schreiben */
+{const n=await seite(),r=await n.evaluate(()=>{const q=me(),o=[],gleich=()=>{coachPlan(q);quests(q);const v=JSON.parse(JSON.stringify(q));for(const s of['train','home','train'])go(s);Schritt.heute(q);Schritt.liste(q);Schritt.amStueck(q);return Object.keys({...v,...q}).filter(k=>JSON.stringify(v[k])!==JSON.stringify(q[k])).join()};
+  frisch();delete q.st.coach.tag;o.push(gleich());runde(20,1);runde(20,1);G=null;o.push(gleich());vor(864e5);o.push(gleich(),Schritt.heute(q).n,q.st.coach.tag.l.length);return o});eq(r,['','','',20,2],'Nur ansehen schreibt nichts');await n.context().close()}
+
 /* Ohne Richtung im Wurfbild: kein Lob, kein Tadel. Keine Gedankenstriche, keine Behauptung über Fortschritt */
 {const t=await E(()=>['H','J'].map(w=>{const s=Wurf.satz({reif:true,n:60,muster:[]},w);return[s.kopf,s.klein]}));eq(t,[['Keine klare Richtung.','Die Pfeile streuen ums Feld.'],['Keine klare Richtung.','Die Pfeile streuen ums Feld.']],'Neuer Satz bei beiden');
  const s=await (await fetch(URL+'js/schritt.js')).text(),w=[...s.replace(/\/\*[\s\S]*?\*\//g,'').replace(/^\s*\/\/.*$/gm,'').matchAll(/'([^']*)'|`([^`]*)`/g)].map(m=>m[1]||m[2]||'').join(' ');ok(!/[–—]|besser geworden|verbessert|Ellbogen|Kraft|weil du/i.test(w),'Texte ehrlich und ohne Gedankenstriche')}
