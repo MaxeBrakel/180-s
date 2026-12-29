@@ -4,6 +4,7 @@
    Gezogen: Der Knopf bleibt noch drei Sekunden nach dem Jubel, dann bucht die App selbst (gemerkt in G.sf, auch über das Neuladen).
    „Weiter“ von Hand bucht sofort. Geprüft ist der Pfeil dadurch nicht, das ist er nur mit „D20 stimmt“ oder einem neu gewählten Feld.
    Nicht gehalten wird das Ziehen bei einem Leg auf einem Gerät, das das Match nicht entscheidet: Dort wirft gleich der Nächste, und „Rückgängig“ reicht.
+   Ist dort aber gerade die Auswahl offen, wartet auch das, sonst zählte der Tipp auf das richtige Feld für den Nächsten.
    Der Gegner online feiert sofort mit und bekommt mit den Pfeilen ein Zeichen (js/online.js). Abgeschickt wird erst beim Buchen. */
 (()=>{
 const FRIST=3000,N='Stimmt nicht?';let seit=0,wach=null,uhr=0,durch=false,ende=0,oben=null,wegT=0;
@@ -34,9 +35,9 @@ const buche=()=>{halt();durch=true;try{return next()}finally{durch=false}};
 const halt=()=>{clearInterval(uhr);uhr=0};
 // Die Pfeile sind schon gezogen: Ein zweites Ziehen kommt nicht, also geht es nach Ansage und Jubel von selbst weiter
 function plane(){
-  halt();const g=G,k=Leer.key(),t0=Date.now();let ruhe=t0;
+  halt();const g=G,k=Leer.key();let t0=Date.now(),ruhe=t0;
   uhr=setInterval(()=>{if(G!==g||G.over!==null||Leer.key()!==k||!sf()?.z||!judge().done||view!=='game')return halt();
-    const jetzt=Date.now();if(sel!==null||jubel())ruhe=jetzt;
+    const jetzt=Date.now();if(sel!==null)t0=jetzt;if(sel!==null||jubel())ruhe=jetzt;
     if(sel===null&&(jetzt-t0>1200&&jetzt-ruhe>=(idx()>=0?FRIST:700)||jetzt-t0>25000))buche()},100)}
 // Ein Pfeil ist bestätigt oder geändert, der Sieg nicht mehr fraglich
 function geklaert(){
@@ -44,7 +45,7 @@ function geklaert(){
   if(judge().done)return plane();
   Cam.turnSync();Cam.offen=Cam.tk;toast('Trag die übrigen Pfeile ein, dann „Weiter“.',5000)}
 const _next=next;next=function(){
-  if(!durch&&idx()>=0&&(G.online||canWinMatch(G,cur()))){if(!sf()?.z){G.sf={k:Leer.key(),z:1};saveG();halt()}if(!uhr)plane();return}
+  if(!durch&&idx()>=0&&(sel!==null||G.online||canWinMatch(G,cur()))){if(!sf()?.z){G.sf={k:Leer.key(),z:1};saveG();halt()}if(!uhr)plane();return}
   halt();const r=_next.apply(this,arguments);zeig();return r};
 // Unter dem Jubel liegt „Weiter“: Wer ihn wegtippt, überspringt nur den Jubel
 const _weiter=weiter;weiter=function(){
