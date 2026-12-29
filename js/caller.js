@@ -76,22 +76,21 @@ say=function(t,rate,pitch,queue){
   else if(/^Satz für/.test(t))ids=['set'];
   if(!(ids&&ids.every(i=>clips[i])&&playSeq(ids,queue)))tts(t,rate,pitch,queue)};
 
-/* ---------- Fertige Stimmen: Ansagen aus audio/caller/<stimme> ----------
+/* ---------- Fertige Stimme: Ansagen aus audio/caller/george ----------
    george: englischer Caller (Kokoro 82M, Apache 2.0), erzeugt mit tools/caller_george.py. Standard.
-   thorsten: deutsch (Piper, Modell de_DE-thorsten-high, Datensatz CC0), erzeugt mit tools/caller_thorsten.py.
+   Deutsche Ansagen gibt es nicht mehr. „Caller.thorsten“ unten heißt nur noch aus Gewohnheit so, es ist der Abspieler für George.
    Läuft über denselben AudioContext, dieselbe Anschluss-Regel (queue), dieselbe Lautstärke und hush() wie die eigenen Aufnahmen.
    Beim ersten Spielstart werden alle Dateien geladen und komprimiert im Speicher gehalten, dekodiert wird erst beim Abspielen. */
-const PAKET=['george','thorsten'];
-// Gleich „version“ in beiden Manifesten, bei neuen Aufnahmen erhöhen: Alte Dateien aus dem Browserspeicher passen nicht zu neuen Zeiten
+const PAKET=['george'];
+// Gleich „version“ im Manifest, bei neuen Aufnahmen erhöhen: Alte Dateien aus dem Browserspeicher passen nicht zu neuen Zeiten
 const TH_V='?v=2';
-// Wer noch die alte Vorgabe hat, bekommt einmalig den englischen Caller. „cvE“ merkt sich, dass umgestellt ist.
-if(!SET.cvE){SET.cvE=1;if(SET.cv==='thorsten')delete SET.cv;saveS()}
-const cv=()=>SET.cv||'george';
+// Wer noch die deutsche Stimme eingestellt hat, bekommt George
+if(SET.cv==='thorsten'){delete SET.cv;saveS()}
+const cv=()=>SET.cv&&SET.cv!=='thorsten'?SET.cv:'george';
 const TH={get base(){return`audio/caller/${this.id}/`},id:null,man:null,manP:null,ab:{},dec:new Map(),last:{},loaded:false,leg:-1};
 function thWahl(){const v=PAKET.includes(cv())?cv():'george';if(TH.id!==v)Object.assign(TH,{id:v,man:null,manP:null,ab:{},dec:new Map(),last:{},loaded:false})}
 thWahl();
 const thOn=()=>!!SET.voice&&PAKET.includes(cv())&&!own();
-const en=()=>TH.id==='george';
 const p3=n=>String(n).padStart(3,'0');
 function thManifest(){const v=TH.id;return TH.manP||(TH.manP=fetch(TH.base+'manifest.json'+TH_V).then(r=>r.ok?r.json():null).catch(()=>null).then(m=>{if(TH.id!==v)return null;if(m)TH.man=m;else TH.manP=null;return m}))}
 function thName(key){const v=TH.man&&TH.man.clips[key];if(!v)return key+'.mp3';if(v.length<2)return v[0];
@@ -152,22 +151,22 @@ const EN={Daneben:'miss',Zeit:'zeit',Bereit:'ready',Geschafft:'done','Training b
 function thSay(t,rate,pitch,queue){
   t=String(t??'').trim();if(!t)return;const x01=!!G&&G.mode==='x01';let m;
   const one=(key,text)=>thPlay([{key,text:text||t,rate,pitch}],queue);
-  if(/^Hundert-achtzig/.test(t))return one('s180',en()?'One hundred and eighty':'Hundertachtzig');
-  if(/^No score/.test(t))return one('noscore',en()?'No score':'Keine Punkte');
+  if(/^Hundert-achtzig/.test(t))return one('s180','One hundred and eighty');
+  if(/^No score/.test(t))return one('noscore','No score');
   if(/^\d+$/.test(t)){const n=+t;if(inScore&&n>=0&&n<=180)return one(n?'s'+p3(n):'noscore');if(!x01){if(n>0&&TH.man?.clips['s'+p3(n)])return one('s'+p3(n));thPlay([{text:t,rate,pitch}],queue)}return}
   if(t==='Bull')return one('bull');
-  if(/^Game on/.test(t)||G&&t===MODES[G.mode]?.name){TH.leg=G?G.leg:0;return one('start',en()?'Game on':'Spielbeginn')}
+  if(/^Game on/.test(t)||G&&t===MODES[G.mode]?.name){TH.leg=G?G.leg:0;return one('start','Game on')}
   if(/^Game shot/.test(t)||(!x01&&/ gewinnt$/.test(t))){const k=shotKey();try{sfx('leg')}catch(e){}
-    const nr=k==='leg'&&en()&&x01?'leg'+(G.ps.reduce((a,p)=>a+(p.legs||0),0)+1):k;   // „and the second leg“
-    return thPlay([{key:TH.man?.clips[nr]?nr:k,text:(en()?{leg:'Game shot and the leg',set:'Game shot and the set',match:'Game shot and the match'}:{leg:'Game Shot und das Leg',set:'Game Shot und der Satz',match:'Game Shot und das Match'})[k]}],false)}
-  if(/^Überworfen/.test(t))return one('bust',en()?'Bust':'Überworfen');
+    const nr=k==='leg'&&x01?'leg'+(G.ps.reduce((a,p)=>a+(p.legs||0),0)+1):k;   // „and the second leg“
+    return thPlay([{key:TH.man?.clips[nr]?nr:k,text:{leg:'Game shot and the leg',set:'Game shot and the set',match:'Game shot and the match'}[k]}],false)}
+  if(/^Überworfen/.test(t))return one('bust','Bust');
   if(/^(Spiel gewonnen|Satz für)/.test(t))return;   // schon mit Game Shot angesagt
   if(x01&&G.ps.some(p=>t===p.name||t.startsWith(p.name+', du brauchst'))){
-    const items=[];if(G.leg!==TH.leg){TH.leg=G.leg;items.push({key:'first',text:en()?'Game on':'Erster Pfeil'})}
-    if(m=t.match(/du brauchst (\d+)$/)){const k=restKey(+m[1]);if(k)items.push({key:k,text:en()?(k[0]==='n'?'You require '+m[1]:m[1]+' remaining'):(k[0]==='n'?'Du brauchst ':'Noch ')+m[1]})}
+    const items=[];if(G.leg!==TH.leg){TH.leg=G.leg;items.push({key:'first',text:'Game on'})}
+    if(m=t.match(/du brauchst (\d+)$/)){const k=restKey(+m[1]);if(k)items.push({key:k,text:k[0]==='n'?'You require '+m[1]:m[1]+' remaining'})}
     return items.length&&thPlay(items,queue)}
   if(x01&&/^(Triple|Double|Daneben)/.test(t))return;   // einzelne Pfeile sagt ein Caller nicht an
-  if(en()){const k=(m=t.match(/^(Triple|Double) (\d+)$/))?(m[1]==='Triple'?'t':'d')+p3(+m[2]):EN[t.replace(/[.!]$/,'')];if(k&&(!TH.man||TH.man.clips[k]))return one(k)}
+  {const k=(m=t.match(/^(Triple|Double) (\d+)$/))?(m[1]==='Triple'?'t':'d')+p3(+m[2]):EN[t.replace(/[.!]$/,'')];if(k&&(!TH.man||TH.man.clips[k]))return one(k)}
   if(TH.man&&G&&G.ps.some(p=>t===p.name))return;   // Namen hat kein Caller aufgenommen: lieber still als eine zweite, fremde Stimme
   thPlay([{text:t,rate,pitch}],queue)}
 
@@ -213,7 +212,6 @@ Object.assign(ACT,{
 const done=()=>NEED.filter(k=>clips[k]).length;
 /* ---------- Stimme wählen ---------- */
 const VOICES=[['george','George, Englisch','Ruft wie auf der großen Bühne: „Game shot, and the first leg!“ Lädt beim ersten Spiel einmal rund 4 MB.'],
-  ['thorsten','Thorsten, Deutsch','Klare deutsche Ansagen. Lädt beim ersten Spiel einmal rund 3 MB.'],
   ['system','Systemstimme','Die Stimme deines Handys. Braucht keinen Download.'],
   ['own','Eigene Stimme','Deine Aufnahmen aus dem Caller-Studio.']];
 const cvName=()=>own()?'Eigene Stimme':(VOICES.find(v=>v[0]===cv())||VOICES[0])[1];
@@ -222,7 +220,7 @@ function callerModal(){
   openModal(`<h2>Ansagestimme</h2><p class="soft cv-lead">Wer deine Würfe ausruft.</p>
    <div class="list cv-list" role="radiogroup" aria-label="Ansagestimme">${VOICES.map(([v,n,d])=>`<button class="li ${act===v?'on':''}" role="radio" aria-checked="${act===v}" data-act="cVoice" data-v="${v}"><div class="grow"><b>${n}</b><small>${d}</small></div><span class="cv-dot" aria-hidden="true"></span></button>`).join('')}</div>
    <h3 class="cv-h">Probe hören</h3>
-   <div class="cv-try">${[['60','s060'],['100','s100'],['140','s140'],['180','s180'],[en()?'You require 32':'Du brauchst 32','n032'],[en()?'Bust':'Überworfen','bust'],['Game Shot',en()?'leg1':'leg']].map(([l,k])=>`<button class="btn-sm" data-act="cHear" data-k="${k}" data-t="${l}">${l}</button>`).join('')}</div>
+   <div class="cv-try">${[['60','s060'],['100','s100'],['140','s140'],['180','s180'],['You require 32','n032'],['Bust','bust'],['Game Shot','leg1']].map(([l,k])=>`<button class="btn-sm" data-act="cHear" data-k="${k}" data-t="${l}">${l}</button>`).join('')}</div>
    <div class="list cv-list"><button class="li" data-act="callerStudio"><div class="grow"><b>Caller-Studio</b><small>Nimm deine eigene Stimme auf</small></div><span class="chev">${ICON('chevron-right',20)}</span></button></div>`)}
 Object.assign(ACT,{
   callerPick:()=>callerModal(),

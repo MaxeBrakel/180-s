@@ -81,7 +81,7 @@ Umschalten lässt die Seite stehen, Zurück führt an die vorige Stelle, jedes F
 Neue Knöpfe prüft `node test/springen.js`, verschluckte Tipps und schnelle Wechsel prüft `node test/tipp.js`.
 
 ## Stimme
-Standard ist der englische Caller George (`audio/caller/george`, erzeugt mit `tools/caller_george.py`), Deutsch mit Thorsten bleibt wählbar.
+Der Caller ist George und ruft englisch (`audio/caller/george`, erzeugt mit `tools/caller_george.py`). Eine fertige deutsche Stimme gibt es nicht mehr.
 Regel: Ansagen sind knapp. Punktzahlen ab 100 höchstens 1,6 s, ab 140 höchstens 1,9 s, Leg, Satz und Match höchstens 2 s Sprache. Steigern über Tonhöhe und Druck, nie über Dehnen.
 Das Ende der Sprache je Datei steht als `enden` im Manifest, die nächste Ansage beginnt 0,12 s danach. Nach jedem neuen Paket `version` erhöhen. Lautstärke fertiger Dateien ändert `tools/mp3laut.py`.
 Die 180 (`s180.mp3`) ist eine eigene Mischung aus Stimme, Hall und Publikum und kommt nicht aus dem Skript. Nicht neu erzeugen. Stimme: Qwen3-TTS (Apache 2.0), keine echte Person. Publikum: nur CC0 von Freesound, Nummern 62375, 62378, 81194, 124996, 130568, 139971, 182571, 182825, 196562, 196563, 221567, 321129, 333404, 333405, 333418, 333421, 353185, 354036, 354037, 354057, 360702, 361551, 381356, 381358, 381359, 397435, 399070, 403057, 412162, 424866. Die App spielt zur 180 kein weiteres Publikum, sonst wäre es doppelt. Der Pfeileinschlag vom Anfang der Mischung fehlt in der Datei mit Absicht: den spielt die App beim dritten Pfeil selbst.
