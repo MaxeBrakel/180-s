@@ -1,0 +1,36 @@
+# Testet jeden Stand in einem Testbereich (Zweige test/...). Stellt nichts live: live geht nur der Zweig, aus dem GitHub Pages baut.
+name: Tests
+on:
+  push:
+    branches: ['test/**']
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    name: Teil ${{ matrix.teil }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [kitraining 1, kitraining 2, kitraining 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Browser holen
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+          sudo mkdir -p /opt/node22/lib && sudo ln -s "$RUNNER_TEMP/pw/node_modules" /opt/node22/lib/node_modules
+      - name: Tests
+        env:
+          NODE_PATH: /opt/node22/lib/node_modules
+        run: T="${{ matrix.teil }}"; node test/alle.mjs 1/1 ${T% *}
