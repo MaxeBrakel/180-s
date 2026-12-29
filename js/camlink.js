@@ -231,7 +231,7 @@ function vLink(){const armed=Cam.on&&D.w;
     <div class="cl-lock" id="clLock" aria-label="Bildschirm gesperrt. Zum Entsperren 1,5 Sekunden gedrückt halten."><div class="cl-hold"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="p" cx="22" cy="22" r="19"/></svg>${ico('lock',18)}</div><span>Gesperrt. Zum Entsperren 1,5 s gedrückt halten.</span></div></div>`}
 // Das andere Gerät meldet sich alle 3 Sekunden. Schweigt es 9 Sekunden, ist die Verbindung weg, auch wenn die Leitung noch offen aussieht
 const netzDa=()=>D.conn==='on'&&D.main&&!D.bye&&Date.now()-Math.max(D.hbT||0,D.wachT||0)<9000;
-const devZ=()=>KamZ.handy({lost:Cam.lost,armed:!!(Cam.on&&D.w),netz:netzDa(),w:D.wst,ms:Date.now()-(D.wstT||Date.now()),gate:D.gate,fertig:!!D.tu?.f});
+const devZ=()=>KamZ.handy({lost:Cam.lost,armed:!!(Cam.on&&D.w),netz:netzDa(),w:D.wst,ms:Date.now()-(D.wstT||Date.now()),gate:D.gate,fertig:!!D.tu?.f,licht:Cam.licht()?.[0]});
 let zWar='';if(DEV)setInterval(()=>{const k=devZ()+netzDa();if(k!==zWar){zWar=k;devUi()}},400);
 function devUi(){if(!DEV)return;drawPill();
   const cn=$('clDConn');if(cn)cn.textContent=D.bye?'Das Hauptgerät hat die Kopplung beendet':D.conn!=='on'?'Keine Verbindung, versuche es weiter':netzDa()?'Verbunden mit dem Hauptgerät':D.main?'Das Hauptgerät antwortet nicht':'Wartet auf das Hauptgerät';
@@ -245,7 +245,7 @@ function devUi(){if(!DEV)return;drawPill();
     :!netz?'Keine Verbindung zum Spielgerät. '+(D.conn!=='on'?'Prüfe hier das Internet.':'Ist die App dort offen?')
     :z==='zieh'?D.frage?'Ist die Scheibe leer? Antworte am anderen Gerät oder entsperre hier.':D.wst==='voll'&&!D.tu?.f?'Es stecken noch Pfeile. Zieh sie, dann geht es los.':'Danach geht es weiter.'
     :z==='sucht'?'Lass die Scheibe kurz frei.':z==='hilfe'?D.wst==='shift'?'Das Handy hat sich bewegt. Stell es fest hin und tippe auf „Einrichtung“.':D.wst==='blocked'?'Etwas verdeckt die Scheibe.':'Das Bild ist unruhig. Steht das Handy fest?'
-    :D.gate==='play'?'Deine Pfeile zählen.':D.gate==='bot'?'Der Gegner ist dran.':'Starte das Spiel am anderen Gerät.';
+    :z==='dunkel'||z==='finster'?'Eine Lampe auf die Scheibe hilft.':D.gate==='play'?'Deine Pfeile zählen.':D.gate==='bot'?'Der Gegner ist dran.':'Starte das Spiel am anderen Gerät.';
   const lg=$('clDLog'),nl=window.CamLog?.liste().length||window.CamLog?.fixes()||0;if(lg){lg.hidden=!nl;lg.textContent=`Spiel verschicken (${nl})`}
   run.dataset.z=z;const ic=$('clDZ');if(ic.dataset.z!==z){ic.dataset.z=z;ic.innerHTML=KamZ.Z[z].i}$('clDBig').textContent=KamZ.Z[z].wort;$('clDSub').textContent=sub;
   $('clDDarts').innerHTML=[0,1,2].map(i=>{const d=devDarts()[i];return`<span class="${d?'has':window.Steckt?.art(i)||''}">${d?esc(d):'·'}</span>`}).join('')}

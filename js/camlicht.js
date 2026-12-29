@@ -79,7 +79,7 @@ function ort(){const m=$('camMini'),r=$('pRight'),b=$('board');if(!m||!r||!b||m.
 ACT.camGross=()=>{openModal('<h2>Kamerabild</h2><button class="cam-g" data-act="closeM" aria-label="Kamerabild schließen"><canvas id="miniG"></canvas></button>');drawMini()};
 const _upd=updPlay;updPlay=function(){const r=_upd.apply(this,arguments);if(view==='game'&&$('camMini')&&!$('camMini').hidden){ort();requestAnimationFrame(ort)}return r};
 addEventListener('resize',()=>requestAnimationFrame(ort));
-const zustand=l=>KamZ.spiel(l,l&&l.f+l.kurz===war?Date.now()-seit:0);
+const zustand=l=>KamZ.spiel(l,l&&l.f+l.kurz===war?Date.now()-seit:0,li()?.[0]);
 function schild(l){const b=$('camPill');if(!b)return;const z=zustand(l);b.dataset.f=z?KamZ.Z[z].f:'';if(!z){delete b.dataset.z;$('kamKl')?.remove();return}
   b.hidden=false;if(b.dataset.z!==z||!b.querySelector('i')){b.dataset.z=z;b.innerHTML=KamZ.text(z)}
   // Wo die obere Leiste im Spiel keinen Platz hat (flache Handys), steht das Zeichen in der Knopfreihe
