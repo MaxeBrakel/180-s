@@ -134,14 +134,14 @@ function draw(){if(!da())return;const h=html();gez=h;$('app').innerHTML=h;mass()
 addEventListener('resize',()=>requestAnimationFrame(mass));
 // Kamera-Zustand, Netz und Spende ändern sich von außen: nur neu zeichnen, wenn sich etwas geändert hat, und nie, während ein Finger drückt
 let druck=false;addEventListener('pointerdown',()=>{druck=true},true);for(const e of['pointerup','pointercancel'])addEventListener(e,()=>setTimeout(()=>{druck=false},60),true);
-setInterval(()=>{Cam.w?.geuebt?.(da());if(da()&&!druck&&$('modal').hidden){mass();if(html()!==gez)draw()}},500);
+setInterval(()=>{if(da()&&!druck&&$('modal').hidden){mass();if(html()!==gez)draw()}},500);
 
 /* ---------- Wege hinein und hinaus ---------- */
 const raus=v=>S.phase!=='start'||S.will?!['kitraining','camera'].includes(v):false;
 const _go=go;go=function(v){
   if(raus(v)){if(S.phase==='wurf')fertig(false);S={phase:'start'}}
   if(v==='kitraining'&&S.will&&camOn())return los(S.will);
-  const r=_go.apply(this,arguments);Cam.w?.geuebt?.(da());if(da()){gez='';mass()}return r};
+  const r=_go.apply(this,arguments);if(da()){gez='';mass()}return r};
 const _ok=ACT.camOk;ACT.camOk=function(){const w=S.phase==='wurf';_ok.apply(this,arguments);if(w&&Cam.on&&da()){fertig(false);runde();draw()}};   // mitten in der Serie neu eingerichtet: Die Scheibe ist leer
 const _cg=ACT.clGo;if(_cg)ACT.clGo=function(){if(S.will&&camOn()){closeModal();return los(S.will)}return _cg.apply(this,arguments)};
 const _t=vTrain;vTrain=function(){return _t.apply(this,arguments).replace('<div class="grid2">',()=>`<button class="kt-ein" data-act="kiTraining"><b>KI trainieren</b><small>Hilf der Kamera, deine Pfeile besser zu lesen. Zählt für nichts.</small></button><div class="grid2">`)};
