@@ -13,6 +13,7 @@ function zeig(){const n=A.l.length;if(n>2)return weg();
   clearTimeout(tm);tm=setTimeout(A.vor?passt:()=>{if(wahl)tm=setTimeout(weg,ENDE);else weg()},A.vor?WARTE:ENDE);sync()}
 // Platz: groß über letzter Aufnahme und leeren Pfeilfeldern, klein nur über der letzten Aufnahme (Aussehen: css/nachtrag.css)
 function platz(){if(!el)return;const b=id=>{const r=$(id)?.getBoundingClientRect();return r&&r.height>0&&r.width>0?r:null},z=b('letzte')||b('hint'),t=b('turn'),kurz=el.classList.contains('kurz'),l=(kurz?[z]:[z,t]).filter(Boolean);
+  if(!kurz&&l.length&&Math.max(...l.map(r=>r.bottom))-Math.min(...l.map(r=>r.top))<56){el.classList.add('kurz');return platz()}   // Zahlenfeld am Handy: Für zwei Zeilen ist kein Platz
   el.hidden=!l.length;if(!l.length)return;const x=Math.min(...l.map(r=>r.left)),y=Math.min(...l.map(r=>r.top));
   for(const[k,v]of Object.entries({l:x,t:y,w:Math.max(...l.map(r=>r.right))-x,h:Math.max(...l.map(r=>r.bottom))-y}))el.style.setProperty('--nt-'+k,Math.round(v)+'px')}
 // Wirft der Nächste schon, wird die Einblendung klein. Ist seine Aufnahme vorbei, ist sie weg. Bots werfen von selbst und nehmen niemandem die Zeit
