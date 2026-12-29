@@ -2155,6 +2155,7 @@ const Prall={el:null,
 addEventListener('resize',()=>Prall.platz());addEventListener('scroll',()=>Prall.platz(),true);
 function recShot(t,h){let img=null;try{const c=document.createElement('canvas');c.width=c.height=128;const s=Math.max(60,Math.sqrt(Cam.cal.area)*.35);c.getContext('2d').drawImage(work,t.img[0]-s/2,t.img[1]-s/2,s,s,0,0,128,128);img=c.toDataURL('image/jpeg',.7)}catch{}// vom Kamera-Handy kommt kein Bild mit
   if(!Number.isFinite(t.x)||!Number.isFinite(t.y))return null;const id=uid();
+  if(window.KiTraining?.on())return KiTraining.gelesen({id,t:Date.now(),read:lab(h)});   // Training: nichts davon in die Lernaufnahmen, sonst verschöbe es das Lesen im Spiel
   REC.push({id,t:Date.now(),x:+t.x.toFixed(1),y:+t.y.toFixed(1),lab:lab(h),read:lab(h),true:null,status:'ohne',...(t.plen>0?{plen:+(+t.plen).toFixed(1)}:{}),img});recSave();return id}
 // Rückmeldung zum Pfeil: read gelesen, true wahr laut Spieler, status 'ohne' (keine Rückmeldung), 'bestaetigt' oder 'korrigiert'
 function recMark(id,w){const r=id!=null&&REC.find(q=>q.id===id);if(!r)return;const l=lab(w);r.true=l;if(l===r.lab){r.status='bestaetigt';delete r.fix}else{r.status='korrigiert';r.fix=l}recSave()}

@@ -73,9 +73,9 @@ const handL=()=>{const l=[];for(const[id,e]of Object.entries(M.hand)){const alte
 // KI trainieren: bestätigte Aufnahme. Die Bilder liegen am Kamera-Handy, dort heißen die Pfeile nach der Nummer ihrer Meldung. Wird wiederholt, bis es bestätigt ist
 function geprueft(o){if(!M.room)return;const ev=l=>l.map(r=>recOf.get(r)).filter(e=>e?.cid===M.cid).map(e=>e.seq);(M.gp=M.gp||{})[o.id]={...o,cid:M.cid,l:ev(o.l),kein:ev(o.kein),t:Date.now()};hb(true)}
 const gpL=()=>{const l=[];for(const[id,e]of Object.entries(M.gp)){const w=Date.now()-e.t;if(w>120000)delete M.gp[id];else{const{t,...q}=e;l.push({...q,alter:e.alter+w})}}return l};
-function hb(force){if(!M.link)return;const g=gateNow(),want=!!($('clModal')||view==='camera'),tu=tuNow(),tk=tu?tu.g+tu.l.join()+(tu.f||''):'';
+function hb(force){if(!M.link)return;const g=gateNow(),want=!!($('clModal')||view==='camera'),tu=tuNow(),tk=(tu?tu.g+tu.l.join()+(tu.f||''):'')+(window.KiTraining?.on()?'|kt':'');
   if(!force&&g===M.gate&&tk===M.tk&&Date.now()-M.hbT<HB)return;M.gate=g;M.tk=tk;M.hbT=Date.now();
-  M.link.send({k:'hb',gate:g,tu,sh:window.CamLearn?.s||[0,0],ew:!!window.Einwerfen?.on(),img:want,ack:M.cid?{cid:M.cid,seq:M.last}:null,...(M.fix&&Object.keys(M.fix).length?{fix:{cid:M.cid,l:M.fix,ja:M.fixJa}}:{}),...(M.hand&&Object.keys(M.hand).length?{hand:handL()}:{}),...(M.gp&&Object.keys(M.gp).length?{gp:gpL()}:{}),dienst:window.Dienst?.key()||null,sa:window.Sammel?.key()||null,soll:window.CamLog?.hin()||[]})}
+  M.link.send({k:'hb',gate:g,tu,sh:window.CamLearn?.s||[0,0],ew:!!window.Einwerfen?.on(),...(window.KiTraining?.on()?{kt:1}:{}),img:want,ack:M.cid?{cid:M.cid,seq:M.last}:null,...(M.fix&&Object.keys(M.fix).length?{fix:{cid:M.cid,l:M.fix,ja:M.fixJa}}:{}),...(M.hand&&Object.keys(M.hand).length?{hand:handL()}:{}),...(M.gp&&Object.keys(M.gp).length?{gp:gpL()}:{}),dienst:window.Dienst?.key()||null,sa:window.Sammel?.key()||null,soll:window.CamLog?.hin()||[]})}
 // Was über die Leitung kommt, kann jeder schicken, der den Code kennt: nur echte Bilder und echte Felder annehmen
 const bildOk=d=>typeof d==='string'&&d.length<3e6&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d);
 const feldOk=(n,m)=>Number.isInteger(n)&&Number.isInteger(m)&&(m===0||m>=1&&m<=3&&(n>=1&&n<=20||n===25&&m<3));
@@ -175,7 +175,7 @@ function devInit(){
   go('camlink')}
 function devMsg(p){
   if(p.k==='ack'){if(p.cid===D.cid){if(p.seq>D.acked){D.acked=p.seq;D.out=D.out.filter(e=>e.seq>D.acked);devSave()}else if(p.seq<D.seq)resend(true,p.seq)}return}
-  if(p.k==='hb'){D.main=true;D.hbT=Date.now();const g=p.gate||'idle';if(g!==D.gate){D.gate=g;devUi()}D.wantImg=!!p.img;if(Array.isArray(p.sh))D.sh=p.sh;devTu(p);if(p.soll?.length)window.CamLog?.soll(p.soll);window.Sammel?.link(p.sa);D.ew=!!p.ew;D.hbDa?.();if(p.dienst){D.di=true;window.Dienst?.set(p.dienst.k,p.dienst.bis,true)}else if(D.di){D.di=false;window.Dienst?.set(null,0,true)}
+  if(p.k==='hb'){D.main=true;D.hbT=Date.now();const g=p.gate||'idle';if(g!==D.gate){D.gate=g;devUi()}D.wantImg=!!p.img;if(Array.isArray(p.sh))D.sh=p.sh;devTu(p);if(p.soll?.length)window.CamLog?.soll(p.soll);window.Sammel?.link(p.sa);D.ew=!!p.ew;D.kt=!!p.kt;D.hbDa?.();if(p.dienst){D.di=true;window.Dienst?.set(p.dienst.k,p.dienst.bis,true)}else if(D.di){D.di=false;window.Dienst?.set(null,0,true)}
     if(p.fix&&p.fix.cid===D.cid){for(const[k,l]of Object.entries(p.fix.l||{}))if(D.fixed[k]!==l){D.fixed[k]=l;window.CamLog?.markEv(+k,String(l));if(p.fix.ja&&k in p.fix.ja)window.CamFrage?.antwort(D.cid+':'+k,!!p.fix.ja[k])}D.link.send({k:'fixok',cid:D.cid,l:p.fix.l});devUi()}
     if(Array.isArray(p.hand)){for(const q of p.hand){if(D.handR?.[q.id]===q.r)continue;(D.handR=D.handR||{})[q.id]=q.r;try{window.Fehlt?.antwort(q);window.CamLog?.hand(q.id,q)}catch(e){console.warn(e)}}D.link.send({k:'handok',l:p.hand.map(q=>[q.id,q.r])})}
     if(Array.isArray(p.gp)){for(const q of p.gp){if((D.gpR=D.gpR||[]).includes(q.id))continue;D.gpR=[...D.gpR,q.id].slice(-40);if(q.cid===D.cid)try{window.CamLog?.geprueft(q)}catch(e){console.warn(e)}}D.link.send({k:'gpok',l:p.gp.map(q=>q.id)})}
@@ -311,7 +311,7 @@ Object.assign(ACT,{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(DEV){D.wachT=Date.now();D.link?.wake();if(Cam.lost&&!Cam.stream)Promise.all([Cam.revive(),frisch()]).then(([ok])=>{if(ok)fort();devUi()});wake()}else M.link?.wake()});
 setInterval(()=>{if(!DEV&&M.link)hb(false)},300);
 
-CL.zeichne=devUi;CL.handSchick=handSchick;CL.tipp=e=>push({t:'tipp',g:D.auf,...e});CL.fixBlind=fixBlind;CL.geprueft=geprueft;CL.inject=e=>apply(e,0);CL.main=M;CL.devState=D;CL.open=c=>mainOpen(c||newCode());CL.close=mainClose;CL.pair=pairModal;
+CL.zeichne=devUi;CL.handSchick=handSchick;CL.tipp=e=>push({t:'tipp',g:D.auf,...e});CL.fixBlind=fixBlind;CL.geprueft=geprueft;CL.fixRec=(id,l)=>fixBack(recOf.get(id),l);CL.inject=e=>apply(e,0);CL.main=M;CL.devState=D;CL.open=c=>mainOpen(c||newCode());CL.close=mainClose;CL.pair=pairModal;
 if(DEV)devInit();
 else{const s=store.get('camlink',null);if(s&&s.room)mainOpen(s.room)}
 })();

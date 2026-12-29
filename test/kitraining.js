@@ -7,8 +7,8 @@ const cg=fs.readFileSync(path.join(__dirname,'camgame.js'),'utf8'),src=fs.readFi
 const{scenes,scene,at,truth,MOCK}=new Function('src',cg.slice(cg.indexOf('const V='),cg.indexOf('let fails=0'))+';return{scenes,scene,at,truth,MOCK}')(src);
 let fails=0;const ok=(c,m,x)=>{console.log((c?'  ok   ':'  FAIL ')+m+(c||x===undefined?'':' '+JSON.stringify(x)));if(!c)fails++};
 const nap=ms=>new Promise(r=>setTimeout(r,ms)),SLOW=+(process.env.SLOW||2.5),T='11111111-2222-3333-4444-555555555555';
-// Nur diese Speicher darf das Training anfassen: Bilder, Einrichten und Lernen der Kamera, Zähler der Kopplung, Spende, Verlauf der Seiten. Alles andere muss Zeichen für Zeichen gleich bleiben
-const DARF=['rec','camIdx','camVerlauf','camShift','camFrage','sammel','sammelQ','nav','ewSetup','cal','calBy','netz','camFrame','camFrameBox','camlink'];
+// Nur diese Speicher darf das Training anfassen: Bilder, Einrichten der Kamera, Zähler der Kopplung, Spende, Verlauf der Seiten. Alles andere muss Zeichen für Zeichen gleich bleiben, auch was die Kamera aus dem Spiel gelernt hat (rec, camShift, camFrage)
+const DARF=['camIdx','camVerlauf','sammel','sammelQ','nav','ewSetup','cal','calBy','netz','camFrame','camFrameBox','camlink'];
 (async()=>{
   const b=await pw.chromium.launch(),errs=[];
   const neu=async(q='',opt={})=>{const c=await b.newContext({viewport:{width:393,height:852},deviceScaleFactor:SHOTS?2:1,hasTouch:true,isMobile:true,...opt});
@@ -34,11 +34,15 @@ const DARF=['rec','camIdx','camVerlauf','camShift','camFrage','sammel','sammelQ'
   console.log('1) Einstieg, Kamera noch aus');
   await E(()=>go('train'));await nap(200);await act('kiTraining');await nap(200);let t=await text();
   ok(await E(()=>view==='kitraining')&&/KI trainieren/i.test(t)&&/Zählt für nichts/.test(t),'vom Training aus zu öffnen',t);ok(/Würfe spenden ist aus/.test(t),'Spende aus steht klar da');await shot('1_start_aus');
-  let vor=await stand();
+  const ganzVor=await stand();
   await act('ktLos','[data-id=dunkel]');await nap(300);ok(await E(()=>view==='camera'),'ohne Kamera geht es zuerst zur Einrichtung');
   await E(k=>__cam.show(k),scene([]));await p.click('[data-act=camOn]');await nap(1500);await p.click('[data-act=camOk]');await nap(400);
   ok(await E(()=>view==='kitraining'&&KiTraining.state().phase==='wurf'&&KiTraining.state().ziel==='dunkel'),'danach läuft die gewählte Serie',await E(()=>[view,KiTraining.state()]));
 
+  ok(!anders(ganzVor,await stand()).length,'Einrichten ändert keinen Spielstand',anders(ganzVor,await stand()));
+  // Was die Kamera im Spiel gelernt hat, muss das Training überstehen: volle Lernaufnahmen, ein Versatz und Antworten zur Nachfrage
+  await E(()=>{const k=store.get('ewSetup',0);REC.length=0;for(let i=0;i<80;i++)REC.push({id:'r'+i,t:k+1+i,x:3,y:130,lab:'20',read:'20',true:null,status:'ohne',img:null});recSave();store.set('camShift',{k,dx:-1.5,dy:.5,n:60,up:2});store.set('camFrage',{z:{pfeile:40,verdeckt:9,gefragt:8,bestaetigt:6,korrigiert:2},l:Array.from({length:80},(_,i)=>({i:'f'+i,n:2,q:1,f:0,ok:i%4>0}))})});
+  const lern=()=>E(()=>JSON.stringify([CamLearn.s,CamFrage.grenze(),REC])),lernVor=await lern();let vor=await stand();ok(/-1.5/.test(lernVor)&&vor['180.camFrage']&&vor['180.rec'],'Vergleich kennt Versatz, Nachfrage und Lernaufnahmen');
   console.log('2) Gerenderte Kamera: lesen, bestätigen, ziehen');
   ok(await until(()=>Cam.st==='ready'),'Kamera bereit');ok(await until(()=>$('camPill').textContent.trim()==='Kamera sieht zu',3000),'oben steht „Kamera sieht zu“',await E(()=>$('camPill').textContent));
   const zeig=async l=>{const B=[];for(const[n,m,da]of l){B.push(at(n,m,da||0));await E(k=>__cam.show(k),scene(B));if(!await until(`KiTraining.state().D.length===${B.length}`))return false;await nap(300)}return true};
@@ -50,8 +54,8 @@ const DARF=['rec','camIdx','camVerlauf','camShift','camFrage','sammel','sammelQ'
   ok(await until(()=>Cam.st==='ready'),'Kamera wieder bereit');ok(await zeig([[20,1],[1,1],[18,1]]),'zweite Aufnahme gesehen');
   await act('ktWahl','[data-i="1"]');await shot('2_berichtigen');ok(await E(()=>document.querySelectorAll('.kt-a button').length===4),'vier Vorschläge');
   {const q=await E(()=>{const r=document.querySelector('.kt-b svg').getBoundingClientRect(),[x,y]=aimPoint({n:1,m:3});return[r.left+r.width*(x+226)/452,r.top+r.height*(226-y)/452]});await p.mouse.click(...q)}await nap(150);
-  ok(await E(()=>lab(KiTraining.state().D[1].w)==='T1'&&REC.at(-2).true==='T1'),'zweiter Tipp auf die Scheibe berichtigt');
-  await act('ktWahl','[data-i="2"]');await act('ktKein');await nap(100);ok(await E(()=>KiTraining.state().D.length===2&&REC.at(-1).read==='1'),'kein Pfeil: raus, auch aus dem Lernen der Kamera',await E(()=>REC.slice(-2).map(q=>q.read)));
+  ok(await E(()=>lab(KiTraining.state().D[1].w)==='T1'),'zweiter Tipp auf die Scheibe berichtigt');
+  await act('ktWahl','[data-i="2"]');await act('ktKein');await nap(100);ok(await E(()=>KiTraining.state().D.length===2),'kein Pfeil: raus');
   await act('ktDurch');await act('ktOk');await E(k=>__cam.show(k),scene([]));ok(await until(()=>KiTraining.state().nr===3),'dritte Aufnahme');await E(()=>CamLog.wait());
   a=await E(async()=>{const o=await CamLog.hole(CamLog.liste().at(-1).id);return{ueb:o.ueb,gepr:o.gepr,d:o.d.filter(q=>q.k!=='bild').map(q=>[q.read,q.true,q.ok])}});
   ok(a.gepr===1&&JSON.stringify(a.d)==='[["20",null,true],["1","T1",false],["18","kein",false]]','berichtigt und kein Pfeil stehen dabei',a);
@@ -64,10 +68,11 @@ const DARF=['rec','camIdx','camVerlauf','camShift','camFrage','sammel','sammelQ'
   ok(await E(()=>KiTraining.state().D.length===2&&lab(KiTraining.state().D[1].w)==='D16'),'Pfeil fehlt: zwei Tipps');await blind();await nap(100);t=await text();ok(/Pfeil 3.*Wo steckt er/.test(t)&&await E(()=>KiTraining.state().foc===2),'nicht erkannter Pfeil: gleich nach dem Feld gefragt',t);
   await act('ktKein');await dart(9,1);await act('ktOk');await act('ktZogen');ok(await E(()=>KiTraining.state().nr===5),'Weiter geht auch von Hand, wenn die Kamera das Ziehen nicht meldet');
   await E(()=>CamLog.wait());a=await E(async()=>{for(const i of CamLog.liste().slice().reverse()){const o=await CamLog.hole(i.id),q=o.d.find(q=>q.k==='hand');if(q)return{ueb:o.ueb,t:q.true,ok:q.ok,s:q.sicht}}});ok(a?.t==='D16'&&a.ueb==='dunkel'&&a.ok===false,'das Bild zum fehlenden Pfeil ist dabei',a);
-  await E(k=>__cam.show(k),scene([]));await until(()=>Cam.st==='ready');for(const n of[1,2,3])await dart(n,1);await act('ktOk');await pull();await nap(300);t=await text();ok(await E(()=>KiTraining.state().phase==='ende')&&/12 Pfeile geprüft/i.test(t)&&/9 richtig gelesen 3 von dir berichtigt/.test(t)&&/3 Pfeile.*nicht bestätigt/.test(t),'Abschluss ehrlich gezählt',t);ok(/bleiben auf (deinem|dem) Handy/.test(t),'Spende aus: Bilder bleiben auf dem Handy',t);await shot('3_ende');
+  await E(k=>__cam.show(k),scene([]));await until(()=>Cam.st==='ready');for(const n of[1,2,3])await dart(n,1);await act('ktOk');await pull();await nap(300);t=await text();ok(await E(()=>KiTraining.state().phase==='ende')&&/15 Pfeile/i.test(t)&&/9 richtig gelesen 3 berichtigt 3 nicht bestätigt/.test(t),'Abschluss ehrlich gezählt',t);ok(/bleiben auf (deinem|dem) Handy/.test(t),'Spende aus: Bilder bleiben auf dem Handy',t);await shot('3_ende');
 
   console.log('4) Kein Einfluss aufs Spiel');
   let nach=await stand(),d=anders(vor,nach);ok(!d.length,'nach einer ganzen Serie sind alle Spielstände gleich ('+Object.keys(vor).length+' verglichen)',d.map(k=>[k,vor[k]?.slice(0,120),nach[k]?.slice(0,120)]));
+  ok(await lern()===lernVor,'Versatz, Grenze fürs Nachfragen und Lernaufnahmen gleich: Das Spiel liest genauso weiter');
   ok(['180.profiles','180.game','*Profile','*Spiel','*Turnier'].filter(k=>k in vor).length>=3&&/777/.test(vor['*Profile'])&&/501/.test(vor['*Spiel'])&&/Probe/.test(vor['*Turnier']),'verglichen wurde ein volles Profil mit Spiel und Turnier',Object.keys(vor));
   await act('ktFertig');await nap(200);ok(await E(()=>view==='train'),'Fertig führt zurück');
   // Abbruch mitten drin, auf jedem Weg nach draußen
@@ -77,14 +82,15 @@ const DARF=['rec','camIdx','camVerlauf','camShift','camFrage','sammel','sammelQ'
   await E(()=>go('game'));await nap(300);ok(await E(()=>G.turn.length===1&&G.ps.length===2&&lab(G.turn[0])==='T20'),'das laufende Spiel geht genau da weiter');
   await E(()=>throwDart({n:1,m:1},'tap'));ok(anders(vor,await stand()).length>0,'Gegenprobe: Ein echter Wurf im Spiel fällt dem Vergleich auf');await E(()=>ACT.undo?.());await E(()=>go('home'));await nap(300);vor=await stand();
 
-  console.log('5) Kameraverlust');
+  console.log('5) Wenig Licht, Kameraverlust');
+  await E(()=>go('train'));await nap(300);await act('kiTraining');await E(()=>{window.__li=Cam.licht;Cam.licht=()=>[2,.1]});await act('ktLos','[data-id=dunkel]');await nap(3500);ok(await E(()=>CamLicht.lage().kurz==='zu dunkel'&&$('camPill').textContent.trim()==='Kamera sieht zu'&&!document.querySelector('.kt-hilfe')),'wenig Licht ist hier gewollt: Schild bleibt bei „Kamera sieht zu“',await E(()=>[CamLicht.lage(),$('camPill').textContent]));await E(()=>{Cam.licht=__li});await act('ktEnde');
   await E(()=>go('train'));await nap(300);await act('kiTraining');await act('ktLos','[data-id=doppel]');await nap(200);await dart(20,2);await E(()=>Cam.lostStream());ok(await until(()=>$('camPill').textContent.trim()==='Kamera braucht Hilfe'&&!!document.querySelector('.kt-hilfe button'),6000),'oben „Kamera braucht Hilfe“, unten der Knopf dazu',await text());await shot('5_hilfe');
   await p.click('.kt-hilfe button');ok(await until(()=>Cam.on&&!document.querySelector('.kt-hilfe')),'neu gestartet, Hinweis weg');ok(await E(()=>KiTraining.state().D.length===1&&KiTraining.state().nr===1),'die Aufnahme ist noch da');await act('ktEnde');await nap(200);d=anders(vor,await stand());ok(!d.length,'Spielstände gleich',d);
 
   console.log('6) Sammelbox: geprüft und ungeprüft kommen unterscheidbar an');
   await E(()=>{CL.user={id:'u1'};go('train')});await nap(200);await act('kiTraining');await act('sammel');await nap(200);await p.click('#modal [data-act=saAn]');await nap(500);ok(await E(()=>Sammel.on&&view==='kitraining')&&!/Würfe spenden ist aus/.test(await text()),'hier einschalten, Hinweis verschwindet',await text());await shot('6_start_an');
   await E(()=>Sammel.jetzt());await E(()=>{__up.length=0});await E(k=>__cam.show(k),scene([]));await E(()=>Cam.rearm());await act('ktLos','[data-id=dunkel]');ok(await until(()=>Cam.st==='ready'),'Kamera bereit');
-  await zeig([[20,1],[3,1],[11,1]]);await act('ktOk');await E(k=>__cam.show(k),scene([]));await until(()=>KiTraining.state().nr===2);await until(()=>Cam.st==='ready');await zeig([[17,1],[2,1],[10,1]]);await act('ktEnde');await nap(300);t=await text();ok(/Sammelbox/.test(t)&&/nächsten Training/.test(t)&&/noch nicht/.test(t),'ehrlich: hilft beim nächsten Training',t);
+  await zeig([[20,1],[3,1],[11,1]]);await act('ktOk');await E(k=>__cam.show(k),scene([]));await until(()=>KiTraining.state().nr===2);await until(()=>Cam.st==='ready');await zeig([[17,1],[2,1],[10,1]]);await act('ktEnde');await nap(300);t=await text();ok(/nächsten Training/.test(t)&&/noch nicht sofort/.test(t),'ehrlich: hilft beim nächsten Training',t);
   await nap(3000);await E(()=>CamLog.wait());await E(()=>Sammel.jetzt());a=await E(()=>__up.map(({p_d:o,p_token:k})=>({k,ueb:o.ueb,gepr:o.gepr??null,soll:o.soll.length,d:o.d.filter(q=>q.k!=='bild').map(q=>[q.read,q.ok??null]),name:JSON.stringify(o).includes('Maxi')})));
   const g1=a.find(q=>q.d.some(z=>z[0]==='11')),g2=a.find(q=>q.d.some(z=>z[0]==='17'));ok(g1?.gepr===1&&g1.ueb==='dunkel'&&g1.d.every(z=>z[1]===true)&&g1.k===T,'bestätigt kommt als geprüft an',a);ok(g2&&g2.gepr===null&&g2.ueb==='dunkel'&&g2.d.every(z=>z[1]===null),'nicht bestätigt kommt ohne Prüfzeichen an',a);
   ok(a.every(q=>!q.soll&&!q.name),'ohne Zettel vom Spiel daneben und ohne Namen',a);
@@ -102,17 +108,17 @@ const DARF=['rec','camIdx','camVerlauf','camShift','camFrage','sammel','sammelQ'
     ueber:[...document.querySelectorAll('.kt button')].filter(e=>{const q=r(e);return q.right>B.left+2&&q.left<B.right-2&&q.bottom>B.top+2&&q.top<B.bottom-2}).map(e=>e.textContent)}});
   const MIN={'320x568':180,'320x693':230,393:340,ipad:560,ipadq:560,quer:250,pc:560};
   await p.setViewportSize({width:393,height:852});await act('ktLos','[data-id=dunkel]');await dart(20,3);const S=[];S.push(['werfen',null]);S.push(['pruefen',async()=>{await dart(5,1);await dart(20,1)}]);S.push(['berichtigen',()=>act('ktWahl','[data-i="1"]')]);S.push(['ziehen',async()=>{await act('ktFeld');await act('ktOk')}]);S.push(['ende',()=>act('ktEnde')]);
-  for(const[s,f]of S){if(f)await f();for(const[n,w,h]of K){await p.setViewportSize({width:w,height:h});await nap(250);if(s==='ende'){ok(await E(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.kt button')].every(e=>e.scrollWidth<=e.clientWidth+1)),`${n}: ${s} passt`)}else{const m=await mass();ok(m.breit<=0&&!m.unten.length&&!m.klein.length&&!m.ueber.length&&m.b>=MIN[n],`${n}: ${s} ohne Rollen, Scheibe ${m.b}`,m)}await shot(`8_${s}_${n}`)}await p.setViewportSize({width:393,height:852});await nap(100)}
+  for(const[s,f]of S){if(f)await f();for(const[n,w,h]of K){await p.setViewportSize({width:w,height:h});await nap(250);if(s==='ende'){ok(await E(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.kt button')].every(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().bottom<=$('nav').getBoundingClientRect().top+1)),`${n}: ${s} passt, Knöpfe ganz zu sehen`)}else{const m=await mass();ok(m.breit<=0&&!m.unten.length&&!m.klein.length&&!m.ueber.length&&m.b>=MIN[n],`${n}: ${s} ohne Rollen, Scheibe ${m.b}`,m)}await shot(`8_${s}_${n}`)}await p.setViewportSize({width:393,height:852});await nap(100)}
 
   console.log('9) Zweites Handy als Kamera');
   await E(()=>{Cam.stop();go('train')});await nap(200);await E(()=>CamLink.pair());const code=await E(()=>CamLink.main.room),c=await neu('?cam='+code);await box(c);
   await c.evaluate(t=>{store.set('cal',{w:960,h:540,pts:t})},truth);await c.evaluate(k=>__cam.show(k),scene([]));await c.evaluate(()=>ACT.clDStart());await nap(1500);await c.evaluate(()=>ACT.camOk());
-  ok(await until(()=>CamLink.main.st?.armed===true),'Kamera-Handy verbunden und eingerichtet');await E(()=>{closeModal();go('train')});await nap(200);vor=await stand();await act('kiTraining');await act('ktLos','[data-id=draht]');
+  ok(await until(()=>CamLink.main.st?.armed===true),'Kamera-Handy verbunden und eingerichtet');await E(()=>{closeModal();go('train')});await nap(200);vor=await stand();const cVor=await c.evaluate(()=>[localStorage.getItem('180.camFrage'),localStorage.getItem('180.rec'),localStorage.getItem('180.camShift')].join());await act('kiTraining');await act('ktLos','[data-id=draht]');
   ok(await until(()=>CamLink.devState.gate==='play'&&CamLink.devState.wst==='ready',8000,c),'Kamera-Handy zählt',await c.evaluate(()=>[CamLink.devState.gate,CamLink.devState.wst]));ok(await until(()=>Sammel.on,8000,c),'es spendet unter der Nummer des Spielhandys');await c.evaluate(()=>Sammel.jetzt());await c.evaluate(()=>{__up.length=0});
   const B=[];for(const[n,m]of[[20,1],[4,1],[13,1]]){B.push(at(n,m));await c.evaluate(k=>__cam.show(k),scene(B));ok(await until(`KiTraining.state().D.length===${B.length}`),`Pfeil ${B.length} kommt an`);await nap(300)}
   await act('ktWahl','[data-i="1"]');await act('ktFeld');const wahr=await E(()=>lab(KiTraining.state().D[1].w));await act('ktOk');ok(await until(()=>CamLog.liste().some(x=>x.ok),6000,c),'Bestätigung kommt am Kamera-Handy an');await c.evaluate(k=>__cam.show(k),scene([]));ok(await until(()=>KiTraining.state().nr===2),'Ziehen kommt an');
   await nap(2500);await c.evaluate(()=>CamLog.wait());await c.evaluate(()=>{const g=CamLink.devState.gate;CamLink.devState.gate='idle';return Sammel.jetzt().finally(()=>{CamLink.devState.gate=g})});a=await c.evaluate(()=>__up.map(({p_d:o,p_token:k})=>({k,ueb:o.ueb,gepr:o.gepr??null,dev:o.dev,d:o.d.filter(q=>q.k!=='bild').map(q=>[q.read,q.true,q.ok??null])})));
   ok(a.some(q=>q.k===T&&q.ueb==='draht'&&q.gepr===1&&q.dev===1&&JSON.stringify(q.d)===JSON.stringify([['20',null,true],['4',wahr,false],['13',null,true]])),'kommt vom Kamera-Handy als geprüft in die Sammelbox',a);
-  for(const[n,m]of[[20,1],[4,1]]){B.push(at(n,m))}B.splice(0,3);await until(()=>CamLink.devState.wst==='ready',8000,c);for(const k of[1,2]){await c.evaluate(k=>__cam.show(k),scene(B.slice(0,k)));await until(`KiTraining.state().D.length===${k}`)}await act('ktEnde');await act('ktFertig');await c.evaluate(k=>__cam.show(k),scene([]));await nap(4000);d=anders(vor,await stand());ok(!d.length,'Spielstände gleich, auch mit zweitem Handy und Ziehen nach dem Schluss',d);await shot('9_kamerahandy',c);
+  for(const[n,m]of[[20,1],[4,1]]){B.push(at(n,m))}B.splice(0,3);await until(()=>CamLink.devState.wst==='ready',8000,c);for(const k of[1,2]){await c.evaluate(k=>__cam.show(k),scene(B.slice(0,k)));await until(`KiTraining.state().D.length===${k}`)}await act('ktEnde');await act('ktFertig');await c.evaluate(k=>__cam.show(k),scene([]));await nap(4000);d=anders(vor,await stand());ok(!d.length,'Spielstände gleich, auch mit zweitem Handy und Ziehen nach dem Schluss',d);ok(cVor===await c.evaluate(()=>[localStorage.getItem('180.camFrage'),localStorage.getItem('180.rec'),localStorage.getItem('180.camShift')].join()),'das Kamera-Handy hat fürs Spiel nichts dazugelernt');await shot('9_kamerahandy',c);
   ok(!errs.length,'keine Seitenfehler',errs);console.log(fails?`${fails} Prüfungen fehlgeschlagen`:'alles grün');await b.close();process.exit(fails?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});

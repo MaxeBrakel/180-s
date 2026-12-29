@@ -1,6 +1,6 @@
 /* 180's KI trainieren: Aufnahmen für die Erkennung, ganz außerhalb vom Spiel. Fünf Aufnahmen je Serie, jederzeit Schluss.
    Zählt für nichts: throwDart und startGame werden hier nie aufgerufen, Spiel, Turnier und Profil nie angefasst (test/kitraining.js vergleicht alle Speicherstände).
-   Kamera-Pfeile kommen über denselben Weg wie beim Einwerfen (Einwerfen.on). Berichtigungen gehen wie dort an recMark, daraus lernt auch der kleine Versatz am Gerät (CamLearn).
+   Kamera-Pfeile kommen über denselben Weg wie beim Einwerfen (Einwerfen.on). Sie gehen weder in REC noch in CamLearn oder CamFrage: Auch das Lesen im Spiel ändert sich durch das Training nicht. Berichtigt wird nur an der Aufnahme selbst (marke).
    An jeder Aufnahme steht ueb (das gewählte Ziel). Hat der Spieler sie bestätigt, dazu gepr und an jedem Pfeil ok, sonst fehlt beides: So bleibt geprüfte Wahrheit unterscheidbar (js/camlog.js, geprueft). */
 (()=>{
 if(window.CamLink?.dev)return;
@@ -23,7 +23,6 @@ function los(z){S={phase:'wurf',ziel:z,nr:1,sum:{n:0,neu:[],offen:0}};runde();Ca
 
 /* ---------- Aufnahme abschließen ---------- */
 function fertig(ja){const D=S.D,K=S.K;if(!D.length&&!K.length)return;
-  if(ja)for(const q of D)if(q.r&&!q.w)recMark(q.r.rec,q.r);   // bestätigt: zählt beim Lernen am Gerät wie „stimmt“ im Spiel
   const o={id:uid(),ziel:S.ziel,ja:!!ja,alter:Date.now()-S.t0,l:D.filter(q=>q.r).map(q=>q.r.rec),kein:K.map(q=>q.r.rec),hand:D.filter(q=>q.hid).map(q=>q.hid)};
   if(fern())CamLink.geprueft(o);else CamLog.geprueft(o);
   if(ja){S.sum.n+=D.length+K.length;for(const q of D)if(q.w)S.sum.neu.push([q.r?name(q.r):'',name(q.w)]);for(const q of K)S.sum.neu.push([name(q.r),'kein Pfeil'])}else S.sum.offen+=D.length;
@@ -33,6 +32,7 @@ function schluss(){S.phase=S.sum.n||S.sum.offen?'ende':'start';_go('kitraining')
 const pruefen=()=>{if(S.schritt==='werfen'&&S.D.length>2)S.schritt='pruefen'};
 
 /* ---------- Von der Kamera ---------- */
+let neu=null;   // der zuletzt gelesene Pfeil, für js/camlog.js
 const _cd=camDart;camDart=function(){steckt=0;return _cd.apply(this,arguments)};
 const _arm=Cam.arm;Cam.arm=function(){steckt=0;return _arm.apply(this,arguments)};
 const nah=(d,w)=>{if(same(d,w))return true;if(!d.m||!w.m||d.x==null)return false;const[x,y]=aimPoint(w);return Math.hypot(d.x-x,d.y-y)<40};
@@ -42,7 +42,7 @@ let steckt=0;
 const API={bild:true,
   dart(d){steckt++;if(S.phase!=='wurf')return;const alt=S.D[S.D.length-1];
     // Gerade von Hand eingetragen, und die Kamera liest ihn doch noch: derselbe Pfeil, wenn er in der Nähe des Felds steckt. Sonst ist es schon der nächste
-    if(S.schritt!=='ziehen'&&!S.gezogen&&alt?.hid&&!alt.r&&Date.now()-alt.t<5000&&nah(d,alt.w)){hand(alt.hid,{weg:1});alt.hid=null;alt.r=d;recMark(d.rec,alt.w);if(same(d,alt.w))alt.w=null;return draw()}
+    if(S.schritt!=='ziehen'&&!S.gezogen&&alt?.hid&&!alt.r&&Date.now()-alt.t<5000&&nah(d,alt.w)){hand(alt.hid,{weg:1});alt.hid=null;alt.r=d;const w=alt.w;setTimeout(()=>marke(d.rec,w),60);if(same(d,alt.w))alt.w=null;return draw()}
     if(S.schritt==='ziehen')weiter();else if(S.gezogen){fertig(false);weiter()}   // schon gezogen und weitergeworfen: Die Frage blieb offen, also nicht bestätigt
     if(!on()||S.D.length>2)return;
     sfx('hit');say(spoken(d));S.D.push({r:d,t:Date.now()});pruefen();draw()},
@@ -50,16 +50,18 @@ const API={bild:true,
   pull(){steckt=0;if(S.phase!=='wurf')return draw();if(S.schritt==='ziehen'){say('Bereit');weiter()}else if(S.D.length){S.gezogen=true;S.schritt='pruefen'}draw()}};
 
 /* ---------- Berichtigen ---------- */
+// Die Aufnahme liegt im Speicher, sobald die Kamera den Pfeil gemeldet hat
+const marke=(rec,w)=>{if(rec!=null)fern()?CamLink.fixRec(rec,lab(w)):CamLog.mark(rec,lab(w))};
 const hand=(id,o)=>fern()?CamLink.handSchick(id,{...o,g:''}):CamLog.hand(id,o);
 function feld(w){const i=S.foc;if(i==null)return;S.foc=null;w={n:w.n,m:w.m};
   if(i==='neu'){const q={r:null,w,hid:uid(),t:Date.now()};if(S.D.length<3){const mit=S.D.map(q=>name(q.w||q.r));S.D.push(q);hand(q.hid,{l:lab(w),mit})}pruefen();return draw()}
   const q=S.D[i];if(!q)return draw();
-  if(q.r){recMark(q.r.rec,w);q.w=same(q.r,w)?null:w}
+  if(q.r){marke(q.r.rec,w);q.w=same(q.r,w)?null:w}
   else if(q.hid){q.w=w;hand(q.hid,{l:lab(w)})}
   else{q.w=w;CamLog.mark(null,lab(w));CamLink.fixBlind?.(lab(w))}
   draw()}
 function kein(){const q=S.D[S.foc];S.foc=null;if(!q)return draw();S.D.splice(S.D.indexOf(q),1);
-  if(q.r){S.K.push(q);const k=REC.findIndex(r=>r.id===q.r.rec);if(k>=0){REC.splice(k,1);recSave()}}   // kein Pfeil: Daraus darf der Versatz nichts lernen
+  if(q.r)S.K.push(q);
   else if(q.hid)hand(q.hid,{weg:1});
   if(!S.gezogen)S.schritt='werfen';draw()}
 function stimmt(){const o=S.D.findIndex(q=>!q.r&&!q.w);if(o>=0){S.foc=o;return draw()}fertig(true);if(S.gezogen)weiter();else S.schritt='ziehen';draw()}
@@ -85,28 +87,27 @@ function unten(){const f=S.foc,d=f!=null&&f!=='neu'?S.D[f]:null;
     <div class="kt-2">${d?`<button data-act="ktKein">${d.r?'Da steckt kein Pfeil':'Weiß ich nicht'}</button>`:''}<button class="btn-ghost" data-act="ktZu">Abbrechen</button></div>`;
   if(S.schritt==='ziehen')return`<button class="btn-acc kt-ok" data-act="ktZogen">Gezogen, weiter</button><p class="soft">Die Kamera merkt es auch selbst.</p>`;
   const mehr=S.D.length<3?'<button data-act="ktFehlt">Pfeil fehlt?</button>':'';
-  return S.schritt==='pruefen'?`<button class="btn-acc kt-ok" data-act="ktOk">Stimmt alles</button>${mehr||'<p class="soft">Falsch gelesen? Tippe oben den Pfeil an.</p>'}`:`<p class="soft">${ziel().w}</p>${S.D.length?`<div class="kt-2">${mehr}<button data-act="ktDurch">Fertig geworfen</button></div>`:mehr}`}
+  return S.schritt==='pruefen'?`<button class="btn-acc kt-ok" data-act="ktOk">Stimmt alles</button>${mehr}`:`<p class="soft">${ziel().w}</p>${S.D.length?`<div class="kt-2">${mehr}<button data-act="ktDurch">Fertig geworfen</button></div>`:mehr}`}
 function werfen(){const D=S.schritt==='ziehen'?S.alt:S.D,h=hilfe();
   return`<div class="wrap col kt kt-w" data-s="${S.foc!=null?'wahl':S.schritt}"><header><div><small>${ziel().t}</small><b>Aufnahme ${S.nr} von ${N}</b></div><button class="btn-sm" data-act="ktEnde">Aufhören</button></header>
     <div class="kt-n" aria-hidden="true">${[...Array(N)].map((_,i)=>`<i class="${i<S.nr-1?'ja':i===S.nr-1?'da':''}"></i>`).join('')}</div>
     <div class="kt-s">${[0,1,2].map(i=>{const q=D[i],v=q&&(q.w||q.r);return`<button data-act="ktWahl" data-i="${i}" class="${S.foc===i?'on ':''}${q?.w?'neu ':''}${v&&!v.m?'dn':''}" ${q&&S.schritt!=='ziehen'?'':'disabled'} aria-label="Pfeil ${i+1}${q?`: ${v?name(v):'nicht erkannt'}, antippen zum Ändern`:''}"><b>${v?name(v):q?'?':'·'}</b><small>${q?q.w?q.r?'war '+name(q.r):'von dir':q.r?'gelesen':'nicht erkannt':'Pfeil '+(i+1)}</small></button>`}).join('')}</div>
     ${h?`<section class="kt-hilfe" role="alert"><div><b>${esc(h.t)}</b><span>${esc(h.u)}</span></div>${h.akt?`<button data-act="${h.akt[0]}"${h.akt[2]?` data-c="${h.akt[2]}"`:''}>${esc(h.akt[1])}</button>`:''}</section>`:`<p class="kt-f" role="status">${satz()}</p>`}
+    ${!h&&S.foc==null&&S.schritt==='pruefen'?'<p class="kt-tipp">Falsch gelesen? Tippe oben den Pfeil an.</p>':''}
     <div class="kt-b${S.foc!=null?' wahl':''}"><svg id="ktB" viewBox="-226 -226 452 452" role="img" aria-label="Dartscheibe${S.foc!=null?', tippe das Feld an':''}">${boardSvg(boardTheme())}${D.map(punkt).join('')}</svg></div>
     <div class="kt-u">${unten()}</div></div>`}
-// Was mit den Bildern passiert, ohne Versprechen: Besser wird die Erkennung erst nach dem nächsten Training
-function bilder(){const s=window.Sammel?.stand(),wo=fern()?'Kamera-Handy':'Handy';
-  if(!spende())return`Würfe spenden ist aus, die Bilder bleiben auf dem ${wo}. Schaltest du es heute noch ein, gehen sie mit.`;
-  if(!navigator.onLine)return`Gerade ist kein Netz da. Die Bilder warten auf dem ${wo} und gehen später in die Sammelbox. Beim nächsten Training lernt die KI daraus.`;
-  if(s?.voll)return`Der Speicher der Sammelbox ist gerade voll. Die Bilder warten auf dem ${wo} und gehen später raus.`;
-  return'Die Bilder gehen in den nächsten Minuten in die Sammelbox, solange die App offen ist. Beim nächsten Training lernt die KI daraus.'}
-function ende(){const g=S.sum,x=g.neu.length;
-  return`<div class="wrap col kt kt-e"><section class="kt-dank"><small>${ziel().t}</small><h1>${g.n?mz(g.n,'Pfeil','Pfeile')+' geprüft':'Nichts bestätigt'}</h1>
-      ${g.n?`<div class="kt-z2"><div><b>${g.n-x}</b><span>richtig gelesen</span></div><div><b>${x}</b><span>von dir berichtigt</span></div></div>`:''}</section>
+// Was mit den Bildern passiert, in einem Satz und ohne Versprechen: Besser wird die Erkennung erst nach dem nächsten Training
+function bilder(){const wo=fern()?'Kamera-Handy':'Handy';
+  if(!spende())return`Würfe spenden ist aus, die Bilder bleiben auf dem ${wo}.`;
+  if(!navigator.onLine)return`Gerade ist kein Netz da, die Bilder warten auf dem ${wo}.`;
+  if(window.Sammel?.stand().voll)return`Der Speicher ist gerade voll, die Bilder warten auf dem ${wo}.`;
+  return'Die KI lernt daraus beim nächsten Training, noch nicht sofort.'}
+function ende(){const g=S.sum,x=g.neu.length,z=(n,t)=>`<div><b>${n}</b><span>${t}</span></div>`;
+  return`<div class="wrap col kt kt-e"><section class="kt-dank"><small>${ziel().t}</small><h1>${mz(g.n+g.offen,'Pfeil','Pfeile')}</h1>
+      <div class="kt-z2">${z(g.n-x,'richtig gelesen')}${z(x,'berichtigt')}${g.offen?z(g.offen,'nicht bestätigt'):''}</div></section>
     ${steckt?'<p class="kt-zieh">Zieh noch die Pfeile.</p>':''}
-    ${x?`<section class="kt-neu"><h2 class="fa-h">Berichtigt</h2>${g.neu.map(([a,b])=>`<div><span>${a||'nicht gesehen'}</span><i aria-label="war">→</i><b>${b}</b></div>`).join('')}</section>`:''}
-    ${g.offen?`<p class="kt-frei">${g.offen===1?'1 Pfeil hast du nicht bestätigt. Er gilt':`${g.offen} Pfeile hast du nicht bestätigt. Sie gelten`} als ungeprüft und helfen weniger.</p>`:''}
-    <section class="kt-wie"><b>So geht es weiter</b><p>${bilder()} Sofort besser liest sie dadurch noch nicht.</p></section>
-    <p class="kt-frei">Dein Schnitt und deine Münzen sind unverändert.</p>
+    <p class="kt-wie">${bilder()}</p>
+    ${x?`<section><h2 class="fa-h">Berichtigt</h2><div class="kt-neu">${g.neu.map(([a,b])=>`<span><s>${a||'nicht gesehen'}</s> <b>${b}</b></span>`).join('')}</div></section>`:''}
     <div class="kt-k"><button class="btn-acc" data-act="ktLos" data-id="${ziel().id}">Noch fünf Aufnahmen</button><button data-act="ktFertig">Fertig</button></div></div>`}
 const html=()=>S.phase==='start'?start():S.phase==='ende'?ende():werfen();
 // Die Scheibe bekommt allen Platz, der unter der Kopfzeile bleibt
@@ -142,5 +143,5 @@ Object.assign(ACT,{
   ktZogen:()=>{if(on()&&S.schritt==='ziehen'){steckt=0;weiter();draw()}},
   ktEnde:()=>{if(on()){if(S.D?.length||S.K?.length)fertig(false);schluss()}},
   ktFertig:()=>go('train')});
-window.KiTraining={html,on:()=>da()?API:null,laeuft:on,rest:()=>{if(da()||!steckt)return false;steckt=0;return true},lage:()=>on()?S.schritt:null,state:()=>S};
+window.KiTraining={html,on:()=>da()?API:null,laeuft:on,gelesen:r=>{neu=r;return r.id},letzt:()=>neu,rest:()=>{if(da()||!steckt)return false;steckt=0;return true},lage:()=>on()?S.schritt:null,state:()=>S};
 })();

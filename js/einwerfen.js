@@ -96,7 +96,7 @@ const CamFrage=window.CamFrage={START:1.5,UNTEN:1.2,OBEN:4,MIN:8,NAH:5,KURZ:.8,
   lesen(t,id){const D=this.d,n=t.nah;D.z.pfeile++;let c=t.conf;
     if(n!=null&&n<this.NAH){const f=t.kurz<this.KURZ,q=f||!!t.guess||n<this.grenze(D.l);if(q||n<this.START)D.z.verdeckt++;if(q){D.z.gefragt++;c=Math.min(c,.5)}
       if(id!=null){D.l.push({i:id,n:+n.toFixed(1),q:+q,f:+f,ok:null});D.l=D.l.slice(-80)}}
-    store.set('camFrage',D);return c},
+    if(!window.KiTraining?.on()&&!window.CamLink?.devState?.kt)store.set('camFrage',D);return c},
   // Bestätigen zählt nur, wenn wirklich gefragt wurde. Ohne Antwort bleibt der Pfeil offen und lehrt nichts
   antwort(id,ok){const D=this.d,q=id!=null&&D.l.find(q=>q.i===id);if(!q||q.ok===ok||ok&&!q.q&&q.ok==null)return;if(q.ok!=null)D.z[q.ok?'bestaetigt':'korrigiert']--;
     if(ok&&!q.q)q.ok=null;else{q.ok=ok;D.z[ok?'bestaetigt':'korrigiert']++}store.set('camFrage',D)},
