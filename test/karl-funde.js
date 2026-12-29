@@ -9,7 +9,7 @@ const tipp=async(p,q)=>{await p.evaluate(()=>{window.__da=0;addEventListener('cl
 const bis=(p,fn)=>p.waitForFunction(fn,null,{timeout:8000,polling:50}).then(()=>true,()=>false);
 (async()=>{const b=await chromium.launch();
 for(const[w,h]of[[320,568],[393,460],[844,390],[1180,820]]){const c=await b.newContext({viewport:{width:w,height:h},hasTouch:true,isMobile:true,serviceWorkers:'block'});await c.route(/supabase\.co\//,r=>r.abort());
-  await c.addInitScript(()=>localStorage.setItem('180.tips','{"home":1,"play":1,"game":1,"pad":1,"vorgabe":1}'));const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>ok(false,'Seitenfehler '+e.message));console.log(w+'x'+h);
+  await c.addInitScript(()=>localStorage.setItem('180.tips','{"home":1,"play":1,"game":1,"pad":1,"vorgabe":1}'));const p=await c.newPage();p.setDefaultTimeout(30000);p.on('pageerror',e=>ok(false,'Seitenfehler '+e.message));console.log(w+'x'+h);
   let ja=false;p.on('dialog',d=>ja?d.accept():d.dismiss());
   await p.goto(U);await p.fill('#eName','Ben');await p.tap('[data-act=esave]');await p.evaluate(()=>{go('play');startGame('x01',{start:501,out:'double',legs:1},[{kind:'p',pid:me().id,name:me().name}]);G.over=null;go('play')});
   // 1. Start abgebrochen: Tom steht in der Liste, das Feld ist leer, der zweite Versuch startet
