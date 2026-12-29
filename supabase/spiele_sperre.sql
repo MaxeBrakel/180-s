@@ -1,10 +1,10 @@
--- 180's: Spiele und Pfeile liest nur, wer mitgespielt hat. NOCH NICHT EINGESPIELT.
--- WARUM   Der Coach liest die Übungen der letzten 14 Tage aus den Spielen im Konto (js/coach-konto.js). Heute darf jeder Angemeldete alle Spiele,
---         Pfeile und getippten Gastnamen aller Leute lesen. Mit dieser Datei liest ein Training nur noch der Spieler selbst.
+-- 180's: Spiele und Pfeile liest nur, wer mitgespielt hat. Eingespielt am 29.12.2026 (Migration spiele_sperre).
+-- WARUM   Der Coach liest die Übungen der letzten 14 Tage aus den Spielen im Konto (js/coach-konto.js). Vorher durfte jeder Angemeldete alle Spiele,
+--         Pfeile und getippten Gastnamen aller Leute lesen. Seitdem liest ein Training nur noch der Spieler selbst.
 -- APP     Liest nur Spiele, in denen der Angemeldete selbst mitgespielt hat (js/cloud.js, js/coach-konto.js). Sie läuft mit und ohne diese Datei.
 --         Ergebnisse schreiben weiter nur die Funktionen des Servers, direkt schreiben darf niemand.
 -- ANDERS  als Block 13 in haertung.sql: Wer ein Spiel an seiner Station nur übertragen hat, liest es nicht. Diese Datei ersetzt Block 13.
--- PRÜFEN  cat supabase/spiele_sperre.sql supabase/spiele_sperre_test.sql > /tmp/x.sql; supabase/nachbau.sh /tmp/x.sql
+-- PRÜFEN  supabase/nachbau.sh spiele_sperre_test.sql
 -- ZURÜCK  alter policy "matches lesen" on public.matches using (true);
 --         alter policy "match_players lesen" on public.match_players using (true);
 --         alter policy "throws lesen" on public.throws using (true);

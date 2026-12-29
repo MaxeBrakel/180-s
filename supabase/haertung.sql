@@ -1,7 +1,7 @@
--- 180's: Server-Korrekturen, eingespielt am 24.12.2026 (Migrationen haertung_1_spiele, haertung_2_konten_bilder). Block 5 und 13 noch nicht.
+-- 180's: Server-Korrekturen, eingespielt am 24.12.2026 (Migrationen haertung_1_spiele, haertung_2_konten_bilder). Block 5 noch nicht, Block 13 ist ersetzt.
 -- Lokal gegen einen Nachbau der Live-Datenbank getestet (Postgres 16, live läuft 17). Jeder Block steht für sich, Ausnahme:
 -- Block 2 und 4 brauchen Block 1. Reihenfolge ist egal, sonst von oben nach unten. Mehrfaches Einspielen schadet nicht.
--- BLOCK 5 ist abgeschaltet, erst muss die App geändert werden (siehe dort). Block 13 ist auskommentiert und freiwillig.
+-- BLOCK 5 ist abgeschaltet, erst muss die App geändert werden (siehe dort). Block 13 ist durch spiele_sperre.sql ersetzt (eingespielt 29.12.2026).
 -- Zurücknehmen: siehe Zeile ZURÜCK je Block. Der alte Quelltext aller ersetzten Funktionen liegt in alt_funktionen.sql daneben.
 
 ------------------------------------------------------------------------------
