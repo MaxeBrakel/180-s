@@ -6,7 +6,8 @@ const{chromium}=require('playwright');const U=process.argv[2]||'http://localhost
 const K={},prof={};let nr=0;   // Konten auf dem nachgebildeten Server
 let LOCH=null,TOT=null;  // TOT: schon der Aufruf kommt nie an
 // LOCH:                 // Funkloch: der Server arbeitet, aber die Antwort auf diesen Aufruf kommt einmal nie an
-const srv=(n,a,uid)=>{if(n===TOT){TOT=null;return new Promise(()=>{})}const r=srv0(n,a,uid);if(n===LOCH){LOCH=null;return new Promise(()=>{})}return r};
+let WEG=false,DANACH=false;  // Netz ganz weg
+const srv=(n,a,uid)=>{if(WEG)return new Promise(()=>{});if(n===TOT){TOT=null;return new Promise(()=>{})}const r=srv0(n,a,uid);if(n===LOCH){if(LOCH==='create_profile'&&DANACH)WEG=true;LOCH=null;return new Promise(()=>{})}return r};
 const srv0=(n,a,uid)=>{a=a||{};const n2=Object.values(K).find(k=>k.name.toLowerCase()===String(a.p_username||a.email||'').toLowerCase()||k.email===a.email);
   if(n==='signin')return n2&&n2.pw===a.password?{data:{user:{id:n2.id,email:n2.email,created_at:n2.created_at}}}:{error:{message:'Invalid login credentials'}};
   if(n==='register_account'){if(n2)return{data:{error:'Den Namen gibt es schon.'}};if(Object.values(K).some(k=>k.email===a.p_email))return{data:{error:'Mit dieser E-Mail gibt es schon ein Konto. Bitte anmelden.'}};const id='konto00'+(++nr);K[id]={id,name:a.p_username,pw:a.p_password,email:a.p_email||a.p_username.toLowerCase()+'@spieler.invalid',created_at:new Date().toISOString()};return{data:{email:K[id].email}}}
@@ -74,6 +75,10 @@ const ollis=g=>g.evaluate(()=>P.filter(q=>!q.cloud&&q.name==='Olli'&&q.xp===700)
 for(const doch of[false,true]){const n=doch?'Ute':'Knut',m=n.toLowerCase()+'@example.com',g=await mitOlli();await g.uncheck('#uImp');TOT='create_profile';await form(g,n,'geheim7',m);await g.waitForTimeout(400);await g.clock.runFor(16000);
   await g.reload();await g.waitForSelector('#cName');ok(!await g.isChecked('#cImp')&&await g.inputValue('#cName')!=='Olli','„Noch ein Schritt“ kennt den weggenommenen Haken noch');if(doch)await g.check('#cImp');else await foto(g,'noch-ein-schritt');
   await g.fill('#cName',n);await g.click('.st-form .btn-acc');await bis(g,()=>!!EDIT?.id);const id=Object.values(K).find(k=>k.email===m).id;await g.reload();await bis(g,()=>CL.ready&&!!me());ok(prof[id].xp===(doch?700:0)&&await ollis(g)===(doch?0:1),(doch?'Haken dort wieder gesetzt: übernommen ':'ohne Haken: Olli bleibt auf dem Gerät ')+prof[id].xp);await g.context().close()}
+{const m='olaf@example.com',g=await mitOlli();DANACH=true;LOCH='create_profile';await form(g,'Olaf','geheim7',m);await g.waitForTimeout(400);await g.clock.runFor(16000);await bis(g,()=>/antwortet nicht/.test($('aMsg')?.textContent));
+  await g.clock.fastForward(15*60e3);await g.click('.st-form .btn-acc');await g.waitForTimeout(300);await g.clock.runFor(46000);WEG=DANACH=false;if(await g.$('.st-form .btn-acc'))await g.click('.st-form .btn-acc').catch(()=>0);await bis(g,()=>view==='home'||!!EDIT?.id);await g.reload();await bis(g,()=>CL.ready&&!!me());
+  const id=Object.values(K).find(k=>k.email===m).id;ok(prof[id].xp===700&&await ollis(g)===0,'zweiter Versuch erst nach 15 Minuten: eigener Fortschritt kommt trotzdem mit '+prof[id].xp);await g.context().close()}
+{const g=await geraet();await g.addInitScript(()=>localStorage.removeItem('180.torTest'));await g.goto(U);await g.fill('#eName','Olga');await g.click('[data-act=esave]');await bis(g,()=>!!me());ok(await g.evaluate(()=>{ACT.cAuth({dataset:{v:'up'}});return $('uImp')?.dataset.pid===me().id}),'Registrieren im Fenster: Der Haken nennt den richtigen Spieler');await g.context().close()}
 // Dauerhaft träges Netz: Jede Antwort braucht 16 Sekunden. Nach dem ersten Versuch wartet die App länger, der zweite kommt durch
 {const g=await geraet();await g.clock.install();await g.goto(U);await g.fill('#uName','Schnecke');await g.fill('#uPw','geheim7');await g.fill('#uMail','schnecke@example.com');
   await g.evaluate(()=>{const s=window.__srv;window.__srv=async(...a)=>{const r=await s(...a);await new Promise(f=>setTimeout(f,16e3));return r}});await g.click('.st-form .btn-acc');let tipps=1;
