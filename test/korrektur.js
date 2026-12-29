@@ -6,7 +6,7 @@ if(!process.argv[2]||/^https?:/.test(process.argv[2])){console.log('ÜBERSPRUNGE
  if(!o||o.art!=='180s-kamera'||!Array.isArray(o.aufnahmen))throw Error('keine Kamera-Datei');
  console.log(`Stand ${o.build||'?'}, Bild ${o.bild?.join('x')||'?'}, ${o.aufnahmen.length} Aufnahmen`);
  const b=await chromium.launch(),p=await b.newPage();p.on('pageerror',e=>console.log('Fehler',e.message));await p.goto(process.env.U||'http://localhost:8099/');await p.waitForFunction(()=>typeof Watcher!=='undefined');let n=0,alt=0,neu=0;const Z={},WORT={doppelt:'zweimal gezählt',kein:'kein Pfeil',feld:'falsches Feld',fehlt:'nicht gelesen'};
- const art=q=>q.art||(q.true==='kein'?'kein':q.k!=='pfeil'?q.true?'fehlt':null:q.true!=null&&q.true!==q.read?'feld':null);
+ const art=q=>q.art&&q.art!=='gleich'?q.art:(q.true==='kein'?'kein':q.k!=='pfeil'?q.true?'fehlt':null:q.true!=null&&q.true!==q.read?'feld':null);
  for(const[i,a]of o.aufnahmen.entries()){
   if(dir){fs.mkdirSync(dir,{recursive:true});[a.leer,...a.d.map(q=>q.b)].forEach((u,j)=>fs.writeFileSync(path.join(dir,`a${i+1}_${j}.jpg`),Buffer.from(u.split(',')[1],'base64')))}
   const r=await p.evaluate(async a=>{const out=[];let j=0;const im=[];for(const u of[a.leer,...a.d.map(q=>q.b)]){const m=new Image;m.src=u;await m.decode();const c=document.createElement('canvas');c.width=a.w;c.height=a.h;const x=c.getContext('2d');const bx=im.length&&a.d[im.length-1].bx;if(bx)x.putImageData(new ImageData(im[im.length-1].slice(),a.w,a.h),0,0);x.drawImage(m,a.box[0]+(bx?bx[0]:0),a.box[1]+(bx?bx[1]:0));im.push(x.getImageData(0,0,a.w,a.h).data)}

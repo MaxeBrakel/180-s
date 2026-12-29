@@ -119,6 +119,18 @@ const DARF=['camIdx','camVerlauf','sammel','sammelQ','nav','ewSetup','cal','calB
   await E(()=>go('game'));await nap(300);ok(await E(()=>G.turn.length===1&&G.ps.length===2&&lab(G.turn[0])==='T20'),'das laufende Spiel geht genau da weiter');
   await E(()=>throwDart({n:1,m:1},'tap'));ok(anders(vor,await stand()).length>0,'Gegenprobe: Ein echter Wurf im Spiel fällt dem Vergleich auf');await E(()=>ACT.undo?.());await E(()=>go('home'));await nap(300);vor=await stand();
 
+  console.log('4b) Rückgängig im Spiel nach „zweimal gezählt?“');
+  {await E(()=>{closeModal();startGame('x01',{start:501,out:2,legs:1},[{kind:'p',pid:me().id,name:me().name},{kind:'g',name:'Tom'}])});await p.evaluate(k=>__cam.show(k),scene([]));ok(await until(()=>Cam.st==='ready',8000,p),'ein Gerät: Spiel läuft, Kamera bereit');await nap(3000);
+   for(const zurueck of[true,false]){const n0=await p.evaluate(()=>CamLog.V.length);await E(()=>{$('toast').textContent='';throwDart({n:20,m:3,...(([x,y])=>({x,y}))(aimPoint({n:20,m:3}))},'tap')});await nap(1200);await falsch(p,20,3,3,-2);
+    ok(await until(()=>G.turn.length===2)&&await until(()=>/T20 zweimal gezählt\? Dann Rückgängig/.test($('toast').textContent),3000),'gezählt und gefragt',await E(()=>[G.turn.map(lab),$('toast').textContent]));
+    if(zurueck){await p.click('#bUndo');ok(await until(()=>G.turn.length===1&&lab(G.turn[0])==='T20'),'Rückgängig nimmt genau den doppelten',await E(()=>G.turn.map(lab)))}
+    const f=()=>p.evaluate(()=>CamLog.V.flatMap(v=>v.d.filter(q=>q.k==='pfeil').map(q=>({art:q.art??null,wahr:q.true??null,dt:q.dt??null,feld:q.feld??null,gepr:v.gepr??null}))).at(-1));
+    if(zurueck){await until(()=>CamLog.V.flatMap(v=>v.d).some(q=>q.art==='doppelt'),6000,p);const q=await f();ok(q?.art==='doppelt'&&q.wahr==='kein'&&q.dt>0&&q.feld==='T20'&&q.gepr===null,'Rückgängig nach der Frage: Art „doppelt“, Aufnahme sonst ungeprüft',q)}
+    else{await nap(1500);const q=await f();ok(q&&q.art===null&&q.wahr===null,'ohne Rückgängig bleibt der Pfeil, wie er ist',q)}
+    await E(()=>{while(G.turn.length)undo()});await p.evaluate(()=>{CamLog.V.length=0});await nap(1200)}
+   await E(()=>go('home'));await nap(300)}
+  vor=await stand();
+
   console.log('5) Wenig Licht, Kameraverlust');
   await E(()=>go('train'));await nap(300);await act('kiTraining');await E(()=>{window.__li=Cam.licht;Cam.licht=()=>[2,.1]});await act('ktLos','[data-id=dunkel]');await nap(3500);ok(await E(()=>CamLicht.lage().kurz==='zu dunkel'&&$('camPill').textContent.trim()==='Kamera sieht zu'&&!document.querySelector('.kt-hilfe')),'wenig Licht ist hier gewollt: Schild bleibt bei „Kamera sieht zu“',await E(()=>[CamLicht.lage(),$('camPill').textContent]));await act('ktEnde');await act('ktLos','[data-id=doppel]');ok(await until(()=>$('camPill').textContent.trim()==='Zu dunkel',4000),'in anderen Übungen warnt das Schild weiter',await E(()=>$('camPill').textContent));await E(()=>{Cam.licht=__li});await act('ktEnde');
   await E(()=>go('train'));await nap(300);await act('kiTraining');await act('ktLos','[data-id=doppel]');await nap(200);await dart(20,2);await E(()=>Cam.lostStream());ok(await until(()=>$('camPill').textContent.trim()==='Kamera braucht Hilfe'&&!!document.querySelector('.kt-hilfe button'),6000),'oben „Kamera braucht Hilfe“, unten der Knopf dazu',await text());await shot('5_hilfe');
@@ -165,5 +177,15 @@ const DARF=['camIdx','camVerlauf','sammel','sammelQ','nav','ewSetup','cal','calB
   await c.evaluate(k=>__cam.show(k),scene([]));await nap(2500);await act('ktEnde');
   await c.evaluate(()=>{window.__li=Cam.licht;Cam.licht=()=>[2,.1]});await E(()=>go('train'));await nap(200);await act('kiTraining');await act('ktLos','[data-id=dunkel]');ok(await until(()=>document.querySelector('.cl-run')?.dataset.z==='sieht',6000,c),'wenig Licht gewollt: auch das Kamera-Handy bleibt bei „Kamera sieht zu“',await c.evaluate(()=>document.querySelector('.cl-run')?.dataset.z));
   await act('ktEnde');await act('ktLos','[data-id=doppel]');ok(await until(()=>document.querySelector('.cl-run')?.dataset.z==='finster',6000,c),'in anderen Übungen warnt es');await act('ktEnde');
+  await c.evaluate(()=>{Cam.licht=__li});
+  {await E(()=>{closeModal();startGame('x01',{start:501,out:2,legs:1},[{kind:'p',pid:me().id,name:me().name},{kind:'g',name:'Tom'}])});await c.evaluate(k=>__cam.show(k),scene([]));ok(await until(()=>CamLink.devState.wst==='ready',8000,c),'zwei Geräte: Spiel läuft, Kamera bereit');await nap(3000);
+   for(const zurueck of[true,false]){const n0=await c.evaluate(()=>CamLog.V.length);await E(()=>{$('toast').textContent='';throwDart({n:20,m:3,...(([x,y])=>({x,y}))(aimPoint({n:20,m:3}))},'tap')});await nap(1200);await falsch(c,20,3,3,-2);
+    ok(await until(()=>G.turn.length===2)&&await until(()=>/T20 zweimal gezählt\? Dann Rückgängig/.test($('toast').textContent),3000),'gezählt und gefragt',await E(()=>[G.turn.map(lab),$('toast').textContent]));
+    if(zurueck){await p.click('#bUndo');ok(await until(()=>G.turn.length===1&&lab(G.turn[0])==='T20'),'Rückgängig nimmt genau den doppelten',await E(()=>G.turn.map(lab)))}
+    const f=()=>c.evaluate(()=>CamLog.V.flatMap(v=>v.d.filter(q=>q.k==='pfeil').map(q=>({art:q.art??null,wahr:q.true??null,dt:q.dt??null,feld:q.feld??null,gepr:v.gepr??null}))).at(-1));
+    if(zurueck){await until(()=>CamLog.V.flatMap(v=>v.d).some(q=>q.art==='doppelt'),6000,c);const q=await f();ok(q?.art==='doppelt'&&q.wahr==='kein'&&q.dt>0&&q.feld==='T20'&&q.gepr===null,'Rückgängig nach der Frage: Art „doppelt“, Aufnahme sonst ungeprüft',q)}
+    else{await nap(1500);const q=await f();ok(q&&q.art===null&&q.wahr===null,'ohne Rückgängig bleibt der Pfeil, wie er ist',q)}
+    await E(()=>{while(G.turn.length)undo()});await c.evaluate(()=>{CamLog.V.length=0});await nap(1200)}
+   await E(()=>go('home'));await nap(300)}
   ok(!errs.length,'keine Seitenfehler',errs);console.log(fails?`${fails} Prüfungen fehlgeschlagen`:'alles grün');await b.close();process.exit(fails?1:0);
 })().catch(e=>{console.error(e);process.exit(2)});

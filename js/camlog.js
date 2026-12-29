@@ -50,7 +50,7 @@ function shot(i,w){let v=V[V.length-1];
   const r=i.k==='pfeil'&&!window.CamLink?.dev?window.KiTraining?.on()?KiTraining.letzt():REC[REC.length-1]:null,mine=r&&Date.now()-r.t<1500&&!v.d.some(q=>q.rec===r.id);
   v.d.push({t:Date.now()-v.t,ev:window.CamLink?.dev?CamLink.devState.seq:null,rec:mine?r.id:null,k:i.k,x:i.x,y:i.y,conf:i.conf,...(i.ms?{ms:i.ms}:{}),read:i.k==='pfeil'?(mine?r.read:gelesen(i)):null,true:null,b:jpg(k),bx,c});{const q=v.d[v.d.length-1];
     // Derselbe Pfeil steht schon von Hand auf dem Zettel: Dann ist das Eingetragene die Wahrheit
-    if(i.k==='pfeil'&&gleich&&Date.now()-gleich.t<1500){if(q.read!==gleich.l)q.true=gleich.l;Dp.set(gleich.id,{v,q});gleich=null}}
+    if(i.k==='pfeil'&&gleich&&Date.now()-gleich.t<1500){if(q.read!==gleich.l)q.true=gleich.l;q.art='gleich';Dp.set(gleich.id,{v,q});gleich=null}}
   window.Dienst?.wurf(v,v.d[v.d.length-1]);if(alle()){clearTimeout(v.tm);v.tm=setTimeout(()=>keep(v),2500)}}
 // Änderung eintragen. Ohne Nummer: der letzte Pfeil, den die Kamera gesehen, aber nicht gelesen hat
 function mark(id,l){for(let a=V.length-1;a>=0;a--)for(let b=V[a].d.length-1;b>=0;b--){const q=V[a].d[b];if(id!=null?q.rec===id:q.k==='unklar'&&q.true==null&&Date.now()-V[a].t<180000&&passtU(V[a],q,l)){if(q.read===l){if(q.true!=null){q.true=null;keep(V[a]);window.Dienst?.richtig(V[a],q)}return}q.true=l;q.mT=Date.now();keep(V[a]);window.Dienst?.richtig(V[a],q);return}}}
@@ -183,11 +183,14 @@ function schonBild(t){const w=waechter(),jetzt=ablicht(w),C=kl(jetzt),[bw,bh]=gr
    o: {ziel, ja, alter: Beginn vor so vielen ms, l und kein: Nummern der Pfeile (rec, am Kamera-Handy ev), hand: Nummern der eingetragenen} */
 /* Was war falsch? art an jedem Pfeil, der nicht stimmte: doppelt (derselbe Pfeil zweimal gelesen), kein (dort steckte keiner), feld (falsches Feld), fehlt (nicht gelesen, von Hand eingetragen).
    doppelt und kein haben beide true „kein“. Bei doppelt dazu dop, die Stelle des echten Pfeils in d, und dt, die Millisekunden seit ihm. Steht der echte in einer anderen Aufnahme, fehlt dop.
-   feld: das Feld des echten. Ist es gleich read, war richtig gelesen und nur falsch gezählt. Fürs Üben ist so ein Pfeil also nie „hier steckt keiner“ */
+   feld: das Feld des echten. Ist es gleich read, war richtig gelesen und nur falsch gezählt. Fürs Üben ist so ein Pfeil also nie „hier steckt keiner“.
+   gleich ist kein Fehler: Die Kamera las einen Pfeil, der schon von Hand eingetragen war, und das Spiel hat ihn nur einmal gezählt */
 function zuviel(v,o,num){for(const q of v.d)if(q.k==='pfeil'&&num(q)!=null&&(o.kein||[]).includes(num(q))){q.true='kein';q.art='kein';delete q.dop;delete q.dt;delete q.feld;
     const p=(o.dop||[]).find(p=>p[0]===num(q));if(!p)continue;q.art='doppelt';let ev=null,ei=-1;for(const w of V){const i=w.d.findIndex(z=>z!==q&&(p[1]!=null&&z.k==='pfeil'&&num(z)===p[1]||p[2]!=null&&(Hd.get(p[2])?.q===z||Dp.get(p[2])?.q===z)));if(i>=0){ev=w;ei=i}}
     if(ev){const e=ev.d[ei];q.dt=Math.round(v.t+q.t-ev.t-e.t);const f=e.true??e.read;if(f&&f!=='kein')q.feld=f;if(ev===v)q.dop=ei}}}
-function geprueft(o){const ab=Date.now()-o.alter-300,num=q=>window.CamLink?.dev?q.ev:q.rec,in_=(L,q)=>q.k==='pfeil'&&num(q)!=null&&(L||[]).includes(num(q));
+// nur: Rückgängig im Spiel nach „zweimal gezählt?“ (js/fehlt.js). Nur der eine Pfeil, alles andere an der Aufnahme bleibt ungeprüft
+function geprueft(o){if(o.nur){const num=q=>window.CamLink?.dev?q.ev:q.rec;for(const v of V)if(v.d.some(q=>q.k==='pfeil'&&num(q)!=null&&(o.kein||[]).includes(num(q)))){zuviel(v,o,num);clearTimeout(v.tm);keep(v)}return}
+  const ab=Date.now()-o.alter-300,num=q=>window.CamLink?.dev?q.ev:q.rec,in_=(L,q)=>q.k==='pfeil'&&num(q)!=null&&(L||[]).includes(num(q));
   for(const v of V){const alle=v.d.filter(q=>q.k!=='bild'&&!q.zurueck),Q=alle.filter(q=>v.t+q.t>=ab);if(!Q.length)continue;v.ueb=String(o.ziel).slice(0,12);
     if(o.ja)zuviel(v,o,num);
     if(o.ja){for(const q of Q){if(in_(o.kein,q)){q.true='kein';q.ok=false}else if(in_(o.l,q)||q.k==='unklar'&&q.true!=null||q.k==='hand'&&(o.hand||[]).some(id=>Hd.get(id)?.q===q)){q.ok=q.true==null;if(!q.ok)q.art=q.k==='pfeil'?'feld':'fehlt';else delete q.art}}

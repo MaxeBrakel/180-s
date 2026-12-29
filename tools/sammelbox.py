@@ -37,7 +37,7 @@ alle=[q for l in je.values() for a in l for q in a['d']];d=[q for q in alle if q
 hand=[q for q in alle if q['k']=='hand' and not q.get('zurueck')]   # von Hand eingetragen, die Kamera hat nichts gemeldet
 def art(a,q):   # Fehlerart eines Pfeils. Aufnahmen von früher haben kein art, dann aus gelesen und richtig abgeleitet
     if q['k']=='bild' or q.get('zurueck'):return None
-    if q.get('art'):return q['art']
+    if q.get('art') not in(None,'gleich'):return q['art']   # gleich: schon von Hand eingetragen und richtig nur einmal gezählt
     if q.get('true')=='kein':return'kein'
     if q['k'] in('hand','unklar'):return'fehlt' if q.get('true') else None
     return'feld' if q.get('true') not in(None,q.get('read')) else None
