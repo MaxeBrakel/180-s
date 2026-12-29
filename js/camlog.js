@@ -47,10 +47,10 @@ function shot(i,w){let v=V[V.length-1];
   const[x0,y0,x1,y1]=v.box,k=document.createElement('canvas');k.width=x1-x0;k.height=y1-y0;k.getContext('2d').drawImage(work,x0,y0,k.width,k.height,0,0,k.width,k.height);
   // Testmodus: nur der Ausschnitt, der sich seit dem vorigen Bild geändert hat, unabhängig davon, was die Erkennung meint. Hält ein ganzes Spiel klein
   let bx=null,c=null;if(alle()){const n=klein(k),o=v.kl;v.kl=n;v.nz=0;if(o){const u=unter(n,o,k.width,k.height);v.nz=u.nz;bx=u.bx;if(bx)c=teil(k,bx,.88)}}else v.kl=klein(k);
-  const r=i.k==='pfeil'&&!window.CamLink?.dev?window.KiTraining?.on()?KiTraining.letzt():REC[REC.length-1]:null,mine=r&&Date.now()-r.t<1500&&!v.d.some(q=>q.rec===r.id);
+  const r=i.k==='pfeil'&&!window.CamLink?.dev?REC[REC.length-1]:null,mine=r&&Date.now()-r.t<1500&&!v.d.some(q=>q.rec===r.id);
   v.d.push({t:Date.now()-v.t,ev:window.CamLink?.dev?CamLink.devState.seq:null,rec:mine?r.id:null,k:i.k,x:i.x,y:i.y,conf:i.conf,...(i.ms?{ms:i.ms}:{}),read:i.k==='pfeil'?(mine?r.read:gelesen(i)):null,true:null,b:jpg(k),bx,c});{const q=v.d[v.d.length-1];
     // Derselbe Pfeil steht schon von Hand auf dem Zettel: Dann ist das Eingetragene die Wahrheit
-    if(i.k==='pfeil'&&gleich&&Date.now()-gleich.t<1500){if(q.read!==gleich.l)q.true=gleich.l;q.art='gleich';Dp.set(gleich.id,{v,q});gleich=null}}
+    if(i.k==='pfeil'&&gleich&&Date.now()-gleich.t<1500){if(q.read!==gleich.l)q.true=gleich.l;Dp.set(gleich.id,{v,q});gleich=null}}
   window.Dienst?.wurf(v,v.d[v.d.length-1]);if(alle()){clearTimeout(v.tm);v.tm=setTimeout(()=>keep(v),2500)}}
 // Änderung eintragen. Ohne Nummer: der letzte Pfeil, den die Kamera gesehen, aber nicht gelesen hat
 function mark(id,l){for(let a=V.length-1;a>=0;a--)for(let b=V[a].d.length-1;b>=0;b--){const q=V[a].d[b];if(id!=null?q.rec===id:q.k==='unklar'&&q.true==null&&Date.now()-V[a].t<180000&&passtU(V[a],q,l)){if(q.read===l){if(q.true!=null){q.true=null;keep(V[a]);window.Dienst?.richtig(V[a],q)}return}q.true=l;q.mT=Date.now();keep(V[a]);window.Dienst?.richtig(V[a],q);return}}}
@@ -62,7 +62,7 @@ const dbo=()=>new Promise((ok,no)=>{const r=indexedDB.open('180kamera',1);r.onup
 async function tx(mode,f){const d=await dbo();try{return await new Promise((ok,no)=>{const t=d.transaction('v',mode),r=f(t.objectStore('v'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})}finally{d.close()}}
 let count=0,chain=Promise.resolve();const recount=()=>tx('readonly',s=>s.count()).then(n=>{count=n}).catch(()=>{});
 function keep(v){chain=chain.then(async()=>{const{e,kl,hk,tm,rd,nz,...o}=v,bad=o.d.some(q=>q.true!=null||q.k==='hand')||!!o.fehlt?.length;
-    if(!bad&&!v.ueb&&!alle()){await tx('readwrite',s=>s.delete(v.id));return recount()}
+    if(!bad&&!alle()){await tx('readwrite',s=>s.delete(v.id));return recount()}
     const url=b=>new Promise(r=>{const f=new FileReader;f.onload=()=>r(f.result);f.readAsDataURL(b)});
     o.leer=await url(await v.leer);o.d=[];for(const q of v.d){const{c,bx,mT,...r}=q,ganz=bad||!c;o.d.push({...r,...(ganz?{}:{bx}),b:await url(await(ganz?q.b:c))})}await tx('readwrite',s=>s.put(o));
     // Verzeichnis im Kleinen führen statt alle Bilder zu laden. Zu viele: zuerst die ältesten ohne Änderung löschen
@@ -180,24 +180,6 @@ function schonBild(t){const w=waechter(),jetzt=ablicht(w),C=kl(jetzt),[bw,bh]=gr
     for(let y=Math.max(0,Y-5);y<=Math.min(H-1,Y+5);y++)for(let x=Math.max(0,X-5);x<=Math.min(W-1,X+5);x++){const i=(y*W+x)*4;if(ab(A,B,i))war++;if(ab(C,A,i))neu++}
     if(war>=4&&neu<2)return f.fuer}
   return null}
-/* KI trainieren (js/kitraining.js): Aufnahmen seit Beginn der Runde kennzeichnen. ueb: das Ziel. Hat der Spieler bestätigt (ja), bekommt jeder genannte Pfeil ok:
-   wahr heißt richtig gelesen, falsch heißt berichtigt (true) oder kein Pfeil. gepr gibt es nur, wenn alle Pfeile der Aufnahme genannt sind. Ohne Bestätigung bleibt beides weg.
-   o: {ziel, ja, alter: Beginn vor so vielen ms, l und kein: Nummern der Pfeile (rec, am Kamera-Handy ev), hand: Nummern der eingetragenen} */
-/* Was war falsch? art an jedem Pfeil, der nicht stimmte: doppelt (derselbe Pfeil zweimal gelesen), kein (dort steckte keiner), feld (falsches Feld), fehlt (nicht gelesen, von Hand eingetragen).
-   doppelt und kein haben beide true „kein“. Bei doppelt dazu dop, die Stelle des echten Pfeils in d, und dt, die Millisekunden seit ihm. Steht der echte in einer anderen Aufnahme, fehlt dop.
-   feld: das Feld des echten. Ist es gleich read, war richtig gelesen und nur falsch gezählt. Fürs Üben ist so ein Pfeil also nie „hier steckt keiner“.
-   gleich ist kein Fehler: Die Kamera las einen Pfeil, der schon von Hand eingetragen war, und das Spiel hat ihn nur einmal gezählt */
-function zuviel(v,o,num){for(const q of v.d)if(q.k==='pfeil'&&num(q)!=null&&(o.kein||[]).includes(num(q))){q.true='kein';q.art='kein';delete q.dop;delete q.dt;delete q.feld;
-    const p=(o.dop||[]).find(p=>p[0]===num(q));if(!p)continue;q.art='doppelt';let ev=null,ei=-1;for(const w of V){const i=w.d.findIndex(z=>z!==q&&(p[1]!=null&&z.k==='pfeil'&&num(z)===p[1]||p[2]!=null&&(Hd.get(p[2])?.q===z||Dp.get(p[2])?.q===z)));if(i>=0){ev=w;ei=i}}
-    if(ev){const e=ev.d[ei];q.dt=Math.round(v.t+q.t-ev.t-e.t);const f=e.true??e.read;if(f&&f!=='kein')q.feld=f;if(ev===v)q.dop=ei}}}
-// nur: Rückgängig im Spiel nach „zweimal gezählt?“ (js/fehlt.js). Nur der eine Pfeil, alles andere an der Aufnahme bleibt ungeprüft
-function geprueft(o){if(o.nur){const num=q=>window.CamLink?.dev?q.ev:q.rec;for(const v of V)if(v.d.some(q=>q.k==='pfeil'&&num(q)!=null&&(o.kein||[]).includes(num(q)))){zuviel(v,o,num);clearTimeout(v.tm);keep(v)}return}
-  const ab=Date.now()-o.alter-300,num=q=>window.CamLink?.dev?q.ev:q.rec,in_=(L,q)=>q.k==='pfeil'&&num(q)!=null&&(L||[]).includes(num(q));
-  for(const v of V){const alle=v.d.filter(q=>q.k!=='bild'&&!q.zurueck),Q=alle.filter(q=>v.t+q.t>=ab);if(!Q.length)continue;v.ueb=String(o.ziel).slice(0,12);
-    if(o.ja)zuviel(v,o,num);
-    if(o.ja){for(const q of Q){if(in_(o.kein,q)){q.true='kein';q.ok=false}else if(in_(o.l,q)||q.k==='unklar'&&q.true!=null||q.k==='hand'&&(o.hand||[]).some(id=>Hd.get(id)?.q===q)){q.ok=q.true==null;if(!q.ok)q.art=q.k==='pfeil'?'feld':'fehlt';else delete q.art}}
-      if(alle.every(q=>q.ok!=null))v.gepr=1}
-    clearTimeout(v.tm);keep(v)}}
 // Kamera aus: Bilder sofort freigeben
 const _cs=Cam.stop;Cam.stop=function(){const r=_cs.apply(this,arguments);for(const f of RG)f.c.width=f.c.height=0;RG.length=0;pin=pinAlt=lw=null;pinne='start';return r};
 // War an dieser Stelle schon vor der letzten Bewegung etwas zu sehen, und kam daneben seitdem nichts dazu? Dann ist es kein neuer Pfeil
@@ -244,7 +226,7 @@ async function out(i=0){const l=i==='alle'?ready:ready?.[i]&&[ready[i]];if(!l)re
   try{if(navigator.canShare?.({files:l})){await navigator.share({files:l});ok=true}}catch(e){if(e?.name==='AbortError')return}
   if(!ok)for(const f of l){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
   if(i==='alle')ready.forEach((f,k)=>weg.add(k));else weg.add(+i);if(ready.every((f,k)=>weg.has(k)))danach()}
-window.CamLog={V,hand,geprueft,zeiten,lage,nachtrag,feldBox,gleicher:(l,id)=>{gleich={l,id,t:Date.now()}},ruhe:RG,schlank,licht,grenze:g=>{GRENZE=g},n:()=>count||L.filter(e=>e.b).length,fixes:()=>fixN(),soll,hin:()=>hin,put,hole,liste,sichern,offen:()=>liste().filter(x=>x.n&&!x.ok).length,mark,markEv,wait:()=>chain,send,list:L};
+window.CamLog={V,hand,zeiten,lage,nachtrag,feldBox,gleicher:(l,id)=>{gleich={l,id,t:Date.now()}},ruhe:RG,schlank,licht,grenze:g=>{GRENZE=g},n:()=>count||L.filter(e=>e.b).length,fixes:()=>fixN(),soll,hin:()=>hin,put,hole,liste,sichern,offen:()=>liste().filter(x=>x.n&&!x.ok).length,mark,markEv,wait:()=>chain,send,list:L};
 recount();
 ACT.camLog=()=>send();
 ACT.testspiel=()=>{SET.testspiel=SET.testspiel===false;saveS();settingsModal()};

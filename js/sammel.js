@@ -27,17 +27,16 @@ async function packe(id){
   // Nie über die Grenze des Servers: zu große Aufnahmen stufenweise stärker packen statt sie zu verlieren
   const dicht=async(u,g)=>{const i=await lade(u);return schnitt(u,0,0,i.width,i.height,g)};
   for(const g of[.72,.55,.4,.25]){if(JSON.stringify(a).length<(ganz?9e5:45e4))break;a.leer=await dicht(a.leer,g);for(const q of a.d)q.b=await dicht(q.b,g)}
-  // Was am Ende auf dem Zettel stand: deckt Fehler auf, die keiner korrigiert hat. Beim KI trainieren (ueb) gibt es keinen, der vom Spiel davor gehört nicht dazu
-  const soll=a.ueb?[]:store.get('camSoll',[]).filter(e=>Math.abs(e.t-a.t)<18e4).slice(0,5);
+  // Was am Ende auf dem Zettel stand: deckt Fehler auf, die keiner korrigiert hat
+  const soll=store.get('camSoll',[]).filter(e=>Math.abs(e.t-a.t)<18e4).slice(0,5);
   return{d:{...a,schlecht,soll,build:BUILD,dev:window.CamLink?.dev?1:0},basis:ganz?{id,t:a.t,lage}:null}}
 
 // Läuft gerade ein Spiel vor dieser Kamera? Dann gehen nur leichte Aufnahmen raus, korrigierte brauchen Rechenzeit und warten bis danach
-const spielt=()=>!!Cam.stream&&(dev()?(CamLink.devState?.gate||'idle')!=='idle':view==='game'||!!window.KiTraining?.laeuft());
-const reif=sp=>{const schwer=sp?new Set(CamLog.liste().filter(x=>x.bad).map(x=>String(x.id))):null;return Object.keys(Q).filter(k=>Date.now()-Q[k].t>WARTE&&!schwer?.has(k)).sort((a,b)=>Q[a].t-Q[b].t)[0]};
+const spielt=()=>!!Cam.stream&&(dev()?(CamLink.devState?.gate||'idle')!=='idle':view==='game');
 async function takt(){
   if(busy||!A||!navigator.onLine||Date.now()<Math.max(naechst,pause))return;
-  const sp=spielt(),id=reif(sp);if(!id)return;
-  busy=id;const stand=Q[id].t,nr=Q[id].k;naechst=Date.now()+(sp?12000:700);
+  const sp=spielt(),schwer=sp?new Set(CamLog.liste().filter(x=>x.bad).map(x=>String(x.id))):null,id=Object.keys(Q).filter(k=>Date.now()-Q[k].t>WARTE&&!schwer?.has(k)).sort((a,b)=>Q[a].t-Q[b].t)[0];if(!id)return;
+  busy=true;const stand=Q[id].t,nr=Q[id].k;naechst=Date.now()+(sp?12000:700);
   try{const p=await packe(id),r=p?await rpc('sammel_ein',{p_token:nr,p_key:String(id),p_d:p.d}):'leer';
     S.voll=r==='voll'||r==='morgen';if(!A)return;
     if(r==='aus'){if(A.token===nr)A.an=false;raus(nr)}
@@ -56,17 +55,13 @@ const aus=()=>{if(!A)return;raus(A.token);A=A.gast?A.eigen||null:{...A,an:false}
 window.Sammel={get was(){return WAS},get on(){return S.on},key:()=>S.on?A.token:null,oben:id=>!!A?.zu?.includes(id)&&!Q[id],neu(id){if(S.on){Q[id]={t:Date.now(),k:A.token};store.set('sammelQ',Q)}},
   // vom Spielhandy: k Nummer oder null. Fehlt die Angabe (ältere Version), bleibt alles, wie es ist
   link(k){if(k===undefined)return;if(k&&UU.test(k)){if(!A?.an||!A.gast||A.token!==k)an(k,true)}else if(k===null&&A?.gast)aus()},
-  stand:()=>({n:A?.n||0,offen:offen(),voll:S.voll}),packe,jetzt:async()=>{if(spielt())return toast('Das geht nach dem Spiel.');pause=naechst=0;for(const k in Q)if(k!==busy)Q[k].t=1;   // was gerade hochgeht, bleibt unberührt, sonst käme es zweimal
-    // Fängt ein Spiel an, fällt das Netz weg oder ist nichts mehr dran, ist hier Schluss. Den Rest schickt takt von selbst, Berichtigtes nach dem Spiel
-    while(A&&!S.voll&&!pause&&navigator.onLine&&!spielt()&&(busy||reif())){naechst=0;await takt();await new Promise(r=>setTimeout(r,50))}}};
+  stand:()=>({n:A?.n||0,offen:offen(),voll:S.voll}),packe,jetzt:async()=>{if(spielt())return toast('Das geht nach dem Spiel.');pause=naechst=0;for(const k in Q)Q[k].t=1;while(offen()&&A&&!S.voll&&!pause){naechst=0;await takt();await new Promise(r=>setTimeout(r,50))}}};
 
 /* Was mitgeht, in einfachen Wörtern, dahinter die Felder dazu. Kommt ein Feld dazu, gehört es hierher, sonst schlägt test/sammel.js an */
 const WAS=[
   ['Bilder der Scheibe, leer und nach jedem Pfeil. Nur der Ausschnitt um die Scheibe.','leer lbx basis box w h d.b d.bx'],
   ['Welches Feld die App gelesen hat, wo der Pfeil steckt und wie sicher sie war.','d d.k d.x d.y d.conf d.read'],
   ['Was du berichtigt oder beim Prüfen nachgetragen hast.','schlecht gepr fehlt fehlt.l fehlt.tip d.true d.tip d.ok'],
-  ['Was daran falsch war: falsches Feld, nicht gelesen, zweimal gezählt oder gar kein Pfeil. Beim zweimal gezählten auch, welcher der echte war, sein Feld und wie lange danach er kam. Und ob die Kamera einen Pfeil gelesen hat, den du schon eingetragen hattest.','d.art d.dop d.dt d.feld'],
-  ['Beim KI trainieren: welches Ziel du gewählt hast.','ueb'],
   ['Pfeile, die du selbst eingetragen hast, weil die Kamera sie nicht gemeldet hat: das Bild dazu, dein Feld oder deine Summe, die anderen Pfeile dieser Aufnahme und wie gut der Pfeil im Bild zu sehen ist, und ein Ausschnitt um dein Feld, mit und ohne Pfeil. Auch wenn du ihn zurückgenommen hast.','d.sicht d.mit d.summe d.zug d.zurueck d.nah d.nleer d.nbx'],
   ['Bis zu fünf Aufnahmen vom Zettel aus den Minuten davor und danach. Auch getippte und die deiner Mitspieler.','soll soll.g soll.l soll.t'],
   ['Wie die Kamera zur Scheibe steht, und der Zoom.','pts shift zoom'],

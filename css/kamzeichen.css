@@ -11,13 +11,13 @@
 #kamKl{display:none}
 
 /* ---------- Im Spiel: ein Band über die ganze Breite statt Schriftzug und kleinem Schild ---------- */
-body.playing:has(#play,.kt-w) #camPill[data-z]{font:400 24px/1 var(--f-disp);gap:12px;justify-content:center;border-radius:14px;white-space:nowrap}
-body.playing:has(#play,.kt-w) #camPill[data-z] svg{width:30px;height:30px}
+body.playing:has(#play) #camPill[data-z]{font:400 24px/1 var(--f-disp);gap:12px;justify-content:center;border-radius:14px;white-space:nowrap}
+body.playing:has(#play) #camPill[data-z] svg{width:30px;height:30px}
 @media (orientation:portrait) and (max-width:699px){
-  body.playing:has(#play,.kt-w) #top:has(#camPill[data-z])>*:not(#camPill){display:none}
-  body.playing:has(#play,.kt-w) #camPill[data-z]{flex:1;max-width:none;min-height:46px}
+  body.playing:has(#play) #top:has(#camPill[data-z])>*:not(#camPill){display:none}
+  body.playing:has(#play) #camPill[data-z]{flex:1;max-width:none;min-height:46px}
 }
-@media (min-width:700px) and (min-height:560px){body.playing:has(#play,.kt-w) #camPill[data-z]{min-width:232px;padding:0 12px}}
+@media (min-width:700px) and (min-height:560px){body.playing:has(#play) #camPill[data-z]{min-width:232px;padding:0 12px}}
 @media (min-width:700px) and (min-height:560px) and (orientation:landscape){body.playing:has(#play.feinkam) #camPill[data-z]{width:232px;min-width:0;padding:0 6px;gap:8px;font-size:22px}}
 /* Flache Handys haben keine obere Leiste: Zeichen in der Knopfreihe */
 @media (orientation:landscape) and (max-height:500px) and (min-width:560px),(orientation:portrait) and (max-height:700px){
