@@ -29,7 +29,9 @@ function fertig(ja){const D=S.D,K=S.K;if(!D.length&&!K.length)return;
   S.alt=D;S.D=[];S.K=[]}
 function weiter(){if(S.nr>=N)return schluss();S.nr++;runde()}
 function schluss(){S.phase=S.sum.n||S.sum.offen||S.sum.viel?'ende':'start';_go('kitraining')}
-const pruefen=()=>{if(S.schritt==='werfen'&&S.D.length>2)S.schritt='pruefen'};
+// Mehr Einträge, als Pfeile stecken können, und einer davon wurde nie erkannt und hat kein Feld: Den gibt es wohl nicht. Er steht zuerst zum Wegnehmen da, sonst nimmt man leicht einen echten
+const leer=()=>S.D.length>3?S.D.findIndex(q=>!q.r&&!q.w):-1;
+const pruefen=()=>{if(S.schritt==='werfen'&&S.D.length>2)S.schritt='pruefen';const i=leer();if(i>=0&&(S.foc==null||S.D[S.foc]&&!S.D[S.foc].r&&!S.D[S.foc].w))S.foc=i};
 
 /* ---------- Von der Kamera ---------- */
 let neu=null;   // der zuletzt gelesene Pfeil, für js/camlog.js
@@ -93,17 +95,17 @@ const punkt=(o,i)=>{if(!o)return'';const[x,y]=o;
   return`<g class="kt-p${S.foc===i?' on':''}" transform="translate(${x.toFixed(1)} ${(-y).toFixed(1)})"><circle r="17"/><text y="7">${i+1}</text></g>`};
 function hilfe(){if($('camPill')?.dataset.z!=='hilfe')return null;const l=window.CamLicht?.lage();return l?.t?l:{t:'Die Kamera läuft nicht',u:'Starte sie neu, dann geht es weiter.',akt:['ktKam','Zur Kamera']}}
 function satz(){const st=Cam.on?Cam.st:M()?.st?.w,n=S.D.length;
-  if(S.foc==='neu')return'Wo steckt er?';if(S.foc!=null)return S.D[S.foc].r?`Pfeil ${S.foc+1}: Was war es?`:`Pfeil ${S.foc+1}: Wo steckt er?`;
+  if(S.foc==='neu')return'Wo steckt er?';if(S.foc!=null&&S.foc===leer())return`${S.D.length} Einträge, drei Pfeile. Pfeil ${S.foc+1} wurde nie erkannt`;if(S.foc!=null)return S.D[S.foc].r?`Pfeil ${S.foc+1}: Was war es?`:`Pfeil ${S.foc+1}: Wo steckt er?`;
   if(S.schritt==='ziehen')return'Jetzt Pfeile ziehen';if(S.schritt==='pruefen')return S.D.length>3?`${S.D.length} gelesen, ${S.D.length-3===1?'einer':S.D.length-3} zu viel`:'Stimmt alles?';
   if(!n&&st==='voll')return'Erst die Pfeile ziehen';if(!n&&st==='init')return'Scheibe kurz freilassen';return`Wirf Pfeil ${n+1}`}
 // Zu viel gelesen: zweimal derselbe oder gar keiner. Steckt ein anderer im selben Feld oder gleich daneben, steht „Zweimal gezählt“ vorn
-function weg(d){if(!d.r)return'<button data-act="ktKein">Weiß ich nicht</button>';
+function weg(d){if(!d.r)return S.foc===leer()?'<button data-act="ktKein" class="vorn">Den gibt es nicht</button>':'<button data-act="ktKein">Weiß ich nicht</button>';
   const v=wie(S.foc),k='<button data-act="ktKein">Da steckt kein Pfeil</button>';if(!v)return k;const z=`<button data-act="ktDop"${v.nah?' class="vorn"':''}>Zweimal gezählt<small>wie Pfeil ${v.j+1}</small></button>`;return v.nah?z+k:k+z}
 function unten(){const f=S.foc,d=f!=null&&f!=='neu'?S.D[f]:null;
   if(f!=null)return`${d?.r?`<div class="kt-a">${Einwerfen.alts(d.r).map(q=>`<button data-act="ktFeld" data-n="${q.n}" data-m="${q.m}">${name(q)}</button>`).join('')}</div>`:''}${d?`<div class="kt-2">${weg(d)}</div>`:''}`;
   if(S.schritt==='ziehen')return`<button class="btn-acc kt-ok" data-act="ktZogen">Gezogen, weiter</button><p class="soft">Die Kamera merkt es auch selbst.</p>`;
   const mehr=S.D.length<3?'<button data-act="ktFehlt">Pfeil fehlt?</button>':'';
-  if(S.D.length>3)return'';
+  if(S.D.length>3){const i=leer();return i<0?'':`<div class="kt-2"><button data-act="ktWahl" data-i="${i}" class="vorn">Pfeil ${i+1} wurde nie erkannt</button></div>`}
   return S.schritt==='pruefen'?`<button class="btn-acc kt-ok" data-act="ktOk">Stimmt alles</button>${mehr}`:`<p class="soft">${S.K.length&&S.D.length<3?'Steckt er schon? Dann „Pfeil fehlt?“':ziel().w}</p>${S.D.length||S.K.length?`<div class="kt-2">${mehr}<button data-act="ktDurch">Fertig geworfen</button></div>`:mehr}`}
 function werfen(){const D=S.schritt==='ziehen'?S.alt:S.D,h=hilfe();
   return`<div class="wrap col kt kt-w" data-s="${S.foc!=null?'wahl':S.schritt}"><header><div><small>${ziel().t}</small><b>Aufnahme ${S.nr} von ${N}</b></div>${S.foc!=null?'<button class="btn-sm" data-act="ktZu">Abbrechen</button>':'<button class="btn-sm" data-act="ktEnde">Aufhören</button>'}</header>
