@@ -186,7 +186,7 @@ window.st=()=>JSON.parse(JSON.stringify(me().st));
   await run('Ergebnisseite rendert für jeden Modus',async()=>{
     for(const[m,o]of[['bobs'],['halve'],['scoring'],['bull'],['seg',{n:20}],['dfocus',{n:16}]]){
       await E(([m,o])=>{solo(m,o);for(let k=0;k<25&&G.over===null;k++)V('0','0','0');closeModal();go('summary')},[m,o]);
-      const t=await E(()=>document.body.innerText);ok(/Nochmal/i.test(t)&&!/undefined|NaN/.test(t),m+': Ergebnisseite ohne undefined/NaN: '+t.slice(0,300).replace(/\s+/g,' '));}
+      const t=await E(()=>document.body.innerText),w=await E(()=>!!document.querySelector('.sp-los [data-act=again],.sp-los [data-act=cspause]'));ok(w&&!/undefined|NaN/.test(t),m+': Ergebnisseite ohne undefined/NaN: '+t.slice(0,300).replace(/\s+/g,' '));}
   });
   await run('Halve-It: Halbieren rundet ab, Hinweis nach Fehlrunde',async()=>{
     await E(()=>solo('halve'));let g=await E(()=>V('0','0','0'));eq(g.ps[0].sc,20,'40 -> 20');
