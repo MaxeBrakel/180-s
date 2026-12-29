@@ -42,5 +42,7 @@ const lokal=async()=>{const p=await auf('Maxi',{width:820,height:1180});
   await p.evaluate(()=>go('play'));await p.waitForTimeout(4600);ok(await p.evaluate(()=>view==='play'&&!Bull.aktiv()),'Verlassen bricht ab');
   // Kamera-Pfeil wird von selbst übernommen
   await p.click('[data-act=start]');await cam(p,2,2);ok(await bis(p,()=>Bull.state().b.w['0'],null,6000),'Kamera-Pfeil gilt nach kurzer Zeit von selbst');
+  // Mitten in der Wartezeit zeichnet die App neu (Konto geladen, Figuren nachgeladen): der Pfeil gilt trotzdem
+  await start();await p.click('[data-act=start]');await cam(p,2,2);await p.waitForTimeout(1000);await p.evaluate(()=>go(view));ok(await bis(p,()=>Bull.state().b.w['0'],null,9000),'Kamera-Pfeil gilt auch, wenn die Seite dazwischen neu gezeichnet wird');
   ok(await p.evaluate(()=>{const g=(w,d=Object.keys(w))=>Bull.werte({order:d,dran:d,w});return g({a:{x:5,y:0},b:{x:0,y:1}}).art==='stechen'&&g({a:{weg:1},b:{weg:1}}).art==='stechen'&&g({a:{x:30,y:0},b:{x:0,y:34.5}}).ids[0]==='a'&&g({a:{x:30,y:0},b:{x:0,y:20},c:{x:21,y:0}}).order.join()==='b,c,a'}),'Regeln: Gleichstand, beide im Bull, beide daneben')};
 await Promise.all([online(),lokal()]);ok(!errs.length,'keine Seitenfehler '+errs.slice(0,3));await b.close();process.exit(fails?1:0)})().catch(e=>{console.log('  FEHLER  Abbruch',e.message.slice(0,400));process.exit(1)});

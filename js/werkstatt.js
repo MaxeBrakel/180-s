@@ -44,7 +44,10 @@ function auf(){const p=me();if(!p)return;closeModal();const ts=p.av?.ts||[],i=Ma
   <div class="tw-b"><div class="tw-licht"></div><canvas></canvas><div class="tw-pl" role="group" aria-label="Gespeicherte Trikots"></div><button class="tw-um" data-tw="um">${ic('M4 9A8 4 0 0 1 20 9M20 5V9H16M20 15A8 4 0 0 1 4 15M4 19V15H8')}<span>Rücken</span></button><p class="tw-tipp">Tippe aufs Trikot, um den Teil zu ändern</p></div><div class="tw-tabs" role="tablist"></div><div class="tw-p"></div><footer><button class="tw-weiter" data-tw="weiter">Weiter</button><button class="btn-acc" data-tw="save">Speichern und anlegen</button></footer>`;
   document.body.append(d);document.body.classList.add('tw-an');$q('.tw-i',d).focus({preventScroll:true});
   d.addEventListener('click',klick);d.addEventListener('input',tippen);d.addEventListener('keydown',taste);
-  try{S.live=A3D.mount($q('canvas',d),{av:fig(),eq:p.eq,anim:'idle',orbit:true,mode:'full',sanft:true,ruhig:ruhig(),tipp:getippt,vorBild:blickSeite});if(A3D_H?.rund){S.live.nah={...GANZ};d.classList.add('tippbar')}}catch(e){console.warn(e)}
+  // Antippen geht, sobald sich die Figur bewegt. Ein früherer Tipp auf das Standbild wird dann nachgeholt
+  let frueh=null;$q('.tw-b',d).addEventListener('click',e=>{if(!d.classList.contains('tippbar')&&!e.target.closest('button'))frueh=[e.clientX,e.clientY]});
+  const lebt=()=>{if(!S||!A3D_H?.rund||!d.isConnected)return;d.classList.add('tippbar');if(frueh)getippt(S.live.treffer(...frueh))};
+  try{S.live=A3D.mount($q('canvas',d),{av:fig(),eq:p.eq,anim:'idle',orbit:true,mode:'full',sanft:true,ruhig:ruhig(),tipp:getippt,vorBild:blickSeite,lebt});if(A3D_H?.rund)S.live.nah={...GANZ}}catch(e){console.warn(e)}
   hinten();malen()}
 /* ---------- Antippen und Blick ---------- */
 const um=a=>Math.atan2(Math.sin(a),Math.cos(a)),istRuecken=()=>!!S?.live&&Math.abs(um(S.live.rot))>1.7;
