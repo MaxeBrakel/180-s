@@ -32,12 +32,18 @@ let f=0,n=0;const eq=(a,b,t)=>{const g=JSON.stringify(a)===JSON.stringify(b);g?n
   eq([(await stand(p)).over,await konto(p)===k0],[null,true],'gebucht ist noch nichts');
   // Ohne die Szene mit der goldenen Zahl: Auf einem langsamen Rechner käme die Schrift sonst erst ganz am Ende
   await p.evaluate(()=>{window.__z=window.ZAHLEN;window.ZAHLEN=null});const cdp=await p.context().newCDPSession(p),rand=async t=>cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:t,topMax:t,bottom:t?34:0,bottomMax:t?34:0}});
-  for(const[w,h,t,r=0]of[[320,568,'320'],[360,640,'360'],[393,852,'393'],[393,852,'393-insel',59],[844,390,'quer'],[1180,820,'ipad'],[820,1180,'ipadhoch']]){await p.setViewportSize({width:w,height:h});await rand(r);await los({legs:2},120,1);await cam(p,20,3);await cam(p,20,1);await cam(p,20,2,.5);await jubelAn(p);await bis(p,()=>!!document.querySelector('#cheer .cap')&&!!$('sgJ'),9000);await warte(p,700);await bild(p,t+'-oben');
-    const m=await p.evaluate(r=>{const b=$('sgJ')?.getBoundingClientRect(),c=document.querySelector('#cheer .cap');if(!b||!c)return'fehlt';
-      // Nur die Schrift zählt, nicht der leere Rand der Zeile
-      const g=document.createRange();g.selectNodeContents(c.firstChild);const z=g.getBoundingClientRect(),fs=parseFloat(getComputedStyle(c).fontSize),mi=(z.top+z.bottom)/2,o=mi-fs*.42,u=mi+fs*.42;
-      const f=c.querySelector('small')?.getBoundingClientRect(),trifft=(l,t,r,q)=>b.right>l&&b.left<r&&b.bottom>t&&b.top<q;
-      return{zahl:trifft(z.left,o,z.right,u),name:!!f&&trifft(f.left,f.top,f.right,f.bottom),gross:b.height>=44&&b.width>=100,drin:b.left>=0&&b.top>=r&&b.right<=innerWidth&&b.bottom<=innerHeight,frei:document.elementFromPoint((b.left+b.right)/2,(b.top+b.bottom)/2)?.id}},r);
+  await p.evaluate(()=>Promise.all([...document.fonts].map(f=>f.load().catch(()=>{}))));
+  for(const[w,h,t,r=0]of[[320,568,'320'],[360,640,'360'],[393,852,'393'],[393,852,'393-insel',59],[844,390,'quer'],[1180,820,'ipad'],[820,1180,'ipadhoch']]){await p.setViewportSize({width:w,height:h});await rand(r);await los({legs:2},120,1);
+    // Gemessen wird in der Seite, sobald Knopf und Schrift zusammen da sind, und zwar an der fertigen Schrift. Auf einem langsamen Rechner steht die Seite beim ersten Jubel
+    // sekundenlang, während die Bühne entsteht. Eine feste Wartezeit von außen kam dann erst nach dem Jubel dran, und die Schrift war schon wieder weg
+    await p.evaluate(r=>{const da=()=>({Knopf:$('sgJ'),Zahl:document.querySelector('#cheer .cap'),Name:document.querySelector('#cheer .cap small')}),t0=performance.now(),weg=[];let war='';
+      window.__oben=new Promise(fertig=>{const o=new MutationObserver(()=>{const d=da(),l=Object.keys(d).filter(k=>!d[k]).join(' und ')||'nichts';if(l!==war){war=l;weg.push(Math.round(performance.now()-t0)+' ms: es fehlt '+l)}
+        if(l!=='nichts')return;o.disconnect();clearTimeout(u);const b=d.Knopf.getBoundingClientRect(),c=d.Zahl;for(const a of c.getAnimations()){a.pause();a.currentTime=700}
+        // Nur die Schrift zählt, nicht der leere Rand der Zeile
+        const g=document.createRange();g.selectNodeContents(c.firstChild);const z=g.getBoundingClientRect(),fs=parseFloat(getComputedStyle(c).fontSize),mi=(z.top+z.bottom)/2,f=d.Name.getBoundingClientRect(),trifft=(l,t,r,q)=>b.right>l&&b.left<r&&b.bottom>t&&b.top<q;
+        const m={zahl:trifft(z.left,mi-fs*.42,z.right,mi+fs*.42),name:trifft(f.left,f.top,f.right,f.bottom),gross:b.height>=44&&b.width>=100,drin:b.left>=0&&b.top>=r&&b.right<=innerWidth&&b.bottom<=innerHeight,frei:document.elementFromPoint((b.left+b.right)/2,(b.top+b.bottom)/2)?.id};
+        for(const a of c.getAnimations())a.play();fertig(m)}),u=setTimeout(()=>{o.disconnect();fertig('nie alles zusammen da: '+(weg.join(', ')||'es kam gar kein Jubel'))},12000);o.observe(document.body,{childList:true,subtree:true})})},r);
+    await cam(p,20,3);await cam(p,20,1);await cam(p,20,2,.5);const m=await p.evaluate(()=>__oben);if(BILD){await warte(p,700);await bild(p,t+'-oben')}
     eq(m,{zahl:false,name:false,gross:true,drin:true,frei:'sgJ'},`oben bei ${w} x ${h}${r?' mit Kamerainsel':''}: Knopf berührt weder Zahl noch Namen`);
     await jubelAus(p);await warte(p,150);await bild(p,t+'-unten');
     eq(await p.evaluate(()=>{const e=$('sgN'),b=e?.getBoundingClientRect(),w=$('bNext').getBoundingClientRect();return e&&{passt:e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1,hoch:Math.abs(b.height-w.height)<2&&b.height>=44,drin:b.left>=0&&b.right<=innerWidth+.5&&b.bottom<=innerHeight+.5,neben:b.right<=w.left+.5,weg:!$('bMiss').getClientRects().length}}),{passt:true,hoch:true,drin:true,neben:true,weg:true},`unten bei ${w} x ${h}: Knopf statt „Daneben“`)}
