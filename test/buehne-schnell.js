@@ -1,0 +1,28 @@
+// Jubelbühne und Einlauf entstehen in Stücken: Beim Vorbereiten hält nichts das Spiel an, denn in der Zeit kann ein Pfeil einschlagen.
+// node -r ./test/ohne-internet.js test/buehne-schnell.js URL
+const{chromium}=require('playwright');const U=process.argv[2]||'http://localhost:8000/';let gut=0,rot=0;const ok=(b,t)=>{b?gut++:rot++;console.log((b?'ok   ':'ROT  ')+t)};
+(async()=>{const b=await chromium.launch(),fehler=[];
+const neu=async(g,vor)=>{const c=await b.newContext({viewport:{width:393,height:852},serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(90000);p.on('pageerror',e=>fehler.push(e.message));p.on('console',m=>/^(Vorbereiten|Figur) /.test(m.text())&&fehler.push(m.text()));
+  await c.addInitScript(()=>{window.__l=[];new PerformanceObserver(l=>{for(const e of l.getEntries())__l.push([e.startTime,e.duration])}).observe({type:'longtask'});window.__block=async a=>{await new Promise(f=>setTimeout(f,60));return Math.round(Math.max(0,...__l.filter(x=>x[0]>=a).map(x=>x[1])))}});
+  await p.goto(U);await p.waitForFunction(()=>window.A3D?.vorwaermen&&window.Trikot);await p.waitForTimeout(1200);
+  await p.evaluate(()=>{const q=newProfile('Tom',{skin:1,hair:'kurz',hc:0});q.av.tr=Trikot.text(Trikot.paar(0,'Tom',180));P.push(q);active=q.id;SET.voice=SET.sfx=false;SET.intro=true;go('home')});await p.waitForTimeout(3000);
+  if(vor)await vor(p);if(g>1)await(await c.newCDPSession(p)).send('Emulation.setCPUThrottlingRate',{rate:g});await p.waitForTimeout(500);return[p,c]};
+// Ein voller Rechner bremst auch einmal ohne Grund: der bessere von bis zu drei Versuchen zählt
+const best=async(soll,f)=>{let m=1e9;for(let i=0;i<3&&m>soll;i++)m=Math.min(m,await f());return m};
+let v=await best(100,async()=>{const[p,c]=await neu(4),x=await p.evaluate(async()=>{const a=performance.now();await A3D.vorwaermen({av:me().av,eq:me().eq,anim:'cel_flex',buehne:'#ffc44d'});return __block(a)});await c.close();return x});
+ok(v<=100,`Jubelbühne vorbereiten, 4-fach gebremst: nichts hält länger als 100 ms an (${v})`);
+const einlauf=async(g,vor)=>{const[p,c]=await neu(g,vor),x=await p.evaluate(async()=>{const a=performance.now();startGame('x01',{start:501,out:2,legs:1},[{kind:'p',pid:me().id,name:'Tom'},{kind:'g',name:'Olli'}]);const s=document.getElementById('pcStage');let l=0;
+    while(s.isConnected&&performance.now()-a<12000){await new Promise(f=>setTimeout(f,30));if(!l&&[...s.querySelectorAll('canvas')].filter(c=>c.dataset.lebt).length===2)l=performance.now()-a}return{block:await __block(a),lebt:Math.round(l),zu:Math.round(performance.now()-a),intro:document.body.classList.contains('intro')}});await c.close();return x};
+let e=null;v=await best(250,async()=>(e=await einlauf(4)).block);ok(v<=250,`Einlauf ohne Vorbereitung, 4-fach gebremst: nichts hält länger als 250 ms an (${v})`);
+ok(e.zu<8500&&!e.intro,`Einlauf endet spätestens nach gut sieben Sekunden (${e.zu})`);
+const wahl=async p=>{await p.evaluate(()=>{SETUP={...defSetup(),start:501,parts:[{kind:'p',pid:me().id,name:'Tom'},{kind:'g',name:'Olli'}]};go('play')});await p.waitForTimeout(9000)};
+e=await einlauf(1,wahl);ok(e.lebt>0&&e.lebt<2500,`Einlauf nach der Spielerwahl: Beide Figuren bewegen sich bald (${e.lebt} ms)`);ok(e.zu>=e.lebt+3900||e.zu>=7000,`Die Karte bleibt, bis der Rücken zu sehen war (${e.zu})`);
+// Dieselbe angehaltene Figur auf der Bühne, einmal frisch und einmal auf der vorbereiteten Leinwand. Danach auf Leinwänden, deren Aufbau mittendrin abgebrochen wurde
+{const[p,c]=await neu(1);const bild=async()=>{await p.evaluate(()=>{const d=document.createElement('div');d.id='probe';d.style.cssText='position:fixed;left:0;top:0;width:300px;height:400px;z-index:99999;background:#123';d.innerHTML='<canvas style="width:300px;height:400px;display:block"></canvas>';document.body.append(d);
+      return new Promise(f=>{let n=0;window.__m=A3D.mount(d.firstChild,{av:me().av,eq:me().eq,anim:'cel_flex',buehne:'#ffc44d',ab:1.3,tempo:1e-9,vorBild(){if(++n===3)f()}})})});await p.waitForTimeout(400);const s=await p.screenshot({clip:{x:0,y:0,width:300,height:400}});await p.evaluate(()=>{__m.on=false;document.getElementById('probe').remove();__m.stop()});return s.toString('base64')};
+  // Abstand zweier Bilder: Anteil deutlich anderer Punkte
+  const fern=(x,y)=>p.evaluate(async([x,y])=>{const L=[];for(const q of[x,y]){const i=new Image();i.src='data:image/png;base64,'+q;await i.decode();const c=document.createElement('canvas');c.width=300;c.height=400;const k=c.getContext('2d');k.drawImage(i,0,0);L.push(k.getImageData(0,0,300,400).data)}let n=0;for(let i=0;i<L[0].length;i+=4)if(Math.abs(L[0][i]-L[1][i])+Math.abs(L[0][i+1]-L[1][i+1])+Math.abs(L[0][i+2]-L[1][i+2])>12)n++;return n},[x,y]);
+  const a=await bild();await p.evaluate(()=>A3D.vorwaermen({av:me().av,eq:me().eq,anim:'cel_flex',buehne:'#ffc44d'}));let n=await fern(a,await bild());ok(n<60,`Vorbereitete Leinwand zeigt dasselbe Bild (${n} andere Punkte)`);
+  const N=[];for(const t of[250,500,800,1200,1700]){await p.evaluate(async t=>{const L=[0,1].map(()=>{const d=document.createElement('div');d.style.cssText='position:fixed;left:0;top:0;width:200px;height:260px;opacity:0';d.innerHTML='<canvas style="width:200px;height:260px"></canvas>';document.body.append(d);return[d,A3D.mount(d.firstChild,{av:me().av,eq:me().eq,mode:'full',sanft:true})]});await new Promise(f=>setTimeout(f,t));for(const[d,m]of L){d.remove();m.stop()}},t);N.push(await fern(a,await bild()))}
+  ok(Math.max(...N)<60,`Nach mittendrin abgebrochenem Aufbau fehlt der nächsten Figur nichts (${N})`);await c.close()}
+ok(!fehler.length,'keine Fehler '+fehler.slice(0,3).join(' | '));console.log(`${gut} ok, ${rot} rot`);await b.close();process.exit(rot?1:0)})();
