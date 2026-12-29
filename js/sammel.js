@@ -33,10 +33,11 @@ async function packe(id){
 
 // Läuft gerade ein Spiel vor dieser Kamera? Dann gehen nur leichte Aufnahmen raus, korrigierte brauchen Rechenzeit und warten bis danach
 const spielt=()=>!!Cam.stream&&(dev()?(CamLink.devState?.gate||'idle')!=='idle':view==='game'||!!window.KiTraining?.laeuft());
+const reif=sp=>{const schwer=sp?new Set(CamLog.liste().filter(x=>x.bad).map(x=>String(x.id))):null;return Object.keys(Q).filter(k=>Date.now()-Q[k].t>WARTE&&!schwer?.has(k)).sort((a,b)=>Q[a].t-Q[b].t)[0]};
 async function takt(){
   if(busy||!A||!navigator.onLine||Date.now()<Math.max(naechst,pause))return;
-  const sp=spielt(),schwer=sp?new Set(CamLog.liste().filter(x=>x.bad).map(x=>String(x.id))):null,id=Object.keys(Q).filter(k=>Date.now()-Q[k].t>WARTE&&!schwer?.has(k)).sort((a,b)=>Q[a].t-Q[b].t)[0];if(!id)return;
-  busy=true;const stand=Q[id].t,nr=Q[id].k;naechst=Date.now()+(sp?12000:700);
+  const sp=spielt(),id=reif(sp);if(!id)return;
+  busy=id;const stand=Q[id].t,nr=Q[id].k;naechst=Date.now()+(sp?12000:700);
   try{const p=await packe(id),r=p?await rpc('sammel_ein',{p_token:nr,p_key:String(id),p_d:p.d}):'leer';
     S.voll=r==='voll'||r==='morgen';if(!A)return;
     if(r==='aus'){if(A.token===nr)A.an=false;raus(nr)}
@@ -55,7 +56,9 @@ const aus=()=>{if(!A)return;raus(A.token);A=A.gast?A.eigen||null:{...A,an:false}
 window.Sammel={get was(){return WAS},get on(){return S.on},key:()=>S.on?A.token:null,oben:id=>!!A?.zu?.includes(id)&&!Q[id],neu(id){if(S.on){Q[id]={t:Date.now(),k:A.token};store.set('sammelQ',Q)}},
   // vom Spielhandy: k Nummer oder null. Fehlt die Angabe (ältere Version), bleibt alles, wie es ist
   link(k){if(k===undefined)return;if(k&&UU.test(k)){if(!A?.an||!A.gast||A.token!==k)an(k,true)}else if(k===null&&A?.gast)aus()},
-  stand:()=>({n:A?.n||0,offen:offen(),voll:S.voll}),packe,jetzt:async()=>{if(spielt())return toast('Das geht nach dem Spiel.');pause=naechst=0;for(const k in Q)Q[k].t=1;while(offen()&&A&&!S.voll&&!pause){naechst=0;await takt();await new Promise(r=>setTimeout(r,50))}}};
+  stand:()=>({n:A?.n||0,offen:offen(),voll:S.voll}),packe,jetzt:async()=>{if(spielt())return toast('Das geht nach dem Spiel.');pause=naechst=0;for(const k in Q)if(k!==busy)Q[k].t=1;   // was gerade hochgeht, bleibt unberührt, sonst käme es zweimal
+    // Fängt ein Spiel an, fällt das Netz weg oder ist nichts mehr dran, ist hier Schluss. Den Rest schickt takt von selbst, Berichtigtes nach dem Spiel
+    while(A&&!S.voll&&!pause&&navigator.onLine&&!spielt()&&(busy||reif())){naechst=0;await takt();await new Promise(r=>setTimeout(r,50))}}};
 
 /* Was mitgeht, in einfachen Wörtern, dahinter die Felder dazu. Kommt ein Feld dazu, gehört es hierher, sonst schlägt test/sammel.js an */
 const WAS=[
