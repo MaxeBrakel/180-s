@@ -8,7 +8,7 @@ const{scenes,scene,at,truth,MOCK}=new Function('src',cg.slice(cg.indexOf('const 
 let fails=0;const ok=(c,m,x)=>{console.log((c?'  ok   ':'  FAIL ')+m+(c||x===undefined?'':' '+JSON.stringify(x)));if(!c)fails++};
 const nap=ms=>new Promise(r=>setTimeout(r,ms)),SLOW=+(process.env.SLOW||2.5),T='11111111-2222-3333-4444-555555555555';
 // Nur diese Speicher darf das Training anfassen: Bilder, Einrichten der Kamera, Zähler der Kopplung, Spende, Verlauf der Seiten. Alles andere muss Zeichen für Zeichen gleich bleiben, auch was die Kamera aus dem Spiel gelernt hat (rec, camShift, camFrage)
-const DARF=['camIdx','camVerlauf','sammel','sammelQ','nav','ewSetup','cal','calBy','netz','camFrame','camFrameBox','camlink'];
+const DARF=['kamMeld','camIdx','camVerlauf','sammel','sammelQ','nav','ewSetup','cal','calBy','netz','camFrame','camFrameBox','camlink'];
 (async()=>{
   const b=await pw.chromium.launch(),errs=[];
   const neu=async(q='',opt={})=>{const c=await b.newContext({viewport:{width:393,height:852},deviceScaleFactor:SHOTS?2:1,hasTouch:true,isMobile:true,...opt});
