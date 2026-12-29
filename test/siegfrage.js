@@ -74,6 +74,10 @@ let f=0,n=0;const eq=(a,b,t)=>{const g=JSON.stringify(a)===JSON.stringify(b);g?n
   await los({},40);await cam(p,20,2,.5);await ziehen(p);await p.evaluate(()=>ACT.undo());eq([await stand(p),await knopf(p)],[{turn:'',legs:[0,0],over:null},null],'Rückgängig nimmt den Pfeil weg');await cam(p,20,2,.5);await jubelAn(p);await jubelAus(p);await warte(p,4200);eq((await stand(p)).over,null,'neuer Pfeil: das alte Ziehen gilt nicht mehr');
 
   console.log('6) App geschlossen, andere Legs, früherer Pfeil, Bot, Turnier');
+  // Ein Pfeil direkt nach dem Sieg verändert nichts, danach geht es normal weiter
+  const nachwurf=()=>p.evaluate(()=>{const[x,y]=aimPoint({n:19,m:1});camDart({n:19,m:1,x,y,conf:.9},true,{})});
+  for(const legs of[1,2]){await los({legs},40);const k0=await konto(p);await cam(p,20,2,.5);await nachwurf();await warte(p,300);const s0=await stand(p);eq([s0.turn,s0.legs,s0.over,await konto(p)===k0],['D20',[0,0],null,true],`${legs} Leg: Pfeil direkt nach dem Sieg verändert nichts`);
+    if(legs===1){await ziehen(p);eq(await vorbei(p),true,'und der Sieg wird danach gebucht')}else{await warte(p,3200);await nachwurf();await warte(p,400);const s1=await stand(p);eq([s1.legs,s1.turn,await p.evaluate(()=>cur().name)],[[1,0],'19','Tom'],'später geworfen: Leg gebucht, der Pfeil zählt für Tom')}}
   const auf=async()=>{await p.reload();await p.waitForFunction(()=>typeof G!=='undefined'&&window.SiegFrage);await warte(p,300);if(await p.locator('[data-act=resume]').count())await p.click('[data-act=resume]');await p.waitForFunction(()=>view==='game');await warte(p,400)};
   await los({},40);const k2=await konto(p);await cam(p,20,2,.5);await jubelAn(p);await auf();eq([await knopf(p),await p.locator('#cheer').count(),await konto(p)===k2],['unten',0,true],'im Jubel geschlossen: Knopf da, kein neuer Jubel, nichts gebucht');await warte(p,4000);eq((await stand(p)).over,null,'nicht gezogen: es wartet');
   await ziehen(p);await auf();eq([(await stand(p)).over,await knopf(p)],[null,'unten'],'gezogen und geschlossen: noch drei Sekunden Zeit');await vorbei(p);eq([(await stand(p)).over,await konto(p)!==k2],[0,true],'dann einmal gebucht');
