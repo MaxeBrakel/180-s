@@ -36,7 +36,7 @@ let liegt='',liegtT=0;
 function grenze(){
   const t0=Date.now(),tick=()=>{if(!G||sel===null||idx()<0)return zeig();
     const r=Math.ceil(45-(Date.now()-t0)/1000),l=lab(G.turn[sel]);if(r>0){const e=$('fixSheet')?.querySelector('p');if(e)e.textContent=`Ohne Antwort zählt ${l} in ${r} s.`;return}
-    sel=null;updPlay();toast(`Es bleibt bei ${l}.`,4000)};
+    sel=null;window.tippZu?.();updPlay();toast(`Es bleibt bei ${l}.`,4000)};
   liegtT=setInterval(tick,300)}
 let war=false;new MutationObserver(()=>{const j=!!($('cheer')||$('nah'));if(j===war)return;war=j;if(!j)ende=Date.now();zeig()}).observe(document.body,{childList:true});
 const buche=()=>{halt();durch=true;try{return next()}finally{durch=false}};
@@ -62,7 +62,7 @@ const _weiter=weiter;weiter=function(){
   halt();durch=true;try{return _weiter.apply(this,arguments)}finally{durch=false}};
 // Der erste Pfeil auf leerer Scheibe gehört schon zum nächsten Leg: Dann hat niemand widersprochen, und der Pfeil darf nicht verloren gehen
 const _cam=camDart;camDart=function(d,erst){
-  if(erst&&sel!==null&&idx()>=0&&!G.online&&!canWinMatch(G,cur())&&Date.now()-wurfT>2500)sel=null;   // auch wenn das Berichtigen noch offen liegt
+  if(erst&&sel!==null&&idx()>=0&&!G.online&&!canWinMatch(G,cur())&&Date.now()-wurfT>2500){sel=null;window.tippZu?.()}   // auch wenn das Berichtigen noch offen liegt
   if(!erst||sel!==null||idx()<0||canWinMatch(G,cur()))return _cam.apply(this,arguments);
   durch=true;try{return _cam.apply(this,arguments)}finally{durch=false}};
 const _ok=ACT.okDart;ACT.okDart=function(){

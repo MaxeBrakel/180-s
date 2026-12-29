@@ -82,6 +82,12 @@ document.addEventListener('pointerup',e=>{if(!lp||e.pointerId!==lp.id)return;con
   supp=Date.now();if(canTap())boardTap({clientX:cx,clientY:cy})});
 document.addEventListener('pointercancel',e=>{if(lp&&e.pointerId===lp.id)endLoupe()});
 window.addEventListener('click',e=>{if(supp&&Date.now()-supp<700&&e.target.closest&&e.target.closest('#board')){supp=0;e.stopPropagation();e.preventDefault()}},true);
+/* Eine offene Auswahl ist von selbst zugegangen, und es ist schon der Nächste dran: Wer genau jetzt tippt, meint noch seinen eigenen Pfeil.
+   Eine Sekunde lang trägt deshalb kein Tipp und keine Taste etwas ein, auch kein Finger, der schon vorher lag. Pfeile, die die Kamera sieht, zählen weiter */
+let zuT=0,abT=0;window.tippZu=()=>{zuT=Date.now();endLoupe()};const zuFrueh=()=>Date.now()-zuT<1000;
+addEventListener('pointerdown',e=>{abT=Date.now();if(zuFrueh()&&e.target.closest?.('#board'))e.stopImmediatePropagation()},true);
+addEventListener('click',e=>{if((zuFrueh()||e.detail&&abT<zuT)&&e.target.closest?.('#board,#pad,#bMiss,#bNext')){e.stopImmediatePropagation();e.preventDefault()}},true);
+addEventListener('keydown',e=>{if(view==='game'&&zuFrueh()&&(e.key==='Enter'||/^\d$/.test(e.key))){e.stopImmediatePropagation();e.preventDefault()}},true);
 /* Während die Lupe offen ist, nicht scrollen */
 document.addEventListener('touchmove',e=>{if(lp&&lp.el)e.preventDefault()},{passive:false});
 const _go=go;go=function(){endLoupe();return _go.apply(this,arguments)};
