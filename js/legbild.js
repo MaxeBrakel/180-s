@@ -18,7 +18,7 @@ function zeig(d){
   document.getElementById('legBild')?.remove();document.body.append(e);el=e;
   const n=e.querySelector('strong');if(n.scrollWidth>n.clientWidth+1)n.style.fontSize=Math.max(.5,n.clientWidth/n.scrollWidth)*parseFloat(getComputedStyle(n).fontSize)+'px';
   uhr=setTimeout(weg,DAUER)}
-const frei=()=>!document.getElementById('cheer')&&!document.getElementById('nah')&&!window.Nah?.laeuft();
+const frei=()=>!document.getElementById('cheer')&&!document.getElementById('nah')&&!window.Nah?.laeuft()&&!window.jubelKommt?.();
 const nr=(k=0)=>G.t0+'|'+(G.legLog.length-k);
 let fuer=null,stumm=false;   // fuer: Leg, dessen Balken schon läuft oder lief
 // Steht nach diesem Pfeil ein Leg oder Satz fest, ohne dass das Spiel vorbei ist? Rechnet nur vor, geändert wird nichts (Regeln wie in js/match.js)

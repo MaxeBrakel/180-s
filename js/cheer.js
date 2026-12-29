@@ -198,7 +198,7 @@ function szene(pt,cap,sub,sz,a){
   try{w.m=A3D.mount(d.querySelector('canvas'),{av:L.av,eq:L.eq,anim:id,mode:'jubel',buehne:st.col,szene:{...sz,jubel:id,TJ,ruhig:still,jubel_,ende_:w.ende}})}catch(e){console.warn(e);w.ende();return false}
   return true}
 /* Rückgängig oder Verlassen des Spiels beendet den Jubel. Die Auswertung am Matchende gehört noch dazu */
-const abbruch=()=>{if(szEnde){szEnde();busy=0}},_undoSz=undo,_goSz=go;
+let siegT=0;const abbruch=()=>{clearTimeout(siegT);siegT=0;if(szEnde){szEnde();busy=0}},_undoSz=undo,_goSz=go;
 undo=function(){abbruch();return _undoSz.apply(this,arguments)};
 go=function(v){if(v!=='game'&&v!=='summary')abbruch();return _goSz.apply(this,arguments)};
 window.jubelAus=()=>{abbruch();document.getElementById('cheer')?.remove();busy=0};
@@ -219,7 +219,7 @@ window.JubelFarbe=id=>(STYLE[id]||STYLE.cel_fist).col;
 
 /* ---------- Auslöser im Spiel ---------- */
 // Beim Sieg läuft erst die Restzahl auf null (js/runter.js), dann kommt sofort die Bühne
-const SIEG_AB=700;
+const SIEG_AB=700,gleich=f=>{clearTimeout(siegT);siegT=setTimeout(()=>{siegT=0;f()},SIEG_AB)};window.jubelKommt=()=>!!siegT;   // Berichtigen, Rückgängig und Verlassen nehmen auch den Jubel weg, der erst noch kommt
 // Die Bühne wird einmal vorbereitet, nach der ersten Aufnahme oder sobald ein Finish möglich ist, am Anfang einer Aufnahme, wenn noch keiner wirft
 let warmT=0;const _updW=updPlay;
 updPlay=function(){const r=_updW.apply(this,arguments);
@@ -235,8 +235,8 @@ throwDart=function(d,src){
 window.jubelFuer=function(j){
   if(!j.done)return;const pt=cur(),last=G.turn[j.used-1]||{};
   if(j.win){const bull=last.n===25&&last.m===2,co=j.sum,o=G.o,p=pt,match=G.ps.length>1&&p.legs+1>=(o.legs||1)&&(!o.sets||(p.sets||0)+1>=o.sets),a=match?3:2;
-    if(co>=81||bull)setTimeout(()=>cheer(pt,co===170?'Big Fish':co+'',match?'Match gewonnen':bull?'Bull-Finish':'Checkout',true,undefined,co>=100?{art:co===170&&window.FISCH?'sz_fisch':'sz_fin',zahl:co}:undefined,a),SIEG_AB);
-    else if(match&&pt.kind!=='bot')setTimeout(()=>cheer(pt,'Sieg',pt.name,true,undefined,undefined,3),SIEG_AB);return}
+    if(co>=81||bull)gleich(()=>cheer(pt,co===170?'Big Fish':co+'',match?'Match gewonnen':bull?'Bull-Finish':'Checkout',true,undefined,co>=100?{art:co===170&&window.FISCH?'sz_fisch':'sz_fin',zahl:co}:undefined,a));
+    else if(match&&pt.kind!=='bot')gleich(()=>cheer(pt,'Sieg',pt.name,true,undefined,undefined,3));return}
   if(j.bust)return;
   if(j.sum===180)setTimeout(()=>cheer(pt,'180',pt.name,true,undefined,{art:'sz_180'}),150);
   else if(j.sum>=140)setTimeout(()=>cheer(pt,String(j.sum),pt.name,false),150);

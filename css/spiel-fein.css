@@ -149,7 +149,7 @@ html body #app #play.fein #letzte .btn-sm{flex:none;min-height:44px;padding:0 16
   html body #app #play.fein[data-mode="x01"] #hint:not(.setup){height:34px;padding-block:0;font-size:14px}html body #app #play.fein #hint.wm:not(.fern) small{display:block}
   html body #app #play.fein #turn button[data-ziel]::after{display:none}}
 /* Kleinste Handys hochkant: Auch hier steht die letzte Aufnahme an der Stelle der Hinweiszeile. Beide 40 hoch, sonst springt die Scheibe */
-@media (max-height:600px) and (orientation:portrait){html body #app #play.fein[data-mode="x01"] :is(#hint:not(.setup),#letzte){height:40px;min-height:40px}html body #app #play.fein #letzte :is(.zp,.btn-sm){min-height:40px;height:40px}html body #app #play.fein #letzte .btn-sm{width:70px;padding:0 4px}
+@media (max-height:600px) and (orientation:portrait){html body #app #play.fein[data-mode="x01"] :is(#hint:not(.setup),#letzte){height:40px;min-height:40px}html body #app #play.fein #letzte :is(.zp,.btn-sm){min-height:40px;height:40px}html body #app #play.fein #letzte#letzte .btn-sm{width:70px;padding:0 4px}
   html body #app #play.fein[data-mode="x01"]:has(#camAlarm) #letzte#letzte{display:none!important}}
 @media (prefers-reduced-motion:reduce){html body #app #play.fein #scores{transition:none!important}}
 /* Auf schmalen Handys wechselt die breite Karte sofort: Während sie wuchs, sprang ein langer Name zwischen „Chri...“ und „Christopher“ */

@@ -99,7 +99,7 @@ function zeige(){const b=document.querySelector('.be-knopf');if(!b)return;if(!pa
 // Erst wenn der Jubel fertig ist. Bis dahin steht der Knopf schon an seinem Platz, damit nichts springt
 let uhr=0;
 function plane(){clearTimeout(uhr);if(view!=='summary'||!passt(G)||bereit())return;
-  uhr=setTimeout(async()=>{if(view!=='summary'||!passt(G))return;if(document.getElementById('cheer'))return plane();await vor(G);nachsehen()},500)}
+  uhr=setTimeout(async()=>{if(view!=='summary'||!passt(G))return;if(document.getElementById('cheer')||window.jubelKommt?.())return plane();await vor(G);nachsehen()},500)}
 // Online legt nach einer Netzunterbrechung das Spiel neu an oder ändert den Stand, während das Ergebnis offen ist: Knopf anpassen und das Bild bei Bedarf neu machen
 function nachsehen(){if(view!=='summary'||!G)return;zeige();if(passt(G)&&!bereit()&&aus!==stand(G))plane()}
 const _set=store.set;store.set=function(k){const r=_set.apply(this,arguments);if(k==='game'&&view==='summary')nachsehen();return r};

@@ -15,7 +15,7 @@ function idx(){
 // Wird gerade berichtigt, hier oder beim Gegner online, gilt der Sieg auf der Anzeige nicht mehr
 const offen=()=>sel!==null&&idx()>=0||!!window.OnBild?.berichtigt();
 const sf=()=>G?.sf?.k===Leer.key()?G.sf:null;
-const jubel=()=>!!($('cheer')||$('nah')||window.Nah?.laeuft());
+const jubel=()=>!!($('cheer')||$('nah')||window.jubelKommt?.()||window.Nah?.laeuft());
 // Der Knopf und das Buchen kommen von selbst: Ein Finger, der gerade woanders hin wollte, darf nichts auslösen
 const reif=()=>Date.now()-seit>400;
 const knopf=id=>{const b=document.createElement('button');b.id=id;b.type='button';b.dataset.act='sgNein';b.textContent=N;return b};
