@@ -147,8 +147,8 @@ const _cg=ACT.clGo;if(_cg)ACT.clGo=function(){if(S.will&&camOn()){closeModal();r
 const _t=vTrain;vTrain=function(){return _t.apply(this,arguments).replace('<div class="grid2">',()=>`<button class="kt-ein" data-act="kiTraining"><b>KI trainieren</b><small>Hilf der Kamera, deine Pfeile besser zu lesen. Zählt für nichts.</small></button><div class="grid2">`)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on()&&Cam.lost&&!Cam.stream)Cam.revive()});
 document.addEventListener('click',e=>{const s=e.target.closest?.('#ktB');if(!s||!on()||S.foc==null)return;const r=s.getBoundingClientRect(),h=hitAt((e.clientX-r.left)/r.width*452-226,226-(e.clientY-r.top)/r.height*452);feld(h)});
-// Nach jedem Tipp tauschen die Knöpfe den Platz: Der zweite Tipp eines Doppeltipps darf nicht „Aufhören“, „Stimmt alles“ oder „Gezogen, weiter“ treffen
-let tippZeit=0;document.addEventListener('click',e=>{const b=e.target.closest?.('.kt-w [data-act]');if(!b)return;const n=Date.now(),d=n-tippZeit;tippZeit=n;if(d<400&&/^kt(Ende|Ok|Zogen|Durch|Dop|Kein)$/.test(b.dataset.act)){e.stopImmediatePropagation();e.preventDefault()}},true);
+// Nach jedem Tipp tauschen die Knöpfe den Platz: Der zweite Tipp eines Doppeltipps darf nicht „Aufhören“, „Stimmt alles“ oder „Gezogen, weiter“ treffen. Nur an derselben Stelle: Wer schnell woanders hintippt, meint es so
+let tippZeit=0,tippX=0,tippY=0;document.addEventListener('click',e=>{const b=e.target.closest?.('.kt-w [data-act]');if(!b)return;const n=Date.now(),d=n-tippZeit,weit=Math.hypot(e.clientX-tippX,e.clientY-tippY);tippZeit=n;tippX=e.clientX;tippY=e.clientY;if(d<400&&weit<48&&/^kt(Ende|Ok|Zogen|Durch|Dop|Kein)$/.test(b.dataset.act)){e.stopImmediatePropagation();e.preventDefault()}},true);
 Object.assign(ACT,{
   kiTraining:()=>{S={phase:'start'};go('kitraining')},
   ktLos:el=>{const z=el.dataset.id;if(camOn())return los(z);S={phase:'start',will:z};ACT.camera()},
