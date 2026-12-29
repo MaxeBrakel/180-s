@@ -108,8 +108,6 @@ let fails=0;const ok=(c,msg)=>{console.log((c?'  ok   ':'  FAIL ')+msg);if(!c)fa
   await dart(17,3,0,'T17');
   await p.evaluate(()=>{if(sel!==null)ACT.sel({dataset:{i:sel}})});
   await dart(5,2,0,'D5');
-  // Gemalte Bilder: Ist die KI bei einem Pfeil der Siegaufnahme unsicher, fragt die App erst (test/siegfrage.js). Hier mit Ja beantworten
-  await p.waitForTimeout(1500);{const[f,u]=await p.evaluate(()=>[SiegFrage.offen(),G.turn.some(unsure)]);ok(f===u,`Siegfrage nur bei einem unsicheren Pfeil (${u?'unsicher, gefragt':'alle sicher, keine Frage'})`);if(f)await p.click('[data-act=sfJa]')}
   ok(await pull(),'Ziehen nach dem Checkout');s=await st();ok(s.over===0,`Leg gewonnen (over=${s.over}, Rest ${s.rem})`);
   await p.waitForTimeout(800);
 
@@ -124,12 +122,11 @@ let fails=0;const ok=(c,msg)=>{console.log((c?'  ok   ':'  FAIL ')+msg);if(!c)fa
   ok(await until(()=>G.turn.length===1,8000),'Pfeil aus der Bot-Zeit zählt für Maxi');
   s=await st();ok(s.turn[0]==='T20*'&&(await p.evaluate(()=>G.log.filter(l=>l.p===1).every(l=>l.src==='bot'))),`Bot-Pfeile nur vom Bot (${s.turn})`);
 
-  // Das Spiel wird nicht angehalten, aber groß gesagt und lässt sich nachtragen (js/nachtrag.js)
   console.log('2b) Wurf gesehen, aber nicht verortet: Ziehen darf ihn nicht still als Daneben werten');
-  const lg=await p.evaluate(()=>G.log.length),r0=await p.evaluate(()=>G.ps[0].rem);await p.evaluate(()=>Cam.w.cb.blind());await show([]);ok(await until(`G.log.length>=${lg}+3`),'gezogen: es geht weiter');
-  const nk=await p.evaluate(()=>document.getElementById('nachtrag')?.textContent||'');ok(/Nur 1 Pfeil gezählt.*2. Pfeil eintragen/.test(nk),'und es wird gesagt: '+nk);
-  await p.evaluate(()=>document.querySelector('[data-act=ntRein]').click());await p.evaluate(a=>throwDart(hitAt(...a),'tap'),at(20,3,0));ok(await p.evaluate(([n,r])=>lab(G.log[n+1])==='T20'&&G.log[n+1].p===0&&G.ps[0].rem===r-120,[lg,r0]),'von Hand nachgetragen, zählt für Maxi');
-  ok(await until(()=>G.cur===0&&G.turn.length===0&&G.log.filter(l=>l.p===1).length>=6,15000*1),'Bot -> wieder Maxi');
+  await p.evaluate(()=>Cam.w.cb.blind());await show([]);await p.waitForTimeout(2500*SLOW);
+  s=await st();ok(s.cur===0&&s.turn.length===1,`kein Weiterschalten (${s.turn}, cur ${s.cur})`);
+  await p.evaluate(a=>throwDart(hitAt(...a),'tap'),at(20,3,0));s=await st();ok(s.turn.length===2,`von Hand nachgetragen (${s.turn})`);
+  await p.evaluate(()=>ACT.next());ok(await until(()=>G.cur===0&&G.turn.length===0&&G.log.filter(l=>l.p===1).length>=6,15000*1),'Weiter -> Bot -> wieder Maxi');
   ok(await ready(),'Bereit');
   console.log('3) Wechsel zur Kamera-Seite mitten in der Aufnahme und zurück');
   await p.evaluate(()=>ACT.camera());await p.waitForTimeout(800);await p.evaluate(()=>go('game'));await p.waitForTimeout(300);

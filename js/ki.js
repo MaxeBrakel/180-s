@@ -3,24 +3,15 @@
    (von vorn gerechnet, 72 x 72 mm) und sagt für jeden Punkt, wie wahrscheinlich dort die Spitze steckt.
    Gelernt aus geprüften Würfen mit tools/ki. Die Gewichte stehen in js/ki-netz.js. */
 (function(){
-const N=96,MM=window.KINETZ_MM||.5,K=window.KI={an:true,AENDERN:.3,EINIG:.55,DRAHT:.7,ANDERS:.9,ms:0,n:0};
+const N=96,MM=window.KINETZ_MM||.5,K=window.KI={an:true,AENDERN:.3,EINIG:.55,ANDERS:.9,ms:0,n:0};
 let P=null;
 function laden(){if(P||!window.KINETZ)return P;P={};for(const[k,q]of Object.entries(window.KINETZ)){const b=atob(q.w),i=new Int8Array(b.length);for(let j=0;j<i.length;j++)i[j]=b.charCodeAt(j);
   const[h,,ci,co]=q.s,w=new Float32Array(i.length);for(let j=0;j<w.length;j++)w[j]=i[j]*q.m[j%co];P[k]={h,ci,co,w,b:Float32Array.from(q.b)}}return P}
-// Dieselbe Faltung als kleiner Maschinencode, der vier Kanäle auf einmal rechnet (Quelle: tools/ki/faltung.ts). Kann das Handy das nicht, rechnet JavaScript wie bisher
-const WA='AGFzbQEAAAABEAFgDH9/f39/f39/f39/fwADAgEABQMBAEAHEQIEY29udgAABm1lbW9yeQIACtYFAdMFAg9/BHsgBkECdCEYIAVBAnQhFQNAIAsgEUoEQEEAIQ4DQCALIA5KBEAgASALIBFsIA5qIBhsaiESQQAhBgNAIAYgGEkEQCAGIBJqIAMgBmoqAgA4AgAgBkEEaiEGDAELC0EAIQ8DQCAHIA9KBEAgCCARbCAKayAJIA9saiIUQQBIIAQgFExyRQRAQQAhEANAIAcgEEoEQCAIIA5sIAprIAkgEGxqIgZBAEggBCAGTHJFBEAgACAEIBRsIAZqIBVsaiETIAIgByAPbCAQaiAFbCAYbGohDUEAIQYDQCAGIAVBA2tIBEAgEyAGQQJ0aiIMKQMAIAwpAwiEUAR/IA0gGEECdGoFIBMgBkECdGr9AAQAIh0gHf0NAAECAwABAgMAAQIDAAECAyEeIB0gHf0NBAUGBwQFBgcEBQYHBAUGByEbIB0gHf0NCAkKCwgJCgsICQoLCAkKCyEcIB0gHf0NDA0ODwwNDg8MDQ4PDA0ODyEdIA0gGGoiGSAYaiIWIBhqIRpBACEMA0AgDCAYSQRAIAwgEmoiFyAX/QAEACAeIAwgDWr9AAQA/eYBIBsgDCAZav0ABAD95gH95AEgHCAMIBZq/QAEAP3mASAdIAwgGmr9AAQA/eYB/eQB/eQB/eQB/QsEACAMQRBqIQwMAQsLIBggGmoLIQ0gBkEEaiEGDAELCwNAIAUgBkoEQCATIAZBAnRqKgIA/RMhG0EAIQwDQCAMIBhJBEAgDCASaiIWIBb9AAQAIBsgDCANav0ABAD95gH95AH9CwQAIAxBEGohDAwBCwsgDSAYaiENIAZBAWohBgwBCwsLIBBBAWohEAwBCwsLIA9BAWohDwwBCwtBACEGA0AgBiAYSQRAIAYgEmoiDCAM/QAEAP0MAAAAAAAAAAAAAAAAAAAAAP3pAf0LBAAgBkEQaiEGDAELCyAOQQFqIQ4MAQsLIBFBAWohEQwBCwsL';let wf=0;
-function schnell(){if(wf)return wf;wf={aus:1};try{const b=atob(WA),u=new Uint8Array(b.length);for(let i=0;i<u.length;i++)u[i]=b.charCodeAt(i);const e=new WebAssembly.Instance(new WebAssembly.Module(u)).exports;
-    let q=1024;const F=new Float32Array(e.memory.buffer);for(const p of Object.values(P)){p.pw=q;F.set(p.w,q>>2);q+=p.w.length*4+15&~15;p.pb=q;F.set(p.b,q>>2);q+=p.b.length*4+15&~15}
-    wf={f:e.conv,F,x:q,y:q+96*96*24*4+64};if(wf.y+96*96*8*4+64>e.memory.buffer.byteLength)wf={aus:1}}catch{}return wf}
 // Faltung mit gleichem Rand wie beim Lernen (SAME), Kanal zuletzt
 function conv(p,x,W,ci,s=1,d=1,relu=true){const{h,co,w,b}=p,O=Math.ceil(W/s),y=new Float32Array(O*O*co),ke=(h-1)*d+1,pad=Math.max(0,(O-1)*s+ke-W),p0=pad>>1;
-  if(x.length<W*W*ci)throw new RangeError('KI: Eingabe zu kurz');   // sonst rechnete der Kern mit Resten der vorigen Rechnung weiter
-  if(relu&&co%4===0&&K.schnell!==false){const f=schnell();if(!f.aus&&x.length<=96*96*24&&y.length<=96*96*8){f.F.set(x,f.x>>2);f.f(f.x,f.y,p.pw,p.pb,W,ci,co,h,s,d,p0,O);y.set(f.F.subarray(f.y>>2,(f.y>>2)+y.length));return y}}
   for(let Y=0;Y<O;Y++)for(let X=0;X<O;X++){const o=(Y*O+X)*co;for(let c=0;c<co;c++)y[o+c]=b[c];
     for(let ky=0;ky<h;ky++){const iy=Y*s-p0+ky*d;if(iy<0||iy>=W)continue;for(let kx=0;kx<h;kx++){const ix=X*s-p0+kx*d;if(ix<0||ix>=W)continue;const i=(iy*W+ix)*ci,g=(ky*h+kx)*ci*co;
-      // Vier Eingänge auf einmal: Der Ausgang wird viermal seltener gelesen und geschrieben, das spart rund die Hälfte der Zeit
-      let a=0;for(;a<ci-3;a+=4){const v0=x[i+a],v1=x[i+a+1],v2=x[i+a+2],v3=x[i+a+3];if(v0===0&&v1===0&&v2===0&&v3===0)continue;const q0=g+a*co,q1=q0+co,q2=q1+co,q3=q2+co;for(let c=0;c<co;c++)y[o+c]+=v0*w[q0+c]+v1*w[q1+c]+v2*w[q2+c]+v3*w[q3+c]}
-      for(;a<ci;a++){const v=x[i+a];if(v===0)continue;const q=g+a*co;for(let c=0;c<co;c++)y[o+c]+=v*w[q+c]}}}
+      for(let a=0;a<ci;a++){const v=x[i+a];if(v===0)continue;const q=g+a*co;for(let c=0;c<co;c++)y[o+c]+=v*w[q+c]}}}
     if(relu)for(let c=0;c<co;c++)if(y[o+c]<0)y[o+c]=0}
   return y}
 const plus=(a,b)=>{for(let i=0;i<a.length;i++)a[i]+=b[i];return a};
@@ -52,9 +43,7 @@ K.pruef=function(t,cal,IA,IB,M){if(!K.an||!t||!IA||!IB||!laden()||!Number.isFini
   try{const r=K.lies(cal,IA,IB,t.x,t.y,M),alt=lab(hitAt(t.x,t.y));t.ki={l:r.l,p:+r.p.toFixed(2),alt,n:+r.neu.toFixed(3)};
     const eins=r.l===alt,leer=r.neu<.03,war=t.conf||0;
     if(!eins&&(leer?r.p>=.5:r.p>=K.AENDERN||war<.65)){t.x=r.x;t.y=r.y;t.ki.neu=1;if(Vision.map&&cal.H)t.img=Vision.map(cal.H,r.x,r.y)}
-    // Dicht am Draht oder bei verdeckter Spitze reicht ein knappes Ja nicht: Lieber fragen als still das Nachbarfeld zählen
-    const knapp=r.p<K.DRAHT&&(leer||edgeDist(t.x,t.y)<4);
-    t.conf=(eins?r.p>=K.EINIG&&!knapp:!leer&&r.p>=K.ANDERS)?Math.max(.8,eins?war:0):.5}
+    t.conf=(eins?r.p>=K.EINIG:!leer&&r.p>=K.ANDERS)?Math.max(.8,eins?war:0):.5}
   catch(e){K.err=String(e)}
   K.ms=performance.now()-t0;K.n++;return t};
 })();

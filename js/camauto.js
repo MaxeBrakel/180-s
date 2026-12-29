@@ -117,7 +117,6 @@ function fit(){const b=$('camBox'),cv=$('camView'),t=$('cTools');if(!b||b.hidden
   if(!klein.matches){cv.style.maxHeight='';return}
   const top=b.getBoundingClientRect().top+scrollY;
   cv.style.maxHeight=Math.max(160,Math.floor(innerHeight-top-(quer.matches?8:t.offsetHeight+(parseFloat(getComputedStyle(t).bottom)||8)+4)))+'px'}
-window.CamFit=fit;   // js/licht.js: Die Leiste ist höher, wenn die Licht-Zeile da ist
 addEventListener('resize',()=>{if(view==='camera'){fit();if(Cam.stream&&Cam.pts)overlay()}});
 
 const _draw=drawCam;drawCam=function(m){_draw(m);panel();bindSel();steps();fit()};

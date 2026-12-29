@@ -69,7 +69,7 @@ const SLOW=+(process.env.SLOW||2.5);
   console.log('3) Korrektur, Pfeillänge, ohne Rückmeldung');
   await setup();await rearm();await start();ok(await E(()=>view==='einwerfen'),'nach neuem Einrichten wieder angeboten');
   await dart(20,3,{plen:150});ok(await E(()=>Einwerfen.state().phase==='throw'),'gleich werfen startet Kurz');
-  let a=await E(()=>[...document.querySelectorAll('.fx [data-how=alt]')].map(q=>q.textContent));ok(a.length===4&&['20','D20'].every(q=>a.includes(q)),'vier Vorschläge, Einfach und Doppel derselben Zahl dabei',a);
+  let a=await E(()=>[...document.querySelectorAll('.fx [data-how=alt]')].map(q=>q.textContent));ok(a.length===3&&a.includes('20'),'drei Vorschläge mit Single 20',a);
   await wide(360,'Auswahl');await wide(390,'Auswahl');
   await p.click('.fx [data-how=alt]:text-is("20")');await nap(100);
   await dart(1,1,{plen:152});await p.click('[data-fx=num]');await wide(360,'Zahlen');ok(await E(()=>document.querySelector('.fx [data-n="0"]').getBoundingClientRect().bottom<=innerHeight),'Zahlenauswahl ohne Scrollen');await shot('2_anderes_feld');
@@ -120,7 +120,7 @@ const SLOW=+(process.env.SLOW||2.5);
   for(let k=0;k<2;k++){for(let i=0;i<3;i++)await dart(20-k,1);ok(/Pfeile ziehen/.test(await text())||await E(()=>$('ewSt').textContent.includes('ziehen')),`Aufnahme ${k+1}: ziehen`);await pull()}
   t=await text();ok(/6 von 15/.test(t)&&/Wirf Pfeil 7/.test(t),'Fortschritt 6 von 15',t);
   await p.goBack().catch(()=>{});await nap(400);ok(await E(d=>me().ew.d===d+6&&me().ew.learn.n===6,d0),'Abbruch: Zwischenstand gespeichert');
-  await start();t=await text();ok(/6 von 15/.test(t)&&/noch 9 Pfeile/.test(t)&&await E(()=>document.querySelector('.ew-los').dataset.n==='15'),'Fortsetzen angeboten',t);await p.click('[data-act=ewGo][data-n="15"]');
+  await start();t=await text();ok(/6 von 15/.test(t)&&/Noch 9 Pfeile/.test(t),'Fortsetzen angeboten',t);await p.click('[data-act=ewGo][data-n="15"]');
   for(let i=0;i<9;i++){await dart(20,1);if(i%3===2)await pull()}ok(await E(()=>Einwerfen.state()?.phase==='end'&&document.querySelectorAll('.ew-slots button').length===9),'am Ende alle Pfeile zum Ändern');await shot('5_einlernen');await p.click('[data-act=ewNext]');ok(await until(()=>view==='game',4000),'nach 15 Pfeilen ins Spiel');ok(await E(d=>me().ew.d===d+15&&me().ew.learn.n===15,d0),'15 Pfeile gezählt');
 
   console.log('7b) Lernen aus Änderungen');
@@ -133,10 +133,11 @@ const SLOW=+(process.env.SLOW||2.5);
 
   console.log('8) Im Spiel: Kamera-Pfeil antippen');
   await E(()=>{Cam.w.cb.dart({x:0,y:103,img:[100,100],conf:.95})});await p.click('#turn [data-i="0"]');await nap(100);
-  ok(await E(()=>!!$('fixSheet')&&$('board').checkVisibility()),'Auswahl und Scheibe zugleich');ok(await E(()=>{const f=$('fixSheet').getBoundingClientRect(),b=$('board').getBoundingClientRect(),t=$('turn').getBoundingClientRect();return f.bottom<=t.top&&(f.bottom<=b.top||f.right<=b.left)}),'Auswahl verdeckt weder Scheibe noch Pfeile');ok(await E(()=>['T20','D20','20'].every(l=>[...document.querySelectorAll('#fixSheet [data-fx=take]')].some(b=>lab({n:+b.dataset.n,m:+b.dataset.m})===l))),'alle Ringe der Zahl');await wide(360,'Auswahl im Spiel');await wide(390,'Auswahl im Spiel');if(process.env.EXTRA)await shot('4_spiel');
-  {const q=await E(()=>{const r=$('board').getBoundingClientRect(),[x,y]=aimPoint({n:7,m:3});return[r.left+r.width*(x+226)/452,r.top+r.height*(226-y)/452]});await p.mouse.click(...q)}await nap(100);   // zweiter Tipp: das Feld auf der Scheibe
+  ok(await E(()=>!!$('fixSheet')&&!$('board').checkVisibility()),'erst die Auswahl statt der Scheibe');await wide(360,'Auswahl im Spiel');await wide(390,'Auswahl im Spiel');if(process.env.EXTRA)await shot('4_spiel');
+  await p.click('[data-fx=board]');ok(await E(()=>!$('fixSheet')&&$('board').checkVisibility()),'Scheibe weiterhin erreichbar');
+  await p.click('#turn [data-i="0"]');await p.click('#turn [data-i="0"]');await p.click('[data-fx=num]');await p.click('.fx [data-n="7"]');await p.click('.fx [data-m="3"]');await nap(100);
   ok(await E(()=>lab(G.turn[0])==='T7'&&G.turn[0].src==='fix'&&sel===null&&REC.at(-1).true==='T7'&&REC.at(-1).status==='korrigiert'&&$('board').checkVisibility()),'Feld übernommen, Lernaufnahme korrigiert');
-  await E(()=>throwDart({n:20,m:1,x:0,y:130},'tap'));await p.click('#turn [data-i="1"]');ok(await E(()=>!!$('fixSheet')&&$('board').checkVisibility()),'getippter Pfeil: gleiche Auswahl');await p.click('#fixSheet [data-fx=weg]');ok(await E(()=>G.turn.length===1&&lab(G.turn[0])==='T7'&&sel===null),'Kein Pfeil: nur dieser ist weg');await E(()=>throwDart({n:20,m:1,x:0,y:130},'tap'));
+  await E(()=>throwDart({n:20,m:1,x:0,y:130},'tap'));await p.click('#turn [data-i="1"]');ok(await E(()=>!$('fixSheet')&&$('board').checkVisibility()),'getippter Pfeil: wie bisher auf der Scheibe');
 
   console.log('9) Zweites Handy als Kamera (Hauptgerät)');
   await E(()=>{Cam.stop();let cb,ps;window.supabase={createClient:()=>({removeChannel(){},channel:()=>{const c={on(k,o,f){if(k==='broadcast')cb=f;else ps=f;return c},subscribe(f){setTimeout(()=>f('SUBSCRIBED'));return c},track:async()=>{},presenceState:()=>({x:[{role:'cam'}]}),send:m=>{window.__sent=window.__sent||[];window.__sent.push(m.payload)}};return c}})};

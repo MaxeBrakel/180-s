@@ -12,8 +12,8 @@ const brett=()=>{const r=!DEV&&$('board')?.getBoundingClientRect();return r&&r.w
 
 /* ---------- Knopf ---------- */
 function knopf(){
-  const nt=window.Nachtrag?.wartet(),da=(!DEV||view==='camlink')&&darf();let b=$('fehltK');
-  if(!da){if(nt){b?.remove();if(wahl)lege();return}b?.remove();document.querySelector('#play .mitfehlt')?.classList.remove('mitfehlt');ende();if(offen())closeModal();return}
+  const da=(!DEV||view==='camlink')&&darf();let b=$('fehltK');
+  if(!da){b?.remove();document.querySelector('#play .mitfehlt')?.classList.remove('mitfehlt');ende();if(offen())closeModal();return}
   if(!b){b=document.createElement('button');b.id='fehltK';b.dataset.act='fehlt';b.innerHTML='<span>Pfeil <br>fehlt?</span>';b.setAttribute('aria-label','Pfeil fehlt? Von Hand eintragen')}
   if(DEV){const r=$('clRun');if(r&&b.parentNode!==r)r.append(b);b.className='dev'}else platz(b);
   b.classList.toggle('ruf',!!ruft);if(wahl)lege()}
@@ -36,10 +36,10 @@ const waechter=()=>DEV?D()?.w:Cam.w;
 /* ---------- Die Scheibe im Spiel hervorheben ---------- */
 let wahl=false;
 const knoepfe='<button data-act="fehltDaneben">Daneben</button><button data-act="fehltPrall">Abgeprallt</button>';
-function ende(){window.Nachtrag?.ab();if(!wahl)return;wahl=false;for(const i of['fehltS','fehltR','fehltT'])$(i)?.remove()}
-function waehle(w){wahl=true;const h=(id,x='')=>{const e=document.createElement('div');e.id=id;e.innerHTML=x;document.body.append(e);return e};
+function ende(){if(!wahl)return;wahl=false;for(const i of['fehltS','fehltR','fehltT'])$(i)?.remove()}
+function waehle(){wahl=true;const h=(id,x='')=>{const e=document.createElement('div');e.id=id;e.innerHTML=x;document.body.append(e);return e};
   h('fehltS').onclick=e=>{e.stopPropagation();ende()};h('fehltR');
-  const t=h('fehltT',`<button class="fe-x" data-act="fehltZu" aria-label="Schließen">×</button><b>${w||'Wo steckt er?'}</b><p>Tippe das Feld an.</p><div class="fe-k">${knoepfe}</div>`);t.setAttribute('role','status');lege()}
+  const t=h('fehltT',`<button class="fe-x" data-act="fehltZu" aria-label="Schließen">×</button><b>Wo steckt er?</b><p>Tippe das Feld an.</p><div class="fe-k">${knoepfe}</div>`);t.setAttribute('role','status');lege()}
 function lege(){const k=brett(),s=$('fehltS'),r=$('fehltR'),t=$('fehltT');if(!k||!s)return ende();const R=k.width/2,x=k.left+R,y=k.top+R;
   s.style.clipPath=`path(evenodd,"M0 0H${innerWidth}V${innerHeight}H0ZM${x-R} ${y}a${R} ${R} 0 1 0 ${2*R} 0a${R} ${R} 0 1 0 ${-2*R} 0Z")`;
   r.style.cssText=`left:${k.left}px;top:${k.top}px;width:${k.width}px;height:${k.height}px`;
@@ -48,15 +48,14 @@ function lege(){const k=brett(),s=$('fehltS'),r=$('fehltR'),t=$('fehltT');if(!k|
 
 /* ---------- Fenster mit Scheibe: beim Zahlenfeld und am Kamera-Handy ---------- */
 const offen=()=>!!$('fehltF');
-// w: Frage beim Nachtragen für den vorigen Spieler (js/nachtrag.js), nr: der wievielte Pfeil es ist
-function zeig(w,nr){if(!w&&!darf())return;ruft=0;if(wahl){ende();if(!w)return}auf=w?0:Date.now();if(brett())return waehle(w);const l=DEV?D().tu?.l||[]:G.turn;
-  openModal(`<div id="fehltF"><h2>${w||'Wo steckt er?'}</h2><p class="soft">Tippe das Feld an. Pfeil ${nr||Math.min(3,l.length+1)} zählt dann sofort.</p>
+function zeig(){if(!darf())return;ruft=0;if(wahl)return ende();auf=Date.now();if(brett())return waehle();const l=DEV?D().tu?.l||[]:G.turn;
+  openModal(`<div id="fehltF"><h2>Wo steckt er?</h2><p class="soft">Tippe das Feld an. Pfeil ${Math.min(3,l.length+1)} zählt dann sofort.</p>
     <svg id="fehltB" viewBox="-226 -226 452 452" role="img" aria-label="Dartscheibe, tippe das Feld an">${boardSvg(boardTheme())}</svg><div class="fe-k">${knoepfe}</div></div>`);
   $('fehltB').addEventListener('click',e=>{const r=e.currentTarget.getBoundingClientRect();nimm(hitAt((e.clientX-r.left)/r.width*452-226,226-(e.clientY-r.top)/r.height*452))})}
 function sag(d,prall){const l=lab(d),t=prall?'Abgeprallt, der Pfeil zählt 0.':d.m?`<b>${l}</b> zählt.`:'Daneben ist eingetragen.';toast(t+(!prall&&window.Sammel?.on?' Das Bild hilft beim Training.':''),2600)}
 const wart=new Map;function antwort(q){const w=wart.get(q.id);if(!w||!('ok'in q))return;wart.delete(q.id);clearTimeout(w.t);if(q.ok)sag(w.d,w.prall);else toast('Nicht gezählt, die Aufnahme ist schon vorbei.',4000)}
 let ausKnopf=false,auf=0;
-function nimm(d,prall){if(window.Nachtrag?.wartet()){if(offen())closeModal();return Nachtrag.trage(d)}const ok=darf();ende();if(offen())closeModal();if(!ok)return;
+function nimm(d,prall){const ok=darf();ende();if(offen())closeModal();if(!ok)return;
   if(DEV){const id=uid();if(!prall)CamLog.hand(id,{l:lab(d),mit:D().tu?.l||[]});CamLink.tipp({id,z:auf,n:d.n,m:d.m,x:d.x,y:d.y,...(prall?{prall:1}:{})});
     // Erst wenn das Spielgerät geantwortet hat, steht fest, ob er zählt
     wart.set(id,{d,prall,t:setTimeout(()=>toast('Das Spielgerät antwortet gerade nicht. Der Pfeil wird nachgereicht.',4000),4000)});return}
@@ -98,9 +97,7 @@ Cam.dupe=function(h,z){this.turnSync();const tap=G.turn.filter(d=>d.src==='tap'&
   // Bewegungen ohne Meldung, zu denen kein eingetragener Pfeil gehört: jeder andere, der im Feld steckt und danach eingetragen wurde, erklärt eine davon
   const rest=b=>{const of=[...z.of].sort((a,b)=>a-b),T=mitX.filter(d=>d!==b&&d.m>0&&Tz.has(d.hb)).map(d=>Tz.get(d.hb)).sort((a,b)=>a-b);for(const t of T.slice(0,Math.max(0,T.length-this.blindN)))if(of[0]<=t)of.shift();return of.length};
   const eins=b=>{b.cc=1;saveG();doppelt(b);return true};
-  // Genau hier steckte schon vor der Bewegung etwas, und kein anderer gezählter Pfeil erklärt es: Dann ist der eingetragene wohl der alte, und dieser kam dazu
-  const alt=z.vor&&!G.turn.some(d=>d!==b&&d.m>0&&d.x!=null&&h.x!=null&&Math.hypot(d.x-h.x,d.y-h.y)<45);
-  if(b&&z.on!=null&&mitX.length>this.blindN&&!rest(b)&&!alt)return eins(b);
+  if(b&&z.on!=null&&mitX.length>this.blindN&&!rest(b))return eins(b);
   // Erst später gelesen: Seit dem Eintragen hat sich gar nichts geregt, und er steckte schon genau so auf dem Bild vom Eintragen. Das kann nur derselbe sein
   const s=z.wie&&z.r!=null&&z.on==null&&tap.find(d=>d.hb===z.wie&&weit(d)<30);if(s&&z.r<Tz.get(s.hb)&&rest(s)<2)return eins(s);
   // Eingetragen, während noch etwas in Bewegung war, oder dicht bei einem eingetragenen: zählen und immer melden
@@ -125,8 +122,5 @@ const _go=go;go=function(){ende();return _go.apply(this,arguments)};
 addEventListener('resize',()=>requestAnimationFrame(knopf));addEventListener('scroll',()=>wahl&&lege(),true);
 addEventListener('keydown',e=>{if(wahl&&e.key==='Escape'){e.stopPropagation();ende()}},true);
 setInterval(()=>{husch();knopf()},400);
-window.Fehlt={darf,knopf,zeig,vomKameraHandy,selbst,frage:zeig,ende,
-  // Nachgetragen für eine Aufnahme, die schon gebucht ist (k): Das Bild von damals kommt trotzdem mit
-  bild:(id,d,k,mit)=>{if(!kamera())return;const o={l:lab(d),mit};aktiv.set(id,{k,l:o.l});if(Cam.stream)setTimeout(()=>CamLog.hand(id,{...o,g:k,alter:0}),40);else CamLink.handSchick(id,{...o,g:k.split('|').slice(0,3).join('|')})},
-  antwort,sucht:()=>wahl||offen(),get wahl(){return wahl},gelesen};
+window.Fehlt={darf,knopf,zeig,vomKameraHandy,selbst,antwort,get wahl(){return wahl},gelesen};
 })();

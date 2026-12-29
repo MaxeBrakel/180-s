@@ -32,9 +32,7 @@ function measure(){
 // Ampel: 2 = gut, 1 = geht so, 0 = schlecht
 function rate(m){
   const r=[];
-  // Sitzt das Netz, zählt die genaue Messung (js/licht.js): Die Kamera hellt auf, das ganze Bild sieht dann hell genug aus
-  const st=window.Licht?.stufe();
-  r.push(['Licht',st===2||m.light<45?0:st||m.light<70?1:m.light>215?0:m.light>195?1:2,st===1?'Etwas dunkel. Dunkle Pfeile sieht die Kamera schlechter, eine Lampe auf die Scheibe hilft.':st===2||m.light<70?'Zu dunkel. Mach mehr Licht an, am besten eine Lampe schräg von vorn.':m.light>195?'Zu hell. Direktes Licht und Blitz-Reflexe vermeiden.':'Hell genug.']);
+  r.push(['Licht',m.light<45?0:m.light<70?1:m.light>215?0:m.light>195?1:2,m.light<70?'Zu dunkel. Licht an oder Lichtring über die Scheibe.':m.light>195?'Zu hell. Direktes Licht und Blitz-Reflexe vermeiden.':'Hell genug.']);
   r.push(['Schatten',m.even<.45?0:m.even<.62?1:2,m.even<.62?'Eine Seite ist deutlich dunkler. Licht von vorn statt von der Seite.':'Gleichmäßig ausgeleuchtet.']);
   r.push(['Schärfe',m.sharp<3.5?0:m.sharp<6?1:2,m.sharp<6?'Bild unscharf. Linse putzen und zum Fokussieren auf die Scheibe tippen.':'Drähte gut erkennbar.']);
   r.push(['Größe',m.size<.35?0:m.size<.55?1:m.size>.98?1:2,m.size<.55?'Scheibe zu klein im Bild. Näher ran oder zoomen.':m.size>.98?'Etwas weiter weg, die ganze Scheibe muss ins Bild.':'Scheibe füllt das Bild gut.']);
@@ -46,7 +44,6 @@ function render(){
   const box=document.getElementById('camCheck');if(!box)return;
   if(!Cam.stream){box.hidden=true;return}
   const m=measure();if(!m){box.hidden=true;return}
-  window.Licht?.messen();
   const r=rate(m);last={m,r};
   const col=['#ff3d5e','#ffb020','#2fe08b'],bad=r.filter(x=>x[1]<2);
   const score=r.reduce((a,x)=>a+x[1],0)/(r.length*2);

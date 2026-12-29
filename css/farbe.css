@@ -221,8 +221,6 @@ table.ms td.best{color:var(--b-gruen-t)}.shop-head h1{text-transform:uppercase!i
 @media (prefers-reduced-motion:reduce){#legBild *{animation-duration:.01s!important;animation-delay:0s!important}}
 /* Kurze Hinweise: gelbe Karte wie die Kacheln statt grauer Zettel */
 #toast{width:max-content;max-width:min(92vw,460px);justify-items:center}
-/* Vor dem Spiel liegt der Hinweis über der Leiste mit „Anwerfen“, nie auf dem Knopf */
-body:has(.sp-los) #toast{bottom:calc(var(--nav) + 100px + var(--safe-b))}
 #toast div{background:var(--k-gelb);color:var(--k-tinte);border-radius:18px;padding:13px 20px;font:700 17px/1.3 var(--f-body);text-align:center;box-shadow:0 14px 34px rgba(9,16,48,.42);animation:toRein .38s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes toRein{from{transform:translateY(-14px) scale(.9);opacity:0}}
 @media (prefers-reduced-motion:reduce){#toast div{animation:none}}

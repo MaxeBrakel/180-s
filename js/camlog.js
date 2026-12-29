@@ -39,7 +39,7 @@ async function schlank(v){try{const bild=u=>new Promise((r,n)=>{const i=new Imag
       else if(!q.bx||q.bx[2]*q.bx[3]>W*H*.4){const u=unter(n,o,W,H),bx=u.bx||[0,0,16,16];if(bx[2]*bx[3]<W*H*.7){q.b=await lese(await teil(k,bx,.9));q.bx=bx}else if(q.b.length>800000)q.b=await lese(await teil(k,q.bx||(q.bx=[0,0,W,H]),.86))}o=n}
   }catch{}return v}
 // Drei Zahlen zum Licht: Rauschen zwischen zwei ruhigen Bildern, Helligkeit der hellen Felder und ihr Abstand zu den dunklen. Zeigt später, ab wann die Erkennung schlechter wird
-const licht=w=>{const l=w?.lichtSt,o={...(w?.nz!=null?{rau:+w.nz.toFixed(2)}:{}),...(l?{hell:Math.round(l.hell),abstand:Math.round(l.abstand)}:{}),...(window.CamTakt?.wert?{takt:CamTakt.wert}:{})};return Object.keys(o).length?o:undefined};
+const licht=w=>{const l=w?.lichtSt,o={...(w?.nz!=null?{rau:+w.nz.toFixed(2)}:{}),...(l?{hell:Math.round(l.hell),abstand:Math.round(l.abstand)}:{})};return Object.keys(o).length?o:undefined};
 function shot(i,w){let v=V[V.length-1];
   if(!v||v.e!==w.empty||v.rd!==(w.runde||0)){const[a,b,c,d]=w.cal.roi,x0=Math.max(0,a-40),y0=Math.max(0,b-40),x1=Math.min(w.cal.w,c+40),y1=Math.min(w.cal.h,d+40);
     v={id:uid(),t:Date.now(),rd:w.runde||0,e:w.empty,box:[x0,y0,x1,y1],w:w.cal.w,h:w.cal.h,pts:Vision.ref.map(([x,y])=>Vision.map(w.cal.H,x,y).map(q=>+q.toFixed(2))),zoom:window.CamZoom?.cur?.()||1,shift:window.CamLink?.versatz?.()||window.CamLearn?.s||[0,0],licht:licht(w),d:[]};
@@ -48,7 +48,7 @@ function shot(i,w){let v=V[V.length-1];
   // Testmodus: nur der Ausschnitt, der sich seit dem vorigen Bild geändert hat, unabhängig davon, was die Erkennung meint. Hält ein ganzes Spiel klein
   let bx=null,c=null;if(alle()){const n=klein(k),o=v.kl;v.kl=n;v.nz=0;if(o){const u=unter(n,o,k.width,k.height);v.nz=u.nz;bx=u.bx;if(bx)c=teil(k,bx,.88)}}else v.kl=klein(k);
   const r=i.k==='pfeil'&&!window.CamLink?.dev?REC[REC.length-1]:null,mine=r&&Date.now()-r.t<1500&&!v.d.some(q=>q.rec===r.id);
-  v.d.push({t:Date.now()-v.t,ev:window.CamLink?.dev?CamLink.devState.seq:null,rec:mine?r.id:null,k:i.k,x:i.x,y:i.y,conf:i.conf,...(i.ms?{ms:i.ms}:{}),read:i.k==='pfeil'?(mine?r.read:gelesen(i)):null,true:null,b:jpg(k),bx,c});{const q=v.d[v.d.length-1];
+  v.d.push({t:Date.now()-v.t,ev:window.CamLink?.dev?CamLink.devState.seq:null,rec:mine?r.id:null,k:i.k,x:i.x,y:i.y,conf:i.conf,read:i.k==='pfeil'?(mine?r.read:gelesen(i)):null,true:null,b:jpg(k),bx,c});{const q=v.d[v.d.length-1];
     // Derselbe Pfeil steht schon von Hand auf dem Zettel: Dann ist das Eingetragene die Wahrheit
     if(i.k==='pfeil'&&gleich&&Date.now()-gleich.t<1500){if(q.read!==gleich.l)q.true=gleich.l;Dp.set(gleich.id,{v,q});gleich=null}}
   window.Dienst?.wurf(v,v.d[v.d.length-1]);if(alle()){clearTimeout(v.tm);v.tm=setTimeout(()=>keep(v),2500)}}
@@ -70,7 +70,7 @@ function keep(v){chain=chain.then(async()=>{const{e,kl,hk,tm,rd,nz,...o}=v,bad=o
     return recount()}).catch(()=>{});return chain}
 /* ---------- Testmodus: Ablauf und Bilder, auch wenn die Kamera nichts meldet ---------- */
 let E=store.get('camVerlauf',[]),eT=0;const ereignis=e=>{E.push({t:Date.now(),...e});if(E.length>1200)E=E.slice(-1000);clearTimeout(eT);eT=setTimeout(()=>store.set('camVerlauf',E.slice(-1000)),4000)};
-const _no=Watcher.note;Watcher.note=function(i,w){if(alle()&&Cam.stream){const{e,D,k,x,y,conf,zugleich,ki,kms,ms}=i;ereignis({k,...(x!=null?{x,y,conf,f:lab2(i)}:{}),...(zugleich?{zugleich}:{}),...(ki?{ki,kms}:{}),...(ms?{ms}:{}),...(D?{D}:{}),...(e?{e}:{}),darts:w?.darts})}return _no.apply(this,arguments)};
+const _no=Watcher.note;Watcher.note=function(i,w){if(alle()&&Cam.stream){const{e,D,k,x,y,conf,zugleich,ki,kms}=i;ereignis({k,...(x!=null?{x,y,conf,f:lab2(i)}:{}),...(zugleich?{zugleich}:{}),...(ki?{ki,kms}:{}),...(D?{D}:{}),...(e?{e}:{}),darts:w?.darts})}return _no.apply(this,arguments)};
 // Hat sich das Bild gegenüber dem zuletzt gespeicherten sichtbar geändert? Dann auch ohne Meldung festhalten: So sieht man später übersehene Pfeile und hängendes Ziehen
 function stumm(w){let v=V[V.length-1];const cal=w.cal;if(!v||v.e!==w.empty||v.rd!==(w.runde||0)){if(!w.empty)return;const n=V.length;shot({k:'bild'},w);v=V[V.length-1];if(!v.d[0]?.bx||flaeche(v)<25){V.pop();clearTimeout(v.tm)}return}
   if(v.d.length>9)return;const alt=v.kl;shot({k:'bild'},w);const q=v.d[v.d.length-1];if(!q.bx||flaeche(v)<25){v.d.pop();v.kl=alt;if(!v.d.length)clearTimeout(v.tm)}}
@@ -98,7 +98,7 @@ function ruhig(w){if(w!==lw){lw=w;RG.length=0;pin=pinAlt=null;pinne=pinne||'star
 // Leere Scheibe merken: nach dem Ziehen, oder wenn eine Hand an der Scheibe war und eine neue Aufnahme läuft. Mitten in der Aufnahme könnte ein übersehener Pfeil schon mit darauf sein
 const _nt=Watcher.note;Watcher.note=function(i,w){try{if(i.k==='pfeil'||i.k==='unklar'){w.meldPh=w.phase||0;w.meldN=(w.meldN||0)+1}
     if(pin&&pin.vis===null)pin.vis=wann();
-    if(i.k==='leer'&&i.hand===undefined){w.stk=null;if(!i.licht){w.offen=[];w.einT=0}}   // gezogen: Die Bewegung war kein Wurf. Bei neuem Licht (licht) wurde nichts gezogen, die Würfe ohne Meldung bleiben gemerkt
+    if(i.k==='leer'&&i.hand===undefined){w.offen=[];w.einT=0}   // gezogen: Die Bewegung war kein Wurf
     if(i.k==='leer'&&Cam.stream&&w===waechter()&&w.cal.w===work.width&&(i.hand===undefined||w!==lw||!pin||i.hand>=700&&(pin.vis!==wann()||voll3()))){pinne=i.hand===undefined?'zug':'neu';ruhig(w)}}catch{}return _nt.apply(this,arguments)};
 const _f2=Watcher.prototype.feed;Watcher.prototype.feed=function(){const ref=this.refI,mt=this.meldN||0,r=_f2.apply(this,arguments);
   try{if(!Cam.stream||this!==waechter())return r;const t=Date.now();
@@ -106,25 +106,13 @@ const _f2=Watcher.prototype.feed;Watcher.prototype.feed=function(){const ref=thi
     // einT: erste Bewegung seitdem. offen: Bewegungen dieser Aufnahme, nach denen sie nichts gemeldet hat, da könnte ein übersehener Pfeil dabei sein
     // ruckT: zuletzt hat sich etwas geregt, auch viel weniger als bei einem Wurf, oder das Handy stand nicht ganz still
     if(this.moveN>0||!this.stab.ok||this.last?.mv>1||this.last?.disp>=.15)this.ruckT=t;
-    // hz: so lange war eine Hand da. Ändert sich auf einen Schlag ein Sechstel des Bilds, war es sicher eine, auch wenn sie nur kurz kam: Ein Pfeil, der herausfällt, ändert rund ein Hundertstel
-    if(this.last?.mv>this.last?.n*.04||!this.stab.ok)this.hz=(this.hz||0)+Math.max(this.stab.ok&&this.last?.mv>this.last?.n/6?120:0,Math.min(200,t-(this.hzT||t)));this.hzT=t;
     if(this.moveN>0){this.einT=this.einT||t;this.letztT=t}
     if(this.refI&&this.refI!==ref){const k=wann();if(this.offK!==k){this.offK=k;this.offen=[]}
       if(this.einT&&(this.meldN||0)===mt&&(this.letztT-this.einT<2500||t-(pin?.t||t)>4000))this.offen.push(this.einT);this.blickT=t;this.einT=0}
     if(this.moveN>0){if(!this.bewA){this.bewA=t;this.phase=(this.phase||0)+1}this.bewT=t}
     else if(this.quiet===8&&this.empty&&!this.voll&&!this.big&&!this.pull&&this.cal.w===work.width){ruhig(this);
-      steckt(this);
       // Kurz bewegt wie bei einem Wurf, aber nichts gemeldet: zählt für den Hinweis am Knopf (js/fehlt.js)
       if(this.bewA){if(this.bewT-this.bewA<2500&&this.meldPh!==this.phase)this.husch=(this.husch||0)+1;this.bewA=0}}}catch{}return r};
-/* ---------- Pfeile, die die Kamera nicht gelesen hat: stecken sie noch? ----------
-   Auf den ruhigen Bildern ist im Vergleich zur leeren Scheibe trotzdem etwas zu sehen. Verschwindet es wieder, wurde gezogen, und das Spiel erfährt es wie sonst auch (Cam.gezogen).
-   alt: Es steckte schon, bevor diese Aufnahme begann. Das Ziehen gehört dann zur vorigen. Hat die Kamera Pfeile gelesen, meldet der Wächter das Ziehen selbst */
-function steckt(w){const f=RG[RG.length-1],k=wann();if(!pin||!f||f===pin||f.ph===w.stP&&k===w.stK)return;w.stP=f.ph;w.stK=k;const hz=w.hz||0;
-  if(w.darts){w.stk=null;w.hz=0;return}const s=sieht(f,pin).s,q=w.stk;if(s==='verdeckt')return;w.hz=0;
-  if(s!=='nichts'){w.stk={k:q&&!q.weg?q.k:k};return}
-  if(!q||q.weg)return;q.weg=1;if(q.k===k&&!window.CamLink?.devState?.ew)w.cb.takeout?.({n:0,hand:Math.round(hz),bild:1})}
-// Lage vor einem neuen Pfeil: noch, der von Hand eingetragene steckt nachweislich. gez, in dieser Aufnahme steckte etwas und ist wieder weg
-const lage=()=>{const q=waechter()?.stk;return!q||q.k!==wann()?{}:q.weg?{gez:1}:{noch:1}};
 // Netz nachgezogen: Der Ausschnitt ist ein paar Punkte gewandert, das andere Bild entsprechend verschieben
 const passe=(f,box)=>{if(f.box.join()===box.join())return f;const c=document.createElement('canvas');c.width=box[2]-box[0];c.height=box[3]-box[1];c.getContext('2d').drawImage(f.c,f.box[0]-box[0],f.box[1]-box[1]);return{c,box}};
 const kl=f=>f.kl||(f.kl=klein(f.c)),gr=f=>[f.box[2]-f.box[0],f.box[3]-f.box[1]];
@@ -168,10 +156,7 @@ function hand(id,o){const h=Hd.get(id),d=Dp.get(id);if(d&&(o.weg||o.l!=null)){d.
   v.d.push(q);Hd.set(id,{v,q});if(Hd.size>40)Hd.delete(Hd.keys().next().value);
   window.Dienst?.wurf(v,q);window.Dienst?.richtig(v,q);clearTimeout(v.tm);v.tm=setTimeout(()=>keep(v),2500);return sicht}
 // Was die Kamera über den Zeitpunkt eines gerade gelesenen Pfeils weiß
-const zeiten=t=>{const w=waechter();return w?{p:w.blickT||0,on:w.einT||null,of:w.offK===wann()?(w.offen||[]).slice(-9):[],r:w.ruckT||0,...(davor(t)?{vor:1}:{}),...(schonDa(t)?{wie:schonBild(t)}:{})}:null};
-// Steckte dicht bei diesem Pfeil schon auf dem letzten ruhigen Bild vor der Bewegung etwas, das zu Beginn der Aufnahme nicht da war?
-function davor(t){try{const w=waechter(),f=t?.img&&pin&&[...RG].reverse().find(f=>f!==pin&&f.k===wann()&&f.t<=(w.bewA||1e15));if(!f||f.t<pin.t)return false;const A=kl(f),B=kl(passe(pin,f.box)),[bw,bh]=gr(f),W=Math.ceil(bw/8),H=Math.ceil(bh/8),X=(t.img[0]-f.box[0])/8|0,Y=(t.img[1]-f.box[1])/8|0;let n=0;
-    for(let y=Math.max(0,Y-5);y<=Math.min(H-1,Y+5);y++)for(let x=Math.max(0,X-5);x<=Math.min(W-1,X+5);x++){const i=(y*W+x)*4;if(Math.abs(A[i]-B[i])+Math.abs(A[i+1]-B[i+1])+Math.abs(A[i+2]-B[i+2])>42)n++}return n>=4}catch{return false}}
+const zeiten=t=>{const w=waechter();return w?{p:w.blickT||0,on:w.einT||null,of:w.offK===wann()?(w.offen||[]).slice(-9):[],r:w.ruckT||0,...(schonDa(t)?{wie:schonBild(t)}:{})}:null};
 // Zu welchem eingetragenen Pfeil gehört das Bild, auf dem er schon genau so steckte wie jetzt? Verglichen wird mit dem Bild vom Eintragen: Dort war an der Stelle etwas neu, und seitdem hat sich dort nichts geändert
 function schonBild(t){const w=waechter(),jetzt=ablicht(w),C=kl(jetzt),[bw,bh]=gr(jetzt),W=Math.ceil(bw/8),H=Math.ceil(bh/8),X=(t.img[0]-jetzt.box[0])/8|0,Y=(t.img[1]-jetzt.box[1])/8|0;
   for(const f of[...RG].reverse()){if(!f.fuer||f.k!==wann())continue;const A=kl(passe(f,jetzt.box)),B=kl(passe(pin,jetzt.box)),ab=(P,Q,i)=>Math.abs(P[i]-Q[i])+Math.abs(P[i+1]-Q[i+1])+Math.abs(P[i+2]-Q[i+2])>42;let war=0,neu=0;
@@ -195,8 +180,6 @@ const _mk=recMark;recMark=function(id,w){_mk.apply(this,arguments);try{if(id!=nu
 const _td=throwDart;throwDart=function(d,src){const v=V[V.length-1],q=v&&v.d.filter(q=>q.k!=='bild').pop();if(src==='tap'&&sel===null&&d&&q&&q.k==='unklar'&&q.true==null&&Date.now()-v.t<180000)try{mark(null,lab(d))}catch{}return _td.apply(this,arguments)};
 // Was am Ende wirklich auf dem Zettel stand, je Aufnahme eines Menschen: So fallen auch Pfeile auf, die die Kamera nie gesehen hat
 let hin=[];function soll(l){const a=store.get('camSoll',[]);let neu=false;for(const e of l||[]){const i=a.findIndex(x=>x.g===e.g);if(i>=0&&a[i].t>=e.t)continue;if(i>=0)a.splice(i,1);a.push(e);neu=true}if(neu)store.set('camSoll',a.slice(-120))}
-// Für eine schon gebuchte Aufnahme nachgetragen (js/nachtrag.js)
-function nachtrag(k,l){const g=k.split('|').slice(0,3).join('|'),a=hin.find(x=>x.g===g);if(!a)return;const e={g,t:Date.now(),l:[...a.l,l[l.length-1]+'(tap)']};hin=hin.map(x=>x.g===g?e:x);if(Cam.on)soll([e])}
 const _nx=next;next=function(){try{if(alle()&&human()&&(Cam.on||window.CamLink?.hold())){const e={g:G.t0+'|'+G.leg+'|'+G.log.length,t:Date.now(),l:G.turn.map(d=>lab(d)+'('+d.src+')')};hin=[...hin.filter(x=>x.g!==e.g),e].slice(-3);if(Cam.on)soll([e])}}catch{}return _nx.apply(this,arguments)};
 async function send(){
   await sichern();const ids=(await tx('readonly',s=>s.getAllKeys()).catch(()=>[]))||[],v=ids,T=[];{const t=Object.fromEntries(liste().map(x=>[x.id,x.t]));ids.sort((a,b)=>(t[a]||0)-(t[b]||0))}
@@ -224,7 +207,7 @@ async function out(i=0){const l=i==='alle'?ready:ready?.[i]&&[ready[i]];if(!l)re
   try{if(navigator.canShare?.({files:l})){await navigator.share({files:l});ok=true}}catch(e){if(e?.name==='AbortError')return}
   if(!ok)for(const f of l){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
   if(i==='alle')ready.forEach((f,k)=>weg.add(k));else weg.add(+i);if(ready.every((f,k)=>weg.has(k)))danach()}
-window.CamLog={V,hand,zeiten,lage,nachtrag,feldBox,gleicher:(l,id)=>{gleich={l,id,t:Date.now()}},ruhe:RG,schlank,licht,grenze:g=>{GRENZE=g},n:()=>count||L.filter(e=>e.b).length,fixes:()=>fixN(),soll,hin:()=>hin,put,hole,liste,sichern,offen:()=>liste().filter(x=>x.n&&!x.ok).length,mark,markEv,wait:()=>chain,send,list:L};
+window.CamLog={V,hand,zeiten,feldBox,gleicher:(l,id)=>{gleich={l,id,t:Date.now()}},ruhe:RG,schlank,licht,grenze:g=>{GRENZE=g},n:()=>count||L.filter(e=>e.b).length,fixes:()=>fixN(),soll,hin:()=>hin,put,hole,liste,sichern,offen:()=>liste().filter(x=>x.n&&!x.ok).length,mark,markEv,wait:()=>chain,send,list:L};
 recount();
 ACT.camLog=()=>send();
 ACT.testspiel=()=>{SET.testspiel=SET.testspiel===false;saveS();settingsModal()};

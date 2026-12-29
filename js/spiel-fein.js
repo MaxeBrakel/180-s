@@ -40,25 +40,14 @@ function pfeile(){
     b.classList.toggle('ziel',ziel);b.classList.toggle('zdop',ziel&&c.contains('dop'));b.classList.toggle('zjetzt',ziel&&c.contains('jetzt'));
     const x=sel===i||b.classList.contains('unsure')?'':feld(G.turn[i]);if(x)b.dataset.f=x;else delete b.dataset.f;
     if(ziel){b.dataset.ziel=t;b.setAttribute('aria-label',`Pfeil ${i+1}, Ziel ${t}`)}else delete b.dataset.ziel})}
-/* Ein Tipp auf einen Pfeil der letzten Aufnahme holt sie zurück und öffnet gleich die Auswahl, der zweite Tipp ändert ihn.
-   Die Scheibe ist da längst leer, es zieht also niemand mehr. Darum geht es danach von selbst beim Nächsten weiter. Ein Leg-Ende bleibt stehen, das bestätigt man mit Weiter */
-let NACH=null,ZUL={},FRISCH=null;   // ZUL: gezeigte Aufnahmen, FRISCH: der Pfeil, der sich darin gerade geändert hat
-const aufn=()=>G?[G.t0,G.leg,G.log.length].join('|'):'';
-ACT.zulPf=el=>{const i=+el.dataset.i;if(!G||G.online)return;undo();if(!G||G.over!==null||!G.turn[i])return;NACH=aufn();sel=i;updPlay()};
-function nachher(){if(!NACH||sel!==null)return;const k=NACH;NACH=null;if(k!==aufn()||judge().win)return;setTimeout(()=>{if(G&&aufn()===k&&sel===null&&G.over===null&&G.turn.length&&!judge().win&&!window.Fehlt?.wahl)next()},650)}
 const _upd=updPlay;
 updPlay=function(){const r=_upd.apply(this,arguments),p=$('play'),sc=$('scores');if(!G||view!=='game'||!p||!sc)return r;
   kamera(p);karten(p,sc);pfeile();
   // Nur die allerletzte Aufnahme, auch bei Spieler fünf bis acht. Auf dem Handy teilt sie sich den Platz mit der Zeile zum Finish
   const l=$('letzte'),b=l?.querySelector('[data-act=undo]'),z=G.mode==='x01'&&G.over===null&&G.zul?.[G.zulP],zeig=!!z&&!(G.turn.length&&G.zulP===G.cur);
-  if(l&&zeig){l.hidden=false;(l.querySelector('div')||l.insertAdjacentElement('afterbegin',document.createElement('div'))).innerHTML=`<span class="neu"><small>${esc(G.ps[G.zulP].name).replace(/^(\S+)(\s.+)$/,'$1<em>$2</em>')}</small> ${z.d.map((t,i)=>b&&!G.online&&G.ps[G.zulP].kind!=='bot'&&t!=='–'?`<button class="zp" data-act="zulPf" data-i="${i}" aria-label="${esc(t)} ändern">${esc(t)}</button>`:`<i>${esc(t)}</i>`).join(' ')} <b${isNaN(z.s)?' class="wort"':''}>${esc(String(z.s))}</b></span>`}
-  // Kommt in der letzten Aufnahme ein Pfeil dazu oder ändert er sich, leuchtet er dort kurz auf. Einen gelben Hinweis braucht es dafür nicht
-  if(l&&zeig){const k=[G.t0,G.leg,G.zulP,G.log.length].join('|'),d=z.d.join(),v=ZUL[k];if(v&&v!==d){const a=v.split(',');FRISCH={k,i:z.d.findIndex((t,i)=>t!==a[i]),bis:Date.now()+1600};setTimeout(()=>$('letzte')?.querySelectorAll('.frisch').forEach(e=>e.classList.remove('frisch')),1600)}
-    if(!v&&Object.keys(ZUL).length>9)ZUL={};ZUL[k]=d;if(FRISCH?.k===k&&Date.now()<FRISCH.bis)l.querySelectorAll('.neu .zp,.neu i')[FRISCH.i]?.classList.add('frisch')}
+  if(l&&zeig){l.hidden=false;(l.querySelector('div')||l.insertAdjacentElement('afterbegin',document.createElement('div'))).innerHTML=`<span class="neu"><small>${esc(G.ps[G.zulP].name)}</small> ${z.d.map(esc).join(' ')} <b>${esc(String(z.s))}</b></span>`}
   if(b){b.textContent='Stimmt nicht';b.onclick=()=>{FRAGE=true}}
-  nachher();
   if(!G.turn.length)FRAGE=false;else if(FRAGE&&sel===null&&!$('hint').querySelector('.btn-sm'))$('hint').innerHTML='<span><b>Pfeil antippen</b>, der nicht stimmt. Sonst Weiter.</span>';
-  sc.querySelectorAll('.strip span').forEach(e=>{if(/\s[-–]\s*$/.test(e.textContent))e.style.visibility='hidden'});   // noch kein Wert: nichts zeigen, der Platz bleibt
   p.classList.toggle('korr',!!b);
   // Hochkant weicht die Finish-Zeile der letzten Aufnahme. „Kein Finish möglich“ zieht dann in deren Zeile um, so bleibt es lesbar und nichts verrutscht. Andere Hinweise bleiben stehen
   const h=$('hint');p.classList.toggle('zeilefrei',!!b&&h.classList.contains('wm'));

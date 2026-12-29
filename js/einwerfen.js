@@ -10,27 +10,21 @@ const name=d=>d.m?lab(d):'Daneben',same=(a,b)=>a.m===b.m&&(!a.m||a.n===b.n);
 const spoken=d=>d.m===3?`Triple ${d.n}`:d.m===2?(d.n===25?'Bull':`Double ${d.n}`):d.m?String(d.n):'Daneben';
 
 /* ---------- Korrektur-Auswahl ---------- */
-// Die k wahrscheinlichsten anderen Felder: das nächste, dann immer die anderen Ringe derselben Zahl (Single, Double, Triple), dann nach Abstand vom gelesenen Punkt
-function alts(d,k=4){
+// Die k wahrscheinlichsten anderen Felder: nach Abstand vom gelesenen Punkt (Nachbarzahl, Single/Triple/Double derselben Zahl)
+function alts(d,k=3){
   let{x,y}=d;if(x==null)[x,y]=d.m?aimPoint(d):[0,180];
   const out=[],add=q=>{if(q&&!same(q,d)&&!out.some(o=>same(o,q)))out.push({n:q.n,m:q.m})};
   if(d.x!=null)add(altHit(x,y));
-  if(d.m)for(const m of[3,2,1])if(d.n!==25||m<3)add({n:d.n,m});
   for(let r=1;r<=80&&out.length<k;r++)for(let a=0;a<360&&out.length<k;a+=5)add(hitAt(x+r*Math.sin(a*Math.PI/180),y+r*Math.cos(a*Math.PI/180)));
   return out}
 /* fixSheet(el, treffer, callback, opt): zeichnet die Auswahl in el. treffer {n,m,x,y} oder null (nichts gelesen).
    callback({n,m,how}) mit how 'ok' (stimmt), 'alt' (Vorschlag) oder 'other' (Zahl und Ring gewählt).
-   opt.spiel: im Spiel über den Restzahlen, die Scheibe darunter bleibt zum Antippen frei.
    opt.touch(auf): Zahlenauswahl geöffnet oder wieder zu. opt.board: Knopf zur Eingabe auf der Scheibe. opt.quiet: keine Bestätigung nötig, nur ändern. */
 function fixSheet(el,d,cb,opt={}){
   let num=d?null:0;  // null: Vorschläge, 0: Zahl wählen, sonst Ring zur Zahl wählen
   const btn=(k,t,cls='',x='')=>`<button class="${cls}" data-fx="${k}" ${x}>${t}</button>`;
   const field=(q,how,t=name(q),x='',cls='')=>btn('take',t,cls,`data-n="${q.n}" data-m="${q.m}" data-how="${how}" ${x}`);
-  const draw=()=>{el.innerHTML=opt.spiel
-    ?`<b class="fx-t">Was war es?</b><div class="fx-row fx-gross">${alts(d).map(q=>field(q,'alt',name(q),'data-act="altDart"','fx-f')).join('')}</div>
-      <div class="fx-row">${field(d,'ok',`${name(d)} stimmt`,'data-act="okDart"','btn-acc fx-ok')}${d.m?field({n:0,m:0},'other','Daneben'):''}${opt.weg?btn('weg','Kein Pfeil'):''}</div>
-      <p>Oder tippe das Feld auf der Scheibe an.</p>`
-    :num===null
+  const draw=()=>{el.innerHTML=num===null
     ?(opt.quiet?'':field(d,'ok',`${name(d)} stimmt`,'data-act="okDart"','btn-acc fx-ok'))
       +`<span class="label">${opt.quiet?'Falsch gelesen? Tippe das richtige Feld':'Oder war es'}</span><div class="fx-row">${alts(d).map(q=>field(q,'alt',name(q),'data-act="altDart"','fx-f')).join('')}</div>`
       +`<div class="fx-row">${btn('num','Anderes Feld')}${opt.board?btn('board','Auf der Scheibe'):''}</div>`
@@ -42,25 +36,22 @@ function fixSheet(el,d,cb,opt={}){
   el.onclick=e=>{const b=e.target.closest('[data-fx]');if(!b)return;e.stopPropagation();const k=b.dataset.fx;
     if(k==='take')return cb({n:+b.dataset.n,m:+b.dataset.m,how:b.dataset.how});
     if(k==='board')return opt.board();
-    if(k==='weg')return opt.weg();
     num=k==='back'?null:k==='num'?0:+b.dataset.n;opt.touch?.(num!==null);draw()};
   return el}
 window.fixSheet=fixSheet;
 
-/* Im Spiel: Pfeil angetippt. Die Vorschläge liegen über den Restzahlen, die Scheibe bleibt frei. So ist jedes Feld nach dem Pfeil nur einen Tipp entfernt */
+/* Im Spiel: Kamera-Pfeil angetippt -> erst die Auswahl, auf Wunsch die Scheibe wie bisher */
+let onBoard='';
 function gameSheet(){
-  const R=$('pRight'),S=$('scores'),W=$('turn');if(!R||!S||!W||view!=='game')return;
-  const d=sel!==null&&human()?G.turn[sel]:null,k=d?[G.t0,G.log.length,sel,d.n,d.m,d.x,d.y].join('|'):'';
-  const auf=!!k&&!$('pad');let el=$('fixSheet');$('play').classList.toggle('fx-wahl',auf);
-  if(!auf){el?.remove();return}
+  const R=$('pRight');if(!R||view!=='game')return;
+  const d=sel!==null&&human()?G.turn[sel]:null,k=d&&d.src==='cam'?[G.t0,G.log.length,sel,d.n,d.m,d.x,d.y].join('|'):'';if(!k)onBoard='';
+  const show=!!k&&onBoard!==k;let el=$('fixSheet');R.classList.toggle('fx-on',show);
+  if(!show){el?.remove();return}
   const h=$('hint');if(h.querySelector('[data-act=okDart]')){h.querySelectorAll('button,.soft').forEach(x=>x.remove())}
-  if(!el||el.dataset.k!==k){el?.remove();el=document.createElement('div');el.id='fixSheet';el.dataset.k=k;S.parentNode.append(el);
-    fixSheet(el,d,r=>{if(r.how==='ok')return ACT.okDart();throwDart({n:r.n,m:r.m,...(r.how==='alt'&&d.x!=null?{x:d.x,y:d.y}:{})},'tap')},{spiel:true,weg:G.online?null:()=>{snap();G.turn.splice(sel,1);sel=null;saveG();updPlay()}})}
-  legeSheet()}
-function legeSheet(){const el=$('fixSheet'),S=$('scores'),W=$('turn');if(!el||!S||!W)return;const o=el.offsetParent?.getBoundingClientRect(),s=S.getBoundingClientRect(),w=W.getBoundingClientRect();if(!o)return;
-  el.style.left=s.left-o.left+'px';el.style.width=s.width+'px';el.style.top=s.top-o.top+'px';el.style.height=Math.max(150,w.top-s.top-8)+'px'}
-addEventListener('resize',()=>requestAnimationFrame(legeSheet));
-const _upd=updPlay;updPlay=function(){_upd.apply(this,arguments);gameSheet();if(sel!==null)requestAnimationFrame(legeSheet)};
+  if(el&&el.dataset.k===k)return;
+  el?.remove();el=document.createElement('div');el.id='fixSheet';el.dataset.k=k;R.prepend(el);
+  fixSheet(el,d,r=>{if(r.how==='ok')return ACT.okDart();throwDart({n:r.n,m:r.m,...(r.how==='alt'&&d.x!=null?{x:d.x,y:d.y}:{})},'tap')},{board:()=>{onBoard=k;updPlay()}})}
+const _upd=updPlay;updPlay=function(){_upd.apply(this,arguments);gameSheet()};
 
 /* ---------- Lernen aus Korrekturen ----------
    Liest die Kamera bei diesem Aufbau immer ein Stück in dieselbe Richtung daneben, gleicht ein kleiner Versatz (höchstens 5 mm) das aus.
@@ -182,14 +173,13 @@ function slots(){const end=S.phase==='end',a=end?0:Math.floor(Math.max(0,S.D.len
   return`<button data-act="ewSel" data-i="${i}" class="${S.foc===i?'on ':''}${q?q.st:''}" ${q?'':'disabled'} aria-label="Pfeil ${S.n0+i+1}${q?`: ${v?name(v):'nicht erkannt'}, ${TAG[q.st]}, antippen zum Ändern`:''}"><b>${v?name(v):q?'?':'·'}</b><small>${q?q.st==='fix'?(q.r?'gelesen '+name(q.r):'nicht erkannt'):q.r?TAG[q.st]:'Nicht erkannt':'Pfeil '+(S.n0+i+1)}</small></button>`}).join('')}</div>`}
 function html(){if(!S)return vHome();
   const q=who(),nx=S.who[S.i+1],D=S.D,f=S.foc!=null?D[S.foc]:null,n=S.n0+D.length,go2=nx?`Weiter mit ${esc(nx.name)}`:'Weiter ins Spiel';
-  const top=`<div class="ew-top"><span class="label">Einwerfen</span>${S.phase==='intro'?'':'<button class="btn-sm" data-act="ewSkip">Überspringen</button>'}</div><div class="ew-who"><h1>${esc(q.name)}</h1>${S.phase==='throw'?`<b class="num">${n}<small> von ${S.len}</small></b>`:''}</div>`,st=`<p id="ewSt" role="status">${status()}</p>`;
-  if(S.phase==='intro'){const l=S.base.learn,cur=l.k===setupKey()&&l.len?l:null,w=[3,...LENS].includes(store.get('ewWahl',3))?store.get('ewWahl',3):3,pf=k=>cur&&cur.len===k&&cur.n<k?'noch '+mz(k-cur.n,'Pfeil','Pfeile'):k+' Pfeile';   // w: zuletzt gewählt, steht groß da
-    return`<div class="wrap col ew ew-intro">${top}<p>Wirf einfach los, die App sagt jeden Pfeil an. Die Kamera lernt dabei mit.</p>${st}
-      <div class="ew-start"><button class="btn-acc ew-los" data-act="ewGo" data-n="${w}">Einwerfen<small>${pf(w)}</small></button><button class="ew-gleich" data-act="ewSkip">Gleich spielen</button></div>
-      <div class="fx-row">${[3,...LENS].filter(k=>k!==w).map(k=>`<button data-act="ewGo" data-n="${k}">Lieber ${pf(k)}</button>`).join('')}</div>
-      ${cur?`<p class="soft">${cur.n<cur.len?`Du hast schon ${cur.n} von ${cur.len}.`:'Für diesen Aufbau hast du das schon erledigt.'}</p>`:''}
-      <details class="ew-was"><summary>Was bringen 15 oder 18 Pfeile?</summary><p class="soft">Die App lernt deinen Aufbau kennen und gleicht kleine Abweichungen aus. Stimmt ein Pfeil nicht, tippst du ihn an und wählst das richtige Feld. Du kannst jederzeit aufhören.</p></details>
-      <div class="ew-fuss">${nx?`<button class="btn-ghost" data-act="ewNext">Weiter mit ${esc(nx.name)}</button>`:''}<button class="btn-ghost" data-act="ewOff">Nicht mehr anbieten</button></div></div>`}
+  const top=`<div class="ew-top"><span class="label">Einwerfen</span><button class="btn-sm" data-act="ewSkip">Überspringen</button></div><div class="ew-who"><h1>${esc(q.name)}</h1>${S.phase==='throw'?`<b class="num">${n}<small> von ${S.len}</small></b>`:''}</div>`,st=`<p id="ewSt" role="status">${status()}</p>`;
+  if(S.phase==='intro'){const l=S.base.learn,cur=l.k===setupKey()&&l.len?l:null;
+    return`<div class="wrap col ew">${top}<p class="soft">Wirf einfach los. Die App sagt jeden Pfeil an. Stimmt einer nicht, tippst du ihn an und wählst das richtige Feld. Sonst musst du nichts tun.</p>${st}
+      <button class="btn-acc" data-act="ewGo" data-n="3">Kurz: 3 Pfeile</button>
+      <section class="card col ew-learn"><h3>Einlernen</h3><p class="soft">Mehr Pfeile, damit die App deinen Aufbau kennenlernt. Aus deinen Änderungen gleicht sie kleine Abweichungen aus. ${cur&&cur.n<cur.len?`Du hast schon ${cur.n} von ${cur.len}.`:cur?'Für diesen Aufbau hast du das schon erledigt.':'Du kannst jederzeit aufhören.'}</p>
+        <div class="fx-row">${LENS.map(k=>`<button data-act="ewGo" data-n="${k}">${cur&&cur.len===k&&cur.n<k?'Noch '+mz(k-cur.n,'Pfeil','Pfeile'):k+' Pfeile'}</button>`).join('')}</div></section>
+      ${nx?`<button data-act="ewNext">Weiter mit ${esc(nx.name)}</button>`:''}<button class="btn-ghost" data-act="ewOff">Nicht mehr anbieten</button></div>`}
   const fix=f?`<section class="ew-read"><span class="label">Pfeil ${S.n0+S.foc+1}${f.r?(f.st==='ok'&&unsure({...f.r,src:'cam'})?', unsicher gelesen':', gelesen'):''}</span><b class="ew-big">${f.r?name(f.r):'Nicht erkannt'}</b>
       ${f.r?'':'<p class="soft">Wo steckt der Pfeil?</p>'}<div id="ewFix"></div></section>`:'';
   if(S.phase==='end'){const r=right(),ok=good(),L=[CamLearn.info(),CamFrage.info()].filter(Boolean).join('</p><p>');
@@ -209,7 +199,7 @@ const _pill=drawPill;drawPill=function(){_pill.apply(this,arguments);
   const a=window.CamLink?.main?.st?.armed;if(a!=null){if(a&&was===false)newSetup();was=a}  // zweites Handy frisch eingerichtet
   const e=S&&view==='einwerfen'&&$('ewSt');if(e){const t=status();if(e.textContent!==t)e.textContent=t}};
 Object.assign(ACT,{
-  ewGo:el=>{if(S){store.set('ewWahl',+el.dataset.n);begin(+el.dataset.n)}},ewSkip:()=>{if(S)play()},ewNext:()=>{if(S)next()},ewAgain:()=>{if(S){player(S.i);draw()}},
+  ewGo:el=>{if(S)begin(+el.dataset.n)},ewSkip:()=>{if(S)play()},ewNext:()=>{if(S)next()},ewAgain:()=>{if(S){player(S.i);draw()}},
   ewOff:()=>{if(!S)return;SET.warm=false;saveS();play();toast('Einwerfen ist aus. In den Einstellungen kannst du es wieder einschalten.',4000)},
   ewSel:el=>{if(!S)return;const i=+el.dataset.i;clearTimeout(nextT);S.busy=false;S.foc=S.foc===i?null:i;if(S.foc==null)done();else draw()},
   ewMiss:()=>{if(S&&S.phase==='throw'&&S.D.length<total()){S.busy=false;push({r:null,man:true})}},

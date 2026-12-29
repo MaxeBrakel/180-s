@@ -127,36 +127,4 @@ feed(hand,1);feed(d4,8);ok(darts.length===nd+1,'nächster Pfeil nach dem Rest z�
   for(const[x,y,r]of[[150,250,9],[330,110,11],[150,110,8]]){n++;const q=lauf([base,10],[hand,1],[d1,10],[hand,1],[fleck(d2,x,y,r),10],[hand,1],[d2,30],[hand,1],[d3,12],[hand,1],[d2,12],[hand,1],[base,12]);
     if(!q[6]&&/^[SDT]\d+$/.test(q[8])&&q[10]==='ziehen'&&/GEZOGEN$/.test(q[12]))fest++;else console.log('     ',x,y,r,JSON.stringify(q.filter((z,i)=>i%2===0)))}
   ok(fest===n,`falsches Ziehen, obwohl alle Pfeile stecken: ${fest} von ${n} fangen sich von selbst, der dritte Pfeil zählt`)}
-// 20) Der nächste Pfeil trifft einen steckenden und schiebt ihn ein paar Millimeter weg: Der ist schon gezählt, nur der neue kommt dazu
-{const neu=()=>{let t=1e6;const L=[],w=new V.Watcher(cal,{state(){},dart(q){const h=V.hitAt(q.x,q.y);L.push('SDT'[h.m-1]+h.n)},takeout(){L.push('GEZOGEN')},blind(){L.push('UNKLAR')}});return(im,k,n=4)=>{L.length=0;for(let i=0;i<k;i++)w.feed(rgba(im,n),null,t+=140);return L.join(' ')}};
-  const pf=(o,X,Y,w,f,c)=>{const a=cx+X*S,b=cy-Y*S,l=r=>[a+Math.cos(-.55+w)*r,b+Math.sin(-.55+w)*r];line(o,a,b,...l(48),1,[240,240,240]);line(o,...l(48),...l(76),f,c);return o};let gut=0,m=0;
-  for(const[f,x,y,w]of[[7,-3,-3,.05],[7,-4,-4,0],[7,-4,-4,.05],[7,-5,2,0],[9,-3,-3,.05],[9,-4,-4,0],[9,-4,-4,.05],[9,-5,2,0]]){m++;const s=neu();s(base,10);s(hand,1);const a=s(pf(base.slice(),-20,60,0,f,[205,60,60]),14);s(hand,1);const b=s(pf(pf(base.slice(),-20+x,60+y,w,f,[205,60,60]),60,20,0,f,[60,60,205]),14);
-    if(a==='S5'&&b==='S13')gut++;else console.log('     ',f,x,y,w,a,'|',b)}
-  ok(gut===m,`steckender Pfeil wird verschoben: ${gut} von ${m} zählen nur den neuen`);
-// 21) Schwarzer Pfeil bei wenig Licht: Nur drei Stellen heben sich deutlich ab. Mit feinerer Schwelle ist er zu lesen, statt nur „nicht gelesen“ zu melden
-  gut=m=0;for(const[X,Y,w,z]of[[-30,60,-.55,'S5'],[-70,-30,2.5,'S8']])for(const st of[3,4]){m++;const d=base.slice(),a=cx+X*S,b=cy-Y*S,l=r=>[a+Math.cos(w)*r,b+Math.sin(w)*r];line(d,a,b,...l(48),1,[255,255,255]);line(d,...l(48),...l(76),7,[255,255,255]);
-    const o=base.slice();for(let i=0;i<o.length;i++)if(d[i]!==base[i])o[i]=base[i]>120?base[i]-28:base[i]+28;for(const r of[14,40,68])line(o,...l(r),...l(r+1),st,[90,95,130]);const s=neu();s(base,10,3);s(hand,1,3);const e=s(o,14,3);if(e===z)gut++;else console.log('     ',X,Y,st,z,e)}
-  ok(gut===m,`schwarzer Pfeil bei wenig Licht: ${gut} von ${m} gelesen`)}
-// 22) Dunkler Pfeil auf dunklem Feld bei wenig Licht, ohne dass sich im groben Bild viel regt: Er darf nicht erst bei der nächsten Nachkontrolle (gut 3 s) auffallen
-{const t22=(ziel,f,n,k,vor)=>{let t=1e6;const L=[],w=new V.Watcher(cal,{state(){},dart(q){const h=V.hitAt(q.x,q.y);L.push(['SDT'[h.m-1]+h.n,t-t0])},takeout(){L.push(['GEZOGEN',t-t0])},blind(){L.push(['UNKLAR',t-t0])}});let t0=0;for(let i=0;i<vor;i++)w.feed(rgba(base,n),null,t+=80);t0=t;const o=k(base.slice());for(let i=0;i<60;i++)w.feed(rgba(o,n),null,t+=80);return L};
-  const dunkel=(X,Y,w,v)=>o=>{const d=base.slice(),a=cx+X*S,b=cy-Y*S,l=r=>[a+Math.cos(w)*r,b+Math.sin(w)*r];line(d,a,b,...l(40),1,[255,255,255]);line(d,...l(40),...l(70),7,[255,255,255]);for(let i=0;i<o.length;i++)if(d[i]!==base[i]&&(i/3|0)%W%2)o[i]=base[i]>120?base[i]-v:base[i]+v;return o};
-  let gut=0,m=0;const Z=[];for(const[X,Y,w,z]of[[70,-22,.6,'S10'],[-70,-30,2.5,'S8']])for(const n of[4,8])for(const vor of[17,26,33]){m++;const q=t22(z,0,n,dunkel(X,Y,w,31),vor);if(q.length===1&&q[0][0]===z&&q[0][1]<=600)gut++;Z.push(q[0]?.[1]??-1);if(process.env.LAUT)console.log('     ',z,n,vor,JSON.stringify(q))}
-  ok(gut===m,`dunkler Pfeil ohne Bewegung: ${gut} von ${m} nach höchstens 0,6 s gezählt (${Z.join(' ')} ms)`);
-// 23) Dieselbe Kontrolle darf nichts erfinden: langsam wandernder Schatten, Licht wird langsam dunkler, nur Rauschen
-  let erf=0;for(const n of[6,14,24])for(const art of[0,1,2]){let t=1e6;const w=new V.Watcher(cal,{state(){},dart(){erf++},takeout(){erf++},blind(){erf++;if(process.env.LAUT)console.log('     unklar',n,art)}});for(let i=0;i<110;i++){const o=base.slice();if(i>12)for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=(y*W+x)*3,g=art===1?1-.0025*(i-12):art===2?1-.3*Math.max(0,1-Math.hypot(x-60-i*3,y-180)/70):1;o[k]*=g;o[k+1]*=g;o[k+2]*=g}w.feed(rgba(o,n),null,t+=80)}}
-  ok(erf===0,`Schatten, schwindendes Licht und Rauschen: ${erf} erfundene Meldungen`)}
-// 24) „Pfeil steckt“: Jeder Wurf meldet sich vor der Zahl, auch wenn der Arm oft im Bild war. Kommt keine Zahl (Pfeil fällt wieder heraus), folgt „verworfen“, sonst nie
-{const lauf=sq=>{let t=1e6;const L=[],w=new V.Watcher(cal,{state(){},dart(){L.push('Z')},takeout(){L.push('G')},blind(){L.push('U')},steckt(){L.push('s')},verworfen(){L.push('v')}});for(const[im,k]of sq)for(let i=0;i<k;i++)w.feed(rgba(im,6),null,t+=80);return L.join('')};
-  const a=lauf([[base,12],[hand,2],[d1,14],[hand,3],[d2,14]]),b=lauf([[base,12],[hand,2],[base,14],[hand,2],[base,14],[hand,2],[base,14],[hand,2],[d1,14]]),c=lauf([[base,12],[hand,1],[d1,3],[hand,1],[base,14]]);
-  const d=lauf([[base,14],[hand,6],[d1,14],[hand,7],[d2,14]]);ok(d==='sZsZ',`Pfeil steckt: auch wenn die Hand davor kurz stillhält (${d})`);
-  ok(a==='sZsZ'&&/sZ$/.test(b)&&!/v/.test(b),`Pfeil steckt: vor jeder Zahl gemeldet (${a}, nach viel Arm ${b})`);ok(/^sv/.test(c)&&!/Z/.test(c),`Pfeil fällt heraus: als verworfen gemeldet (${c})`)}
-// 25) Ein Pfeil wird ohne Bewegung erst nach und nach sichtbar, weil Licht oder Schärfe sich noch ändern: nicht halb sichtbar falsch lesen, sondern einmal und richtig
-{const lauf=(bild,k,n,vor)=>{let t=1e6;const L=[],w=new V.Watcher(cal,{state(){},dart(q){const h=V.hitAt(q.x,q.y);L.push('SDT'[h.m-1]+h.n)},takeout(){L.push('GEZOGEN')},blind(){L.push('UNKLAR')}});for(let i=0;i<vor+k+60;i++){const im=bild(Math.max(0,Math.min(1,(i-vor)/k)),i);w.feed(rgba(im,n),null,t+=80)}return L.join(' ')},misch=(A,B,q)=>A.map((v,i)=>v+(B[i]-v)*q);
-  let gut=0,m=0;for(const vor of[18,22,30])for(const k of[8,15,25]){m++;const q=lauf(x=>misch(base,d1,x),k,6,vor);if(q==='T20')gut++;else console.log('     ',vor,k,q)}
-  // Einer darf danebengehen: Fällt die regelmäßige Nachkontrolle mitten in das Einblenden, liest sie zu früh. Das war schon immer so
-  ok(gut>=m-1,`Pfeil wird langsam sichtbar: ${gut} von ${m} zählen einmal und richtig`);
-// 26) Ohne neuen Pfeil: Licht wird langsam heller oder dunkler. Mit leerer Scheibe und mit steckendem Pfeil zählt nichts dazu
-  let erf=0;m=0;for(const n of[6,14])for(const k of[8,25,60])for(const[g,f]of[[.6,1],[1,.6]])for(const st of[0,1]){m++;const hell=(o,x)=>o.map(v=>v*(g+(f-g)*x));   // nie heller als das Bild selbst: Was im Weiß untergeht, kann keine Kamera sehen
-    const q=lauf((x,i)=>hell(st&&i>=8?d1:base,x),k,n,26).split(' ').filter(Boolean);if(q.length!==st){erf++;console.log('     ',n,k,f,st,q.join(' '))}}
-  ok(erf===0,`Licht wird langsam heller oder dunkler: ${erf} von ${m} mit erfundener Meldung`)}
 console.log(fails?fails+' Fehler':'alles ok');process.exit(fails?1:0);

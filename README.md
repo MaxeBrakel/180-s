@@ -28,7 +28,7 @@ Die wichtigsten Bausteine in `js/`:
 
 | Bereich | Dateien |
 |---|---|
-| Kamera und KI | `camauto`, `camzoom`, `camcheck`, `camlicht`, `licht`, `camlink` (zweites Handy), `scan`, `ki`, `ki-netz` |
+| Kamera und KI | `camauto`, `camzoom`, `camcheck`, `camlicht`, `camlink` (zweites Handy), `scan`, `ki`, `ki-netz` |
 | Spiel | `match`, `game`, `play`, `weg` (Finish-Wege), `bull`, `turnier`, `bots`, `abend`, `sieg` |
 | Konto und Server | `start`, `cloud`, `online`, `sammel` |
 | Figur und Shop | `rund`, `avatar3d`, `look`, `catalog`, `trikot`, `werkstatt`, `jubel`, `cheer` |

@@ -11,12 +11,9 @@ let bad=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FAIL ')+t);if(!c)bad++},n
   const spiel=(o,ps)=>E(([o,ps])=>{clearTimeout(botTimer);LegBild.weg(true);startGame('x01',{start:101,out:2,legs:3,...o},ps||[{kind:'p',pid:me().id,name:'Max'},{kind:'g',name:'Tom'}]);document.getElementById('pcStage')?.remove();document.body.classList.remove('intro')},[o,ps]);
   const wirf=(...l)=>E(l=>{for(const[n,m,c]of l)throwDart({n,m,x:0,y:100,...(c?{conf:c}:{})},c?'cam':'tap')},l),da=()=>E(()=>document.querySelector('#legBild .lb-s')?.innerText.replace(/\s+/g,' ')||'');
   const bis=async(f,ms)=>{const t=Date.now();while(Date.now()-t<ms){if(await E(f))return Date.now()-t+1;await nap(50)}return 0};
-  // Misst in der Seite selbst: wie lange nach dem letzten Jubel oder der Nahaufnahme (oder nach dem Start) der Balken kommt. Was ein ausgelasteter Rechner die Seite aufhält, wird abgezogen
-  const messe=()=>E(()=>{window.__m=new Promise(r=>{const t0=performance.now();let frei=t0,halt=0,war=t0;const i=setInterval(()=>{const t=performance.now(),da=!!document.getElementById('legBild');halt+=Math.max(0,t-war-40);war=t;
-    if(!da&&(document.getElementById('cheer')||document.getElementById('nah')||window.Nah?.laeuft())){frei=t;halt=0}if(da||t-t0>25000){clearInterval(i);r({da,ms:Math.round(t-frei-halt)})}},20)});0}),kam=()=>E(()=>__m);
   // ---- Leg-Balken ----
   await spiel({});await wirf([20,1],[1,1],[20,2]);const t1=await E(()=>judge().rem);await E(()=>next());await wirf([1,1],[1,1],[1,1]);await E(()=>next());ok(t1===40,'Rest 40');
-  await messe();await wirf([20,2]);const q=await kam();ok(q.da&&q.ms<1000&&await E(()=>G.turn.length===1&&G.legLog.length===0),`Balken kommt ${q.ms} ms nach dem Siegpfeil, noch vor dem Ziehen`);
+  await wirf([20,2]);const q=await bis(()=>!!document.getElementById('legBild'),3000);ok(q&&q<1200&&await E(()=>G.turn.length===1&&G.legLog.length===0),`Balken kommt ${q} ms nach dem Siegpfeil, noch vor dem Ziehen`);
   await nap(900);await pic('leg');ok(/Max.*1.*:.*0.*Tom/i.test(await da()),'Spielstand stimmt schon: '+await da());ok(await E(()=>/Tom wirft an/i.test(document.querySelector('#legBild .lb-a').innerText)),'richtiger Spieler wirft an');
   ok(await E(()=>/mit 4 Pfeilen/i.test(document.getElementById('legBild').innerText)),'Pfeile gezählt');
   await E(()=>next());await nap(300);ok(await E(()=>document.querySelectorAll('#legBild').length===1&&cur().name==='Tom'),'nach dem Ziehen bleibt derselbe Balken stehen, Tom ist dran');
@@ -25,9 +22,9 @@ let bad=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FAIL ')+t);if(!c)bad++},n
   // Korrektur: aus dem Siegpfeil wird eine 20
   await spiel({});await wirf([20,3],[1,1],[20,2]);await nap(200);await E(()=>{sel=2});await wirf([20,1]);await nap(1500);ok(!await da(),'korrigierter Siegpfeil: kein Balken');
   // Unsicherer Siegpfeil: erst nach der Bestätigung
-  await spiel({});await wirf([20,3],[1,1],[20,2,.4]);await nap(1200);ok(!await da(),'unsicherer Siegpfeil: Balken wartet');await messe();await E(()=>{sel=2;updPlay();ACT.okDart()});const q2=await kam();ok(q2.da&&q2.ms<1000,`nach dem Bestätigen kommt er, ${q2.ms} ms nach dem Jubel`);
+  await spiel({});await wirf([20,3],[1,1],[20,2,.4]);await nap(1200);ok(!await da(),'unsicherer Siegpfeil: Balken wartet');await E(()=>{sel=2;updPlay();ACT.okDart()});ok(await bis(()=>!!document.getElementById('legBild'),7500),'nach dem Bestätigen kommt er');
   // Schnell weitergeschaltet: kommt trotzdem
-  await spiel({});await messe();await wirf([20,3],[1,1],[20,2]);await E(()=>next());const q3=await kam();ok(q3.da&&q3.ms<1000,`schnell auf Weiter: Balken kommt trotzdem, einmal, ${q3.ms} ms nach dem Jubel`);
+  await spiel({});await wirf([20,3],[1,1],[20,2]);await E(()=>next());ok(await bis(()=>!!document.getElementById('legBild'),7500),'schnell auf Weiter: Balken kommt trotzdem, einmal');
   // Sätze
   await spiel({legs:1,sets:2});await wirf([20,1],[1,1],[20,2]);await E(()=>next());await wirf([1,1],[1,1],[1,1]);await E(()=>next());await wirf([20,2]);await bis(()=>!!document.getElementById('legBild'),3000);ok(await E(()=>/Satz für/i.test(document.getElementById('legBild')?.innerText||'')),'Satzgewinn heißt Satz');
   // Letztes Leg: kein Balken, dafür die Auswertung
@@ -36,24 +33,15 @@ let bad=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FAIL ')+t);if(!c)bad++},n
   await spiel({});const cam=o=>E(o=>{const m=CamLink.main;Object.assign(m,{room:'123456',conn:'on',peer:true,ruf:true,stT:Date.now()+1e7,link:{send(){return true},wake(){},close(){}}},o);CamLicht.takt()},o);
   const S=()=>E(()=>({p:$('camPill').textContent,f:$('camPill').dataset.f,b:document.getElementById('camAlarm')?.innerText.replace(/\s+/g,' ')||''}));
   const st=(w,x)=>({st:{armed:true,lost:false,w,...x}});
-  await cam(st('ready'));let s=await S();ok(s.p==='Kamera sieht zu'&&s.f==='gruen'&&!s.b,'grün: '+s.p);await pic('gruen');
+  await cam(st('ready'));let s=await S();ok(s.p==='Kamera läuft'&&s.f==='gruen'&&!s.b,'grün: '+s.p);await pic('gruen');
   await cam(st('pull'));s=await S();ok(s.p==='Pfeile ziehen'&&!s.b,'gelb: '+s.p);
-  await cam(st('blocked'));await nap(1500);s=await S();ok(s.f==='gruen'&&!s.b,'kurz verdeckt: nichts flackert');
+  await cam(st('blocked'));await nap(1500);s=await S();ok(s.f==='gelb'&&!s.b,'kurz verdeckt: nur das Schild');
   await cam({...st('ready'),peer:false});await nap(1000);ok(!(await S()).b,'kurzer Aussetzer meldet noch nichts');ok(await bis(()=>/nicht da/.test(document.getElementById('camAlarm')?.innerText||''),4000),'weg: Balken');await nap(500);await pic('rot');s=await S();ok(s.f==='rot'&&(await E(()=>__s.filter(k=>k==='camweg').length))===1,'rot mit einem Ton: '+s.b);
   await cam({peer:true});await nap(600);s=await S();ok(/läuft wieder/.test(s.b),'Rückkehr: '+s.b);await pic('wieder');await nap(3000);ok(!(await S()).b,'Balken verschwindet von selbst');
   await cam({stT:Date.now()-12000,auf:0});await nap(500);ok(/antwortet nicht/.test((await S()).b),'verbunden, aber stumm: Balken');
   await cam({...st('ready',{steht:1}),stT:Date.now()+1e7});await nap(500);ok(/steht still/.test((await S()).b),'eingefrorenes Bild: Balken');
   await cam(st('ready',{lost:true}));await nap(1200);ok(/ausgefallen/.test((await S()).b),'Kamera aus: Balken');await p.click('#camAlarm .x');await nap(900);ok(!(await S()).b&&(await S()).f==='rot','geschlossen, Schild bleibt rot');
   await cam(st('ready',{akku:15}));await nap(500);ok(/15 Prozent/.test((await S()).b),'Akku fast leer');await pic('akku');
-  // Licht-Check mit Kamera-Handy: ein Hinweis mit Pegel, dann „reicht“, nie im Weg
-  await cam(st('ready',{licht:[0,1],dunkel:0}));await nap(500);await cam(st('ready',{licht:[1,.45],dunkel:0}));await nap(900);s=await S();const B=()=>E(()=>Math.round(document.querySelector('#camAlarm .li-b>i')?.getBoundingClientRect().width/document.querySelector('#camAlarm .li-b')?.getBoundingClientRect().width*100)||0);
-  ok(/Etwas dunkel/.test(s.b)&&/So geht/.test(s.b)&&s.p==='Kamera etwas dunkel'&&s.f==='gelb','etwas dunkel: '+s.b);let w0=await B();ok(w0>40&&w0<50,'Pegel im Balken: '+w0+' %');await pic('dunkel');
-  await wirf([20,1]);ok(await E(()=>G.turn.length)>0,'spielen geht trotzdem');await cam(st('ready',{licht:[1,.8],dunkel:0}));await nap(1100);ok(await B()>w0+25&&await E(()=>document.querySelectorAll('#camAlarm').length)===1,'etwas heller: derselbe Balken steigt auf '+await B()+' %');
-  await p.click('#camAlarm [data-act=lichtHilfe]');await nap(400);ok(await E(()=>!!document.querySelector('#modal .li-bild')),'Hilfe mit Bild');await pic('hilfe');await E(()=>closeModal());
-  await cam(st('ready',{licht:[0,1],dunkel:0}));await nap(700);s=await S();ok(/Jetzt reicht das Licht/.test(s.b)&&await B()>95,'Lampe an: '+s.b);await pic('reicht');await nap(8500);ok(!(await S()).b,'danach von selbst weg');
-  await cam(st('ready',{licht:[1,.6],dunkel:0}));await nap(1200);s=await S();ok(!s.b&&s.f==='gelb','gleich wieder dunkel: nur das Schild, kein zweiter Hinweis');
-  await cam(st('ready',{dunkel:0}));await nap(500);ok(!(await S()).b,'Kamera-Handy mit älterer Fassung: kein falscher Hinweis');
-  ok(await E(()=>!__s.includes('camlicht')&&__s.filter(k=>k==='camweg').length<4),'ohne Ton');
   await E(()=>go('home'));await nap(200);ok(!(await S()).b,'außerhalb des Spiels kein Balken');
   ok(await E(()=>document.documentElement.scrollWidth<=innerWidth),'nichts ragt hinaus');await p.close()}));
  ok(!err.length,'keine Skriptfehler '+err.slice(0,3).join(' | '));await b.close();console.log(bad?bad+' Fehler':'alles ok');process.exit(bad?1:0)})().catch(e=>{console.error(e);process.exit(2)});
