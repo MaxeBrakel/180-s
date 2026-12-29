@@ -22,4 +22,8 @@ for(const[r,P]of[[[.55,.05,1],[[-190,10],[-205,-5]]],[[.65,.1,1],[[-205,-5]]]]){
  p('klar am anderen Ende: getauscht, aber nie still gezählt '+pr(.02,.99),pr(.02,.99)==='-190,0.5,1');p('eher am anderen Ende: getauscht, aber nachgefragt '+pr(.04,.3),pr(.04,.3)==='-190,0.5,1');p('nirgends zu sehen: bleibt und fragt '+pr(.05,.1),pr(.05,.1)==='-130,0.5,0');
  p('das andere Ende liegt neben dem Brett: kein Tausch '+pr(.02,.99,{weit:-240}),pr(.02,.99,{weit:-240})==='-130,0.5,0');
  p('beide Enden unklar: bleibt und fragt '+pr(.15,.3),pr(.15,.3)==='-130,0.5,0');p('Spitze nur geschätzt: kein Tausch '+pr(.02,.99,{guess:true}),pr(.02,.99,{guess:true})==='-130,0.5,0')}
+// Stille Nullen: eine Hand weit neben dem Brett oder ein Lichtstreifen wurde still als 0 gezählt, die KI war sich dort sicher. Echte Pfeile daneben und auf dem Brett zählen weiter ohne Nachfrage
+{const pr=(l,x,y,neu,conf=1)=>{const g=Q.KI.lies;Q.KI.lies=(c,A,B,X,Y)=>({l,p:.99,x:X,y:Y,neu});const V=Q.Vision,cal=V.calibrate(welt([.55,.05,1]).truth,960,540),im=V.map(cal.H,x,y),t=Q.KI.pruef({x,y,img:im,sg:[0,0,60,0],conf},cal,[1],[1]);Q.KI.lies=g;return t.conf};
+ p('Hand am Bildrand, 313 mm vom Bull: Nachfrage',pr('0',237,-205,.11)===.5);p('Lichtstreifen, an der Spitze ändert sich fast nichts: Nachfrage',pr('0',174,102,.007)===.5);
+ p('echter Pfeil neben dem Brett, 236 mm: still',pr('0',-236,-13,.121)===1);p('echte 0 mit wenig Änderung: still',pr('0',25,190,.012)===1);p('auf dem Brett mit wenig Änderung: wie bisher',pr('20',0,120,.007)===1)}
 console.log(`${ok} von ${n} richtig`);process.exit(ok===n?0:1);
