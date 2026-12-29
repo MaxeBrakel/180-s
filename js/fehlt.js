@@ -108,7 +108,8 @@ Cam.dupe=function(h,z){this.turnSync();const tap=G.turn.filter(d=>d.src==='tap'&
   // Erst später gelesen: Seit dem Eintragen hat sich gar nichts geregt, und er steckte schon genau so auf dem Bild vom Eintragen. Das kann nur derselbe sein
   const s=z.wie&&z.r!=null&&z.on==null&&tap.find(d=>d.hb===z.wie&&weit(d)<30);if(s&&z.r<Tz.get(s.hb)&&rest(s)<2)return eins(s);
   // Eingetragen, während noch etwas in Bewegung war, oder dicht bei einem eingetragenen: zählen und immer melden
-  const nah=da.length||tap.some(d=>weit(d)<30);if(nah){const l=lab(h),n=G.turn.length;setTimeout(()=>{if(G?.turn.length>n||judge().done)tap.some(d=>lab(d)===l)?zwei(l):toast(`${l} kam von der Kamera dazu. Zu viel? Dann Rückgängig.`,5000)},60)}
+  const nah=da.length||tap.some(d=>weit(d)<30);if(nah){const l=lab(h),n=G.turn.length;setTimeout(()=>{const zw=tap.find(d=>lab(d)===l),q=G?.turn[G.turn.length-1];if(zw&&G?.turn.length>n&&q.src==='cam'&&q.rec!=null)frag={rec:q.rec,hid:zw.hb,k:Leer.key(),t:Date.now()};
+    if(G?.turn.length>n||judge().done)zw?zwei(l):toast(`${l} kam von der Kamera dazu. Zu viel? Dann Rückgängig.`,5000)},60)}
   selbst(h,z,nah);return false};
 // Die Kamera meldet genau den Wurf, für den gerade jemand den Knopf gedrückt hat: nicht noch einmal eintragen lassen
 function selbst(h,z,still){if(!auf||!wahl&&!offen()||!z||!flug(z,auf)||z.on==null||z.of.length)return;ende();if(offen())closeModal();if(!still)setTimeout(()=>toast(`Die Kamera hat ${lab(h)} gerade selbst gezählt.`,4000),80)}
@@ -124,7 +125,12 @@ function vomKameraHandy(e){const id=/^\w{4,40}$/.test(e.id||'')?e.id:null,ok=Num
   CamLink.handSchick(id,e.prall?{weg:1,ok:1}:{l:lab({n:e.m?e.n:0,m:e.m}),g,ok:1});
   if(s!==null&&G?.turn[s]){sel=s;updPlay()}}
 
-const _upd=updPlay;updPlay=function(){const r=_upd.apply(this,arguments);abgleich();knopf();return r};
+// „Zweimal gezählt?“ gefragt und der Spieler nimmt genau diesen Pfeil zurück: Dann war es derselbe, und die Aufnahme bekommt die Art „doppelt“ (js/camlog.js). Am Spiel ändert das nichts
+let frag=null;
+function zweimal(){const f=frag;if(DEV||!f||!G||tauscht||Leer.key()!==f.k)return;if(Date.now()-f.t>180000){frag=null;return}
+  if(G.turn.some(q=>q.rec===f.rec))return;frag=null;if(!G.turn.some(q=>q.hb===f.hid))return;
+  const o={id:uid(),nur:1,alter:0,l:[],hand:[],kein:[f.rec],dop:[[f.rec,null,f.hid]]};try{Cam.stream?CamLog.geprueft(o):CamLink.geprueft(o)}catch(e){console.warn(e)}}
+const _upd=updPlay;updPlay=function(){const r=_upd.apply(this,arguments);abgleich();zweimal();knopf();return r};
 const _go=go;go=function(){ende();return _go.apply(this,arguments)};
 addEventListener('resize',()=>requestAnimationFrame(knopf));addEventListener('scroll',()=>wahl&&lege(),true);
 addEventListener('keydown',e=>{if(wahl&&e.key==='Escape'){e.stopPropagation();ende()}},true);

@@ -33,6 +33,7 @@
 <link rel="stylesheet" href="css/online.css?v=261229140343">
 <link rel="stylesheet" href="css/camlink.css?v=261229140343">
 <link rel="stylesheet" href="css/einwerfen.css?v=261229140343">
+<link rel="stylesheet" href="css/kitraining.css?v=261229140343">
 <link rel="stylesheet" href="css/klein.css?v=261229140343">
 <link rel="stylesheet" href="css/tafel.css?v=261229140343">
 <link rel="stylesheet" href="css/bull.css?v=261229140343">
@@ -1691,8 +1692,8 @@ function go(v,arg){
   view=v;if(TABS.some(t=>t[0]===v))tab=v;clearTimeout(botTimer);
   if(v!=='game'){Leer.weg();Prall.weg()}
   if(!P.length&&v!=='camera'&&!window.Start?.zu(v)){view='onboard';EDIT=EDIT||{name:'',av:{skin:1,hair:'kurz',hc:0,beard:'ohne',eyes:'ohne'},shirt:'sh_black'}}
-  document.body.classList.toggle('playing',['game','camera','onboard','einwerfen','bull'].includes(view));
-  $('app').innerHTML=({home:vHome,play:vPlay,train:vTrain,shop:vShop,profile:vProfile,game:vGame,summary:vSummary,camera:vCam,tour:vTour,turniere:()=>window.Turnier.vorlagen(),onboard:vOnboard,einwerfen:()=>window.Einwerfen.html(),bull:()=>window.Bull.html(),abend:()=>window.Abend.html()})[view](arg);
+  document.body.classList.toggle('playing',['game','camera','onboard','einwerfen','bull'].includes(view)||!!window.KiTraining?.laeuft());
+  $('app').innerHTML=({home:vHome,play:vPlay,train:vTrain,shop:vShop,profile:vProfile,game:vGame,summary:vSummary,camera:vCam,tour:vTour,turniere:()=>window.Turnier.vorlagen(),onboard:vOnboard,einwerfen:()=>window.Einwerfen.html(),bull:()=>window.Bull.html(),abend:()=>window.Abend.html(),kitraining:()=>window.KiTraining.html()})[view](arg);
   $('nav').innerHTML=TABS.map(([k,n])=>`<button data-act="tab" data-v="${k}" ${tab===k&&!['game','camera','tour','turniere','summary','abend'].includes(view)?'aria-current="page"':''}>${icon(k)}${n}</button>`).join('');
   drawTop();scrollTo(0,0);
   if(view==='game'){if(G&&G.over!==null&&G.rec&&!G.online)zumErgebnis(G);updPlay();botTick()}
@@ -2055,7 +2056,7 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
       steckt:()=>{if(human())document.dispatchEvent(new Event('pfeil-steckt'))},verworfen:()=>{if(human())document.dispatchEvent(new Event('pfeil-verworfen'))},
       blind:()=>{const ew=window.Einwerfen?.on();if(ew)return ew.blind();if(human()){this.turnSync();this.blindN++}},
       // Beim Ziehen weiter – außer die Kamera hat einen Wurf gesehen, aber nicht verorten können und er fehlt noch: der würde sonst still als Daneben zählen
-      takeout:i=>{const ew=window.Einwerfen?.on();if(ew)return i?.bild?0:ew.pull();if(G&&view==='game'&&G.over===null&&!i?.bild)sfx('frei');if(!human()||!G.turn.length&&!i)return;this.gezogen(i)},
+      takeout:i=>{const ew=window.Einwerfen?.on();if(ew)return i?.bild&&!ew.bild?0:ew.pull();if(window.KiTraining?.rest())return;if(G&&view==='game'&&G.over===null&&!i?.bild)sfx('frei');if(!human()||!G.turn.length&&!i)return;this.gezogen(i)},
       hand:()=>Leer.hand(),prall:()=>Prall.zeig()});this.w.sure=!!this.sure;this.vollWarn=0},
   // Doppelzählung vermeiden: Pfeil schon von Hand aufs Brett getippt, bevor die Kamera ihn meldet?
   // Ein Kamera-Pfeil gilt als derselbe, wenn ein noch unbestätigter getippter Pfeil in der Nähe liegt (gleiches Feld oder < 30 mm)
@@ -2103,7 +2104,7 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
         wx.drawImage(video,0,0,work.width,work.height);D.fr++;
         if(re){this.arm();this.w=this.fort(this.w,this.fmt?.[work.width+'x'+work.height]);drawPill();if(view==='game')toast('Bildformat erkannt. Die Kamera zählt weiter.')}
         if(view==='camera')overlay();
-        else if(this.on&&(view==='game'||view==='einwerfen'||view==='bull')){if((view!=='game'||human())&&this.w){D.fd++;this.w.feed(wx.getImageData(...this.w.stab.box()).data,()=>wx.getImageData(0,0,work.width,work.height).data);
+        else if(this.on&&(view==='game'||view==='einwerfen'||view==='bull'||view==='kitraining')){if((view!=='game'||human())&&this.w){D.fd++;this.w.feed(wx.getImageData(...this.w.stab.box()).data,()=>wx.getImageData(0,0,work.width,work.height).data);
             if(this.st==='init'){this.inT=this.inT||Date.now();if(Date.now()-this.inT>6000&&!this.inWarn){this.inWarn=1;toast('Lass die Scheibe kurz frei und das Handy ruhig stehen. Sobald das Bild still ist, geht es los.',5000)}}else this.inT=0}if(SET.mini)drawMini()}
       }
     }catch(e){D.err=String(e&&e.message||e).slice(0,140)}
@@ -2154,6 +2155,7 @@ const Prall={el:null,
 addEventListener('resize',()=>Prall.platz());addEventListener('scroll',()=>Prall.platz(),true);
 function recShot(t,h){let img=null;try{const c=document.createElement('canvas');c.width=c.height=128;const s=Math.max(60,Math.sqrt(Cam.cal.area)*.35);c.getContext('2d').drawImage(work,t.img[0]-s/2,t.img[1]-s/2,s,s,0,0,128,128);img=c.toDataURL('image/jpeg',.7)}catch{}// vom Kamera-Handy kommt kein Bild mit
   if(!Number.isFinite(t.x)||!Number.isFinite(t.y))return null;const id=uid();
+  if(window.KiTraining?.on())return KiTraining.gelesen({id,t:Date.now(),read:lab(h)});   // Training: nichts davon in die Lernaufnahmen, sonst verschöbe es das Lesen im Spiel
   REC.push({id,t:Date.now(),x:+t.x.toFixed(1),y:+t.y.toFixed(1),lab:lab(h),read:lab(h),true:null,status:'ohne',...(t.plen>0?{plen:+(+t.plen).toFixed(1)}:{}),img});recSave();return id}
 // Rückmeldung zum Pfeil: read gelesen, true wahr laut Spieler, status 'ohne' (keine Rückmeldung), 'bestaetigt' oder 'korrigiert'
 function recMark(id,w){const r=id!=null&&REC.find(q=>q.id===id);if(!r)return;const l=lab(w);r.true=l;if(l===r.lab){r.status='bestaetigt';delete r.fix}else{r.status='korrigiert';r.fix=l}recSave()}
@@ -2175,7 +2177,7 @@ function malMini(c){const w=Math.min(480,work.width),h=Math.round(work.height*w/
 /* Neue Version da? Handy-Browser halten die Seite sonst bis zu 10 Minuten im Cache */
 const BUILD=document.querySelector('meta[name=build]')?.content||'';let updWait=null;
 async function checkUpdate(){try{if(!BUILD||!navigator.onLine)return;const t=await(await fetch('./?nc='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-2047'}})).text(),b=(t.match(/<meta name="build" content="(\w+)">/)||[])[1];
-  if(!b||b===BUILD)return;if(view==='camera'||view==='einwerfen'||view==='bull'||Cam.stream&&!Cam.on||window.CamLink?.hold?.()){updWait=b;return}if(view==='game'&&G&&G.over===null){if(updWait!==b){updWait=b;toast('Neue Version da. Lädt nach dem Spiel.')}return}
+  if(!b||b===BUILD)return;if(view==='camera'||view==='einwerfen'||view==='bull'||window.KiTraining?.laeuft()||Cam.stream&&!Cam.on||window.CamLink?.hold?.()){updWait=b;return}if(view==='game'&&G&&G.over===null){if(updWait!==b){updWait=b;toast('Neue Version da. Lädt nach dem Spiel.')}return}
   if(sessionStorage.getItem('180.upd')===b)return;sessionStorage.setItem('180.upd',b);location.replace(location.pathname+'?b='+b)}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setTimeout(checkUpdate,4000);setInterval(checkUpdate,120000);
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&Cam.lost&&!Cam.stream&&view==='game')Cam.revive();if(!document.hidden&&Cam.stream){video.play().catch(()=>{});try{Cam.lock=await navigator.wakeLock?.request('screen')}catch{}}});
@@ -2348,6 +2350,7 @@ window.Start?.einbau();go(P.length?'home':'onboard');
 <script src="js/dienst.js?v=261229140343"></script>
 <script src="js/sammel.js?v=261229140343"></script>
 <script src="js/einwerfen.js?v=261229140343"></script>
+<script src="js/kitraining.js?v=261229140343"></script>
 <script src="js/ton.js?v=261229140343"></script>
 <script src="js/nah.js?v=261229140343"></script>
 <script src="js/quote.js?v=261229140343"></script>

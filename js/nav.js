@@ -113,7 +113,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();els
 
 /* ---------- Bildschirm bleibt im Spiel an (auch ohne Kamera) ---------- */
 let lock=null,want=false;
-async function wakeSync(){want=(view==='game'&&running()||view==='einwerfen'||view==='bull')&&!document.hidden;
+async function wakeSync(){want=(view==='game'&&running()||view==='einwerfen'||view==='bull'||!!window.KiTraining?.laeuft())&&!document.hidden;
   try{if(want&&!lock&&navigator.wakeLock){lock=await navigator.wakeLock.request('screen');lock.addEventListener?.('release',()=>{lock=null});if(!want){lock.release();lock=null}}
     else if(!want&&lock){const l=lock;lock=null;await l.release()}}catch{lock=null}}
 
