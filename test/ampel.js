@@ -22,7 +22,8 @@ let bad=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FAIL ')+t);if(!c)bad++},n
   await nap(900);await pic('leg');ok(/Max.*1.*:.*0.*Tom/i.test(await da()),'Spielstand stimmt schon: '+await da());ok(await E(()=>/Tom wirft an/i.test(document.querySelector('#legBild .lb-a').innerText)),'richtiger Spieler wirft an');
   ok(await E(()=>/mit 4 Pfeilen/i.test(document.getElementById('legBild').innerText)),'Pfeile gezählt');
   await E(()=>next());await nap(300);ok(await E(()=>document.querySelectorAll('#legBild').length===1&&cur().name==='Tom'),'nach dem Ziehen bleibt derselbe Balken stehen, Tom ist dran');
-  await nap(5200);const nochDa=await da();ok(!nochDa,'danach ist er weg und kommt nicht noch einmal'+(nochDa?' '+JSON.stringify([nochDa,await E(()=>[__balken,'stand höchstens',__steht,'jetzt',document.getElementById('legBild')?.className])]):''));
+  // Auf langsamen Rechnern steht die Seite bis zu gut einer Sekunde am Stück, dann kommt auch die Uhr des Balkens später. Deshalb: warten, bis er geht, danach darf kein zweiter kommen
+  await nap(3500);await bis(()=>!document.getElementById('legBild'),6000);await nap(1700);const w=await E(()=>[!document.getElementById('legBild'),__balken,'stand höchstens '+__steht]);ok(w[0]&&w[1].length===1,'danach ist er weg und kommt nicht noch einmal '+JSON.stringify(w));
   await E(()=>undo());await nap(1200);ok(!await da(),'Rückgängig zeigt ihn nicht erneut');
   // Korrektur: aus dem Siegpfeil wird eine 20
   await spiel({});await wirf([20,3],[1,1],[20,2]);await nap(200);await E(()=>{sel=2});await wirf([20,1]);await nap(1500);ok(!await da(),'korrigierter Siegpfeil: kein Balken');
