@@ -57,6 +57,8 @@ const NETZ=`(()=>{__netzNeu();const f=()=>({createClient:()=>({auth:{getSession:
   const nachBot=async()=>{if(!m.bot||m.over)return true;if(!await until(p,()=>G.over!==null||G.cur===0&&!G.turn.length&&!botTimer||G.cur===0,60000)){await melde('Bot hängt');return false}
     const s=await st();if(s.over!==null){m.over=1;return true}m.rem=s.rem.slice();m.legs=s.legs.slice();m.leg=s.legs[0]+s.legs[1];m.cur=0;return true};
   const ziel=()=>{const j=run(m.rem[m.cur],m.turn),f=j.rem,r=R();if(r<.75){if(f<=40&&f%2===0)return{n:f/2,m:2};if(f<=40)return{n:1,m:1};if(f<=60)return{n:f-40,m:1};return{n:[20,19,18][ri(3)],m:R()<.4?3:1}}return{n:1+ri(20),m:1+ri(3)}};
+  // Hat sich vorher ungeklärt etwas bewegt, zählt die App im Zweifel beide, aber nie still. Der Spieler nimmt den zweiten zurück
+  let rueck=0;const nimmZurueck=async()=>{const z=await p.evaluate(()=>[G.turn.length,G.turn.at(-1)?.src,$('toast').textContent]);if(z[0]===m.turn.length+1&&z[1]==='cam'&&/zweimal gezählt|Zu viel/.test(z[2])){rueck++;log('nimmt den doppelten zurück');await p.click('#bUndo');await sleep(400)}};
   const klick=async d=>{await until(p,()=>!document.getElementById('nah')&&!document.getElementById('cheer'),8000);const auf=p.locator('#fixSheet [data-fx=board]');if(await auf.count()){if(await p.locator('#legBild').count())await melde('Leg-Balken verdeckt die Korrektur');await auf.click()}if(!await until(p,()=>$('board')?.getBoundingClientRect().width>50,3000)){await melde('Scheibe zum Antippen fehlt');throw 0}const B=await p.locator('#board').boundingBox(),[x,y]=at(d.n,d.m);await p.mouse.click(B.x+B.width*(x+226)/452,B.y+B.height*(226-y)/452)};
   const frei=(d)=>{for(let i=0;i<30;i++){const q=at(d.n,d.m,(R()-.5)*10);if(brett.every(b=>Math.hypot(b[0]-q[0],b[1]-q[1])>14))return q}return at(d.n,d.m)};
   const steck=async d=>{const q=frei(d);await zeig([...brett,q])};
@@ -65,7 +67,7 @@ const NETZ=`(()=>{__netzNeu();const f=()=>({createClient:()=>({auth:{getSession:
     if(R()<.5){await sleep(900);if(await p.locator('#prallFrage').count()){falsch++;log('falsche Frage')}}m.turn.push(d);await sleep(250);const s=await st();if(s.turn[v]!==lab(d)&&s.turn.length===v+1){log(`Kamera las ${s.turn[v]} statt ${lab(d)}`);lese++;m.turn[v]=await p.evaluate(i=>({n:G.turn[i].n,m:G.turn[i].m}),v)}n++;return soll('nach dem Wurf')};
   let lese=0,knapp=0,prall=0,gefragt=0,falsch=0;
   const zieh=async(ms=9000)=>{log('zieht');const g=await p.evaluate(()=>G.log.length+'|'+G.leg);await zeig([]);return until(p,g=>G.over!==null||G.log.length+'|'+G.leg!==g,ms,g)};
-  const schild=async(was)=>{const ok=await until(p,()=>['gruen'].includes($('camPill').dataset.f)&&!document.querySelector('#camAlarm:not(.gut)'),12000);if(!ok)await melde('Kamera-Schild nach '+was+' nicht grün')};
+  const schild=async(was)=>{const ok=await until(p,()=>($('camPill').dataset.f==='gruen'||judge().done&&/ziehen/.test($('camPill').textContent))&&!document.querySelector('#camAlarm:not(.gut)'),12000);if(!ok)await melde('Kamera-Schild nach '+was+' nicht grün')};
   /* ---------- Zwischenfälle ---------- */
   const E={
     async korrektur(){if(!m.turn.length)return;const i=ri(m.turn.length),d={n:1+ri(20),m:1+ri(3)};log(`korrigiert Pfeil ${i+1} auf ${lab(d)}`);await p.click(`#turn [data-i="${i}"]`);await klick(d);m.turn[i]=d;m.turn.length=run(m.rem[m.cur],m.turn).u;return soll('nach Korrektur')},
@@ -76,14 +78,14 @@ const NETZ=`(()=>{__netzNeu();const f=()=>({createClient:()=>({auth:{getSession:
     async kameraWeg(){log('Kamera fällt aus');await k.evaluate(()=>Cam.stream.getVideoTracks()[0].dispatchEvent(new Event('ended')));if(!await until(p,()=>$('camPill').dataset.f==='rot'&&!!document.getElementById('camAlarm'),9000)){await melde('Ausfall wird nicht gemeldet');return false}
       const tipp=!run(m.rem[m.cur],m.turn).done&&R()<.5;if(tipp){const d=ziel();log(`trägt ${lab(d)} von Hand ein`);await klick(d);m.turn.push(d);brett=[...brett,frei(d)];await zeig(brett);if(!await soll('von Hand'))return false}
       log('startet die Kamera neu');await p.click('#camAlarm button[data-act]:not(.x)');if(!await until(k,()=>Cam.on,15000)){await melde('Kamera startet nicht');return false}
-      await sleep(1500);await schild('Neustart');return soll('nach dem Neustart')},
+      await sleep(1500);if(tipp)await nimmZurueck();await schild('Neustart');return soll('nach dem Neustart')},
     // Kamera weg, die Aufnahme wird von Hand zu Ende gebracht, der Nächste ist schon dran, erst dann läuft sie wieder
     async kameraLange(){if(m.bot||run(m.rem[m.cur],m.turn).done)return true;log('Kamera fällt länger aus');await k.evaluate(()=>Cam.stream.getVideoTracks()[0].dispatchEvent(new Event('ended')));if(!await until(p,()=>$('camPill').dataset.f==='rot'&&!!document.getElementById('camAlarm'),9000)){await melde('Ausfall wird nicht gemeldet');return false}
       while(!run(m.rem[m.cur],m.turn).done){const d=ziel();log(`trägt ${lab(d)} von Hand ein`);await klick(d);m.turn.push(d);if(!await soll('von Hand'))return false}
       if(run(m.rem[m.cur],m.turn).win)await sleep(6000);await p.click('#bNext');wechsel();log('Weiter von Hand');await zeig([]);if(m.over){await k.evaluate(()=>0);await p.evaluate(()=>0)}
       else if(R()<.6){const d=ziel(),q=frei(d);log(`trägt ${lab(d)} für den Nächsten ein`);await klick(d);m.turn.push(d);await zeig([q]);if(!await soll('von Hand, Nächster'))return false}
       log('startet die Kamera neu');if(ZWEI)await k.evaluate(()=>ACT.clDRestart());else await p.evaluate(()=>Cam.revive());if(!await until(k,()=>Cam.on,15000)){await melde('Kamera startet nicht');return false}
-      await sleep(4000);if(m.over)return false;await schild('langem Ausfall');return soll('nach langem Ausfall')},
+      await sleep(4000);if(m.over)return false;await nimmZurueck();await schild('langem Ausfall');return soll('nach langem Ausfall')},
     // Wie eben, aber die alten Pfeile stecken noch, wenn die Kamera wieder läuft. Sie gehören nicht dem Nächsten
     async kameraSteckt(){if(m.bot||run(m.rem[m.cur],m.turn).done)return true;log('Kamera fällt aus, Pfeile bleiben stecken');await k.evaluate(()=>Cam.stream.getVideoTracks()[0].dispatchEvent(new Event('ended')));if(!await until(p,()=>$('camPill').dataset.f==='rot'&&!!document.getElementById('camAlarm'),9000)){await melde('Ausfall wird nicht gemeldet');return false}
       while(!run(m.rem[m.cur],m.turn).done){const d=ziel();log(`trägt ${lab(d)} von Hand ein`);await klick(d);m.turn.push(d);await zeig([...brett,frei(d)]);if(!await soll('von Hand'))return false}
@@ -101,7 +103,17 @@ const NETZ=`(()=>{__netzNeu();const f=()=>({createClient:()=>({auth:{getSession:
     async funkloch(){if(!ZWEI)return true;const ms=1500+ri(9000);log(`Funkloch ${ms} ms`);await k.evaluate(()=>CamLink.devState.link.drop(true));setTimeout(()=>k.evaluate(()=>CamLink.devState.link.drop(false)).catch(()=>{}),ms);
       if(!run(m.rem[m.cur],m.turn).done){const d=ziel();log(`wirft ${lab(d)} im Funkloch`);const v=m.turn.length;await steck(d);if(!await until(p,v=>G.turn.length>v||G.over!==null,ms+14000,v)){await melde('Pfeil aus dem Funkloch fehlt');return false}m.turn.push(d);await sleep(250);const g=await st();if(g.turn[v]!==lab(d)&&g.turn.length===v+1){log(`Kamera las ${g.turn[v]} statt ${lab(d)}`);lese++;m.turn[v]=await p.evaluate(i=>({n:G.turn[i].n,m:G.turn[i].m}),v)}return soll('nach dem Funkloch')}await sleep(ms+500);return true},
     async kameraNeu(){if(!ZWEI)return true;log('lädt das Kamera-Handy neu');await k.reload();await zeig(brett);const h=brett.length>0;await einrichten();await bereit(20000);if(h)m.gezogen=true;return true},
-    async tippDoppelt(){if(run(m.rem[m.cur],m.turn).done)return true;const d=ziel(),q=frei(d);log(`tippt ${lab(d)} und die Kamera sieht ihn auch`);const v=m.turn.length;await klick(d);await zeig([...brett,q]);m.turn.push(d);await sleep(3000);return soll('Antippen und Kamera')}};
+    // Umgekehrt: Erst wird getippt, dann fliegt einer ins selbe Feld. Das ist ein neuer Pfeil, beide zählen
+    async tippFrueh(){const d=ziel();if(m.turn.length>1||run(m.rem[m.cur],[...m.turn,d]).done)return true;const q=frei(d);log(`tippt ${lab(d)}, dann trifft noch eine`);await klick(d);await sleep(300);const v=m.turn.push(d);await zeig([...brett,q]);
+      if(!await until(p,v=>G.turn.length>v||G.over!==null,9000,v)){await melde('Pfeil nach dem Antippen fehlt');return false}m.log=1;await sleep(300);const g=await p.evaluate(v=>G.turn[v]&&{n:G.turn[v].n,m:G.turn[v].m},v);if(g&&lab(g)!==lab(d)){log(`Kamera las ${lab(g)} statt ${lab(d)}`);lese++}m.turn.push(g||d);return soll('Getippt, dann trifft noch einer')},
+    async tippDoppelt(){if(run(m.rem[m.cur],m.turn).done)return true;const d=ziel(),q=frei(d);log(`tippt ${lab(d)} und die Kamera sieht ihn auch`);const v=m.turn.length;
+      // Wie im Spiel: Erst steckt er, dann tippt jemand, noch bevor die Kamera ihn gezählt hat. Trifft nach dem Tippen einer, ist das ein neuer Pfeil und zählt eigens
+      await zeig([...brett,q]);await sleep(250);
+      m.turn.push(d);
+      // In einem Zug nachsehen und eintragen: Hat die Kamera schon gezählt, tippt niemand mehr
+      if(!await p.evaluate(([v,a])=>G.turn.length===v&&(throwDart(hitAt(a[0],a[1]),'tap'),true),[v,at(d.n,d.m)]))return soll('Kamera war schneller als der Finger');await sleep(3000);
+      // Erster Pfeil im Spiel und davor hat sich ungeklärt etwas bewegt: Im Zweifel zählt die App beide, aber nie still. Der Spieler nimmt den zweiten zurück
+      if(!m.log&&v===0){const z=await p.evaluate(()=>[G.turn.length,$('toast').textContent]);if(z[0]===2&&/zweimal gezählt|Zu viel/.test(z[1])){rueck++;m.log=1;log('nimmt den doppelten zurück');await p.click('#bUndo');await sleep(400)}}m.log=1;return soll('Antippen und Kamera')}};
   const ende=Date.now()+MIN*60000;await neuesSpiel();process.on('unhandledRejection',()=>{});let spiele=1;
   while(Date.now()<ende&&fehl<6){try{
     if(m.over){if(!await until(p,()=>G.over!==null,12000))await melde('Sieg nicht gewertet');await sleep(1200);await neuesSpiel();spiele++;continue}
@@ -129,4 +141,4 @@ const NETZ=`(()=>{__netzNeu();const f=()=>({createClient:()=>({auth:{getSession:
     else{if(!await zieh()){await melde('Ziehen schaltet nicht weiter');await neuesSpiel();continue}wechsel()}
     if(!m.over&&!m.bot)if(!await soll('nach dem Wechsel'))await neuesSpiel()
     }catch(e){if(e)await melde('Abbruch '+String(e.message||e).slice(0,160));await neuesSpiel()}}
-  console.log(`${spiele} Spiele, ${n} Kamera-Pfeile, ${lese} anders gelesen, ${knapp} am Draht, ${gefragt} von ${prall} Abprallern gefragt, ${falsch} falsche Fragen, ${fehl} Fehler, ${err.length} Seitenfehler`);await br.close();process.exit(fehl||err.length?1:0)})().catch(e=>{console.error(e);process.exit(2)});
+  console.log(`${spiele} Spiele, ${n} Kamera-Pfeile, ${lese} anders gelesen, ${knapp} am Draht, ${gefragt} von ${prall} Abprallern gefragt, ${falsch} falsche Fragen, ${rueck} doppelt mit Hinweis, ${fehl} Fehler, ${err.length} Seitenfehler`);await br.close();process.exit(fehl||err.length?1:0)})().catch(e=>{console.error(e);process.exit(2)});
