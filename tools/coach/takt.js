@@ -1,0 +1,28 @@
+// Misst, ob der bewegte Coach der Kamera Zeit nimmt: gleiche künstliche Kamera, gleiche Würfe im Doppel-Fokus, drei Fassungen im Wechsel
+// (aus = ohne Coach, ruhig = Coach ohne die Bilder aus avatar/coach/lebt, lebt = bewegt). Für Vergleiche auf demselben Rechner, keine Zeiten eines echten Geräts.
+// Aufruf: python3 -m http.server 8104 &  dann  node tools/coach/takt.js [url] [Durchgänge] [Bremse, z. B. 4 = viermal langsamer] [Breite] [Höhe]
+let pw;try{pw=require('playwright')}catch{pw=require('/opt/node22/lib/node_modules/playwright')}
+const fs=require('fs'),path=require('path'),T=path.join(__dirname,'../../test'),[URL='http://localhost:8104/',RUNDEN=3,BREMSE=1,BR=1180,HO=820]=process.argv.slice(2);
+const cg=fs.readFileSync(path.join(T,'camgame.js'),'utf8'),a=cg.indexOf('const src='),z=cg.indexOf('let fails=0;');
+const{scene,scenes,at,truth,MOCK}=new Function('require','__dirname','fs','path',cg.slice(a,z)+';return{scene,scenes,at,truth,MOCK}')(require,T,fs,path);
+const q=(l,p)=>{l=[...l].sort((a,b)=>a-b);return l.length?Math.round(l[Math.min(l.length-1,Math.floor(p*l.length))]*10)/10:null},M={};
+(async()=>{const b=await pw.chromium.launch();
+for(let r=0;r<+RUNDEN;r++)for(const art of [['aus','ruhig','lebt'],['lebt','aus','ruhig'],['ruhig','lebt','aus']][r%3]){const c=await b.newContext({viewport:{width:+BR,height:+HO}});
+  await c.route('**/__f/*',r=>r.fulfill({status:200,body:scenes[decodeURIComponent(r.request().url().split('/__f/')[1])],contentType:'application/octet-stream'}));if(art==='ruhig')await c.route('**/lebt/*.webp',r=>r.abort());await c.addInitScript(MOCK);
+  await c.addInitScript(([t,coach])=>{localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,shop:1,train:1,pad:1,prof:1}));localStorage.setItem('180.cal',JSON.stringify({w:960,h:540,pts:t}));localStorage.setItem('180.settings',JSON.stringify({voice:false,sfx:false,cheer:false,coach}))},[truth,art==='aus'?'aus':'an']);
+  const p=await c.newPage();p.setDefaultTimeout(90000);p.on('pageerror',e=>console.log('Fehler',e.message));p.on('dialog',d=>d.accept());await p.goto(URL);await p.waitForFunction(()=>document.getElementById('eName'));await p.evaluate(()=>{$('eName').value='Test';ACT.esave()});
+  const show=k=>p.evaluate(k=>__cam.show(k),k);const leer=scene([]);
+  await p.evaluate(()=>go('train'));if(art==='lebt')await p.waitForFunction(()=>TrainerLebt.FIG.hinnerk?.da);
+  await show(leer);await p.evaluate(()=>{camFrom='home';go('camera')});await p.waitForTimeout(300);await p.click('[data-act=camOn]');await p.waitForTimeout(1500);await p.evaluate(t=>{Cam.pts=t.map(q=>q.slice())},truth);await p.click('[data-act=camOk]');await p.waitForTimeout(300);
+  await p.evaluate(()=>{const q=me();startGame('dfocus',{n:20},[{kind:'p',pid:q.id,name:q.name}]);window.__m={f:[],g:[],w:[],l:[],n:[],w0:[],w1:[],w2:[]};const w=Cam.w,f=w.feed;let v=0;w.feed=function(){const t=performance.now();if(v)__m.g.push(t-v);v=t;const r=f.apply(this,arguments);__m.f.push(performance.now()-t);return r};
+    const _t=throwDart;throwDart=function(d,s){const t=performance.now();if(s==='cam'&&window.__ab){__m.w.push(t-__ab);__m['w'+Math.min(2,G.turn.length)].push(t-__ab);__ab=0}const r=_t.apply(this,arguments);if(s==='cam')__m.n.push(performance.now()-t);return r};new PerformanceObserver(l=>l.getEntries().forEach(e=>__m.l.push(e.duration))).observe({entryTypes:['longtask']})});
+  if(+BREMSE>1)await(await c.newCDPSession(p)).send('Emulation.setCPUThrottlingRate',{rate:+BREMSE});
+  await p.waitForFunction(()=>Cam.on&&Cam.st==='ready');let fehl=0;
+  for(const ziel of[[at(20,2,-4),at(20,2,4),at(20,1)],[at(20,1),at(20,2,-4),at(20,2,4)],[at(5,1),at(1,1),at(20,2)]]){const da=[];for(const d of ziel){da.push(d);const k=scene(da);const n=await p.evaluate(()=>G.turn.length);
+      await p.evaluate(async k=>{window.__ab=performance.now();await __cam.show(k)},k);await p.waitForFunction(n=>G.turn.length>n,n,{timeout:25000}).catch(()=>fehl++);await p.waitForTimeout(da.length<3?500:900)}
+    const v=await p.evaluate(()=>G.ps[0].vis);await show(leer);await p.waitForFunction(v=>G.ps[0].vis>v,v,{timeout:25000}).catch(()=>fehl++);await p.waitForFunction(()=>Cam.st==='ready',null,{timeout:25000}).catch(()=>{});await p.waitForTimeout(400)}
+  const m=await p.evaluate(()=>({...__m,jub:!!document.querySelector('.tl'),lang:TrainerLebt.langsam()?1:0,mitte:[...TrainerLebt.Dz].sort((a,b)=>a-b)[TrainerLebt.Dz.length>>1]}));if((art==='lebt')!==m.jub)console.log('Achtung, falsche Fassung',art);const s=M[art]||={f:[],g:[],w:[],l:[],n:[],w0:[],w1:[],w2:[],lang:[],mitte:[],fehl:0};s.lang.push(m.lang);s.mitte.push(Math.round(m.mitte));for(const k of['f','g','w','l','n','w0','w1','w2'])s[k].push(...m[k]);s.fehl+=fehl;await c.close()}
+await b.close();console.log(`Bremse ${BREMSE}, ${BR}x${HO}, Millisekunden (Mitte / 95 von 100)`);
+for(const k of['aus','ruhig','lebt']){const s=M[k];console.log(k.padEnd(6),`Bild auswerten ${q(s.f,.5)} / ${q(s.f,.95)}  Abstand der Bilder ${q(s.g,.5)} / ${q(s.g,.95)}  Pfeil steckt bis gezählt ${q(s.w,.5)} / ${q(s.w,.95)} (${s.w.length} Pfeile)  Anzeige nach dem Pfeil ${q(s.n,.5)} / ${q(s.n,.95)}  lange Blöcke ${s.l.length}, zusammen ${Math.round(s.l.reduce((a,b)=>a+b,0))}  nicht erkannt ${s.fehl}  Kamera-Durchgang je Lauf ${s.mitte.join(' ')} ms, als langsam erkannt ${s.lang.join(' ')}\n       Pfeil 1, 2, 3 einzeln: ${['w0','w1','w2'].map(k=>q(s[k],.5)+' / '+q(s[k],.9)).join('   ')}   alle: ${[...s.w].sort((a,b)=>a-b).map(Math.round).join(' ')}`)}
+console.log('ROH '+JSON.stringify({b:+BREMSE,...Object.fromEntries(Object.entries(M).map(([k,s])=>[k,{w:s.w.map(Math.round),f:[q(s.f,.5),q(s.f,.95)],n:s.n.map(Math.round),fehl:s.fehl,lang:s.lang,mitte:s.mitte}]))}))
+})().catch(e=>{console.log(e);process.exit(1)});

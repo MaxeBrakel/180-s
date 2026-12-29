@@ -102,7 +102,9 @@ function lkInhalt(L){const eins=L.length===1,gleich=L.every(e=>e.m===L[0].m);
 function lkPlatz(L,zeigen){const f=document.querySelector('.fa-erg'),b=f?.querySelector('.sp-los');if(!b)return null;const quer=innerHeight<=480,n=L.length;
   f.classList.remove('lk-eng');f.classList.toggle('lk-quer',quer&&zeigen);
   const B=b.getBoundingClientRect(),unten=()=>Math.max(...[...f.querySelectorAll('.hero,.ab')].map(e=>e.getBoundingClientRect().bottom))+scrollY,li=f.getBoundingClientRect().left+parseFloat(getComputedStyle(f).paddingLeft),re=2*(B.left+B.width/2)-li;
-  if(quer){const h=f.querySelector('.hero').getBoundingClientRect().bottom+scrollY,k=b.querySelector('.btn-acc').getBoundingClientRect(),a=f.querySelector('.ab')?.getBoundingClientRect(),r=Math.min(k.left,a?.left??1e4)-12;return{li,br:r-li,frei:B.bottom-h-6,bis:B.bottom-4,n}}
+  if(quer){const h=f.querySelector('.hero,.tr-ek').getBoundingClientRect().bottom+scrollY,k=b.querySelector('.btn-acc').getBoundingClientRect(),a=f.querySelector('.ab')?.getBoundingClientRect();
+    // Beim Coach steht die Leiste rechts daneben (css/trainer.css): Die Karte kommt links unten, über der Bühne
+    const seit=B.left>innerWidth/2,u=seit?$('nav').getBoundingClientRect().top:B.bottom,r=seit?B.left-12:Math.min(k.left,a?.left??1e4)-12;return{li,br:r-li,frei:u-h-6,bis:u-4,n}}
   if(B.top-unten()<(n>1?132:122)){f.classList.add('lk-eng');   // Ein langer Siegername bleibt dann in einer Zeile, sonst fehlt der Platz wieder
     const h=f.querySelector('.hero h1');h.style.removeProperty('font-size');for(let g=parseFloat(getComputedStyle(h).fontSize);h.scrollWidth>h.clientWidth&&g>18;)h.style.setProperty('font-size',(g-=1)+'px','important')}return{li,br:re-li,frei:B.top-unten(),bis:B.top,n}}
 function lkSetz(L){const o=LV.el&&lkPlatz(L,true);if(!o)return;const s=LV.el.style,h=Math.min(o.frei-(o.frei>120?26:21),o.n===1?Math.min(136,o.br*.345):o.br>=560?124:o.n===2&&o.frei>=150?150:124);

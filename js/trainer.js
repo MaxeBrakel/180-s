@@ -18,10 +18,10 @@ const schalter=()=>`<div class="tr-sw" role="group" aria-label="Coach"><span>Coa
 /* Eigene Doppel im Spiel, nicht nur dieses eine. Unter 40 Versuchen sagt die Zahl noch nichts */
 function quote(p){const m=coachAnalyse(p).m,n=Math.round(m.dbA);if(n<40)return`Noch ${40-n} ${40-n===1?'Pfeil':'Pfeile'} auf Doppel im Spiel, dann kenne ich deine Quote.`;
   const z=Math.round(m.db*10);return z?`Im Spiel triffst du Doppel mit etwa ${z} von 10 Pfeilen.`:'Im Spiel triffst du Doppel mit weniger als 1 von 10 Pfeilen.'}
-function begruessung(p){const pl=coachPlan(p),H=Schritt.heute(p),n=H.n,T=TYP[typ()],[zx,zy]=n===25?[0,0]:ort(166,W(n)),f=270/452;
-  // Die Scheibe liegt so, dass sein Finger auf das Zielfeld zeigt
-  const st=`--sx:${(T.x*300-zx*f-135).toFixed(1)};--sy:${(138+T.y*300-zy*f-135).toFixed(1)}`,an=stufe()==='an',satz=H.satz||`Heute ${n===25?'das Bull':'die '+feld(n)}.<br>30 Pfeile.`;
-  return`<section class="tr-start"><div class="tr-b tr-gruss"><div class="tr-f" style="${st}"><svg class="tr-sb" viewBox="-226 -226 452 452" aria-hidden="true">${boardSvg(boardTheme())}${H.ziel?ziel(n):''}</svg><img src="${bild('gruss')}" alt="" draggable="false"></div>
+function begruessung(p){const pl=coachPlan(p),H=Schritt.heute(p),n=H.n,T=TYP[typ()],[zx,zy]=n===25?[0,0]:ort(166,W(n));
+  // Die Scheibe liegt so, dass sein Finger auf das Zielfeld zeigt. Sie wird kleiner, wenn sonst die Sprechblase die Zahlen oben verdeckt (css)
+  const st=`--fx:${(T.x*300).toFixed(1)};--fy:${(138+T.y*300).toFixed(1)};--zx:${(zx/452+.5).toFixed(4)};--zy:${(zy/452+.5).toFixed(4)}`,an=stufe()==='an',satz=H.satz||`Heute ${n===25?'das Bull':'die '+feld(n)}.<br>30 Pfeile.`;
+  return`<section class="tr-start"><div class="tr-b tr-gruss${stufe()==='an'?'':' stumm'}"><div class="tr-f" style="${st}"><svg class="tr-sb" viewBox="-226 -226 452 452" aria-hidden="true">${boardSvg(boardTheme())}${H.ziel?ziel(n):''}</svg><img src="${bild('gruss')}" alt="" draggable="false"></div>
     ${an?`<div class="tr-blase"><b>${satz}</b></div>`:''}<button class="tr-name" data-act="trainerTyp" aria-label="Dein Coach ist ${T.n}. Wechseln"><b>${T.n}</b><span>wechseln</span></button></div>
     <div class="tr-neben">${an?`<p>${H.seite?esc(H.seite):quote(p)}</p>`:`<p><b>${satz.replace('<br>',' ').replace('Heute das ','').replace('Heute die ','')}</b></p>`}<button class="btn-acc tr-los" data-act="csgo" data-m="${esc(H.m)}" data-n="${esc(H.o.n)}" data-v="${esc(H.o.v)}">Los</button><!--plan--></div></section>`}
 const _vt=vTrain;
@@ -119,6 +119,6 @@ ACT.trZeig=el=>{$('app').innerHTML=vormachen(el.dataset.v);document.body.dataset
 let zu=false;const _go=go;go=function(v){if(v==='summary'&&view==='summary'&&G&&!zu&&document.querySelector('.tr-film'))return drawTop();return _go.apply(this,arguments)};
 ACT.trNoch=spiele;ACT.trWeg=()=>{zu=true;try{go('summary')}finally{zu=false}};
 
-window.Trainer={stufe,typ,quote,rede,LAUF};
+window.Trainer={stufe,typ,quote,rede,LAUF,ziel,ort,winkel:W,mitCoach};
 if(typeof view!=='undefined'&&(view==='train'||view==='game'&&G))view==='train'?go('train'):updPlay();
 })();
