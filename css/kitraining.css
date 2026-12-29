@@ -24,7 +24,6 @@
 #app .kt-s .neu{background:var(--k-mint);color:var(--k-tinte)}.kt-s .neu small{color:var(--bt2)}#app .kt-s .on{border-color:var(--k-gelb)}
 .kt-f{margin:0;text-align:center;font:400 clamp(28px,4.6svh,44px)/1 var(--f-disp);color:#fff}
 .kt-hilfe{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--b-red);color:#fff}.kt-hilfe div{display:grid;gap:2px;flex:1;min-width:0}.kt-hilfe b{font:400 22px/1.1 var(--f-disp)}.kt-hilfe span{font-size:15px;line-height:1.3}
-.kt-hilfe.gelb{background:var(--k-gelb);color:var(--k-tinte)}
 #app .kt-hilfe button{flex:none;min-height:52px;background:#fff;color:var(--k-tinte);border:0;border-radius:14px}
 .kt-b{flex:1 1 0;min-height:0;display:grid;place-items:center;container-type:size}.kt-b svg{width:min(100cqw,100cqh);height:min(100cqw,100cqh);display:block;border-radius:50%}.kt-b.wahl svg{box-shadow:0 0 0 4px var(--k-gelb);cursor:pointer}
 .kt-tipp{display:flex;align-items:center;justify-content:center;gap:12px;min-height:44px;margin:-4px 0;text-align:center;font-weight:600;line-height:1.2;color:var(--b-sisal)}

@@ -28,20 +28,16 @@ function lage(){
 function li(){const m=M();if(!(m?.room&&!Cam.stream))return Cam.licht();const s=m.st;return s?.licht||(s?.dunkel==null?null:[s.dunkel?2:0,s.dunkel?.2:1])}
 const DUNKEL=l=>({...(l[0]>1?z('gelb','zu dunkel','Zu dunkel für die Kamera','Mach mehr Licht an, am besten eine Lampe schräg von vorn.',0,['lichtHilfe','So geht’s'])
   :z('gelb','etwas dunkel','Etwas dunkel','Eine Lampe auf die Scheibe hilft, vor allem bei dunklen Pfeilen.',0,['lichtHilfe','So geht’s'])),pegel:l[1]});
-// Wenig Licht rauscht, das Bild sieht dann schnell unruhig aus. Erst nur der Hinweis zum Licht. Hält es an, zählt die Kamera nichts, und das muss dastehen
-let mvS=0;const UNRUHIG=9000;
-function sicht(w,dran,akt,akku,l){const dunkel=l?.[0]>0;mvS=dran&&w==='move'?mvS||Date.now():0;
+function sicht(w,dran,akt,akku,l){const dunkel=l?.[0]>0;
   if(w==='shift')return z('gelb','verrutscht','Stell das Handy fest hin','Richte dann die Scheibe neu aus.',2500,M()?.room?undefined:akt);
   if(!dran)return akku||z('gruen','bereit');
   if(w==='blocked')return z('gelb','verdeckt','Geh kurz aus dem Bild','Dann zählt die Kamera weiter.',6000);
   if(w==='init')return z('gelb','sucht die Scheibe','Lass die Scheibe kurz frei','Es darf kein Pfeil mehr stecken.',9000,akt);
-  if(w==='move'&&dunkel&&Date.now()-mvS<UNRUHIG)return DUNKEL(l);
-  if(w==='move')return{...z('gelb','unruhig',...(dunkel?['Mach mehr Licht an','Und stell das Handy fest hin. Gerade zählt die Kamera nicht.']:['Stell das Handy fest hin','Solange es wackelt, zählt die Kamera nicht.']),UNRUHIG,dunkel?['lichtHilfe','So geht’s']:undefined),ab:mvS,dunkel};
+  if(w==='move'&&dunkel)return DUNKEL(l);   // Bei wenig Licht rauscht das Bild und sieht unruhig aus
+  if(w==='move')return z('gelb','unruhig','Stell das Handy fest hin','Solange es wackelt, zählt die Kamera nicht.',9000);
   if(w==='pull'||w==='voll')return z('gelb','Pfeile ziehen');
   return akku||(dunkel?DUNKEL(l):z('gruen','läuft'))}
-let seit=0,war='',an='',gemeldet=false,zu='',zuZ='';
-// Wie lange ist es schon so?
-const dauer=l=>Date.now()-(l.ab||seit);
+let seit=0,war='',an='',gemeldet=false,zu='';
 // Licht: Der Hinweis kommt einmal je dunkler Phase und geht nach ZEIGE von selbst, das Schild bleibt gelb. Wird es hell, sagt die Kamera das einmal.
 // Neu warnen darf sie erst, wenn es eine Weile hell war. zuD: für diese Phase erledigt, danke: der helle Bescheid steht gerade
 const DK=k=>/^gelb(zu|etwas) dunkel$/.test(k),ZEIGE=15000,RUHE=20000;let zuD=false,anD=0,hellT=0,gewarnt=false,danke=0;
@@ -50,8 +46,7 @@ function takt(){
   const l=lage(),k=l?l.f+l.kurz:'';if(k!==war){war=k;seit=Date.now()}
   schild(l);
   // Alle Pfeile geworfen und jemand steht davor: Er zieht gerade, der Balken wartet etwas länger
-  // Gelb weggetippt heißt nicht, dass Rot auch wegbleiben soll
-  const spiel=G&&view==='game'&&G.over===null,zieht=spiel&&KamZ.davor(KamZ.art(l))&&judge().done,zeig=spiel&&l&&l.t&&dauer(l)>=(zieht?Math.max(KamZ.ZIEHEN,l.warte):l.warte)&&(zu!==k||zuZ!=='hilfe'&&zustand(l)==='hilfe')&&!(zuD&&DK(k));
+  const spiel=G&&view==='game'&&G.over===null,zieht=spiel&&KamZ.davor(KamZ.art(l))&&judge().done,zeig=spiel&&l&&l.t&&Date.now()-seit>=(zieht?Math.max(KamZ.ZIEHEN,l.warte):l.warte)&&zu!==k&&!(zuD&&DK(k));
   if(l?.f==='gruen')zu='';
   // Beim Zug des Gegners ist die Ampel grün, dunkel ist es trotzdem noch. Weggetippt gilt deshalb, bis es wieder hell war
   const L=li();if(L&&!L[0]){hellT=hellT||Date.now();if(Date.now()-hellT>=RUHE)zuD=false;if(gewarnt){gewarnt=false;if(spiel&&!(zeig&&l.f==='rot'))return reicht()}}else if(L)hellT=0;
@@ -68,8 +63,7 @@ function takt(){
 const quer=matchMedia('(min-width:700px) and (min-height:560px) and (orientation:landscape)');
 function platz(e){const r=$('pRight'),k=document.querySelector('#play .pbar');if(quer.matches&&r){if(r.firstElementChild!==e)r.prepend(e)}else if(k){if(k.nextElementSibling!==e)k.after(e)}else if(!e.isConnected)document.body.append(e)}
 quer.addEventListener('change',()=>{const e=document.getElementById('camAlarm');if(e)platz(e)});
-const rat=(l,z)=>z==='achtung'&&!l.dunkel&&KamZ.davor(KamZ.art(l))?{...l,t:'Steht jemand davor?',u:'Sonst schau nach, ob das Handy noch richtig steht.',akt:null}:l;
-function balken(l){const z=zustand(l);l=rat(l,z);
+function balken(l){const z=zustand(l);if(z==='achtung'&&KamZ.davor(KamZ.art(l)))l={...l,t:'Steht jemand davor?',u:'Sonst schau nach, ob das Handy noch richtig steht.',akt:null};
   // Wo das Schild nur als Zeichen Platz hat (flache Handys), nennt der Balken den Grund selbst
   if((z==='hilfe'||z==='achtung')&&!$('camPill')?.getClientRects().length)l={...l,u:l.t+(/[?]$/.test(l.t)?' ':'. ')+l.u,t:KamZ.wort(z,KamZ.nenne(z,KamZ.art(l),steckt()))};
  let e=document.getElementById('camAlarm');if(!e){e=document.createElement('div');e.id='camAlarm';e.setAttribute('role','alert')}platz(e);
@@ -91,8 +85,8 @@ ACT.camGross=()=>{openModal('<h2>Kamerabild</h2><button class="cam-g" data-act="
 const _upd=updPlay;updPlay=function(){const r=_upd.apply(this,arguments);if(view==='game'&&$('camMini')&&!$('camMini').hidden){ort();requestAnimationFrame(ort)}return r};
 addEventListener('resize',()=>requestAnimationFrame(ort));
 // Stecken Pfeile? Gezählte dieser Aufnahme, sonst was die Kamera noch in der Scheibe weiß
-const steckt=()=>{const m=M();return!!(G&&view==='game'&&human()&&G.turn?.length||(m?.room&&!Cam.stream?m.st?.sk??m.st?.darts?.length:Cam.w?.darts))};
-const zustand=l=>KamZ.spiel(l,l&&l.f+l.kurz===war?dauer(l):0,li()?.[0],steckt());
+const steckt=()=>{const m=M();return!!(G&&view==='game'&&G.turn?.length||(m?.room&&!Cam.stream?m.st?.darts?.length:Cam.w?.darts))};
+const zustand=l=>KamZ.spiel(l,l&&l.f+l.kurz===war?Date.now()-seit:0,li()?.[0],steckt());
 function schild(l){const b=$('camPill');if(!b)return;const z=zustand(l),g=KamZ.nenne(z,KamZ.art(l),steckt());KamZ.merk(z,g);b.dataset.f=z?KamZ.Z[z].f:'';if(!z){delete b.dataset.z;$('kamKl')?.remove();return}
   b.hidden=false;const t=KamZ.wort(z,g);if(b.dataset.z!==z||b.textContent!==t||!b.querySelector('i')){b.dataset.z=z;b.innerHTML=KamZ.text(z,g)}
   // Wo die obere Leiste im Spiel keinen Platz hat (flache Handys), steht das Zeichen in der Knopfreihe
@@ -100,9 +94,9 @@ function schild(l){const b=$('camPill');if(!b)return;const z=zustand(l),g=KamZ.n
   if(k.dataset.z!==z||k.getAttribute('aria-label')!==t){k.dataset.z=z;k.innerHTML=KamZ.Z[z].i;k.setAttribute('aria-label',t)}}
 const _pill=drawPill;drawPill=function(){_pill.apply(this,arguments);schild(lage())};
 const _go=go;go=function(){const r=_go.apply(this,arguments);if(view!=='game'){document.getElementById('camAlarm')?.remove();an='';danke=0}return r};
-ACT.camZu=()=>{if(DK(an))zuD=true;else{zu=an;zuZ=document.getElementById('camAlarm')?.dataset.z||''}an='';danke=0;document.getElementById('camAlarm')?.remove()};
+ACT.camZu=()=>{if(DK(an))zuD=true;else zu=an;an='';danke=0;document.getElementById('camAlarm')?.remove()};
 // Nach dem Aufwecken dieses Handys erst einmal auf das nächste Lebenszeichen warten
 document.addEventListener('visibilitychange',()=>{const m=M();if(!document.hidden&&m)m.auf=Date.now()});
 setInterval(takt,400);
-window.CamLicht={lage,rat:()=>{const l=lage();return l&&{...rat(l,zustand(l)),z:zustand(l)}},takt,platz};
+window.CamLicht={lage,takt,platz};
 })();
