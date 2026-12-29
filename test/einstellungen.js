@@ -4,6 +4,8 @@ const{chromium}=require('playwright');const U=process.argv[2]||'http://localhost
 for(const[w,h]of[[320,568],[390,844],[844,390],[768,1024],[1180,820],[1280,800],[1440,900]]){const c=await b.newContext({viewport:{width:w,height:h},hasTouch:true,serviceWorkers:'block'});await c.route(/supabase\.co/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>ok(false,'Seitenfehler '+e.message));
   await p.addInitScript(()=>{if(localStorage.getItem('180.settings'))return;localStorage.setItem('180.settings','{"voice":false,"sfx":false,"mini":false,"cheer":false}');localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,prof:1}))});
   await p.goto(U);await p.fill('#eName','Lena');await p.click('[data-act=esave]');await p.waitForTimeout(300);await p.evaluate(()=>{go('profile');settingsModal()});await p.waitForTimeout(400);
+  // Das Fenster fährt beim Öffnen 30 Pixel nach oben. Erst messen, wenn es steht, sonst zählt auf langsamen Rechnern die Fahrt als Sprung
+  await p.evaluate(()=>Promise.all(document.querySelector('#modal [role=dialog]').getAnimations().map(a=>a.finished)));
   if(O)await p.screenshot({path:`${O}/oben-${w}.png`});
   // Vier Klappen, alle zu: Ton und Kamera stehen ohne Scrollen da. Beim Aufklappen bleibt die Zeile unter dem Finger
   const z=await p.evaluate(()=>{const s=[...document.querySelectorAll('.fa-set>details>summary')],D=document.querySelector('#modal [role=dialog]').getBoundingClientRect();return{n:s.length,zu:s.every(e=>!e.parentElement.open),frei:s.slice(0,2).every(e=>e.getBoundingClientRect().bottom<=Math.min(D.bottom,innerHeight)),y:s[0].getBoundingClientRect().top}});
