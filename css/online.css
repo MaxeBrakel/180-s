@@ -29,7 +29,7 @@
 .on-row{gap:var(--s2,8px);align-items:center}
 .on-st{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .on-clock{font-family:var(--f-disp,var(--disp));font-weight:800;font-size:22px;line-height:1;color:var(--b-sisal,var(--ink));font-variant-numeric:tabular-nums}
-.on-clock.warn{color:var(--b-red,var(--hot))}
+.on-clock.warn{color:#fff;background:var(--b-red,var(--hot));border-radius:6px;padding:4px 7px;margin:-4px -7px}
 .on-away{display:flex;flex-wrap:wrap;gap:var(--s2,8px);align-items:center;margin-top:var(--s2,8px);padding-top:var(--s2,8px);border-top:1px solid var(--b-wire,var(--line));color:var(--b-sisal,var(--ink))}
 .on-away .btn-sm{min-height:44px}
 #scores .ps.on-gone .pl,#scores .ps.on-out{opacity:.55}
