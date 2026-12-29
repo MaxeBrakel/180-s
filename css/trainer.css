@@ -15,7 +15,9 @@
 .tr-gruss{--h:clamp(304px,100svh - 392px,452px);--u:calc(var(--h)/452);height:var(--h);container-type:size}
 .tr-f{position:absolute;inset:0;--x:max(8px,(100cqw - 350*var(--u))/2)}
 .tr-f img{height:calc(300*var(--u));left:var(--x);bottom:calc(14*var(--u))}
-.tr-sb{position:absolute;width:calc(270*var(--u));height:calc(270*var(--u));left:calc(var(--x) + var(--sx)*var(--u));top:calc(var(--sy)*var(--u));filter:drop-shadow(0 8px 14px rgba(18,27,64,.35))}
+.tr-gruss .tr-sb{--bl:calc(32px + 16*var(--u) + 2.2*max(24px,32*var(--u)));--D:min(270*var(--u),(var(--fy)*var(--u) - var(--bl))/var(--zy));width:var(--D);height:var(--D);left:calc(var(--x) + var(--fx)*var(--u) - var(--zx)*var(--D));top:calc(var(--fy)*var(--u) - var(--zy)*var(--D))}
+.tr-gruss.stumm .tr-sb{--bl:0px}
+.tr-sb{position:absolute;filter:drop-shadow(0 8px 14px rgba(18,27,64,.35))}
 .tr-blase{position:absolute;left:max(14px,(100cqw - 350*var(--u))/2);right:14px;top:14px;max-width:420px;background:#fff;border-radius:20px;padding:calc(6px + 8*var(--u)) 18px}
 .tr-blase::after{content:"";position:absolute;left:calc(66*var(--u));bottom:-9px;width:26px;height:26px;background:#fff;transform:rotate(45deg);border-radius:4px;z-index:-1}
 .tr-blase b{display:block;font:400 max(24px,32*var(--u))/1.1 var(--f-disp)}
@@ -54,8 +56,8 @@
 #app .tr-ek h1{font-size:44px;line-height:1;margin:0;max-width:none}
 .tr-ek p{margin:0;font:500 16px/1.35 var(--f-body);color:var(--b-sisal-2);flex:1 1 150px}
 .tr-bild{--h:min(430px,132vw - 74px,max(284px,100svh - 390px));--u:calc(var(--h)/430);height:var(--h)}
-.tr-bild .tr-sb{width:calc(950*var(--u));height:calc(950*var(--u));left:calc(50% + (var(--sx) - 179)*var(--u));top:calc(var(--sy)*var(--u))}
-.tr-bild img{height:calc(238*var(--u));left:calc(50% - 177*var(--u));bottom:calc(12*var(--u))}
+.tr-bild .tr-sb{width:calc(950*var(--u));height:calc(950*var(--u));left:calc(var(--mi,50%) + (var(--sx) - 179)*var(--u));top:calc(var(--sy)*var(--u))}
+.tr-bild img{height:calc(238*var(--u));left:calc(var(--mi,50%) - 177*var(--u));bottom:calc(12*var(--u))}
 .tr-bild .tr-blase{left:14px;right:auto;max-width:min(420px,100% - 28px)}
 .tr-blase p{margin:4px 0 0;font:500 15px/1.35 var(--f-body);color:#33406f}
 .tr-zahl{position:absolute;right:12px;bottom:12px;padding:7px 12px;border-radius:99px;background:var(--k-tinte);color:#fff;font:600 14px/1 var(--f-body)}
@@ -92,3 +94,28 @@
 .cs-bar .sp-was b{display:block;font:400 22px/1.15 var(--f-disp)}.cs-bar .sp-was small{font:500 15px/1.35 var(--f-body);margin-top:3px}
 .cs-kn{display:grid;grid-auto-flow:column;gap:10px}#app .cs-kn button{min-height:52px;padding:0 20px;min-width:0}#app .cs-kn .btn-acc{min-width:130px}
 @media (max-width:699px){.cs-bar{grid-template-columns:1fr}.cs-kn{grid-template-columns:1fr 1.5fr;grid-auto-flow:row}#app .cs-kn button{padding:0 10px}}
+
+/* ---------- Der Coach lebt (js/trainer-lebt.js): .tl ist die ganze Zeichenfläche, darin liegen alle Bilder, eines ist zu sehen ---------- */
+.tl{position:absolute;pointer-events:none;transform-origin:50% 92%}
+.tl>*{position:absolute;visibility:hidden}.tl>.an{visibility:visible}.tl .tl-bogen{overflow:hidden}
+.tr-b .tl img{position:absolute;max-width:none;height:100%;left:0;top:0;bottom:auto;transform-origin:0 0}
+.tr-wurf.tl-da>img{visibility:hidden}
+.tr-wurf .tl{transform:translateX(-6px) scale(.84)}.tr-wurf .tl.nah{transform:translateX(-12px) scale(.92)}
+.tr-wurf .tl.hoch{transform:translateX(-24px) scale(.76)}.tr-wurf .tl.jette.hoch{transform:translateX(-26px) scale(.70)}
+@container (min-width:500px){.tr-wurf .tl.hoch,.tr-wurf .tl.jette.hoch{transform:translateX(-14px) scale(.80)}}
+@media (prefers-reduced-motion:no-preference){.tr-wurf .tl{transition:transform .35s ease-out}.tr-wurf .tl.hoch,.tr-wurf .tl.still{transition:none}}
+.tl-weg{--h:min(430px,120vw - 40px,max(196px,100svh - 374px));height:var(--h)}
+.tl-feld{position:absolute;left:50%;bottom:0;height:430px;transform-origin:50% 100%}
+.tl-feld>svg{position:absolute;filter:drop-shadow(0 8px 14px rgba(18,27,64,.35))}
+.tl-blase{position:absolute;left:14px;top:14px;background:#fff;border-radius:20px;padding:8px 18px}
+.tl-blase b{display:block;white-space:nowrap;font:400 58px/1.15 var(--f-disp)}.breit .tl-blase b{font-size:60px}
+@container (max-width:499px){.tr-wurf .tl .faust,.tr-wurf .tl .autsch{margin-left:-4%}}
+/* iPhone quer: Der nächste Schritt steht rechts neben dem Coach statt über ihm */
+@media (max-height:480px) and (min-width:640px){
+  #app .fa-erg:has(.tr-erg):has(.cs-bar){display:grid;grid-template-columns:minmax(0,1fr) 262px;gap:0 14px;padding-top:8px}
+  #app .fa-erg:has(.tr-erg):has(.cs-bar)>*{grid-column:1;min-width:0}#app .fa-erg:has(.tr-erg)>.tr-erg~:not(.cs-bar){margin-top:12px}
+  #app .fa-erg:has(.tr-erg)>.cs-bar{grid-column:2;grid-row:1/99;align-self:start;position:sticky;top:8px;bottom:auto;margin:0;padding:14px;border:0;border-radius:20px;display:grid;grid-template-columns:1fr;background:var(--b-surface)}
+  #app .cs-bar .cs-kn{display:grid;grid-template-columns:1fr 1.2fr;grid-auto-flow:row}#app .cs-bar .cs-kn button{padding:0 8px}
+  #app .tr-ek h1{font-size:28px}.tr-ek p{font-size:15px;line-height:1.2}.tr-erg{gap:8px}
+  .tl-weg{--h:max(160px,100svh - 190px)}.tr-bild{--h:max(210px,100svh - 178px);--mi:27%}
+  .tr-bild .tr-blase{left:auto;right:10px;top:10px;max-width:46%;padding:8px 14px}.tr-bild .tr-blase b{font-size:21px}.tr-bild .tr-blase::after{display:none}}
