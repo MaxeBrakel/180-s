@@ -174,4 +174,14 @@ feed(hand,1);feed(d4,8);ok(darts.length===nd+1,'nächster Pfeil nach dem Rest z�
   {let t=1e6,Z='';const L=[],w=new V.Watcher(cal,{state(s){Z=s},dart(q){const h=V.hitAt(q.x,q.y);L.push('SDT'[h.m-1]+h.n)},takeout(){},blind(){}}),s=(im,k)=>{for(let i=0;i<k;i++)w.feed(rgba(im,4),null,t+=140)};
    s(davor(.8),60);s(d1,20);ok(!L.length&&Z==='voll',`steckt schon ein Pfeil, wenn der Weg frei wird: nichts gezählt, nicht gelernt (${Z}, ${L})`);s(base,14);ok(Z==='ready','nach dem Ziehen bereit');s(d1,10);ok(L.join()==='T20',`danach zählt der nächste Pfeil (${L})`)}
   const g=grau(base),gl=lauf(g,45,g,[grau(d1)]);ok(gl[0]==='ready'&&gl[1]==='Hinweis T20',`Scheibe ohne erkennbare Farben wird nach ein paar Sekunden trotzdem bereit, sagt es und zählt (${gl})`);const g2=lauf(g,6,g,[]);ok(g2[0]==='ready',`auf dieser Scheibe wird danach nicht noch einmal gewartet (${g2[0]})`)}
+// 31) Das Handy wackelte beim Merken der leeren Scheibe nach, das Leerbild passt an den Drähten nicht genau. Ohne dass sich etwas bewegt, sieht die Nachkontrolle viele kleine Krümel, aber keinen Fleck: nichts melden, neu merken, der nächste Pfeil zählt
+{const krumm=(b,k,sa)=>{const o=b.slice();let r=sa;const z=()=>(r=(r*48271)%2147483647)/2147483647;for(let i=0;i<k;i++){const a=z()*6.283,R=[99,107,162][i%3]*S,x0=Math.round(cx+Math.cos(a)*R)-2,y0=Math.round(cy+Math.sin(a)*R)-2;for(let y=0;y<5;y++)for(let x=0;x<5;x++)for(let c=0;c<3;c++){const j=((y0+y)*W+x0+x)*3+c;o[j]=b[j]>120?b[j]-70:b[j]+70}}return o};
+  // Zustand wie am Handy: Die Scheibe ist gemerkt, umgerechnet (softE), die Kamera sieht sie jetzt ein wenig anders, und bewegt hat sich nichts
+  const lauf=(bild,dann)=>{let t=1e6,Z='';const L=[],w=new V.Watcher(cal,{state(s){Z=s},dart(q){const h=V.hitAt(q.x,q.y);L.push('SDT'[h.m-1]+h.n)},takeout(){L.push('gezogen')},blind(){L.push('UNKLAR')}}),s=(f,k)=>{for(let i=0;i<k;i++)w.feed(rgba(f,6),null,t+=77)};
+    s(bild,6);w.empty=w.refI=rgba(base,2);w.softE=w.softR=true;s(bild,60);L.push('/');s(dann,14);return L.join(' ')+' '+Z};
+  let gut=0,m=0;for(const k of[14,20,30])for(const sa of[11,22,33,44]){m++;const r=lauf(krumm(base,k,sa),krumm(d1,k,sa));if(r==='/ T20 ready')gut++;else console.log('     ',k,sa,r)}
+  ok(gut===m,`Leerbild passt nicht genau: ${gut} von ${m} ohne falsches „unklar“, der nächste Pfeil zählt`);
+  // Steckt wirklich ein Pfeil und niemand hat die Bewegung gesehen, darf er dabei nicht verschwinden, auch ein dunkler nicht
+  let da=0;m=0;for(const k of[0,14,30])for(const f of[1,.5,.35]){m++;const p=base.map((v,i)=>v+(d1[i]-v)*f),r=lauf(krumm(p,k,11),base);if(/^(T20|UNKLAR)/.test(r))da++;else console.log('     Pfeil',f,k,r)}
+  ok(da===m,`Pfeil ohne gesehene Bewegung: ${da} von ${m} gezählt oder gemeldet`)}
 console.log(fails?fails+' Fehler':'alles ok');process.exit(fails?1:0);
