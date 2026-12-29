@@ -121,7 +121,7 @@ function fahre(g,n,src,t){
   if(SET.nah===false||src!=='cam'&&!netz||!G||G!==g||G.mode!=='x01'||G.turn.length<=n)return false;
   const j=judge();if(!j.done||j.bust||!(j.win||j.sum>=100))return false;
   return zoom(j,netz?t-400:Cam.stream?t-50:t,netz?()=>gast:undefined)}
-const _undo=undo;undo=function(){aus();vorher=null;reihe=[];sperr=Date.now()+400;return _undo.apply(this,arguments)};
+const _undo=undo;undo=function(){aus();vorher=null;reihe=[];sperr=Date.now()+900;return _undo.apply(this,arguments)};
 const _go=go;go=function(v){if(v!=='game'&&v!=='summary'){aus();vorher=null;reihe=[]}return _go.apply(this,arguments)};
 /* ---------- Online: eigene Scheibe zeigen, fremde ansehen ---------- */
 let sendT=0;

@@ -218,6 +218,13 @@ window.cheer=function(pt,cap,sub,big,force,sz,anlass){
 window.JubelFarbe=id=>(STYLE[id]||STYLE.cel_fist).col;
 
 /* ---------- Auslöser im Spiel ---------- */
+// Beim Sieg läuft erst die Restzahl auf null (js/runter.js), dann kommt sofort die Bühne
+const SIEG_AB=700;
+// Die Bühne wird einmal vorbereitet, nach der ersten Aufnahme oder sobald ein Finish möglich ist, am Anfang einer Aufnahme, wenn noch keiner wirft
+let warmT=0;const _updW=updPlay;
+updPlay=function(){const r=_updW.apply(this,arguments);
+  if(RUND&&SET.cheer&&!warmT&&!still_()&&view==='game'&&G?.over===null&&G.mode==='x01'&&!G.turn.length&&(cur().rem<=230||G.log.length>0)&&A3D?.vorwaermen){warmT=setTimeout(()=>{warmT=0;if(view!=='game'||!G||document.getElementById('cheer')||document.getElementById('pcStage'))return;const L=playerLook(cur(),2);A3D.vorwaermen({av:L.av,eq:L.eq,anim:L.cel,buehne:JubelFarbe(L.cel)})},250)}
+  return r};
 const _throw=throwDart;
 throwDart=function(d,src){
   const before=G?G.turn.length:0,g0=G;
@@ -228,8 +235,8 @@ throwDart=function(d,src){
 window.jubelFuer=function(j){
   if(!j.done)return;const pt=cur(),last=G.turn[j.used-1]||{};
   if(j.win){const bull=last.n===25&&last.m===2,co=j.sum,o=G.o,p=pt,match=G.ps.length>1&&p.legs+1>=(o.legs||1)&&(!o.sets||(p.sets||0)+1>=o.sets),a=match?3:2;
-    if(co>=81||bull)setTimeout(()=>cheer(pt,co===170?'Big Fish':co+'',match?'Match gewonnen':bull?'Bull-Finish':'Checkout',true,undefined,co>=100?{art:co===170&&window.FISCH?'sz_fisch':'sz_fin',zahl:co}:undefined,a),250);
-    else if(match&&pt.kind!=='bot')setTimeout(()=>cheer(pt,'Sieg',pt.name,true,undefined,undefined,3),250);return}
+    if(co>=81||bull)setTimeout(()=>cheer(pt,co===170?'Big Fish':co+'',match?'Match gewonnen':bull?'Bull-Finish':'Checkout',true,undefined,co>=100?{art:co===170&&window.FISCH?'sz_fisch':'sz_fin',zahl:co}:undefined,a),SIEG_AB);
+    else if(match&&pt.kind!=='bot')setTimeout(()=>cheer(pt,'Sieg',pt.name,true,undefined,undefined,3),SIEG_AB);return}
   if(j.bust)return;
   if(j.sum===180)setTimeout(()=>cheer(pt,'180',pt.name,true,undefined,{art:'sz_180'}),150);
   else if(j.sum>=140)setTimeout(()=>cheer(pt,String(j.sum),pt.name,false),150);
