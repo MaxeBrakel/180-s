@@ -101,7 +101,7 @@ async function abgleich(){
   if(CL.user){await nachholen();try{const m=await rpc('get_me');if(m||CL.me?.id!==CL.user?.id){CL.me=m;CL.fehlt=!m}const alt=m&&vorgemerkt(CL.user);if(alt)await uebernehmen(alt);if(CL.me){const p=mirror(CL.me,true);if(p&&(store.get('kontoAktiv',null)!==CL.me.id||!P.some(q=>q.id===active)))eigen(p);saveP()}}catch(e){console.warn(e)}}
   else CL.me=null;
   if(!CL.prices){try{const{data}=await sb.from('items').select('id,price,min_level');(data||[]).forEach(r=>{const i=item(r.id);if(i){i.p=r.price;if(r.min_level)i.lv=r.min_level}});CL.prices=true}catch{}}
-  CL.ready=true;await flush();if(CL.me)trefferbild(CL.me.id);
+  CL.ready=true;await flush();if(CL.me){trefferbild(CL.me.id);window.coachHolen?.()}
   // Beim Einstieg nicht neu zeichnen: Eingabe, Fokus und Tastatur blieben sonst nicht erhalten
   // Läuft gerade Anmelden oder Registrieren, bestimmt das Formular, wie es weitergeht. Sonst blitzt die Startseite auf und eine Einladung überspringt die Figur
   if(view==='onboard'&&window.Start?.laeuft())return drawTop();
@@ -221,7 +221,7 @@ async function boni(){
 async function syncPlayers(ids){
   try{
     if(CL.station){const l=await rpc('station_players',{p_station:CL.station.id});(l||[]).forEach(cp=>mirror(cp,CL.user&&cp.id===CL.user.id))}
-    if(CL.user&&(!ids||ids.includes(CL.user.id))){CL.me=await rpc('get_me');mirror(CL.me,true)}
+    if(CL.user&&(!ids||ids.includes(CL.user.id))){CL.me=await rpc('get_me');mirror(CL.me,true);window.coachHolen?.()}
   }catch(e){console.warn(e)}
 }
 /* Neuer Tag, App noch offen oder vom Startbildschirm zurückgeholt: Dann fehlt die Liste von heute, und die Startseite holt sie. Höchstens einmal in der Minute */
