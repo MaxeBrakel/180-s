@@ -744,15 +744,17 @@ class Watcher{
   // Laufende Kontrolle auf schwache Änderungen: Ein schwarzer Pfeil auf schwarzem Feld löst bei wenig Licht keine Bewegung aus. Darum das Mittel der letzten drei ruhigen Bilder mit dem Mittel der ruhigen
   // Bilder davor vergleichen: Gemittelt rauscht es viel weniger, die Schwelle darf niedriger sein. Gesucht ist ein zusammenhängender Fleck in Pfeilgröße, verstreute Punkte zählen nicht.
   // Liefert den Fleck in Anteilen einer Pfeilgröße, 0: nichts. alle: Jedes der letzten Bilder muss ihn zeigen, sonst mischt das Mittel vorher und nachher
-  fleck(G,B,alle=true){const S=this.stab,{GX,GY,GG}=S,n=GX.length,k=G.length;if(!k||!B||B.S!==S||B.n<3)return 0;
+  // fest: Der Fleck darf in diesen Bildern nicht mehr wachsen. Ein halb sichtbarer Pfeil (Licht oder Schärfe ändern sich noch) würde falsch gelesen und danach noch einmal gezählt
+  fleck(G,B,alle=true,fest=false){const S=this.stab,{GX,GY,GG}=S,n=GX.length,k=G.length;if(!k||!B||B.S!==S||B.n<3)return 0;
     if(S.nx==null){let i=1;while(i<n&&GY[i]===GY[0])i++;S.nx=i}const nx=S.nx,ny=n/nx|0,z=(GX[1]-GX[0])*S.f,pf=this.cal.area*.0125/(z*z),df=new Float32Array(n);
     for(let i=0;i<n;i++){let t=0;for(const g of G)t+=g[i];df[i]=t/k-B.m[i]}
     const sm=[];for(let i=0;i<n;i+=5)sm.push(df[i]);sm.sort((a,b)=>a-b);const md=sm[sm.length>>1],mad=Math.max(md-sm[sm.length>>2],sm[(sm.length*3)>>2]-md),th=Math.max(3,mad*1.48*5),v=new Uint8Array(n);let b=null;
     for(let i=0;i<n;i++){const d=df[i]-md;if(Math.abs(d)>th+.2*GG[i])v[i]=1}
     for(let i=0;i<n;i++)if(v[i]===1){const q=[i];v[i]=2;for(let h=0;h<q.length;h++){const x=q[h]%nx,y=q[h]/nx|0;for(let e=-1;e<=1;e++)for(let c=-1;c<=1;c++){const u=x+c,w=y+e,j=w*nx+u;if(u>=0&&w>=0&&u<nx&&w<ny&&v[j]===1){v[j]=2;q.push(j)}}}if(!b||q.length>b.length)b=q}
     if(!b||b.length<4)return 0;
-    if(alle)for(const g of G){let t=0,m=0;for(const i of b){const w=df[i]>md?1:-1;t+=w*(g[i]-B.m[i]-md);m+=w*(df[i]-md)}if(t<m*.6)return 0}
-    return b.length/pf}
+    if(fest){let t=0;for(const x of v)if(x)t++;if(t>b.length*2)return 0}   // überall etwas anders: Licht oder Schärfe, kein Pfeil
+    let t0=0,t1=0;if(alle)for(const g of G){let t=0,m=0;for(const i of b){const w=df[i]>md?1:-1;t+=w*(g[i]-B.m[i]-md);m+=w*(df[i]-md)}if(t<m*.6)return 0;if(g===G[0])t0=t;t1=t}
+    return fest&&t0<t1*.85?0:b.length/pf}
   // Ruhiges Bild merken: erst in die letzten drei, was dort herausfällt, kommt in den langsamen Mittelwert davor
   lauer(s){const S=this.stab,L=this.lg;if(!this.lb||this.lb.S!==S)this.lb={S,n:0,m:new Float32Array(s.length)};L.push(s);
     if(L.length>3){const o=L.shift(),B=this.lb,a=1/Math.min(8,++B.n);for(let i=0;i<o.length;i++)B.m[i]+=(o[i]-B.m[i])*a}}
@@ -806,7 +808,7 @@ class Watcher{
     // Zwischen zwei Auswertungen: Ist ohne Bewegung ein Fleck dazugekommen, sofort auswerten statt bis zur nächsten Runde zu warten. Nur mit den Bildern, die ihn schon zeigen
     if(this.empty){this.lauer(s);if(this.quiet===1&&this.lbW&&this.lg.length>1&&!this.pull&&!this.alt&&this.handT-this.stH<250){const f=this.fleck(this.lg,this.lb);if(f>.15&&f<4){this.stW=true;this.cb.steckt?.()}}
       if(this.quiet>1)this.stH=this.handT;   // Arm im Bild zählt nur für diesen Wurf, sonst bliebe das Zeichen nach ein paar Würfen aus
-      if(this.quiet>3&&!this.pull&&!this.big&&!this.alt&&this.lg.length>2&&now-this.lauT>600){const f=this.fleck(this.lg,this.lb);if(f>.08&&f<4){this.lauT=this.anT=now;this.lbW=true;this.rdN=0;this.quiet=3;this.hist=this.hist.slice(-3);this.note('lauer',{f:+f.toFixed(2)})}}}
+      if(this.quiet>3&&!this.pull&&!this.big&&!this.alt&&this.lg.length>2&&now-this.lauT>600){const f=this.fleck(this.lg,this.lb,true,true);if(f>.08&&f<4){this.lauT=this.anT=now;this.lbW=true;this.rdN=0;this.quiet=3;this.hist=this.hist.slice(-3);this.note('lauer',{f:+f.toFixed(2)})}}}
     if(++this.quiet!==4){
       if(this.empty&&this.warm<3&&this.quiet>6&&!this.darts&&!this.pull&&!this.lbW){this.warm=Watcher.geuebt?3:this.warm+1;if(this.warm===3)Watcher.geuebt=true;else return this.ueben()}
       // Erst fragen, wenn auch neben den Ringen kein neuer Pfeil steckt (rand schaut bei 6 und 9 nach)
