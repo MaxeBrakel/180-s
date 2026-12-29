@@ -42,7 +42,7 @@ ok(/Nur 2 Pfeile gezählt.*T20, T18/.test(await karte()),'groß gesagt: '+await 
   ok(await punkte()===J([1,[425,501],['T3','T18'],[[0,'T5'],[0,'T20'],[0,'1']],[[0,76]]]),'beide nachgetragen: Punkte und Reihenfolge stimmen, Toms Pfeile bleiben '+await punkte());
   await zeig([P(3,3),P(18,3),P(17,3)]);await ist(['T3','T18','T17'],'Tom wirft zu Ende');await sleep(1200);await zeig([]);await dran('Maxi','Tom zieht: Maxi ist dran');ok(await punkte()===J([0,[425,387],[],[[0,'T5'],[0,'T20'],[0,'1'],[1,'T3'],[1,'T18'],[1,'T17']],[[0,76],[1,114]]]),'am Ende steht alles richtig '+await punkte());ok(!await karte(),'kein Hinweis bei drei Pfeilen');
   console.log(' Nachgetragener Siegpfeil: gewinnt wirklich, mit Statistik und Jubel');
-  // fest: Den Pfeil davor hat die Kamera sicher gelesen (1) oder unsicher (.5), dann fragt wie bei jedem Siegpfeil zuerst die Siegfrage
+  // fest: Den Pfeil davor hat die Kamera sicher gelesen (1) oder unsicher (.5), dann steht wie bei jedem Sieg „Stimmt nicht?“ da, und gebucht wird drei Sekunden nach dem Jubel
   const sieg=async(rest,legs,fest)=>{await start(undefined,'x01',{start:501,out:2,legs});
     await p.evaluate(r=>{SET.cheer=true;window.__jubel=[];if(!window.__jo){window.__jo=window.cheer;window.cheer=function(q,t){__jubel.push(q.name+' '+t);return __jo.apply(this,arguments)}}G.ps[0].rem=r;G.ps[1].rem=40;saveG();updPlay();const s=me().st;window.__st=[s.m,s.w,s.legsW,s.coH]},rest);
     await zeig([T19]);await ist(['T5'],`Rest ${rest}, ${legs} Leg${legs>1?'s':''}, Lesung ${fest===1?'sicher':'unsicher'}`);await sleep(1200);await zeig([]);await dran('Tom','gezogen: Tom ist dran');await zeig([P(3,3)]);await ist(['T3'],'Tom wirft schon');
@@ -53,7 +53,7 @@ ok(/Nur 2 Pfeile gezählt.*T20, T18/.test(await karte()),'groß gesagt: '+await 
     ok(J(await p.evaluate(()=>G.visits.map(v=>[v.p,v.sum])))==='[[0,55]]','eine Aufnahme mit 55');ok(J(await zahlen())==='[1,1,1,1]','Statistik: ein Match, ein Sieg, ein Leg, ein Checkout '+J(await zahlen()));ok(J(await jub())==='["Maxi Sieg"]','Jubel genau einmal, für Maxi '+J(await jub()));
     if(ZWEI)ok(await until(k,()=>CamLink.devState.gate!=='play',6000),'Kamera-Handy weiß, dass Schluss ist')};
   await sieg(55,1,1);await bild('sieg');await schluss('sicher gelesen');
-  await sieg(55,1,.5);ok(await until(p,()=>!!document.getElementById('siegFrage'),4000),'unsicher: Siegfrage kommt');await sleep(2500);ok(await p.evaluate(()=>G.over===null)&&!(await jub()).length,'bis zur Antwort kein Sieg und kein Jubel');await p.click('[data-act=sfJa]');await schluss('nach „Ja, getroffen“');
+  await sieg(55,1,.5);ok(await until(p,()=>__jubel.length===1&&!!document.querySelector('#sgJ,#sgN'),4000),'unsicher: Jubel läuft sofort, der Knopf steht da');await sleep(1500);ok(await p.evaluate(()=>G.over===null),'solange der Knopf steht, ist nichts gebucht');ok(await until(p,()=>G.over===0,15000),'danach von selbst gebucht');await schluss('unsicher, niemand widerspricht');
   await sieg(55,2,1);ok(await until(p,()=>G.ps[0].legs===1&&G.leg===1&&G.over===null,9000),'zwei Legs: das erste gehört Maxi');ok(await wer()==='Tom'&&!(await turn()).length&&J(await p.evaluate(()=>G.ps.map(q=>q.rem)))==='[501,501]','neues Leg, Tom beginnt frisch '+J(await p.evaluate(()=>[G.cur,G.turn.length,G.ps.map(q=>q.rem)])));
   await zeig([]);await sleep(3500);ok(await wer()==='Tom','Pfeile vom alten Leg gezogen: Tom bleibt dran');await zeig([T19]);await ist(['T5'],'und wirft los');await p.evaluate(()=>{SET.cheer=false});
   console.log(' Nachgetragener Pfeil überwirft');

@@ -35,10 +35,7 @@ r=await p.evaluate(async()=>{const g=G;g.visits.at(-1).sum=56;const a=Bericht.vo
 console.log('Unsicherer letzter Pfeil');
 await p.evaluate(()=>{los(ich(),gast('Kim'),1);zug(...A);zug(...D);throwDart({n:20,m:3},'tap');throwDart({n:11,m:3},'tap');throwDart({n:14,m:2,conf:.3,x:0,y:0},'cam')});
 r=await p.evaluate(()=>[G.over,G.turn.some(unsure),Bericht.passt(G)]);ok(r[0]===null&&r[1]&&!r[2],'Fragezeichen am letzten Pfeil: kein Bild');
-if(await p.evaluate(()=>!!window.SiegFrage)){r=await p.evaluate(()=>{next();return[G.over,Bericht.passt(G)]});ok(r[0]===null&&!r[1],'Siegfrage offen: kein Bild');await p.waitForTimeout(500);await p.evaluate(()=>SiegFrage.ja());await p.evaluate(()=>{if(G.over===null)next()});await fertig(p);ok(true,'nach dem Ja kommt das Bild')}
-else{await p.evaluate(()=>next());await p.waitForFunction(()=>view==='summary');await p.waitForTimeout(900);ok(!await p.$('.be-knopf')&&!await p.evaluate(()=>Bericht.datei()),'ohne Antwort weiter: kein Knopf, kein Bild');
-  await p.evaluate(()=>{los(ich(),gast('Kim'),1);zug(...A);zug(...D);throwDart({n:20,m:3},'tap');throwDart({n:11,m:3},'tap');throwDart({n:14,m:2,conf:.3,x:0,y:0},'cam');sel=2;throwDart({n:14,m:2},'tap');next()});await fertig(p);ok(true,'Pfeil bestätigt, dann weiter: Bild ist da');
-  r=await p.evaluate(()=>{window.SiegFrage={offen:()=>true};const x=Bericht.passt(G);delete window.SiegFrage;return x});ok(!r,'solange die Siegfrage offen ist, gibt es kein Bild')}
+r=await p.evaluate(()=>{next();return[G.over,Bericht.passt(G)]});ok(r[0]===null&&!r[1],'gezogen, „Stimmt nicht?“ steht noch: kein Bild');await p.waitForFunction(()=>G.over!==null,null,{timeout:25000});await fertig(p);ok(true,'niemand widerspricht: das Bild kommt')
 { // Vor Ort: erst ein fertiges Bild, dann ein Spiel mit unsicherem letztem Pfeil, der vor dem Weiter korrigiert wird
   await p.evaluate(()=>{los(ich(),gast('Kim'),1);zug(...A);zug(...D);zug(...F)});await fertig(p);
   r=await p.evaluate(()=>{window.alt=Bericht.datei();los(ich(),gast('Kim'),1);zug(...A);zug(...D);throwDart({n:20,m:3},'tap');throwDart({n:11,m:3},'tap');throwDart({n:14,m:2,conf:.3,x:0,y:0},'cam');return[Bericht.bereit(),Bericht.datei()===alt,raus.length]});ok(!r[0]&&!r[1],'unsicherer letzter Pfeil: das Bild vom Spiel davor ist weg');

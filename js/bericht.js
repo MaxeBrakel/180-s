@@ -54,12 +54,10 @@ function zeichne(c,D,fig,beispiel){
 /* ---------- Wann es einen Bericht gibt ---------- */
 // Der Sieger muss sein Ziel wirklich geworfen haben: Online kann ein Spiel auch durch Aufgeben enden
 const passt=G=>{
-  // Ein unsicherer letzter Pfeil wird auch online erst bestätigt (js/siegfrage.js), vorher ist das Spiel nicht vorbei und es gibt kein Bild
-  if(!G||G.mode!=='x01'||G.over==null||G.ps.length!==2||G.frag||!G.visits?.length||window.SiegFrage?.offen())return false;const w=G.ps[G.over],o=G.o;return o.sets?(w.sets||0)>=o.sets:w.legs>=(o.legs||1)};
+  // Solange „Stimmt nicht?“ steht (js/siegfrage.js), ist das Spiel nicht vorbei und es gibt kein Bild. frag: ältere Spiele mit offenem Fragezeichen
+  if(!G||G.mode!=='x01'||G.over==null||G.ps.length!==2||G.frag||!G.visits?.length)return false;const w=G.ps[G.over],o=G.o;return o.sets?(w.sets||0)>=o.sets:w.legs>=(o.legs||1)};
 // Alles, was im Bild steht. Ändert eine Korrektur etwas daran, wird das Bild neu gerechnet
 const stand=G=>JSON.stringify([G.t0,G.over,G.o,G.ps.map(p=>[p.name,p.legs,p.sets,p.pid]),G.visits.map(v=>[v.p,v.sum,v.n,v.co]),G.legLog]);
-// Zählt das Spiel, obwohl der letzte Pfeil noch ein Fragezeichen hatte, gibt es kein Bild
-const _next=next;next=function(){const g=G,u=!!g&&g.over===null&&g.turn.some(unsure),r=_next.apply(this,arguments);if(u&&G===g&&g.over!==null){g.frag=1;saveG();if(view==='summary')zeige()}return r};
 
 /* ---------- Bild vorbereiten, Schritt für Schritt, damit das Spielende nicht stockt ---------- */
 const luft=(ms=0)=>new Promise(r=>setTimeout(r,ms));

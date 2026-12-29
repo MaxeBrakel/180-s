@@ -28,7 +28,7 @@ function fixSheet(el,d,cb,opt={}){
   const field=(q,how,t=name(q),x='',cls='')=>btn('take',t,cls,`data-n="${q.n}" data-m="${q.m}" data-how="${how}" ${x}`);
   const draw=()=>{el.innerHTML=opt.spiel
     ?`<b class="fx-t">Was war es?</b><div class="fx-row fx-gross">${alts(d).map(q=>field(q,'alt',name(q),'data-act="altDart"','fx-f')).join('')}</div>
-      <div class="fx-row">${field(d,'ok',`${name(d)} stimmt`,'data-act="okDart"','btn-acc fx-ok')}${d.m?field({n:0,m:0},'other','Daneben'):''}${opt.weg?btn('weg','Kein Pfeil'):''}</div>
+      <div class="fx-row">${field(d,'ok',`${name(d)} stimmt`,'data-act="okDart"','btn-acc fx-ok')}${d.m&&!alts(d).some(q=>!q.m)?field({n:0,m:0},'other','Daneben'):''}${opt.weg?btn('weg','Kein Pfeil'):''}</div>
       <p>Oder tippe das Feld auf der Scheibe an.</p>`
     :num===null
     ?(opt.quiet?'':field(d,'ok',`${name(d)} stimmt`,'data-act="okDart"','btn-acc fx-ok'))

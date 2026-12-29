@@ -1479,8 +1479,7 @@ function throwDart(d,src){
   snap();G.turn.push({...d,src});const j=judge();
   sfx(d.m?'hit':'miss');
   const m=MODES[G.mode];
-  if(j.win&&window.SiegFrage?.offen())SiegFrage.ton();   // Letzter Pfeil unsicher: erst fragen, dann ansagen
-  else if(j.win)say(m.multi?(G.mode==='x01'?`Game shot! ${cur().name}`:`${cur().name} gewinnt`):'Geschafft');
+  if(j.win)say(m.multi?(G.mode==='x01'?`Game shot! ${cur().name}`:`${cur().name} gewinnt`):'Geschafft');
   else if(j.bust)say('Überworfen');
   else if(j.done&&G.mode==='x01')callScore(j.sum,src==='key'?-1:matchMedia('(prefers-reduced-motion:reduce)').matches?0:520);
   else say(d.m===3?`Triple ${d.n}`:d.m===2?(d.n===25?'Bull':`Double ${d.n}`):d.m?(d.n===25?'25':String(d.n)):'Daneben');
@@ -1949,7 +1948,7 @@ function updPlay(){
   let ht=h.fin?`<span class="label">Finish</span><b>${h.fin}</b>`:esc(h.t||'');
   const sd=sel!==null&&!over?G.turn[sel]:null;
   if(unsure(sd)){const alt=altHit(sd.x,sd.y);ht=`Unsicher erkannt: <b>${lab(sd)}</b>${alt?` oder <b>${lab(alt)}</b>`:''}? <button class="btn-sm" data-act="okDart">${lab(sd)} stimmt</button>${alt?` <button class="btn-sm" data-act="altDart">${lab(alt)}</button>`:''} <span class="soft">oder richtiges Feld auf der Scheibe tippen.</span>`}
-  else if(sel===null&&!over&&!bot&&G.turn.some(unsure))ht+=' <span class="soft">Pfeil mit <b>?</b> antippen und prüfen.</span>';
+  else if(sel===null&&!over&&!bot&&!window.SiegFrage?.eigen()&&G.turn.some(unsure))ht+=' <span class="soft">Pfeil mit <b>?</b> antippen und prüfen.</span>';
   if(!over&&!bot&&j.done&&sel===null)ht+=Cam.on?' <span class="soft">Pfeile ziehen, dann geht es weiter.</span>':' <span class="soft">Weiter drücken.</span>';
   if(!over&&!bot&&!G.turn.length&&!h.fin&&Cam.on)ht+=' <span class="soft">Kamera zählt mit.</span>';
   $('hint').className=h.fin?'fin':'';$('hint').innerHTML=ht||'&nbsp;';
@@ -2114,7 +2113,7 @@ const Leer={el:null,k:'',
   sync(){const k=this.key();if(k!==this.tk){this.tk=k;this.t=Date.now()}if(this.el&&(k!==this.k||view!=='game'||!human()||judge().done&&!this.ds().length)){const auto=k===this.k&&view==='game'&&human();this.weg();if(auto)this.gleich()}else if(this.el)this.text()},
   // Pfeile, die kamen, während die Frage offen war. Was jemand selbst einträgt, fehlte dem alten Spieler
   ds(){if(!G)return[];if(G.turn.length<this.n)this.n=G.turn.length;while(this.n<G.turn.length&&G.turn[this.n].src!=='cam')this.n++;return G.turn.slice(this.n)},
-  // Gezogen ist schon, jetzt sind auch alle Pfeile eingetragen: Ein zweites Ziehen kommt nicht, also von selbst weiter. Ist die Siegfrage offen, merkt sich next() nur, dass gezogen ist (js/siegfrage.js)
+  // Gezogen ist schon, jetzt sind auch alle Pfeile eingetragen: Ein zweites Ziehen kommt nicht, also von selbst weiter. Steht noch „Stimmt nicht?“, merkt sich next() nur, dass gezogen ist (js/siegfrage.js)
   gleich(){const k=this.key();clearTimeout(this.gl);this.gl=setTimeout(()=>{if(this.key()===k&&view==='game'&&human()&&sel===null&&judge().done)next()},1200)},
   // Hand da, danach frei. Sind schon Pfeile eingetragen, die die Kamera nie gemeldet hat, sieht sie gleich auf den Bildern nach, ob sie weg sind (js/camlog.js), und schaltet selbst weiter. Erst danach fragen
   hand(){if(!G?.turn.some(q=>q.m>0))return this.zeig();const k=this.key();clearTimeout(this.ht);this.ht=setTimeout(()=>{if(this.key()===k)this.zeig()},1500)},
