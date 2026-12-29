@@ -18,12 +18,12 @@ const schalter=()=>`<div class="tr-sw" role="group" aria-label="Coach"><span>Coa
 /* Eigene Doppel im Spiel, nicht nur dieses eine. Unter 40 Versuchen sagt die Zahl noch nichts */
 function quote(p){const m=coachAnalyse(p).m,n=Math.round(m.dbA);if(n<40)return`Noch ${40-n} ${40-n===1?'Pfeil':'Pfeile'} auf Doppel im Spiel, dann kenne ich deine Quote.`;
   const z=Math.round(m.db*10);return z?`Im Spiel triffst du Doppel mit etwa ${z} von 10 Pfeilen.`:'Im Spiel triffst du Doppel mit weniger als 1 von 10 Pfeilen.'}
-function begruessung(p){const pl=coachPlan(p),n=pl.items.find(i=>i.mode==='dfocus')?.o.n||coachDoppel(p),T=TYP[typ()],[zx,zy]=n===25?[0,0]:ort(166,W(n)),f=270/452;
+function begruessung(p){const pl=coachPlan(p),H=Schritt.heute(p),n=H.n,T=TYP[typ()],[zx,zy]=n===25?[0,0]:ort(166,W(n)),f=270/452;
   // Die Scheibe liegt so, dass sein Finger auf das Zielfeld zeigt
-  const st=`--sx:${(T.x*300-zx*f-135).toFixed(1)};--sy:${(138+T.y*300-zy*f-135).toFixed(1)}`,an=stufe()==='an',satz=`Heute ${n===25?'das Bull':'die '+feld(n)}.<br>30 Pfeile.`;
-  return`<section class="tr-start"><div class="tr-b tr-gruss"><div class="tr-f" style="${st}"><svg class="tr-sb" viewBox="-226 -226 452 452" aria-hidden="true">${boardSvg(boardTheme())}${ziel(n)}</svg><img src="${bild('gruss')}" alt="" draggable="false"></div>
+  const st=`--sx:${(T.x*300-zx*f-135).toFixed(1)};--sy:${(138+T.y*300-zy*f-135).toFixed(1)}`,an=stufe()==='an',satz=H.satz||`Heute ${n===25?'das Bull':'die '+feld(n)}.<br>30 Pfeile.`;
+  return`<section class="tr-start"><div class="tr-b tr-gruss"><div class="tr-f" style="${st}"><svg class="tr-sb" viewBox="-226 -226 452 452" aria-hidden="true">${boardSvg(boardTheme())}${H.ziel?ziel(n):''}</svg><img src="${bild('gruss')}" alt="" draggable="false"></div>
     ${an?`<div class="tr-blase"><b>${satz}</b></div>`:''}<button class="tr-name" data-act="trainerTyp" aria-label="Dein Coach ist ${T.n}. Wechseln"><b>${T.n}</b><span>wechseln</span></button></div>
-    <div class="tr-neben">${an?`<p>${quote(p)}</p>`:`<p><b>${satz.replace('<br>',' ').replace('Heute das ','').replace('Heute die ','')}</b></p>`}<button class="btn-acc tr-los" data-act="pracgo" data-id="dfocus" data-v="${n}">Los</button><!--plan--></div></section>`}
+    <div class="tr-neben">${an?`<p>${H.seite?esc(H.seite):quote(p)}</p>`:`<p><b>${satz.replace('<br>',' ').replace('Heute das ','').replace('Heute die ','')}</b></p>`}<button class="btn-acc tr-los" data-act="csgo" data-m="${H.m}" data-n="${H.o.n??''}" data-v="${H.o.v||''}">Los</button><!--plan--></div></section>`}
 const _vt=vTrain;
 vTrain=function(){const h=_vt.apply(this,arguments),p=me();if(!p)return h;try{
     const t=document.createElement('template');t.innerHTML=h;const w=t.content.querySelector('.wrap'),k=w?.querySelector('h1');if(!k)return h;
@@ -50,15 +50,15 @@ const _upd=updPlay;
 updPlay=function(){const r=_upd.apply(this,arguments);if(!G||view!=='game')return r;const play=$('play'),s=$('scores');if(!play||!s)return r;
   const da=G.mode==='dfocus'&&G.ps.length===1&&!G.online&&stufe()!=='aus';play.classList.toggle('mit-coach',da);
   if(!da){$('board')?.querySelector('.tr-ziel')?.remove();return r}
-  const p=G.ps[0],j=judge(),n=G.o.n,over=G.over!==null,fertig=!over&&j.done&&G.turn.length>0,b=buehne(),im=b.querySelector('img'),[gross,rest]=b.querySelector('.tr-txt').children;
+  const p=G.ps[0],j=judge(),n=G.o.n,P=G.o.v==='p',over=G.over!==null,fertig=!over&&j.done&&G.turn.length>0,b=buehne(),im=b.querySelector('img'),[gross,rest]=b.querySelector('.tr-txt').children;
   if(spiel!==G.t0){spiel=G.t0;war=false;{const q=me(),m=q&&coachAnalyse(q).m,st=prof(p.pid)?.st;ab=m&&m.dbA>=40&&m.db>.25?3:2;TP=st&&!over?Wurf.tipp(st,wer()):null}for(const q of['nick','schau'])new Image().src=bild(q)}
   // Zeilen unter der Tafel braucht es nur zum Korrigieren, bei unsicheren Pfeilen und solange die Kamera auf leere Scheibe wartet
   const h=$('hint'),hin=!over&&(sel!==null||G.turn.some(unsure)||fertig&&/Pfeile ziehen/.test(h.textContent));play.classList.toggle('tr-hin',hin);if(!hin){h.className='';h.innerHTML='&nbsp;'}
-  $('pInfo').textContent=`${p.name} · ${feld(n).replace(' ','\u00a0')} · ${p.h+(over?0:j.h)}\u00a0Treffer`;
+  $('pInfo').textContent=`${p.name} · ${feld(n).replace(' ','\u00a0')} · ${P?(p.pk||0)+(over?0:j.sum):p.h+(over?0:j.h)}\u00a0${P?'Punkte':'Treffer'}`;
   const offen=10-p.vis-(fertig?1:0),an=stufe()==='an',l=G.visits.map(v=>v.hits),wort=an&&fertig?rede([...l,j.h],ab):'',tip=an&&TP&&!over&&!fertig?p.vis===0?[TP.erst,'']:p.vis===TP.ab?[TP.kopf,TP.probier]:null:null,zeit=over||fertig&&!offen;
   // Ab der sechsten Aufnahme gilt der Tipp. Gemerkt wird er nur, wenn er auch zu sehen war
   if(!over){if(p.vis<(TP?.ab??5))delete G.wurfTipp;else if(tip)G.wurfTipp=TP.id}
-  setze(gross,over?`${G.score} von 30`:tip?tip[0]:wort||kurz(n));gross.className=over||wort||tip?'satz':'';b.classList.toggle('lang',!!tip);
+  setze(gross,over?P?`${G.score} Punkte`:`${G.score} von 30`:tip?tip[0]:wort||kurz(n));gross.className=over||wort||tip?'satz':'';b.classList.toggle('lang',!!tip);
   setze(rest,tip?tip[1]:zeit?'Geschafft.':offen===1?'Letzte<br>drei.':`Noch ${offen}<br>Aufnahmen`);
   const nick=fertig&&j.h>0,q=bild(nick?'nick':'schau');if(im.getAttribute('src')!==q)im.src=q;if(nick!==war){war=nick;im.classList.toggle('nickt',nick)}
   s.prepend(b);const br=$('board'),m=br?.querySelector('.marks');if(m&&br.querySelector('.tr-ziel')?.dataset.n!==String(n)){br.querySelector('.tr-ziel')?.remove();m.insertAdjacentHTML('beforebegin',ziel(n));br.querySelector('.tr-ziel').dataset.n=n}
@@ -83,8 +83,8 @@ function wurfbild(n,s){const[X,Y]=n===25?[0,0]:ort(166,W(n)),L=s.punkte||[],m=kl
   // Das Ziel liegt immer an derselben Stelle der Bühne
   return`<svg class="tr-sb" style="--sx:${(295-(226+X)/452*950).toFixed(1)};--sy:${(225-(226+Y)/452*950).toFixed(1)}" viewBox="-226 -226 452 452" aria-hidden="true">${boardSvg(boardTheme())}${ziel(n).replace('opacity=".45"','opacity=".25"')}${h}</svg>`}
 // „Zeig es mir“ gibt es nur, wenn der Film den Tipp auch zeigt (s.zeig aus js/wurf.js)
-function auswertung(g){const p=g.ps[0],n=g.o.n,s=g.wurfS||Wurf.danach({},Wurf.einheit(g,0,0),wer()),an=stufe()==='an',rec=lastRes?.[0]?.rec,best=prof(p.pid)?.st.prac['df'+n],zahl=s.punkte?.length||0;
-  return`<section class="tr-erg"><div class="tr-ek"><h1>${g.score} von 30</h1><p>${esc(p.name)} · ${feld(n)}<br>${Math.round(g.score/30*100)} Prozent getroffen</p>${rec?'<span class="chip gold">Neuer Bestwert!</span>':best>g.score?`<span class="chip">Bester Wert ${best}</span>`:''}</div>
+function auswertung(g){const p=g.ps[0],n=g.o.n,s=g.wurfS||Wurf.danach({},Wurf.einheit(g,0,0),wer()),an=stufe()==='an',rec=lastRes?.[0]?.rec,P=g.o.v==='p',best=prof(p.pid)?.st.prac[(P?'dp':'df')+n],zahl=s.punkte?.length||0;
+  return`<section class="tr-erg"><div class="tr-ek"><h1>${P?g.score+(g.score===1?' Punkt':' Punkte'):g.score+' von 30'}</h1><p>${esc(p.name)} · ${feld(n)}${P?' mit Punkten':''}<br>${P?p.h+(n===25?' Treffer':' Treffer aufs Doppel'):Math.round(g.score/30*100)+' Prozent getroffen'}</p>${rec?'<span class="chip gold">Neuer Bestwert!</span>':best>g.score?`<span class="chip">Bester Wert ${best}</span>`:''}</div>
     <div class="tr-b tr-bild">${wurfbild(n,s)}<img src="${bild(klar(s)?'gruss':'huefte')}" alt="" draggable="false">${an?`<div class="tr-blase"><b>${esc(s.kopf)}</b>${s.klein?`<p>${esc(s.klein)}</p>`:''}</div>`:''}${zahl&&!(an&&s.klein?.includes(zahl+' Pfeile'))?`<span class="tr-zahl">${zahl===1?'1 Pfeil':zahl+' Pfeile'} mit Kamera</span>`:''}</div>
     ${an&&s.probier?`<div class="tr-tipp"><div><span>Probier mal</span><b>${esc(s.probier)}</b>${s.id==='eng'&&s.achte?`<p>${esc(s.achte)}</p>`:''}${s.vorher?`<p>${esc(s.vorher)}</p>`:''}</div>${FILM[s.zeig]?`<button data-act="trZeig" data-v="${s.zeig}">Zeig es mir</button>`:''}</div>`:''}</section>`}
 const _vs=vSummary;
