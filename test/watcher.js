@@ -184,6 +184,15 @@ feed(hand,1);feed(d4,8);ok(darts.length===nd+1,'nächster Pfeil nach dem Rest z�
   // Steckt wirklich ein Pfeil und niemand hat die Bewegung gesehen, darf er dabei nicht verschwinden, auch ein dunkler nicht
   let da=0;m=0;for(const k of[0,14,30])for(const f of[1,.5,.35]){m++;const p=base.map((v,i)=>v+(d1[i]-v)*f),r=lauf(krumm(p,k,11),base);if(/^(T20|UNKLAR)/.test(r))da++;else console.log('     Pfeil',f,k,r)}
   ok(da===m,`Pfeil ohne gesehene Bewegung: ${da} von ${m} gezählt oder gemeldet`)}
+// 32) Dieselben Krümel, dann ein dünner Pfeil, dessen Bewegung niemand sieht: Er darf nie still im Leerbild verschwinden, und keiner der 36 Würfe darf schlechter gelesen werden als vor der Änderung an Fall 31
+{const krumm=(b,k,sa)=>{const o=b.slice();let r=sa;const z=()=>(r=(r*48271)%2147483647)/2147483647;for(let i=0;i<k;i++){const a=z()*6.283,R=[99,107,162][i%3]*S,x0=Math.round(cx+Math.cos(a)*R)-2,y0=Math.round(cy+Math.sin(a)*R)-2;for(let y=0;y<5;y++)for(let x=0;x<5;x++)for(let c=0;c<3;c++){const j=((y0+y)*W+x0+x)*3+c;o[j]=b[j]>120?b[j]-70:b[j]+70}}return o};
+  const pfeil=(x,y,c,w,fw,l)=>{const o=base.slice(),X=cx+x*S,Y=cy-y*S;line(o,X,Y,X+l,Y+l,w,c);line(o,X+l,Y+l,X+l*1.35,Y+l*1.4,fw,c);return o},feld=(x,y)=>{const h=V.hitAt(x,y);return'-DT'[h.m-1]+h.n};
+  // So oft lag der Stand vorher richtig, je 3 Stellen und Wurf 0,2 s und 1,5 s nach dem Merken
+  const vorher={'schwarz dünn':[0,0],'schwarz mittel':[0,0],'schwarz kräftig':[3,3],'grau dünn':[2,2],'grau mittel':[2,1],'grau kräftig':[3,3]},merk=seed;let still=0,schlechter=0,m=0;
+  for(const[cn,c]of[['schwarz',[10,10,10]],['grau',[50,50,52]]])for(const[wn,...q]of[['dünn',0,1,34],['mittel',0,2,40],['kräftig',1,3,40]])[2,20].forEach((wart,i)=>{let gut=0;for(const[x,y]of[[0,60],[18,55],[-62,-22]]){m++;seed=7;let t=1e6;const L=[],w=new V.Watcher(cal,{state(){},dart(p){L.push(feld(p.x,p.y))},takeout(){},blind(){L.push('?')}}),lauf=(im,k)=>{for(let n=0;n<k;n++)w.feed(rgba(im,5),null,t+=77)};
+      const leer=krumm(base,20,11);lauf(leer,6);w.empty=w.refI=rgba(base,2);w.softE=w.softR=true;lauf(leer,wart);lauf(krumm(pfeil(x,y,c,...q),20,11),48);if(!L.length){still++;console.log('     still:',cn,wn,wart,feld(x,y))}else if(L[0]===feld(x,y))gut++}
+    if(gut<vorher[cn+' '+wn][i]){schlechter++;console.log('     ',cn,wn,wart,gut,'statt',vorher[cn+' '+wn][i])}});
+  seed=merk;ok(!still&&!schlechter,`Dünne Pfeile neben einem unpassenden Leerbild: ${m-still} von ${m} gemeldet, ${schlechter} von 12 Gruppen schlechter gelesen als vorher`)}
 // 29) Licht geht an (Karls Fälle): Dunkel gelernt, eine Hand steht davor, Licht an. Die Ausrichtung folgte der Hand, das Netz wanderte mit, das Spiel stand. Und: Dunkel gelernt, Pfeil steckt, Licht an. Das galt als gezogen, und beim echten Ziehen zählte ein erfundener Pfeil
 {const dk=o=>o.map(v=>v*.25),wurf=(b,x,y,a=1,dx=60,dy=70)=>{const o=b.slice(),X=cx+x*S,Y=cy-y*S;line(o,X,Y,X+dx,Y+dy,1,[240,240,240]);line(o,X+dx,Y+dy,X+dx+20,Y+dy+25,5,[40,180,230]);return o.map((v,k)=>b[k]+(v-b[k])*a)};
   const hand=b=>b.map((v,i)=>{const x=(i/3|0)%W,y=i/3/W|0;return x>W*.1&&x<W*.9&&y<H*.98?v*.05+[57,47.5,43][i%3]:v});
