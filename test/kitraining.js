@@ -4,7 +4,7 @@
 const fs=require('fs'),path=require('path');let pw;try{pw=require('playwright')}catch{pw=require('/opt/node22/lib/node_modules/playwright')}
 const URL=process.argv[2]||'http://localhost:8111/',SHOTS=process.argv[3];
 const cg=fs.readFileSync(path.join(__dirname,'camgame.js'),'utf8'),src=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
-const{scenes,scene,at,truth,MOCK}=new Function('src',cg.slice(cg.indexOf('const V='),cg.indexOf('let fails=0'))+';return{scenes,scene,at,truth,MOCK}')(src);
+const{scenes,scene,at,truth,MOCK}=new Function('src',cg.slice(cg.indexOf('const V='),cg.indexOf('let fails=0'))+';return{scenes,scene,at,truth,MOCK:MOCK.replace("if(!ohne)hand=","if(!ohne)wink=")}')(src);   // Die Hand bewegt sich wie eine echte. Steht sie 350 ms still, hält die Kamera ihre Ecke auf langsamen Rechnern für einen Pfeil
 let fails=0;const ok=(c,m,x)=>{console.log((c?'  ok   ':'  FAIL ')+m+(c||x===undefined?'':' '+JSON.stringify(x)));if(!c)fails++};
 const nap=ms=>new Promise(r=>setTimeout(r,ms)),SLOW=+(process.env.SLOW||2.5),T='11111111-2222-3333-4444-555555555555';
 // Nur diese Speicher darf das Training anfassen: Bilder, Einrichten der Kamera, Zähler der Kopplung, Spende, Verlauf der Seiten. Alles andere muss Zeichen für Zeichen gleich bleiben, auch was die Kamera aus dem Spiel gelernt hat (rec, camShift, camFrage)
@@ -52,8 +52,8 @@ const DARF=['camIdx','camVerlauf','sammel','sammelQ','nav','ewSetup','cal','calB
   const lern=()=>E(()=>JSON.stringify([CamLearn.s,CamFrage.grenze(),REC])),lernVor=await lern();let vor=await stand();ok(/-1.5/.test(lernVor)&&vor['180.camFrage']&&vor['180.rec'],'Vergleich kennt Versatz, Nachfrage und Lernaufnahmen');
   console.log('2) Gerenderte Kamera: lesen, bestätigen, ziehen');
   ok(await until(()=>Cam.st==='ready'),'Kamera bereit');ok(await until(()=>$('camPill').textContent.trim()==='Kamera sieht zu',3000),'oben steht „Kamera sieht zu“',await E(()=>$('camPill').textContent));
-  // Leere Scheibe neu lernen. __cam.show zeigt erst 350 ms lang eine stillstehende Hand: Landet sie im Leerbild, liest die Kamera danach falsche Felder oder gar nichts mehr
-  const neuLeer=async()=>{await nap(600);await E(()=>Cam.rearm())};
+  // Leere Scheibe neu lernen: erst warten, bis die Kamera das Ziehen wirklich gesehen hat. Sonst lernt sie die Hand oder die alten Pfeile mit und liest danach falsche Felder oder gar nichts
+  const neuLeer=async()=>{await until(()=>Cam.st==='ready'&&!Cam.w?.darts);await nap(600);await E(()=>Cam.rearm())};
   const zeig=async l=>{const B=[];for(const[n,m,da]of l){B.push(at(n,m,da||0));await E(k=>__cam.show(k),scene(B));if(!await until(`KiTraining.state().D.length===${B.length}`)){ok(false,'Pfeil '+n+'x'+m+' gelesen',await E(()=>JSON.stringify([Cam.st,KiTraining.state().schritt,KiTraining.state().D.map(q=>lab(q.w||q.r||{n:0,m:0})),Cam.w?.darts,Cam.w?.quiet,CamLog.list.slice(-6).map(e=>[e.k,e.feld,e.D,Date.now()-e.t])])));return false}await nap(300)}return true};
   ok(await zeig([[20,3,-4],[19,1,2],[5,1]]),'drei Pfeile gesehen',await E(()=>KiTraining.state().D));t=await text();ok(/T20.*19.*5/.test(t)&&/Stimmt alles/.test(t),'gelesen und Frage da',t);await shot('2_pruefen');
   await act('ktOk');await nap(200);t=await text();ok(/Pfeile ziehen/.test(t)&&/T20.*19/.test(t)&&await until(()=>$('camPill').textContent.trim()==='Pfeile ziehen',3000),'nach dem Bestätigen: Pfeile ziehen, auch oben',t);await shot('2_ziehen');
