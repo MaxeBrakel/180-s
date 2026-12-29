@@ -85,7 +85,7 @@ ACT.camGross=()=>{openModal('<h2>Kamerabild</h2><button class="cam-g" data-act="
 const _upd=updPlay;updPlay=function(){const r=_upd.apply(this,arguments);if(view==='game'&&$('camMini')&&!$('camMini').hidden){ort();requestAnimationFrame(ort)}return r};
 addEventListener('resize',()=>requestAnimationFrame(ort));
 // Stecken Pfeile? Gezählte dieser Aufnahme, sonst was die Kamera noch in der Scheibe weiß
-const steckt=()=>{const m=M();return!!(G&&view==='game'&&G.turn.length||(m?.room&&!Cam.stream?m.st?.darts?.length:Cam.w?.darts))};
+const steckt=()=>{const m=M();return!!(G&&view==='game'&&G.turn?.length||(m?.room&&!Cam.stream?m.st?.darts?.length:Cam.w?.darts))};
 const zustand=l=>KamZ.spiel(l,l&&l.f+l.kurz===war?Date.now()-seit:0,li()?.[0],steckt());
 function schild(l){const b=$('camPill');if(!b)return;const z=zustand(l),g=KamZ.nenne(z,KamZ.art(l),steckt());KamZ.merk(z,g);b.dataset.f=z?KamZ.Z[z].f:'';if(!z){delete b.dataset.z;$('kamKl')?.remove();return}
   b.hidden=false;const t=KamZ.wort(z,g);if(b.dataset.z!==z||b.textContent!==t||!b.querySelector('i')){b.dataset.z=z;b.innerHTML=KamZ.text(z,g)}
