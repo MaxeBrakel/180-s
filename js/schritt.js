@@ -25,12 +25,12 @@ function naechster(p,l){const t=tag(p);l=l||t.l;const e=l[l.length-1];if(!e)retu
   const finish=()=>zahl('cotrain:')?ausPlan():S('cotrain',{},'Die Doppel hast du geübt. Jetzt der Weg dorthin.');
   if(e.m==='dfocus'){const n=e.n,k=dop(n);
     if(!e.v&&k<2){if(t.erst===n)return ausPlan();return S('dfocus',{n},'Ein Durchgang sagt noch wenig.',{wdh:1})}
-    const zwei=l.filter(q=>key(q)==='dfocus:'+n).slice(-2),T=zwei.reduce((a,q)=>a+q.h,0),F=zwei.reduce((a,q)=>a+q.f,0),satz=`${treffer(T)} ${zwei.some(q=>q.a)?'in zwei Durchgängen':'bei 60 Pfeilen'}`;
+    const zwei=l.filter(q=>key(q)==='dfocus:'+n).slice(-2),T=zwei.reduce((a,q)=>a+q.h,0),F=zwei.reduce((a,q)=>a+q.f,0),voll=!zwei.some(q=>q.a),satz=`${treffer(T)} ${voll?'bei 60 Pfeilen':'in zwei Durchgängen'}`,za=!e.v&&voll?{t:T,von:60}:{};   // za: die Zahlen zum Wechsel, nur wenn alle Pfeile geworfen sind
     const zweites=l.some(q=>q.m==='dfocus'&&!q.v&&q.n!==n&&dop(q.n)>1);
     if(!zweites){
-      if(!e.v&&T<=WENIG&&!zahl(`dfocus:${n}p`))return S('dfocus',{n,v:'p'},`${satz}${F>T?`, aber ${F} in der ${n}`:''}. Darum zählt jetzt auch ${einfach(n)}.`,{seite:`Heute ${satz.replace('Kein','kein')}${F>T?`, ${F} in der ${n}`:''}. Doppel zählt 2, ${einfach(n)} zählt 1.`});
-      const h=halb(n);if(e.v||T<VIEL){const fest=h===16?'Triffst du statt der Doppel 16 die einfache, bleibt Doppel 8.':`Triffst du bei ${2*n} Rest die einfache ${n}, bleibt Doppel ${h}.`;return S('dfocus',{n:h},(e.v?'':satz+'. ')+fest,{fest})}}
-    return zahl('bobs:')?finish():S('bobs',{},(zweites?'Zwei Doppel geübt':satz)+'. Jetzt alle Doppel der Reihe nach.')}
+      if(!e.v&&T<=WENIG&&!zahl(`dfocus:${n}p`))return S('dfocus',{n,v:'p'},`${satz}${F>T?`, aber ${F} in der ${n}`:''}. Darum zählt jetzt auch ${einfach(n)}.`,{seite:`Heute ${satz.replace('Kein','kein')}${F>T?`, ${F} in der ${n}`:''}. Doppel zählt 2, ${einfach(n)} zählt 1.`,...za});
+      const h=halb(n);if(e.v||T<VIEL){const fest=h===16?'Triffst du statt der Doppel 16 die einfache, bleibt Doppel 8.':`Triffst du bei ${2*n} Rest die einfache ${n}, bleibt Doppel ${h}.`;return S('dfocus',{n:h},(e.v?'':satz+'. ')+fest,{fest,...za})}}
+    return zahl('bobs:')?finish():S('bobs',{},(zweites?'Zwei Doppel geübt':satz)+'. Jetzt alle Doppel der Reihe nach.',zweites?{}:za)}
   if(e.m==='bobs'&&l.some(q=>q.m==='dfocus'))return finish();
   return ausPlan()}
 

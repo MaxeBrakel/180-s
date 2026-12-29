@@ -32,6 +32,7 @@ eq(await nach([[20,0],[20,0]]),['dfocus',20,'p'],'Kein Treffer: mit Punkten');ok
 eq(await nach([[16,4],[16,4]]),['dfocus',8,''],'Doppel 16: danach 8');eq(await nach([[7,4],[7,4]]),['dfocus',16,''],'Anderes Doppel: danach 16');eq(await nach([[25,1,3],[25,1,3]]),['dfocus',25,'p'],'Bull geht auch');
 ok(await E(()=>/Darum zählt jetzt auch die 25\./.test(Schritt.naechster(me()).grund)),'Bull: Satz zur 25');
 eq(await nach([[20,6],[20,1],[20,1]]),['dfocus',20,'p'],'Es zählen die letzten 60 Pfeile');
+eq(await E(()=>{const f=(...l)=>{frisch();for(const x of l)runde(...x);const s=Schritt.naechster(me());return[s.t,s.von]};return[f([20,4],[20,4]),f([20,1]),f([20,1],[20,1],[20,1,2,'p'])]}),[[8,60],[null,null],[null,null]],'Zahlen zum Wechsel liegen fertig bereit');
 /* Regel 3: nach den Punkten das halbe Doppel, nach dem zweiten Doppel Bob’s 27, dann Finish */
 eq(await nach([[20,1],[20,1],[20,1,9,'p']]),['dfocus',10,''],'Nach „mit Punkten“: Doppel 10');
 eq(await E(()=>Schritt.naechster(me()).grund),'Triffst du bei 40 Rest die einfache 20, bleibt Doppel 10.','Grund für Doppel 10');
