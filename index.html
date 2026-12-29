@@ -850,7 +850,14 @@ class Watcher{
     if(this.alt&&e.n<=cal.area*.14){if(!this.sure&&(eb>=min||this.aussen(d))){this.quiet=0;if(!this.voll){this.voll=true;this.note('voll',{})}this.cb.state('voll');return}
       this.alt=this.voll=false;if(e.n>=min){this.empty=this.refI=this.keep(A);this.softE=this.softR=!A.raw;this.clear();this.cb.state('ready');return}}
     // Auf dem Vergleichsbild stecken Pfeile (mit): Leer ist die Scheibe erst, wenn in keinem Feld mehr etwas steckt
-    if(this.mit){if((Vision.verify(cal,A.c)??0)>=.75&&!Vision.stuck(cal,A.c).hit){const had=this.darts;this.empty=this.refI=this.keep(A);this.softE=this.softR=!A.raw;this.clear();this.note('leer',{e:0,min,licht:1});this.cb.state('ready');if(had)this.out();return}
+    if(this.mit){
+      const leer=()=>{const had=this.darts;this.empty=this.refI=this.keep(A);this.softE=this.softR=!A.raw;this.clear();this.note('leer',{e:0,min,licht:1});this.cb.state('ready');if(had)this.out()};
+      // Das Licht ist wieder wie vorher: Das alte Leerbild gilt wieder
+      const klar=(Vision.verify(cal,A.c)??0)>=.75,V0=Vision.diff(this.vorL.i,A.c,cal,30,!A.raw||this.vorL.s),g=V0.M?.g?.[1]??1;   // im Dunkeln, ohne Farben, reicht ungefähr dasselbe Licht
+      if((!this.lichtAnders(V0)||!klar&&g>.71&&g<1.395)&&V0.n<=cal.area*.14){if(V0.n<min)return leer();this.empty=this.vorL.i;this.softE=this.vorL.s;this.refI=this.keep(A);this.softR=!A.raw;this.em=V0.m;this.mit=false;this.note('licht',{alt:1});this.cb.state(this.pull?'pull':'ready');return}
+      this.frei=this.frei||now;
+      // Ein Lichtfleck oder Aufkleber sieht aus wie ein Pfeil: Wurde schon gezogen (gez) und rührt sich fünf Sekunden nichts mehr, gilt die Scheibe als leer
+      if(klar&&!Vision.stuck(cal,A.c).hit||this.gez&&now-this.frei>5000)return leer();
       if(e.n<min){this.cb.state(this.pull?'pull':'ready');return}}
     const lim=this.sz&&this.pull?Math.max(min,this.sz*.35):min;
     if(this.pull&&e.n>=min){if(Math.abs(e.n-this.rest)<Math.max(min,this.rest*.15))this.restN++;else{this.rest=e.n;this.restN=0}}
@@ -858,7 +865,7 @@ class Watcher{
     const frei=this.pull&&e.n>=min&&this.restN>0&&!Vision.stuck(cal,A.c).hit&&(Vision.verify(cal,A.c)??0)>=.75;
     if(e.n<min||frei||this.pull&&(eb<lim||this.restN>2&&eb<this.sz*.6)){ // Scheibe wieder leer; bleibt die Kamera verschoben, wird die Einrichtung jetzt nachgeführt
       // Das Licht ist ganz anders als beim Lernen, dann sagt der Vergleich nichts: Steckt in den Feldern noch etwas, wurde nicht gezogen. Mit dem neuen Licht weitermachen, die Pfeile sind mit auf dem Bild (mit)
-      if(this.lichtAnders(e)&&(Vision.verify(cal,A.c)??0)>=.75&&Vision.stuck(cal,A.c).hit){this.empty=this.refI=this.keep(A);this.softE=this.softR=!A.raw;this.mit=true;this.em=null;this.note('licht',{});this.cb.state(this.pull?'pull':'ready');return}
+      if(this.lichtAnders(e)&&(Vision.verify(cal,A.c)??0)>=.75&&Vision.stuck(cal,A.c).hit){if(!this.mit)this.vorL={i:this.empty,s:this.softE};this.empty=this.refI=this.keep(A);this.softE=this.softR=!A.raw;this.mit=true;this.gez=false;this.em=null;this.note('licht',{});this.cb.state(this.pull?'pull':'ready');return}
       const had=this.darts;if(had&&this.mess>5)this.cb.blind?.(); // gezogen, während das Bild lange verwischt war: Was dabei geworfen wurde, hat die Kamera nicht gesehen
       // Außen steckt noch ein Pfeil: Leerbild behalten, sonst käme seine Nadel mit hinein und sähe beim Ziehen wie ein neuer Pfeil aus
       if(this.ad.length){this.refI=this.keep(A);this.softR=!A.raw;this.wait=this.wait||had>0;this.clear();this.cb.state(this.wait?'pull':'ready');return}
@@ -882,9 +889,9 @@ class Watcher{
       // Noch kein Pfeil gezählt, und es ist einfach eine freie Scheibe: Eben stand noch etwas davor, sofort neu lernen
       const neu=!this.darts&&!this.pull&&!this.ad.length&&(Vision.verify(cal,A.c)??0)>=.75&&!Vision.stuck(cal,A.c).hit;if(neu)this.big=2;
       const v=++this.big>2?Vision.verify(cal,A.c):null;
-      if(this.big>6||v!=null&&v>=.75){this.refI=this.keep(A);this.softR=!A.raw;this.big=0;if(!this.darts||this.pull||v!=null&&v>=.75&&e.n>cal.area*.14){const had=this.darts;this.empty=this.refI;this.softE=this.softR;
+      if(this.big>6||v!=null&&v>=.75){this.refI=this.keep(A);this.softR=!A.raw;this.big=0;if(!this.darts||this.pull||v!=null&&v>=.75&&e.n>cal.area*.14){const had=this.darts,vor={i:this.empty,s:this.softE};this.empty=this.refI;this.softE=this.softR;
         // Nur das Licht ist anders, die Pfeile stecken noch: Sie sind jetzt mit auf dem Vergleichsbild (mit). Es wurde nicht gezogen
-        if(v!=null&&v>=.75&&Vision.stuck(cal,A.c).hit){this.mit=true;this.em=null;this.note('licht',{});this.cb.state(this.pull?'pull':'ready');return}
+        if(v!=null&&v>=.75&&Vision.stuck(cal,A.c).hit){if(!this.mit)this.vorL=vor;this.mit=true;this.gez=false;this.em=null;this.note('licht',{});this.cb.state(this.pull?'pull':'ready');return}
         this.clear();this.cb.state('ready');if(had)this.out();return}}
       this.note('gross',{e:e.n,D:D.n});this.cb.state(this.big>3?'blocked':'move');return}
     // Kam etwas dazu oder ging etwas weg? Weg: die geänderten Punkte sehen jetzt aus wie die leere Scheibe
@@ -900,7 +907,7 @@ class Watcher{
     // Alles, was jetzt steckt, war eben noch nicht da. Dann beginnt hier die nächste Aufnahme, der Pfeil zählt
     // Das Leerbild wurde mit steckenden Pfeilen aufgenommen und jetzt sind sie gezogen: kein Wurf, sondern endlich die leere Scheibe
     // Einer davon ist weg, andere stecken noch: Es wird gezogen
-    if(nw&&this.mit&&Vision.gone(D,R0,A.c,cal)<.6){this.refI=this.keep(A);this.softR=!A.raw;this.pull=this.darts>0;this.note('weg',{licht:1});this.cb.state(this.pull?'pull':'ready');return}
+    if(nw&&this.mit&&Vision.gone(D,R0,A.c,cal)<.6){this.refI=this.keep(A);this.softR=!A.raw;this.pull=this.darts>0;this.gez=true;this.note('weg',{licht:1});this.cb.state(this.pull?'pull':'ready');return}
     let gn=9;if(nw&&!this.darts&&((gn=Vision.gone(D,R0,A.c,cal))<.6||gn===9&&Vision.off(D,R0,A.c,cal))){this.empty=this.refI=this.keep(A);this.softE=this.softR=!A.raw;this.clear();this.note('leer',{e:0,min,nachgeholt:1});this.cb.state('ready');this.out();return}
     // Steckt von den alten noch einer? Dann wurde nur zwischendurch gezogen, und nur das wirklich Neue ist der nächste Pfeil
     let rest={};if(nw&&this.darts&&em&&em.length===e.m.length){let b=0;for(let i=0;i<em.length;i++)if(em[i]===2&&e.m[i]===2&&D.m[i]!==2)b++;if(b>Math.max(min,this.sz*.35))rest={rest:1}}
