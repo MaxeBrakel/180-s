@@ -15,10 +15,10 @@ const N=5,name=d=>d.m?lab(d):'Daneben',same=(a,b)=>a.m===b.m&&(!a.m||a.n===b.n);
 const spoken=d=>d.m===3?`Triple ${d.n}`:d.m===2?(d.n===25?'Bull':`Double ${d.n}`):d.m?String(d.n):'Daneben';
 const M=()=>window.CamLink?.main,fern=()=>!Cam.stream&&!!M()?.room,camOn=()=>Cam.on||!!(M()?.room&&M().peer&&M().st?.armed);
 /* S: phase start|wurf|ende, ziel, will (Ziel, das nach dem Einrichten startet), nr, schritt werfen|pruefen|ziehen, t0 Beginn der Aufnahme, gezogen,
-   D Pfeile {r gelesen, w von dir, hid Nummer des Bilds, t}, K zu viel Gelesenes (dop: der Pfeil, der dabei zweimal gezählt wurde, sonst steckte dort keiner), alt die gerade bestätigten, foc gewählter Pfeil oder 'neu', sum {n, neu, offen, viel} */
+   D Pfeile {r gelesen, w von dir, hid Nummer des Bilds, t}, K zu viel Gelesenes (dop: der Pfeil, der dabei zweimal gezählt wurde, sonst steckte dort keiner), Z alles Herausgenommene in der Reihenfolge, auch nie Erkanntes, für „Zurückholen“, alt die gerade bestätigten, foc gewählter Pfeil oder 'neu', sum {n, neu, offen, viel} */
 let S={phase:'start'};
 const ziel=()=>ZIELE.find(z=>z.id===S.ziel)||ZIELE[0],da=()=>view==='kitraining',on=()=>da()&&S.phase==='wurf';
-const runde=()=>Object.assign(S,{schritt:'werfen',t0:Date.now(),gezogen:false,D:[],K:[],foc:null});
+const runde=()=>Object.assign(S,{schritt:'werfen',t0:Date.now(),gezogen:false,D:[],K:[],Z:[],foc:null});
 function los(z){S={phase:'wurf',ziel:z,nr:1,sum:{n:0,neu:[],offen:0,viel:0}};runde();Cam.ready();_go('kitraining')}
 
 /* ---------- Aufnahme abschließen ---------- */
@@ -26,10 +26,13 @@ function fertig(ja){const D=S.D,K=S.K;if(!D.length&&!K.length)return;
   const o={id:uid(),ziel:S.ziel,ja:!!ja,alter:Date.now()-S.t0,l:D.filter(q=>q.r).map(q=>q.r.rec),kein:K.map(q=>q.r.rec),dop:K.filter(q=>q.dop).map(q=>{const e=echt(q);return[q.r.rec,e?.r?.rec??null,e?.hid??null]}),hand:D.filter(q=>q.hid).map(q=>q.hid)};
   if(fern())CamLink.geprueft(o);else CamLog.geprueft(o);
   if(ja){S.sum.n+=D.length;S.sum.viel+=K.length;for(const q of D)if(q.w)S.sum.neu.push([q.r?name(q.r):'',name(q.w)]);for(const q of K)S.sum.neu.push([name(q.r),q.dop?'doppelt':'kein Pfeil'])}else S.sum.offen+=D.length;
-  S.alt=D;S.D=[];S.K=[]}
+  S.alt=D;S.D=[];S.K=[];S.Z=[]}
 function weiter(){if(S.nr>=N)return schluss();S.nr++;runde()}
 function schluss(){S.phase=S.sum.n||S.sum.offen||S.sum.viel?'ende':'start';_go('kitraining')}
-const pruefen=()=>{if(S.schritt==='werfen'&&S.D.length>2)S.schritt='pruefen'};
+// Mehr Einträge, als Pfeile stecken können, und einer davon wurde nie erkannt und hat kein Feld: Den gibt es wohl nicht. Er steht zuerst zum Wegnehmen da, sonst nimmt man leicht einen echten.
+// Stecken zwei andere im selben Feld oder gleich daneben, kann genauso gut einer davon zweimal gelesen sein. Dann schlägt die Seite keinen vor und fragt, welchen es nicht gibt
+const nie=q=>!!q&&!q.r&&!q.w,zweifel=()=>S.D.some((q,i)=>wie(i)?.nah),leer=()=>S.D.length>3&&!zweifel()?S.D.findIndex(nie):-1;
+const pruefen=()=>{if(S.schritt==='werfen'&&S.D.length>2)S.schritt='pruefen';if(S.D.length<4)return;const i=leer();if(S.foc==null?i>=0:nie(S.D[S.foc]))S.foc=i<0?null:i};
 
 /* ---------- Von der Kamera ---------- */
 let neu=null;   // der zuletzt gelesene Pfeil, für js/camlog.js
@@ -42,13 +45,13 @@ let steckt=0;
 const API={bild:true,
   dart(d){steckt++;if(S.phase!=='wurf')return;const alt=S.D[S.D.length-1];
     // Gerade von Hand eingetragen, und die Kamera liest ihn doch noch: derselbe Pfeil, wenn er in der Nähe des Felds steckt. Sonst ist es schon der nächste
-    if(S.schritt!=='ziehen'&&!S.gezogen&&alt?.hid&&!alt.r&&Date.now()-alt.t<5000&&nah(d,alt.w)){hand(alt.hid,{weg:1});alt.hid=null;alt.r=d;const w=alt.w;setTimeout(()=>marke(d.rec,w),60);if(same(d,alt.w))alt.w=null;return draw()}
+    if(S.schritt!=='ziehen'&&!S.gezogen&&alt?.hid&&!alt.r&&Date.now()-alt.t<5000&&nah(d,alt.w)){hand(alt.hid,{weg:1});alt.hid=null;alt.r=d;const w=alt.w;setTimeout(()=>marke(d.rec,w),60);if(same(d,alt.w))alt.w=null;return draw(1)}
     if(S.schritt==='ziehen')weiter();else if(S.gezogen){fertig(false);weiter()}   // schon gezogen und weitergeworfen: Die Frage blieb offen, also nicht bestätigt
     // Mehr als drei: Einer ist doppelt oder erfunden. Alle bleiben stehen, sonst fehlte am Ende der echte dritte
     if(!on()||S.D.length>5)return;
-    sfx('hit');say(spoken(d));S.D.push({r:d,t:Date.now()});pruefen();draw()},
-  blind(){steckt++;if(S.phase!=='wurf'||S.schritt!=='werfen'||S.D.length>2)return;S.D.push({r:null,t:Date.now()});S.foc=S.D.length-1;pruefen();draw()},
-  pull(){steckt=0;if(S.phase!=='wurf')return draw();if(S.schritt==='ziehen'){say('Bereit');weiter()}else if(S.D.length){S.gezogen=true;S.schritt='pruefen'}draw()}};
+    sfx('hit');say(spoken(d));S.D.push({r:d,t:Date.now()});pruefen();draw(1)},
+  blind(){steckt++;if(S.phase!=='wurf'||S.schritt!=='werfen'||S.D.length>2)return;S.D.push({r:null,t:Date.now()});S.foc=S.D.length-1;pruefen();draw(1)},
+  pull(){steckt=0;if(S.phase!=='wurf')return draw(1);if(S.schritt==='ziehen'){say('Bereit');weiter()}else if(S.D.length){S.gezogen=true;S.schritt='pruefen'}draw(1)}};
 
 /* ---------- Berichtigen ---------- */
 // Die Aufnahme liegt im Speicher, sobald die Kamera den Pfeil gemeldet hat
@@ -71,8 +74,8 @@ function doppelt(){const v=wie(S.foc);let q=S.D[S.foc];if(!v)return kein();let e
   // Gleiches Feld: Zu viel ist immer der später gelesene, egal welchen von beiden jemand antippt
   if(e.r&&!e.hid&&!q.w&&!e.w&&same(q.r,e.r)&&e.t>q.t)[q,e]=[e,q];
   S.foc=S.D.indexOf(q);q.dop=e;kein()}
-function zurueck(){const q=S.K.pop();if(!q)return;delete q.dop;S.foc=null;S.D.splice(Math.min(q.platz,S.D.length),0,q);S.schritt=S.gezogen?'pruefen':'werfen';pruefen();draw()}
-function kein(){const q=S.D[S.foc];S.foc=null;if(!q)return draw();q.platz=S.D.indexOf(q);S.D.splice(q.platz,1);
+function zurueck(){const q=S.Z.pop();if(!q)return;S.K=S.K.filter(z=>z!==q);delete q.dop;if(q.hid)hand(q.hid,{l:lab(q.w)});S.foc=null;S.D.splice(Math.min(q.platz,S.D.length),0,q);S.schritt=S.gezogen?'pruefen':'werfen';pruefen();draw()}
+function kein(){const q=S.D[S.foc];S.foc=null;if(!q)return draw();q.platz=S.D.indexOf(q);S.D.splice(q.platz,1);S.Z.push(q);
   if(q.r)S.K.push(q);
   else if(q.hid)hand(q.hid,{weg:1});
   if(!S.gezogen)S.schritt='werfen';pruefen();draw()}
@@ -93,24 +96,24 @@ const punkt=(o,i)=>{if(!o)return'';const[x,y]=o;
   return`<g class="kt-p${S.foc===i?' on':''}" transform="translate(${x.toFixed(1)} ${(-y).toFixed(1)})"><circle r="17"/><text y="7">${i+1}</text></g>`};
 function hilfe(){if($('camPill')?.dataset.z!=='hilfe')return null;const l=window.CamLicht?.lage();return l?.t?l:{t:'Die Kamera läuft nicht',u:'Starte sie neu, dann geht es weiter.',akt:['ktKam','Zur Kamera']}}
 function satz(){const st=Cam.on?Cam.st:M()?.st?.w,n=S.D.length;
-  if(S.foc==='neu')return'Wo steckt er?';if(S.foc!=null)return S.D[S.foc].r?`Pfeil ${S.foc+1}: Was war es?`:`Pfeil ${S.foc+1}: Wo steckt er?`;
-  if(S.schritt==='ziehen')return'Jetzt Pfeile ziehen';if(S.schritt==='pruefen')return S.D.length>3?`${S.D.length} gelesen, ${S.D.length-3===1?'einer':S.D.length-3} zu viel`:'Stimmt alles?';
+  if(S.foc==='neu')return'Wo steckt er?';if(S.D.length>3&&nie(S.D[S.foc]))return`${S.D.length} Einträge, drei Pfeile. Pfeil ${S.foc+1} wurde nie erkannt`;if(S.foc!=null)return S.D[S.foc].r?`Pfeil ${S.foc+1}: Was war es?`:`Pfeil ${S.foc+1}: Wo steckt er?`;
+  if(S.schritt==='ziehen')return'Jetzt Pfeile ziehen';if(S.schritt==='pruefen')return S.D.length>3?S.D.some(nie)?`${S.D.length} Einträge, drei Pfeile. Welchen gibt es nicht?`:`${S.D.length} gelesen, ${S.D.length-3===1?'einer':S.D.length-3} zu viel`:'Stimmt alles?';
   if(!n&&st==='voll')return'Erst die Pfeile ziehen';if(!n&&st==='init')return'Scheibe kurz freilassen';return`Wirf Pfeil ${n+1}`}
 // Zu viel gelesen: zweimal derselbe oder gar keiner. Steckt ein anderer im selben Feld oder gleich daneben, steht „Zweimal gezählt“ vorn
-function weg(d){if(!d.r)return'<button data-act="ktKein">Weiß ich nicht</button>';
+function weg(d){if(!d.r)return S.D.length>3&&nie(d)?'<button data-act="ktKein" class="vorn">Den gibt es nicht</button>':'<button data-act="ktKein">Weiß ich nicht</button>';
   const v=wie(S.foc),k='<button data-act="ktKein">Da steckt kein Pfeil</button>';if(!v)return k;const z=`<button data-act="ktDop"${v.nah?' class="vorn"':''}>Zweimal gezählt<small>wie Pfeil ${v.j+1}</small></button>`;return v.nah?z+k:k+z}
 function unten(){const f=S.foc,d=f!=null&&f!=='neu'?S.D[f]:null;
   if(f!=null)return`${d?.r?`<div class="kt-a">${Einwerfen.alts(d.r).map(q=>`<button data-act="ktFeld" data-n="${q.n}" data-m="${q.m}">${name(q)}</button>`).join('')}</div>`:''}${d?`<div class="kt-2">${weg(d)}</div>`:''}`;
   if(S.schritt==='ziehen')return`<button class="btn-acc kt-ok" data-act="ktZogen">Gezogen, weiter</button><p class="soft">Die Kamera merkt es auch selbst.</p>`;
   const mehr=S.D.length<3?'<button data-act="ktFehlt">Pfeil fehlt?</button>':'';
-  if(S.D.length>3)return'';
+  if(S.D.length>3){const i=leer();return i<0?'':`<div class="kt-2"><button data-act="ktWahl" data-i="${i}" class="vorn">Pfeil ${i+1} wurde nie erkannt</button></div>`}
   return S.schritt==='pruefen'?`<button class="btn-acc kt-ok" data-act="ktOk">Stimmt alles</button>${mehr}`:`<p class="soft">${S.K.length&&S.D.length<3?'Steckt er schon? Dann „Pfeil fehlt?“':ziel().w}</p>${S.D.length||S.K.length?`<div class="kt-2">${mehr}<button data-act="ktDurch">Fertig geworfen</button></div>`:mehr}`}
 function werfen(){const D=S.schritt==='ziehen'?S.alt:S.D,h=hilfe();
   return`<div class="wrap col kt kt-w" data-s="${S.foc!=null?'wahl':S.schritt}"><header><div><small>${ziel().t}</small><b>Aufnahme ${S.nr} von ${N}</b></div>${S.foc!=null?'<button class="btn-sm" data-act="ktZu">Abbrechen</button>':'<button class="btn-sm" data-act="ktEnde">Aufhören</button>'}</header>
     <div class="kt-n" aria-hidden="true">${[...Array(N)].map((_,i)=>`<i class="${i<S.nr-1?'ja':i===S.nr-1?'da':''}"></i>`).join('')}</div>
     <div class="kt-s${D.length>3?' viel':''}" style="--n:${Math.max(3,D.length)}">${[...Array(Math.max(3,D.length)).keys()].map(i=>{const q=D[i],v=q&&(q.w||q.r);return`<button data-act="ktWahl" data-i="${i}" class="${S.foc===i?'on ':''}${q?.w?'neu ':''}${v&&!v.m?'dn':''}" ${q&&S.schritt!=='ziehen'?'':'disabled'} aria-label="Pfeil ${i+1}${q?`: ${v?name(v):'nicht erkannt'}, antippen zum Ändern`:''}"><b>${v?name(v):q?'?':'·'}</b><small>${q?q.w?q.r?'war '+name(q.r):'von dir':q.r?'gelesen':'nicht erkannt':'Pfeil '+(i+1)}</small></button>`}).join('')}</div>
     ${h?`<section class="kt-hilfe" role="alert"><div><b>${esc(h.t)}</b><span>${esc(h.u)}</span></div>${h.akt?`<button data-act="${h.akt[0]}"${h.akt[2]?` data-c="${h.akt[2]}"`:''}>${esc(h.akt[1])}</button>`:''}</section>`:`<p class="kt-f" role="status">${satz()}</p>`}
-    <div class="kt-tipp">${h||S.schritt==='ziehen'?'':S.foc!=null?`<p>${S.D[S.foc]?.r?'Oder tippe':'Tippe'} das Feld auf der Scheibe an.</p>`:D.length>3?'<p>Tippe oben den an, der zu viel ist.</p>':S.K.length?`<p>${name(S.K.at(-1).r)} zählt nicht.</p><button data-act="ktZurueck">Zurückholen</button>`:S.schritt==='pruefen'?'<p>Falsch gelesen? Tippe oben den Pfeil an.</p>':''}</div>
+    <div class="kt-tipp">${h||S.schritt==='ziehen'?'':S.foc!=null?D.length>3&&nie(D[S.foc])?'<p>Steckt er doch? Dann tippe das Feld an.</p>':`<p>${S.D[S.foc]?.r?'Oder tippe':'Tippe'} das Feld auf der Scheibe an.</p>`:D.length>3?'<p>Tippe oben den an, der zu viel ist.</p>':S.Z.length?`<p>${nie(S.Z.at(-1))?'Der nicht erkannte ist weg.':`${name(S.Z.at(-1).r||S.Z.at(-1).w)} zählt nicht.`}</p><button data-act="ktZurueck">Zurückholen</button>`:S.schritt==='pruefen'?'<p>Falsch gelesen? Tippe oben den Pfeil an.</p>':''}</div>
     <div class="kt-b${S.foc!=null?' wahl':''}"><svg id="ktB" viewBox="-226 -226 452 452" role="img" aria-label="Dartscheibe${S.foc!=null?', tippe das Feld an':''}">${boardSvg(boardTheme())}${stellen(D).map(punkt).join('')}</svg></div>
     <div class="kt-u">${unten()}</div></div>`}
 // Was mit den Bildern passiert, in einem Satz und ohne Versprechen: Besser wird die Erkennung erst nach dem nächsten Training
@@ -129,8 +132,10 @@ function ende(){const g=S.sum,x=g.neu.length,z=(n,t)=>`<div><b>${n}</b><span>${t
 const html=()=>S.phase==='start'?start():S.phase==='ende'?ende():werfen();
 // Die Scheibe bekommt allen Platz, der unter der Kopfzeile bleibt
 const mass=()=>{const e=document.querySelector('.kt-w');if(e)e.style.setProperty('--kt-oben',Math.round(e.getBoundingClientRect().top+scrollY)+'px')};
-let gez='';
-function draw(){if(!da())return;const h=html();gez=h;$('app').innerHTML=h;mass();drawPill()}
+// Ändert die Kamera die Auswahl oder die Knöpfe unten, während der Finger schon unterwegs ist, träfe er etwas anderes als gemeint. Darum gelten Tipps dort erst 0,6 Sekunden danach. Wer selbst umschaltet, wartet nicht.
+// Es zählt die Zeit des Fingers, nicht die der Bearbeitung
+let gez='',unt='',zu=0;const gleich=e=>e.timeStamp<zu;
+function draw(kam){if(!da())return;const h=html(),u=S.phase==='wurf'?S.foc+S.schritt+unten():S.phase;if(u!==unt){unt=u;zu=kam===1?performance.now()+600:0}gez=h;$('app').innerHTML=h;mass();drawPill()}
 addEventListener('resize',()=>requestAnimationFrame(mass));
 // Kamera-Zustand, Netz und Spende ändern sich von außen: nur neu zeichnen, wenn sich etwas geändert hat, und nie, während ein Finger drückt
 let druck=false;addEventListener('pointerdown',()=>{druck=true},true);for(const e of['pointerup','pointercancel'])addEventListener(e,()=>setTimeout(()=>{druck=false},60),true);
@@ -146,9 +151,9 @@ const _ok=ACT.camOk;ACT.camOk=function(){const w=S.phase==='wurf';_ok.apply(this
 const _cg=ACT.clGo;if(_cg)ACT.clGo=function(){if(S.will&&camOn()){closeModal();return los(S.will)}return _cg.apply(this,arguments)};
 const _t=vTrain;vTrain=function(){return _t.apply(this,arguments).replace('<div class="grid2">',()=>`<button class="kt-ein" data-act="kiTraining"><b>KI trainieren</b><small>Hilf der Kamera, deine Pfeile besser zu lesen. Zählt für nichts.</small></button><div class="grid2">`)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on()&&Cam.lost&&!Cam.stream)Cam.revive()});
-document.addEventListener('click',e=>{const s=e.target.closest?.('#ktB');if(!s||!on()||S.foc==null)return;const r=s.getBoundingClientRect(),h=hitAt((e.clientX-r.left)/r.width*452-226,226-(e.clientY-r.top)/r.height*452);feld(h)});
+document.addEventListener('click',e=>{const s=e.target.closest?.('#ktB');if(!s||!on()||S.foc==null||gleich(e))return;const r=s.getBoundingClientRect(),h=hitAt((e.clientX-r.left)/r.width*452-226,226-(e.clientY-r.top)/r.height*452);feld(h)});
 // Nach jedem Tipp tauschen die Knöpfe den Platz: Der zweite Tipp eines Doppeltipps darf nicht „Aufhören“, „Stimmt alles“ oder „Gezogen, weiter“ treffen. Nur an derselben Stelle: Wer schnell woanders hintippt, meint es so
-let tippZeit=0,tippX=0,tippY=0;document.addEventListener('click',e=>{const b=e.target.closest?.('.kt-w [data-act]');if(!b)return;const n=Date.now(),d=n-tippZeit,weit=Math.hypot(e.clientX-tippX,e.clientY-tippY);tippZeit=n;tippX=e.clientX;tippY=e.clientY;if(d<400&&weit<48&&/^kt(Ende|Ok|Zogen|Durch|Dop|Kein)$/.test(b.dataset.act)){e.stopImmediatePropagation();e.preventDefault()}},true);
+let tippZeit=0,tippX=0,tippY=0;document.addEventListener('click',e=>{const b=e.target.closest?.('.kt-w [data-act]');if(!b)return;if(gleich(e)&&b.closest('.kt-u,.kt-tipp')){e.stopImmediatePropagation();e.preventDefault();return}const n=Date.now(),d=n-tippZeit,weit=Math.hypot(e.clientX-tippX,e.clientY-tippY);tippZeit=n;tippX=e.clientX;tippY=e.clientY;if(d<400&&weit<48&&/^kt(Ende|Ok|Zogen|Durch|Dop|Kein)$/.test(b.dataset.act)){e.stopImmediatePropagation();e.preventDefault()}},true);
 Object.assign(ACT,{
   kiTraining:()=>{S={phase:'start'};go('kitraining')},
   ktLos:el=>{const z=el.dataset.id;if(camOn())return los(z);S={phase:'start',will:z};ACT.camera()},
