@@ -182,10 +182,11 @@ function schonBild(t){const w=waechter(),jetzt=ablicht(w),C=kl(jetzt),[bw,bh]=gr
    wahr heißt richtig gelesen, falsch heißt berichtigt (true) oder kein Pfeil. gepr gibt es nur, wenn alle Pfeile der Aufnahme genannt sind. Ohne Bestätigung bleibt beides weg.
    o: {ziel, ja, alter: Beginn vor so vielen ms, l und kein: Nummern der Pfeile (rec, am Kamera-Handy ev), hand: Nummern der eingetragenen} */
 /* Was war falsch? art an jedem Pfeil, der nicht stimmte: doppelt (derselbe Pfeil zweimal gelesen), kein (dort steckte keiner), feld (falsches Feld), fehlt (nicht gelesen, von Hand eingetragen).
-   doppelt und kein haben beide true „kein“. Bei doppelt dazu dop, die Stelle des echten Pfeils in d, und dt, die Millisekunden seit ihm. Steht der echte in einer anderen Aufnahme, fehlt dop */
-function zuviel(v,o,num){for(const q of v.d)if(q.k==='pfeil'&&num(q)!=null&&(o.kein||[]).includes(num(q))){q.true='kein';q.art='kein';delete q.dop;delete q.dt;
+   doppelt und kein haben beide true „kein“. Bei doppelt dazu dop, die Stelle des echten Pfeils in d, und dt, die Millisekunden seit ihm. Steht der echte in einer anderen Aufnahme, fehlt dop.
+   feld: das Feld des echten. Ist es gleich read, war richtig gelesen und nur falsch gezählt. Fürs Üben ist so ein Pfeil also nie „hier steckt keiner“ */
+function zuviel(v,o,num){for(const q of v.d)if(q.k==='pfeil'&&num(q)!=null&&(o.kein||[]).includes(num(q))){q.true='kein';q.art='kein';delete q.dop;delete q.dt;delete q.feld;
     const p=(o.dop||[]).find(p=>p[0]===num(q));if(!p)continue;q.art='doppelt';let ev=null,ei=-1;for(const w of V){const i=w.d.findIndex(z=>z!==q&&(p[1]!=null&&z.k==='pfeil'&&num(z)===p[1]||p[2]!=null&&(Hd.get(p[2])?.q===z||Dp.get(p[2])?.q===z)));if(i>=0){ev=w;ei=i}}
-    if(ev){q.dt=Math.round(v.t+q.t-ev.t-ev.d[ei].t);if(ev===v)q.dop=ei}}}
+    if(ev){const e=ev.d[ei];q.dt=Math.round(v.t+q.t-ev.t-e.t);const f=e.true??e.read;if(f&&f!=='kein')q.feld=f;if(ev===v)q.dop=ei}}}
 function geprueft(o){const ab=Date.now()-o.alter-300,num=q=>window.CamLink?.dev?q.ev:q.rec,in_=(L,q)=>q.k==='pfeil'&&num(q)!=null&&(L||[]).includes(num(q));
   for(const v of V){const alle=v.d.filter(q=>q.k!=='bild'&&!q.zurueck),Q=alle.filter(q=>v.t+q.t>=ab);if(!Q.length)continue;v.ueb=String(o.ziel).slice(0,12);
     if(o.ja)zuviel(v,o,num);

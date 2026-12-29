@@ -35,4 +35,20 @@ for w,l in je.items():
     for i in range(0,len(l),25):json.dump({'art':'180s-kamera','build':l[i].get('build'),'teil':1,'aufnahmen':l[i:i+25],'soll':list(soll.values())},open(f"{ziel}/{w}-{l[i]['t']}.json",'w'))
 alle=[q for l in je.values() for a in l for q in a['d']];d=[q for q in alle if q['k'] not in('bild','hand')]
 hand=[q for q in alle if q['k']=='hand' and not q.get('zurueck')]   # von Hand eingetragen, die Kamera hat nichts gemeldet
+def art(a,q):   # Fehlerart eines Pfeils. Aufnahmen von früher haben kein art, dann aus gelesen und richtig abgeleitet
+    if q['k']=='bild' or q.get('zurueck'):return None
+    if q.get('art'):return q['art']
+    if q.get('true')=='kein':return'kein'
+    if q['k'] in('hand','unklar'):return'fehlt' if q.get('true') else None
+    return'feld' if q.get('true') not in(None,q.get('read')) else None
+arten={};faelle=[]
+for w,l in je.items():
+    for a in l:
+        A=[z for z in(art(a,q) for q in a['d']) if z]
+        for z in A:arten[z]=arten.get(z,0)+1
+        if 'doppelt' in A or 'kein' in A:faelle.append(a)
+if faelle:   # zu viel Gezähltes: bleibt als fester Prüffall liegen, jede neue Fassung muss hier besser werden (test/korrektur.js)
+    f=f"{ziel}/faelle.json";alt=json.load(open(f))['aufnahmen'] if os.path.exists(f) else []
+    neu={a['id']:a for a in alt+faelle};json.dump({'art':'180s-kamera','aufnahmen':list(neu.values())},open(f,'w'))
+print('Fehlerarten:',', '.join(f'{k} {n}' for k,n in sorted(arten.items())) or 'keine',f"| {len(faelle)} neue Prüffälle in faelle.json")
 print(f"{anz} Aufnahmen von {len(je)} Spielern, {len(d)} Pfeile, {sum(q.get('true') is not None for q in d)} korrigiert, {len(hand)} von Hand ergänzt ({sum(q.get('sicht')=='gut' for q in hand)} davon gut zu sehen), {ohne} ohne Grundbild. Letzte Nummer {stand['ab']}")
