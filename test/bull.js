@@ -1,12 +1,15 @@
 // Ausbullen (js/bull.js), online und an einer Scheibe. Aufruf: node test/bull.js http://localhost:8099/ [Bildordner]
+// WARTE: So lange darf ein Schritt höchstens dauern, vorher geht es weiter, sobald er da ist. Ohne Grafikkarte steht die Seite beim ersten Zeichnen der 3D-Figur
+// einige Sekunden, auf einem vollen Testrechner wurden daraus mehr als 8 bis 12. Bleibt ein Schritt ganz aus, wird der Test weiter rot.
+const WARTE=30000;
 const{chromium}=require('playwright');let fails=0;const ok=(c,t)=>{if(!c)fails++;console.log(c?'  ok   ':'  FEHLER ',t)},U=process.argv[2],O=process.argv[3];
 const netz=require('./online-nachbildung.js')();
 (async()=>{const b=await chromium.launch(),errs=[];
-const auf=async(name,vp)=>{const c=await b.newContext({viewport:vp,serviceWorkers:'block'});await netz.anschliessen(c);const p=await c.newPage();p.setDefaultTimeout(12000);p.on('pageerror',e=>errs.push(name+': '+e.message));p.on('dialog',d=>d.accept());
+const auf=async(name,vp)=>{const c=await b.newContext({viewport:vp,serviceWorkers:'block'});await netz.anschliessen(c);const p=await c.newPage();p.setDefaultTimeout(WARTE);p.on('pageerror',e=>errs.push(name+': '+e.message));p.on('dialog',d=>d.accept());
   await p.addInitScript(()=>{localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1}));if(!localStorage.getItem('180.settings'))localStorage.setItem('180.settings',JSON.stringify({voice:false,sfx:false,mini:false,cheer:false}))});
   await p.goto(U);await p.waitForSelector('#eName');await p.evaluate(n=>{$('eName').value=n;ACT.esave();closeModal()},name);await p.waitForFunction(()=>me()&&window.Online&&window.Bull);return p};
 const foto=(p,n)=>O&&p.screenshot({path:`${O}/${n}.png`}),cam=(p,x,y)=>p.evaluate(([x,y])=>Einwerfen.on().dart({...hitAt(x,y),conf:.95}),[x,y]),titel=p=>p.textContent('#buT').catch(()=>''),liste=p=>p.textContent('#buL').catch(()=>'');
-const bis=(p,f,a,t=9000)=>p.waitForFunction(f,a,{timeout:t}).then(()=>true,()=>false);
+const bis=(p,f,a,t=WARTE)=>p.waitForFunction(f,a,{timeout:t}).then(()=>true,()=>false);
 const tippe=async(p,x,y)=>{const q=await p.evaluate(()=>{const e=$('buB').getBoundingClientRect();return[e.x,e.y,e.width,$('buB').viewBox.baseVal.width/2]});await p.mouse.click(q[0]+(x/q[3]+1)/2*q[2],q[1]+(1-y/q[3])/2*q[2])};
 const online=async()=>{
   const A=await auf('Anna',{width:1180,height:820}),B=await auf('Ben',{width:393,height:852});
