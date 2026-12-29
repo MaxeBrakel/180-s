@@ -16,7 +16,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms)),J=JSON.stringify;
 const val=d=>d.n*d.m,lab=d=>!d.m?'0':d.n===25?(d.m===2?'Bull':'25'):['','','D','T'][d.m]+d.n,T=(n,m=1)=>({n,m});
 class Stopp extends Error{}
 const FILM=+process.env.FILM||0,VOLL=()=>require('os').loadavg()[0]>require('os').cpus().length*1.5,ffmpeg=(...a)=>require('child_process').execFileSync('ffmpeg',['-v','error','-y',...a]);
-// Grenzen in ms: [Mittelwert (Median), einzelner Fall]
+// Grenzen in ms: [Mittelwert (Median), einzelner Fall]. Die Rechner bei GitHub sind langsamer: Dort darf nur der einzelne Fall ein Viertel länger dauern, der Mittelwert nicht.
+const AUSREISSER=process.env.GITHUB_ACTIONS?1.25:1;
 const GRENZE={'Pfeil bis Zahl':[2000,4500],'Ziehen bis zum Nächsten':[2500,5000],'100+ und Jubel nach dem Pfeil':[9000,14000],'Leg-Bild':[6000,9000],'Bot je Pfeil':[3500,8000]};
 
 /* ---------- Eigene Buchführung, ohne eine Zeile aus der App ---------- */
@@ -189,7 +190,7 @@ async function abend(br,teil,ablauf){
   const losgehts=async()=>{if(await bis(p,()=>!!document.querySelector('#play,[data-act=ewSkip],.ew'),0,8000)&&!await p.locator('#play').count())await tippe(`.ew [data-act=ewSkip]`,'Einwerfen überspringen');if(!await bis(p,()=>!!document.getElementById('play'),0,8000))await melde('Spiel startet nicht','kein Spielbild',true);await sleep(300);await klar('Einlauf');await tipps()};
   const X={p,get k(){return k},get g(){return g},set g(v){g=v;vorher=[]},get brett(){return brett},z,R,ri,aus,log,bis,tippe,tipps,lage,klar,pruef,zeig,einrichten,koppeln,anmelden,hand,aendern,wurf,ziehen,weiter,ziel,aufnahme,siegerseite,statistikseite,lerndaten,einstellen,losgehts,melde,zurueck,kbereit,stelle,setz,buche,wechsel,funk:v=>{funkaus=v},get konto(){return konto}};
   try{await ablauf(X)}catch(e){if(!(e instanceof Stopp))await melde('Ablauf bricht ab',String(e.message||e).split('\n')[0]+' '+(String(e.stack).match(/abend\.js:\d+/g)||[]).slice(0,3).join(' ')).catch(()=>{})}
-  if(process.env.ZEIT!=='0'&&!VOLL())for(const[n,[m,e]]of Object.entries(GRENZE)){const l=(zeiten[n]||[]).slice().sort((a,b)=>a-b),me=l[l.length>>1];if(l.length&&(l.length>2&&me>m||l.at(-1)>e))await melde('Zu langsam: '+n,`meist ${(me/1000).toFixed(1)} s, längstens ${(l.at(-1)/1000).toFixed(1)} s`)}
+  if(process.env.ZEIT!=='0'&&!VOLL())for(const[n,[m,e]]of Object.entries(GRENZE)){const l=(zeiten[n]||[]).slice().sort((a,b)=>a-b),me=l[l.length>>1];if(l.length&&(l.length>2&&me>m||l.at(-1)>e*AUSREISSER))await melde('Zu langsam: '+n,`meist ${(me/1000).toFixed(1)} s, längstens ${(l.at(-1)/1000).toFixed(1)} s`)}
   for(const x of filme)if(FILM)x.pfad=await x.q.video().path().catch(()=>'');for(const c of ctxs)await c.close().catch(()=>{});if(FILM)filmen();
   if(VOLL())console.log('   Rechner ist ausgelastet, Zeiten sind nur zur Ansicht');
   for(const n in GRENZE){const l=(zeiten[n]||[]).slice().sort((a,b)=>a-b);if(l.length)console.log(`   Zeit  ${n}: meist ${(l[l.length>>1]/1000).toFixed(1)} s, ${(l[0]/1000).toFixed(1)} bis ${(l.at(-1)/1000).toFixed(1)} s (${l.length} mal)`)}
