@@ -23,7 +23,7 @@ const feld=(id,l,rest,hilfe)=>`<div class="st-f"><label for="${id}">${l}</label>
 function html(){
   if(!document.querySelector('.st'))merk={};
   tab=tab||(letzter()?'in':'up');const imp=me()&&!me().cloud?me():null,wer=lies('kontoMail')||letzter()?.name||'',einl=EINLADUNG||lies('onJoin');
-  const profil=window.CL?.user&&CL.fehlt;const plan=profil&&CL.planVon?.(CL.user.email),mit=!plan||!!plan.pid;let f='';
+  const profil=window.CL?.user&&CL.fehlt;const plan=profil&&CL.planVon?.(CL.user.email),mit=!plan||!!plan.pid;let f='';if(profil||tab==='up')setTimeout(vorbereiten,900);
   if(profil)f=`<h2>Noch ein Schritt</h2><form data-form="cprof" class="st-form">${feld('cName','Spielername',`maxlength="16" value="${esc(merk.name||(mit&&imp?.name)||'')}" autocomplete="off" required`)}
       ${imp?`<label class="st-imp"><input type="checkbox" id="cImp" data-pid="${imp.id}"${mit?' checked':''}><span>Fortschritt von ${esc(imp.name)} auf diesem Gerät übernehmen</span></label>`:''}
       <button class="btn-acc">Fertig</button></form><button class="btn-ghost" data-act="cOut">Abmelden</button>`;
@@ -40,6 +40,9 @@ function html(){
   return`<div class="st"><div class="st-b" aria-hidden="true"><svg viewBox="-226 -226 452 452">${boardSvg()}</svg></div><div class="st-k">
     <h1 class="wortmarke" aria-label="180's">${wortmarke()}</h1><p>${einl?'Du wurdest zu einem Spiel eingeladen. Melde dich kurz an, dann geht es direkt in den Raum.':'Darts mit Freunden, an der eigenen Scheibe oder online. Jeder spielt mit seinem eigenen Konto.'}</p>
     ${f}<p id="aMsg" class="hot" role="alert">${altLink&&tab==='reset'?'Der Link aus der Mail gilt nicht mehr. Hol dir hier einen neuen.':''}</p></div></div>`}
+// Während jemand das Formular ausfüllt, entsteht nebenher schon das Standbild für die Figurenseite danach
+let vorb=false;function vorbereiten(){if(vorb||busy||document.hidden||!$('uName')&&!$('cName'))return;vorb=true;const p=me()&&!me().cloud?me():null;
+  try{const q=newProfile('',p?.av||{skin:1,hair:'kurz',hc:0,beard:'ohne',eyes:'ohne'},p?.eq?.shirt);window.A3D?.vorrat?.(q.av,q.eq)}catch(e){console.warn('Figur',e)}}
 function neu(){if(busy||view!=='onboard'||!zu())return;if(window.CL?.user&&CL.fehlt&&!$('cName'))go('onboard')}
 // Neues Konto: gleich danach die Figur einstellen, der Name steht schon fest
 function figur(p){tab=null;EDIT={id:p.id,name:p.name,av:{...p.av},shirt:p.eq.shirt};closeModal();go('onboard');const n=$('eName');if(n)n.readOnly=true}
