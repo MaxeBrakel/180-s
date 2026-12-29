@@ -183,5 +183,7 @@ feed(hand,1);feed(d4,8);ok(darts.length===nd+1,'nächster Pfeil nach dem Rest z�
   // Danach darf die Kamera nie auf die leere Scheibe warten, ohne sie zu erkennen: Das Licht geht wieder aus oder wird anders, oder im Hellen ist ein Fleck zu sehen, der wie ein Pfeil aussieht
   const mal=(o,f)=>o.map(v=>v*f),fl=o=>o.map((v,i)=>{const p=i/3|0,X=(p%W-cx)/S,Y=(cy-(p/W|0))/S;return Math.abs(X+75)<7.5&&Math.abs(Y-20)<7.5?[250,250,240][i%3]:v});
   for(const f of[.25,.18,.12,.5]){const r=lauf([[dk(base),45],[dk(t20),14],[t20,40],[mal(t20,f),30],[mal(base,f),60],[base,40],[t20,14]]);ok(/^\/ T20 \/ \/ (\/ gezogen|\/ \/ gezogen|gezogen \/) (\/ )*T20 \/ ready Netz 1.00$/.test(r),`Licht an und dann ${f}: das Ziehen wird erkannt, der nächste Pfeil zählt (${r})`)}
+  {const sch=o=>o.map((v,i)=>{const p=i/3|0,x=p%W,y=p/W|0;return o[(y*W+Math.max(0,x-24))*3+i%3]}),r=lauf([[dk(base),45],[dk(t20),14],[t20,40],[sch(t20),30],[sch(dk(t20)),90],[sch(dk(base)),40],[sch(dk(t20)),14]]);
+   ok(/^\/ T20 \/ \/ \/ \/ gezogen \/ T20 \/ ready/.test(r),`Licht an, Handy 27 mm versetzt, Licht aus: nach zehn Sekunden geht es weiter (${r})`)}
   const r=lauf([[dk(base),45],[dk(t20),14],[fl(t20),40],[fl(base),60],[fl(wurf(base,0,103)),14]]);ok(r==='/ T20 / / gezogen / T20 / ready Netz 1.00',`Fleck, der wie ein Pfeil aussieht: das Ziehen wird trotzdem erkannt (${r})`)}
 console.log(fails?fails+' Fehler':'alles ok');process.exit(fails?1:0);

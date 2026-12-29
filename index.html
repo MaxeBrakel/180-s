@@ -667,7 +667,7 @@ class Stab{
 
 class Watcher{
   constructor(cal,cb){this.cal=cal;this.cb=cb;this.merk(false);this.reset()}
-  reset(){this.glT=0;this.nv=null;this.mit=false;this.davT=0;this.unklar=false;this.lichtSt=null;this.rauL=[];this.liR=null;this.liT=0;this.pfP=[];this.voll=false;this.frei=0;this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.tips=[];this.darts=0;this.seen=0;this.pull=false;this.big=0;
+  reset(){this.glT=0;this.glD=null;this.nv=null;this.mit=false;this.davT=0;this.unklar=false;this.lichtSt=null;this.rauL=[];this.liR=null;this.liT=0;this.pfP=[];this.voll=false;this.frei=0;this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.tips=[];this.darts=0;this.seen=0;this.pull=false;this.big=0;
     this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0;this.refO=this.known=this.cand=this.klar=null;this.ad=[];this.neu=this.odd=0;this.wait=this.alt=false;this.frag=null;this.pa=this.prQ=this.ruhG=null;this.evT=0;this.dRuh=0;this.lb=null;this.lg=[];this.lq=[];this.lauT=0;this.wird=false;this.wirdN=0;this.lbW=false;this.rdN=0;this.warm=3;this.anT=0;this.stH=0;this.stW=false;this.lbV=null}
   note(k,x){this.info={...x,k,disp:+this.stab.disp.toFixed(2),darts:this.darts};(this.cb.note||Watcher.note)?.(this.info,this)}
   // Mittelwert der ruhigen Bilder im Scheibenbereich (halbiert Sensorrauschen, dünne Spitzen heben sich besser ab). fr: Bilder oder Ausschnitte (box), d: volles letztes Bild.
@@ -678,10 +678,11 @@ class Watcher{
     for(let y=y0;y<y1;y++){const a=ix(x0,y),b=ix(x1,y);let j=(y*w+x0)*4;for(let i=a;i<b;i++,j++){let t=0;for(let q=0;q<k;q++)t+=fr[q][i];o[j]=t/k}}return o}
   // Weit verrutscht (über 12 mm), aber dort sind die Farben der Scheibe nicht zu sehen? Dann ist die Ausrichtung einer Hand gefolgt, im Dunkeln hat die Scheibe kaum eigene Kanten. Nicht glauben, sonst wandert das Netz mit
   lichtAnders(e){const g=e.M?.g?.[1]??1;return g<.75||g>1.33}   // der Abgleich reicht nur von 0,7 bis etwa 1,4
-  glaub(d,now){const S=this.stab,c=this.cal;if(S.disp<=12*Math.sqrt(c.area/90792)){this.glT=0;return true}
+  glaub(d,now){const S=this.stab,c=this.cal;if(S.disp<=12*Math.sqrt(c.area/90792)){this.glT=0;this.glD=null;return true}
+    if(this.glD!=null&&Math.abs(S.disp-this.glD)<4)return true;   // diese Lage gilt schon
     if((Vision.verify(Vision.calibrate(Vision.ref.map(([x,y])=>Stab.ap(S.H,...Vision.map(c.H,x,y))),c.w,c.h),d)??0)>=.6){this.glT=0;return true}
     // Bleibt es zehn Sekunden so, steht das Handy vielleicht wirklich anders: glauben, die alte Lage aber merken (nv) und nehmen, sobald dort wieder Farben zu sehen sind
-    this.glT=this.glT||now;if(now-this.glT<1e4)return false;this.glT=0;this.nv=this.nv||Vision.ref.map(([x,y])=>Vision.map(c.H,x,y));return true}
+    this.glT=this.glT||now;if(now-this.glT<1e4)return false;this.glT=0;this.glD=S.disp;this.nv=this.nv||Vision.ref.map(([x,y])=>Vision.map(c.H,x,y));return true}
   // Bild der Scheibe in der Lage der Einrichtung (Kamera verrutscht: zurückgerechnet) und ob es dafür umgerechnet wurde
   aligned(d,roi=this.cal.roi){const S=this.stab;if(S.disp<.15)return{c:d,raw:true};let H=S.H;
     // Genau an den Drähten ausrichten: die geschätzte Bewegung ist am Rand oft einige Punkte daneben, und jeder Rest sieht aus wie ein Pfeil.
