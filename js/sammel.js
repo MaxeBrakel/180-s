@@ -3,7 +3,7 @@
    Ohne Netz bleibt alles auf dem Gerät und geht später raus. Namen gehen nicht mit. Mit zweitem Handy lädt das Kamera-Handy hoch, das Spielhandy gibt ihm die Spendernummer weiter. */
 (()=>{
 // Fassung des Textes „Was genau?“. Was mit einer neuen Fassung dazukommt, geht nur bei denen mit, die mit diesem Text eingeschaltet haben. Alle anderen spenden weiter wie bisher
-const WORT=2;
+const WORT=3;
 const WARTE=90000,UU=/^[0-9a-f-]{36}$/;
 let A=store.get('sammel',null),Q=store.get('sammelQ',{}),busy=false,naechst=0,pause=0;if(!A||!UU.test(A.token||''))A=null;
 // gast: Nummer kommt vom Spielhandy. Gilt nur, solange dieses Gerät dessen Kamera ist. Umgekehrt ruht die eigene Spende, solange man für andere filmt
@@ -24,7 +24,7 @@ async function packe(id){
       if(b&&voll&&g.length<3){for(const k of[.9,.8,.65]){q.nah=await schnitt(q.b,...b,k);if(q.nah.length<14e4)break}if(ganzV){for(const k of[.9,.8,.65]){q.nleer=await schnitt(vor,...b,k);if(q.nleer.length<14e4)break}}q.nbx=b;g.push(q)}
       ganzV=voll;vor=q.b}}
   // Es zählt die Zustimmung, unter der die Aufnahme in die Reihe kam
-  if(((Q[id]||A).wort||0)<2)for(const q of a.d){delete q.ki;delete q.rand}
+  {const w=(Q[id]||A).wort||0;for(const q of a.d){if(w<2){delete q.ki;delete q.rand}if(w<3)delete q.fein}}
   const W=a.box[2]-a.box[0],H=a.box[3]-a.box[1],lage=JSON.stringify([a.box,a.pts.map(p=>p.map(v=>Math.round(v/6)))]),b=A.basis,ganz=!b||b.id===id||b.lage!==lage||a.t-b.t>18e5||b.t>a.t||a.d.some(q=>!q.bx);
   if(!ganz){const B=a.d.map(q=>q.bx),x=Math.max(0,Math.min(...B.map(q=>q[0]))-32),y=Math.max(0,Math.min(...B.map(q=>q[1]))-32),w=Math.min(W,Math.max(...B.map(q=>q[0]+q[2]))+32)-x,h=Math.min(H,Math.max(...B.map(q=>q[1]+q[3]))+32)-y;
     a.leer=await schnitt(a.leer,x,y,w,h,.85);a.lbx=[x,y,w,h];a.basis=b.id}
@@ -69,6 +69,7 @@ const WAS=[
   ['Bilder der Scheibe, leer und nach jedem Pfeil. Nur der Ausschnitt um die Scheibe.','leer lbx basis box w h d.b d.bx'],
   ['Welches Feld die App gelesen hat, wo der Pfeil steckt und wie sicher sie war.','d d.k d.x d.y d.conf d.read'],
   ['Auch, was die KI an der Stelle sah und ob der Pfeil bei der Suche neben den Ringen auffiel.','d.ki d.rand',2],
+  ['Auch, ob der Pfeil erst beim zweiten, genaueren Blick auffiel.','d.fein',3],
   ['Was du berichtigt oder beim Prüfen nachgetragen hast.','schlecht gepr fehlt fehlt.l fehlt.tip d.true d.tip d.ok'],
   ['Was daran falsch war: falsches Feld, nicht gelesen, zweimal gezählt oder gar kein Pfeil. Beim zweimal gezählten auch, welcher der echte war, sein Feld und wie lange danach er kam. Und ob die Kamera einen Pfeil gelesen hat, den du schon eingetragen hattest.','d.art d.dop d.dt d.feld'],
   ['Beim KI trainieren: welches Ziel du gewählt hast.','ueb'],
