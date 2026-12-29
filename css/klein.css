@@ -135,6 +135,8 @@
 @media (orientation:portrait) and (max-width:699px){
   #play:has(#pad){display:flex;flex-direction:column;height:calc(100svh - var(--kopf,0px));gap:6px}
   #play:has(#pad)>section.col>*{flex:none}
+  /* Erster Tipp zum Zahlenfeld auf kleinen Handys: Er nimmt den Platz der leeren Hinweiszeile, sonst liegt „Überworfen“ unter den Knöpfen */
+  @media (max-height:700px){#play:has(#pad) #coach[data-k=pad]~#hint{display:none}#play:has(#pad) #coach[data-k=pad]{padding-block:4px}#play:has(#pad) #coach[data-k=pad] p{font-size:14px;line-height:1.25}}
   #play:has(#pad) .ctl{align-self:stretch;position:sticky;padding-top:0}
   #play:has(#pad) #pRight{flex:1 1 0;min-height:270px;display:flex;flex-direction:column}
   #play:has(#pad) #pad{flex:1 1 0;min-height:0;max-height:480px;gap:5px}

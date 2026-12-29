@@ -105,6 +105,11 @@ let f=0,n=0;const eq=(a,b,t)=>{const g=JSON.stringify(a)===JSON.stringify(b);g?n
   await benWirft();
   console.log(' Wurfuhr und Überspringen');await setz(40);await cam(a,20,2,.5);await jubelAn(a);await jubelAus(a);await nein(a);await vor(24000);eq([(await stand(a)).legs,await a.locator('#fixSheet').count(),await c.locator('[data-act=onSkip]').count()],[[1,0],1,0],'Berichtigen offen, Uhr bei null: nichts eingetragen, noch kein Überspringen');
   await a.evaluate(()=>throwDart({n:20,m:1},'tap'));await warte(c,700);eq(await a.evaluate(()=>Online.state().mine&&G.turn.length),1,'nach dem Berichtigen darf Lena weiterwerfen');await a.evaluate(()=>ACT.undo());await warte(a,400);
+  // Ohne Wurfuhr: Wer nur feiert, dem darf niemand den Sieg wegnehmen. Bleibt das Berichtigen liegen, geht es weiter
+  const uhr=async s=>{for(const q of[a,c])await q.evaluate(s=>{Online.state().room.o.clock=s},s)},skips=()=>c.locator('[data-act=onSkip]').count();
+  await uhr(0);await cam(a,20,2,.5);await jubelAn(a);await jubelAus(a);await vor(60000);eq([await skips(),await knopf(a)],[0,'unten'],'ohne Uhr, nach einer Minute: kein Überspringen, solange nur der Knopf dasteht');
+  await nein(a);await warte(c,500);await vor(24000);eq(await skips(),0,'erst jetzt berichtigt: die Frist beginnt von vorn');await vor(28000);eq(await skips(),1,'Berichtigen bleibt liegen: der Gegner kann überspringen');
+  await a.evaluate(()=>{sel=null;ACT.undo()});await warte(a,400);await uhr(30);await a.evaluate(()=>Online.state());await vor(0);
   await cam(a,20,2,.5);await jubelAn(a);await jubelAus(a);await vor(28000);const ok2=await bis(c,()=>G.over!==null,15000);eq([ok2,(await stand(a)).over,(await stand(c)).over],[true,0,0],'Uhr läuft ab, ohne dass jemand widerspricht: der Sieg zählt auf beiden Geräten');
   for(const q of[a,c])await q.waitForSelector('.be-knopf:not([disabled])',{timeout:40000}).catch(()=>{});eq(await Promise.all([a,c].map(q=>q.evaluate(()=>[G.over,!!window.Bericht?.passt(G)]))),[[0,true],[0,true]],'beide können das Bild teilen');
   eq(errs,[],'keine Seitenfehler');console.log(`${n} ok, ${f} Fehler`);await b.close();process.exit(f?1:0)})().catch(e=>{console.log('  FEHLER Abbruch',e.message.slice(0,600));process.exit(1)});
