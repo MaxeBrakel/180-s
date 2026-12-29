@@ -519,8 +519,10 @@ function mount(canvas,o){
   const vorbereiten=function*(rig){const l=netze(rig.root);yield*vorab(r,s,cam,l,st.rig.root);for(const t of new Set(l.map(n=>n.material.map).filter(Boolean))){r.initTexture(t);yield}};
   const vorn=async()=>{w=canvas.clientWidth||w;h=canvas.clientHeight||h;if(o.rot)return;const t0=performance.now(),u=await vorbild(o.av,o.eq,o.mode||'full',st.anim,{w,h,r:Math.min(2,devicePixelRatio||1),...(st.nah?{nah:{...st.nah}}:{}),...(o.buehne?{buehne:o.buehne,eng:!!o.eng,ruhig:!!o.ruhig}:{})});
     if(!u||st.zu||st.los||st.neu)return;const i=new Image();i.alt='';i.draggable=false;i.decoding='sync';i.src=u;const spaet=performance.now()-t0>60;if(spaet)await i.decode();if(st.zu||st.los||st.neu||!canvas.isConnected)return;
-    i.style.cssText=`position:absolute;left:${canvas.offsetLeft}px;top:${canvas.offsetTop}px;width:${canvas.offsetWidth}px;height:${canvas.offsetHeight}px;max-width:none;object-fit:contain;z-index:1;pointer-events:none`;canvas.after(bild=i);
+    bild=i;legen();canvas.after(i);window.addEventListener('resize',legen);
     if(spaet)i.animate?.([{opacity:0},{opacity:1}],180)};
+  // Auch nach dem Drehen des Geräts liegt das Standbild genau auf der Leinwand
+  const legen=()=>{if(!bild||st.zu)return window.removeEventListener('resize',legen);bild.style.cssText=`position:absolute;left:${canvas.offsetLeft}px;top:${canvas.offsetTop}px;width:${canvas.offsetWidth}px;height:${canvas.offsetHeight}px;max-width:none;object-fit:contain;z-index:1;pointer-events:none`};
   const zeigen=()=>{canvas.style.visibility='';canvas.dataset.lebt='1';if(!bild)canvas.animate?.([{opacity:0},{opacity:1}],180);bild?.remove();bild=null;if(st.neu)nachbau()};
   // Andere Frisur, anderes Hemd: die alte Figur bewegt sich weiter, bis die neue fertig ist. Bei vielen Änderungen zählt immer die letzte
   const nachbau=()=>{if(st.baut)return;st.baut=true;gang(function*(){while(st.neu){st.neu=false;st.kern=kernVon();const rig=yield*bauen(o.av,o.eq);yield*vorbereiten(rig);dispose(tausch(rig));rahmen()}}(),gilt).catch(hin).finally(()=>{st.baut=false;if(st.neu&&!st.zu)nachbau()})};

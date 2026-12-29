@@ -122,7 +122,9 @@ function intro(g,ms=3200){
     ${card(g.ps[0],{cls:'pc-big pc-l',short:true,music:true})}<b class="pc-vs" aria-hidden="true">gegen</b>${card(g.ps[1],{cls:'pc-big pc-r',short:true,music:true})}</div>`,'duel',fig?7000:ms);
   // Rechnet das Gerät länger an den Figuren, bleibt die Karte stehen, bis der Rücken zu sehen war, höchstens sieben Sekunden
   if(fig){const s=document.getElementById('pcStage'),t0=performance.now(),noch=ms=>{if(!s.isConnected||s.classList.contains('out'))return;clearTimeout(introT);introT=setTimeout(closeStage,ms)};
-    try{E.zeig(s,g,()=>noch(Math.min(4100,t0+7000-performance.now())))}catch(e){console.warn(e);noch(4300)}}
+    zuSehen=()=>!!s.querySelector('.pc-av canvas')?.offsetWidth;
+    try{E.zeig(s,g,()=>{if(zuSehen())noch(Math.min(4100,t0+7000-performance.now()))})}catch(e){console.warn(e)}
+    if(!zuSehen())noch(4300)}   // Handy quer zeigt nur die Namen
 }
 
 /* Einbau */
