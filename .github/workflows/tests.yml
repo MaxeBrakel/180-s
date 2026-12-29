@@ -34,8 +34,11 @@ jobs:
         env:
           NODE_PATH: /opt/node22/lib/node_modules
         run: |
+          LAST=(0 2 2 4 4)
           git fetch -q --depth 1 origin 84e96829988d664088033e89857eca0a1ece07ce
           mkdir /tmp/live /tmp/neu /tmp/a /tmp/b; git archive FETCH_HEAD | tar x -C /tmp/live; for d in neu a b; do git archive HEAD | tar x -C /tmp/$d; done
           (cd /tmp/a && patch -p1 < probe/rieke-a.patch); (cd /tmp/b && patch -p1 < probe/rieke-a.patch && sed -i 's/frei:()=>!window.Nah?.laeuft()/frei:()=>!window.Nah?.laeuft()\&\&!G?.turn.length/' js/cheer.js && grep -c 'G?.turn.length}' js/cheer.js || true)
           k=8101; for d in live neu a b; do (cd /tmp/$d; python3 -m http.server $k >/dev/null 2>&1 &); k=$((k+1)); done; sleep 2
-          node -r ./test/ohne-internet.js test/nahzeit.js live=http://localhost:8101/ neu=http://localhost:8102/ ohne=http://localhost:8102/#ohne a=http://localhost:8103/ b=http://localhost:8104/
+          (cd /tmp/live; python3 -m http.server 8109 >/dev/null 2>&1 &); (while :; do node -r ./test/ohne-internet.js test/texte.js http://localhost:8109/ >/dev/null 2>&1; done) &
+          for i in $(seq ${LAST[$((${{ matrix.teil }}-1))]}); do (while :; do :; done) & done
+          N=6 node -r ./test/ohne-internet.js test/nahlast.js live=http://localhost:8101/ neu=http://localhost:8102/ ohne=http://localhost:8102/#ohne a=http://localhost:8103/ b=http://localhost:8104/
