@@ -42,7 +42,7 @@ if(MESS){for(const g of[1,4,6]){const l=[];for(let i=0;i<MESS;i++){const r=await
 // Dieselbe Figur am Stück gebaut, wie vor dem Umbau: Daran zeigt sich, wie langsam der Rechner ist
 const STUECK=()=>{let v;Object.defineProperty(window,'A3D',{configurable:true,get:()=>v,set(x){const m=x.mount;v=x;x.mount=(c,o)=>m(c,{...o,sanft:false,lebt(){document.querySelectorAll('.stage3d canvas').forEach(c=>c.dataset.lebt='1');o.lebt?.()}})}})};
 {const r=await lauf(4);let soll=200,am='';
- if(r.eigen>200){const a=await lauf(4,{vor:STUECK});await a.p.context().close();am=`, am Stück gebaut ${a.eigen} ms`;soll=Math.max(200,Math.round(a.eigen/4))}
+ if(r.eigen>200){const a=await lauf(4,{vor:STUECK});await a.p.context().close();am=`, am Stück gebaut ${a.eigen} ms`;soll=Math.max(200,Math.round(a.eigen/12))}
  ok(r.da,'die Figur bewegt sich nach '+r.fertig+' ms');ok(r.eigen<=soll,`4-fach gebremst: kein eigener Block über ${soll} ms, längster ${r.eigen} ms${am}`);ok(r.tipps>3&&r.tipp90<=300&&r.tipp<=1500,`Tipp auf „Los geht’s“ kommt immer an: ${r.tipps} Tipps, neun von zehn in höchstens ${r.tipp90} ms, längste Wartezeit ${r.tipp} ms`);await r.p.context().close()}
 // 2. Standbild ab dem ersten Bild der Seite, und der Wechsel zur bewegten Figur ist nicht zu sehen
 const WECHSEL=()=>{const W=window.__W={leer:0,mit:0};const ruf=()=>{const s=document.querySelector('.stage3d,#modal .pv,.tw-b'),c=s?.querySelector('canvas:not([data-tot])');if(c&&!W.fertig){s.querySelector(':scope>img')?W.mit++:c.dataset.lebt||W.leer++}requestAnimationFrame(ruf)};requestAnimationFrame(ruf);

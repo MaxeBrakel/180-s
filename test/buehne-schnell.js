@@ -33,10 +33,12 @@ e=await einlauf(1,null,{width:852,height:393});ok(e.zu<5400,`Handy quer ohne Fig
 {const[p,c]=await neu(1);const t=await p.evaluate(async()=>{let t=0;const a=performance.now(),f=A3D.vorwaermen;A3D.vorwaermen=(...x)=>{const w=f(...x);t=t||performance.now()-a;return w};SET.intro=false;startGame('x01',{start:501,out:2,legs:1},[{kind:'p',pid:me().id,name:'Tom'},{kind:'g',name:'Olli'}]);await new Promise(f=>setTimeout(f,3000));return Math.round(t)});ok(t>0&&t<1500,`Jubelbühne wird schon in der ersten Aufnahme vorbereitet (nach ${t} ms)`);await c.close()}
 // Läuft die Wiederholung der Kamera, ruht das Vorbereiten: Ihre Uhr folgt den gezeigten Bildern
 {const[p,c]=await neu(1);const r=await p.evaluate(async()=>{const nap=ms=>new Promise(f=>setTimeout(f,ms)),P=WebGL2RenderingContext.prototype;let n=0;for(const k of['drawElements','drawArrays','compileShader']){const f=P[k];P[k]=function(){n++;return f.apply(this,arguments)}}
+    // Im Spiel, denn auf anderen Seiten räumt die App eine Wiederholung beim Neuzeichnen weg
+    SET.intro=SET.cheer=false;startGame('x01',{start:501,out:2,legs:1},[{kind:'p',pid:me().id,name:'Tom'},{kind:'g',name:'Olli'}]);
     let fertig=false;const w=A3D.vorwaermen({av:me().av,eq:me().eq,anim:'cel_flex',buehne:'#ffc44d'}).then(()=>fertig=true);await nap(400);const d=document.createElement('div');d.id='nah';document.body.append(d);
     // Ein angefangenes Stück darf noch zu Ende laufen
-    for(let i=0,v=-1;i<8&&v!==n;i++){v=n;await nap(400)}const a=n;await nap(1500);const b=n,vor=fertig;d.remove();await w;return{ruhe:b-a,vor,danach:n-b}});
-  ok(!r.vor&&r.ruhe===0&&r.danach>0,`Während der Wiederholung ruht das Vorbereiten, danach geht es weiter (${JSON.stringify(r)})`);await c.close()}
+    for(let i=0,v=-1;i<8&&v!==n;i++){v=n;await nap(400)}const a=n;await nap(1500);const b=n,vor=fertig,steht=d.isConnected;d.remove();await w;return{ruhe:b-a,vor,steht,danach:n-b}});
+  ok(r.steht&&!r.vor&&r.ruhe===0&&r.danach>0,`Während der Wiederholung ruht das Vorbereiten, danach geht es weiter (${JSON.stringify(r)})`);await c.close()}
 // Trikot-Werkstatt: Wer schon auf das Standbild tippt, bekommt den Teil, sobald sich die Figur bewegt. Der Hinweis zum Antippen kommt erst, wenn es geht
 {const[p,c]=await neu(4);await p.evaluate(()=>{closeModal();ACT.werkstatt()});const k=await p.evaluate(()=>{const r=document.querySelector('#tw canvas').getBoundingClientRect();return[r.x+r.width*.5,r.y+r.height*.62]}),frueh=await p.evaluate(()=>!!document.querySelector('#tw.tippbar'));await p.mouse.click(...k);
   const da=await p.waitForFunction(()=>document.querySelector('#tw .blink')&&document.querySelector('#tw canvas').dataset.lebt,null,{timeout:30000}).then(()=>true,()=>false);ok(!frueh&&da,`Früher Tipp in der Werkstatt geht nicht verloren (Hinweis zu früh: ${frueh}, Teil geöffnet: ${da})`);await c.close()}
