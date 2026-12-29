@@ -41,14 +41,16 @@ def art(a,q):   # Fehlerart eines Pfeils. Aufnahmen von früher haben kein art, 
     if q.get('true')=='kein':return'kein'
     if q['k'] in('hand','unklar'):return'fehlt' if q.get('true') else None
     return'feld' if q.get('true') not in(None,q.get('read')) else None
+# Passen Markierung und Bild nicht zusammen, ist die Aufnahme kein Prüffall und geht nicht ins Training (tools/ki/widerspruch.py)
+import importlib.util as iu;sp=iu.spec_from_file_location('widerspruch',hier+'/ki/widerspruch.py');wi=iu.module_from_spec(sp);sp.loader.exec_module(wi);zu,_=wi.sperre(ziel)
 arten={};faelle=[]
 for w,l in je.items():
     for a in l:
         A=[z for z in(art(a,q) for q in a['d']) if z]
         for z in A:arten[z]=arten.get(z,0)+1
-        if 'doppelt' in A or 'kein' in A:faelle.append(a)
-if faelle:   # zu viel Gezähltes: bleibt als fester Prüffall liegen, jede neue Fassung muss hier besser werden (test/korrektur.js)
+        if('doppelt' in A or 'kein' in A)and a['id'] not in zu:faelle.append(a)
+if faelle or os.path.exists(ziel+'/faelle.json'):   # zu viel Gezähltes: bleibt als fester Prüffall liegen, jede neue Fassung muss hier besser werden (test/korrektur.js)
     f=f"{ziel}/faelle.json";alt=json.load(open(f))['aufnahmen'] if os.path.exists(f) else []
-    neu={a['id']:a for a in alt+faelle};json.dump({'art':'180s-kamera','aufnahmen':list(neu.values())},open(f,'w'))
+    neu={a['id']:a for a in alt+faelle if a['id'] not in zu};json.dump({'art':'180s-kamera','aufnahmen':list(neu.values())},open(f,'w'))
 print('Fehlerarten:',', '.join(f'{k} {n}' for k,n in sorted(arten.items())) or 'keine',f"| {len(faelle)} neue Prüffälle in faelle.json")
 print(f"{anz} Aufnahmen von {len(je)} Spielern, {len(d)} Pfeile, {sum(q.get('true') is not None for q in d)} korrigiert, {len(hand)} von Hand ergänzt ({sum(q.get('sicht')=='gut' for q in hand)} davon gut zu sehen), {ohne} ohne Grundbild. Letzte Nummer {stand['ab']}")

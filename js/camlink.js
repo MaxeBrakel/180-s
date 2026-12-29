@@ -107,7 +107,9 @@ const recOf=new Map();let blindEv=null;
 // ja: die Lesung wurde bestätigt, undefined: unbekannt, weil die Aufnahme fehlt. Damit lernt das Kamera-Handy, wann es nachfragen soll
 function fixBack(ev,l,ja){if(!M.room||!ev||ev.cid!==M.cid)return;(M.fix=M.fix||{})[ev.seq]=l;M.fixJa=M.fixJa||{};if(ja==null)delete M.fixJa[ev.seq];else M.fixJa[ev.seq]=!!ja;hb(true)}
 const _rm=recMark;recMark=function(id,w){_rm.apply(this,arguments);if(id!=null){const r=REC.find(r=>r.id===id);fixBack(recOf.get(id),lab(w),r&&r.status==='bestaetigt')}};
-function fixBlind(l){if(blindEv&&Date.now()-blindEv.t<180000){fixBack(blindEv,l,false);blindEv=null}}
+// id: Nummer des Pfeils beim Üben (js/kitraining.js). So trifft ein zweites Feld denselben, und l null nimmt es wieder weg
+const blindOf=new Map;function fixBlind(l,id){const b=id&&blindOf.get(id);if(b)return fixBack(b,l||'',l?false:null);if(l==null)return;if(id&&blindEv){blindOf.set(id,blindEv);if(blindOf.size>40)blindOf.delete(blindOf.keys().next().value)}
+  if(blindEv&&Date.now()-blindEv.t<180000){fixBack(blindEv,l,false);blindEv=null}}
 const _td=throwDart;throwDart=function(d,src){if(src==='tap'&&sel===null&&d&&!DEV)fixBlind(lab(d));return _td.apply(this,arguments)};
 // Pfeile genau dort einspeisen, wo auch die eigene Kamera sie abliefert (vgl. Cam.arm)
 function apply(e,seq){
