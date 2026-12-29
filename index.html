@@ -2064,7 +2064,11 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
   // i vom Wächter (out). Fertig ist die Aufnahme, wenn alles weg ist und eine Hand da war oder mehrere Pfeile auf einmal verschwanden. Nur ein einzelner ohne Hand kann herausgefallen sein: dann fragen. i.bild: Die Kamera hatte die Pfeile nicht gelesen, auf den Bildern waren sie aber zu sehen (js/camlog.js)
   gezogen(i){this.turnSync();
     // Gerade wird noch ein Feld gesucht oder ein Pfeil berichtigt: Der Tipp gehört zu dieser Aufnahme, also so lange warten
-    const voll=judge().done;if(sel!==null&&!(voll&&window.SiegFrage?.eigen())||!voll&&window.Fehlt?.sucht()){const k=Leer.key();clearInterval(this.wz);this.wz=setInterval(()=>{if(Leer.key()!==k||view!=='game')return clearInterval(this.wz);if(window.Fehlt?.sucht()||sel!==null)return;clearInterval(this.wz);
+    const voll=judge().done;if(sel!==null&&!(voll&&window.SiegFrage?.eigen())||!voll&&window.Fehlt?.sucht()){const k=Leer.key(),t0=Date.now();let uhr=null;clearInterval(this.wz);this.wz=setInterval(()=>{if(Leer.key()!==k||view!=='game')return clearInterval(this.wz);
+      // Volle Aufnahme: Das Spiel wartet höchstens 20 Sekunden auf die Antwort und sagt so lange, was sonst zählt
+      if(voll&&sel!==null){const r=Math.ceil(20-(Date.now()-t0)/1000);if(r>0){const e=$('fixSheet')?.querySelector('p'),t=`Ohne Antwort zählt ${lab(G.turn[sel])} in ${r} s.`;if(e)e.textContent=t;else if(!uhr)toast(t,5000);uhr=1;return}
+        sel=null;updPlay();toast('Gezählt wie erkannt.'+(G.online?'':' Stimmt das nicht, tippe auf „Rückgängig“.'),5000)}
+      if(window.Fehlt?.sucht()||sel!==null)return;clearInterval(this.wz);
       // Die Aufnahme war voll und ist es nach der Korrektur nicht mehr (doch nicht überworfen): Der Werfer hat noch Pfeile
       if(voll&&!judge().done){this.turnSync();this.offen=this.tk;return toast('Trag die übrigen Pfeile ein, dann „Weiter“.',5000)}this.gezogen(i)},300);return}const open=this.blindN-G.turn.filter(d=>d.src==='tap'&&d.x!=null&&!d.cc).length;
     // Einen Wurf hat die Kamera gesehen, aber nicht gelesen (open), dann war es sicher kein einzelner. Angehalten wird das Spiel nie: Was fehlt, lässt sich danach nachtragen (js/nachtrag.js)
