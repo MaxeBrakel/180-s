@@ -828,12 +828,12 @@ class Watcher{
       // Erst das Netz einrasten: daneben liegende Drähte sähen sonst aus wie ein Pfeil
       this.sitz(d);
       // Steht jemand davor? Dann sind die Farben der Ringe nicht zu sehen (an 36 echten leeren Scheiben, auch dunklen, stimmten immer alle). Kurz warten, sonst wäre er mit auf dem Leerbild.
-      // Höchstens vier Sekunden: Auf mancher Scheibe sind bei wenig Licht gar keine Farben zu erkennen, oder das Netz sitzt noch falsch. Werden sie später doch noch frei (unklar), wird neu gelernt
-      const klar=(Vision.verify(this.cal,d)??0)>=.6;if(!this.sure&&!klar){this.davT=this.davT||now;if(now-this.davT<4000){this.quiet=0;this.cb.state('blocked');return}}
+      // Höchstens vier Sekunden: Auf mancher Scheibe sind bei wenig Licht gar keine Farben zu erkennen, oder das Netz sitzt noch falsch. Werden sie später doch noch frei (unklar), wird neu gelernt. Auf so einer Scheibe wird nur beim ersten Mal gewartet (farblos)
+      const klar=(Vision.verify(this.cal,d)??0)>=.6;if(!this.sure&&!klar&&!Watcher.farblos){this.davT=this.davT||now;if(now-this.davT<4000){this.quiet=0;this.cb.state('blocked');return}}
       if(!this.sure&&(Vision.stuck(this.cal,d).hit||this.frag&&!this.gezogen(d))){this.quiet=-6;this.frei=0;if(!this.voll){this.voll=true;this.netzW=3000;this.netzT=now+3000;this.note('voll',{})}else if(!this.frag)this.neuNetz(d,now);this.cb.state('voll');return}
       // Frisch gezogen: eine Hand, die kurz stillhält, darf nicht mit aufs Leerbild. Erst übernehmen, wenn die freie Scheibe danach noch eine halbe Sekunde ohne Bewegung zu sehen ist
       if(this.voll&&!this.sure){this.frei=this.frei||now;if(now-this.frei<500){this.quiet=0;return}}
-      this.davT=0;this.unklar=!klar;this.voll=false;this.frag=null;if(this.einmal)this.sure=this.einmal=false;this.merk((Vision.verify(this.cal,d)??0)>=.75);this.empty=this.refI=d.slice();this.softE=this.softR=false;this.lichtSt=null;this.messLicht(d);this.cb.state('ready');this.warm=0;return}
+      Watcher.farblos=!klar;if(!klar&&!this.sure)this.cb.farblos?.();this.davT=0;this.unklar=!klar;this.voll=false;this.frag=null;if(this.einmal)this.sure=this.einmal=false;this.merk((Vision.verify(this.cal,d)??0)>=.75);this.empty=this.refI=d.slice();this.softE=this.softR=false;this.lichtSt=null;this.messLicht(d);this.cb.state('ready');this.warm=0;return}
     const cal=this.cal,e=Vision.diff(this.empty,A.c,cal,30,!A.raw||this.softE),min=cal.area*.0018;
     // Starker örtlicher Lichtwechsel (Schatten, Hand): erst noch einmal ruhige Bilder abwarten, bleibt er, wird ausgewertet
     if(!Vision.flat(e.M,.15,.1)&&!this.lw){this.lw=1;this.pa=pa;this.quiet=0;this.cb.state('move');return}this.lw=0;
@@ -2058,6 +2058,8 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
         if(s==='voll'&&!this.vollWarn){this.vollWarn=1;toast('Es stecken noch Pfeile. Zieh sie, dann geht es los.',5000)}if(s==='ready')this.vollWarn=0;Frei.pruef(s,this.w);
         if(s!==this.st){this.st=s;drawPill()}},
       dart:t=>{const ew=window.Einwerfen?.on();if(!ew&&!human())return;const[sx,sy]=!t.ki?.neu&&window.CamLearn?.s||[0,0],h=hitAt(t.x+sx,t.y+sy);if(!ew&&this.dupe(h,window.CamLog?.zeiten(t)))return;const rec=recShot(t,h),d={...h,rec,edge:edgeDist(t.x+sx,t.y+sy),conf:t.field?(t.unsure?.5:Math.max(UNSURE,t.conf)):window.CamFrage?CamFrage.lesen(t,rec):t.conf};if(ew)ew.dart({...d,plen:t.plen});else camDart(d,t.erst,window.CamLog?.lage())},viel:()=>!!window.Einwerfen?.on(),
+      // Gelernt, ohne die Farben der Scheibe zu sehen: einmal sagen, gezählt wird trotzdem
+      farblos:()=>{if(!Cam.flWarn){Cam.flWarn=1;toast('Die Farben der Scheibe sind schlecht zu sehen. Die Kamera zählt trotzdem, schau bei den ersten Pfeilen kurz hin.',6000)}},
       // Etwas Neues steckt, gelesen ist es noch nicht: Das Pfeilfeld darf schon leuchten. Kommt keine Zahl, war es keiner
       steckt:()=>{if(human())document.dispatchEvent(new Event('pfeil-steckt'))},verworfen:()=>{if(human())document.dispatchEvent(new Event('pfeil-verworfen'))},
       blind:()=>{const ew=window.Einwerfen?.on();if(ew)return ew.blind();if(human()){this.turnSync();this.blindN++}},
