@@ -1,0 +1,26 @@
+diff --git a/js/avatar3d.js b/js/avatar3d.js
+index 575e96d..1cb39ee 100644
+--- a/js/avatar3d.js
++++ b/js/avatar3d.js
+@@ -561,7 +561,7 @@ async function vorwaermen(o){
+     yield*vorab(r,s,cam,L,s.children.filter(k=>{let l=false;k.traverse(n=>{l=l||n.isLight});return!l}));
+     for(const t of new Set(L.flatMap(n=>[].concat(n.material).map(m=>m.map)).filter(Boolean))){r.initTexture(t);yield}
+     while(L.length){const t=L.splice(0,2);for(const m of t)for(let e=m;e&&e!==s;e=e.parent)e.visible=true;r.render(s,cam);for(const m of t)m.visible=false;yield*abgearbeitet(r)}
+-    r.__bu=true}(),gilt,()=>!document.getElementById('nah'))}catch(e){console.warn('Vorbereiten',e)}
++    r.__bu=true}(),gilt,()=>!document.getElementById('nah')&&(!o.frei||o.frei()))}catch(e){console.warn('Vorbereiten',e)}
+   bu?.ende();sz?.ende();if(rig){s.remove(rig.root);dispose(rig.root)}box.remove();waermt=false;
+   weglegen(r)}
+ // Standbild im Voraus, zum Beispiel während jemand das Formular vor der Figurenseite ausfüllt
+diff --git a/js/cheer.js b/js/cheer.js
+index 6a15124..3bc9962 100644
+--- a/js/cheer.js
++++ b/js/cheer.js
+@@ -223,7 +223,7 @@ const SIEG_AB=700,gleich=f=>{clearTimeout(siegT);siegT=setTimeout(()=>{siegT=0;f
+ // Die Bühne wird einmal vorbereitet, gleich zu Beginn, damit auch ein 180 in der ersten Aufnahme nicht darauf wartet. Das läuft in kleinen Stücken und hält das Werfen nicht auf
+ let warmT=0;const _updW=updPlay;
+ updPlay=function(){const r=_updW.apply(this,arguments);
+-  if(RUND&&SET.cheer&&!warmT&&!still_()&&view==='game'&&G?.over===null&&G.mode==='x01'&&!G.turn.length&&A3D?.vorwaermen){const los=()=>{warmT=0;if(view!=='game'||!G||document.getElementById('cheer'))return;if(document.getElementById('pcStage')){warmT=setTimeout(los,500);return}const L=playerLook(cur(),2);A3D.vorwaermen({av:L.av,eq:L.eq,anim:L.cel,buehne:JubelFarbe(L.cel)})};warmT=setTimeout(los,250)}
++  if(RUND&&SET.cheer&&!warmT&&!still_()&&view==='game'&&G?.over===null&&G.mode==='x01'&&!G.turn.length&&A3D?.vorwaermen){const los=()=>{warmT=0;if(view!=='game'||!G||document.getElementById('cheer'))return;if(document.getElementById('pcStage')){warmT=setTimeout(los,500);return}const L=playerLook(cur(),2);A3D.vorwaermen({av:L.av,eq:L.eq,anim:L.cel,buehne:JubelFarbe(L.cel),frei:()=>!window.Nah?.laeuft()})};warmT=setTimeout(los,250)}
+   return r};
+ const _throw=throwDart;
+ throwDart=function(d,src){
