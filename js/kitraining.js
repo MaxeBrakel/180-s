@@ -110,7 +110,7 @@ function unten(){const f=S.foc,d=f!=null&&f!=='neu'?S.D[f]:null;
   if(S.schritt==='ziehen')return`<button class="btn-acc kt-ok" data-act="ktZogen">Gezogen, weiter</button><p class="soft">Die Kamera merkt es auch selbst.</p>`;
   const mehr=S.D.length<3?'<button data-act="ktFehlt">Pfeil fehlt?</button>':'';
   if(S.D.length>3){const i=leer();return i<0?'':`<div class="kt-2"><button data-act="ktWahl" data-i="${i}" class="vorn">Pfeil ${i+1} wurde nie erkannt</button></div>`}
-  return S.schritt==='pruefen'?`<button class="btn-acc kt-ok" data-act="ktOk">Stimmt alles</button>${mehr}`:`<p class="soft">${S.K.length&&S.D.length<3?'Steckt er schon? Dann „Pfeil fehlt?“':ziel().w}</p>${S.D.length||S.K.length?`<div class="kt-2">${mehr}<button data-act="ktDurch">Fertig geworfen</button></div>`:mehr}`}
+  return S.schritt==='pruefen'?`<button class="btn-acc kt-ok" data-act="ktOk">Stimmt alles</button>${mehr}`:`<p class="soft">${S.K.length&&S.D.length<3?'Steckt er schon? Dann „Pfeil fehlt?“':hilfe()?'Warte mit dem nächsten Pfeil.':ziel().w}</p>${S.D.length||S.K.length?`<div class="kt-2">${mehr}<button data-act="ktDurch">Fertig geworfen</button></div>`:mehr}`}
 function werfen(){const D=S.schritt==='ziehen'?S.alt:S.D,h=hilfe();
   return`<div class="wrap col kt kt-w" data-s="${S.foc!=null?'wahl':S.schritt}"><header><div><small>${ziel().t}</small><b>Aufnahme ${S.nr} von ${N}</b></div>${S.foc!=null?'<button class="btn-sm" data-act="ktZu">Abbrechen</button>':'<button class="btn-sm" data-act="ktEnde">Aufhören</button>'}</header>
     <div class="kt-n" aria-hidden="true">${[...Array(N)].map((_,i)=>`<i class="${i<S.nr-1?'ja':i===S.nr-1?'da':''}"></i>`).join('')}</div>
