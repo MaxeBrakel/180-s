@@ -156,7 +156,7 @@ feed(hand,1);feed(d4,8);ok(darts.length===nd+1,'nächster Pfeil nach dem Rest z�
   // Einer darf danebengehen: Fällt die regelmäßige Nachkontrolle mitten in das Einblenden, liest sie zu früh. Das war schon immer so
   ok(gut>=m-1,`Pfeil wird langsam sichtbar: ${gut} von ${m} zählen einmal und richtig`);
 // 26) Ohne neuen Pfeil: Licht wird langsam heller oder dunkler. Mit leerer Scheibe und mit steckendem Pfeil zählt nichts dazu
-  let erf=0;m=0;for(const n of[6,14])for(const k of[8,25,60])for(const f of[1.3,.6])for(const st of[0,1]){m++;const B=st?d1:base;
-    const q=lauf((x,i)=>st&&i<4?base:B.map(v=>v*(1+(f-1)*x)),k,n,26).split(' ').filter(Boolean);if(q.length!==st){erf++;console.log('     ',n,k,f,st,q.join(' '))}}
+  let erf=0;m=0;for(const n of[6,14])for(const k of[8,25,60])for(const[g,f]of[[.6,1],[1,.6]])for(const st of[0,1]){m++;const hell=(o,x)=>o.map(v=>v*(g+(f-g)*x));   // nie heller als das Bild selbst: Was im Weiß untergeht, kann keine Kamera sehen
+    const q=lauf((x,i)=>hell(st&&i>=8?d1:base,x),k,n,26).split(' ').filter(Boolean);if(q.length!==st){erf++;console.log('     ',n,k,f,st,q.join(' '))}}
   ok(erf===0,`Licht wird langsam heller oder dunkler: ${erf} von ${m} mit erfundener Meldung`)}
 console.log(fails?fails+' Fehler':'alles ok');process.exit(fails?1:0);
