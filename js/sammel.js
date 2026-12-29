@@ -63,7 +63,7 @@ window.Sammel={get was(){return WAS},get on(){return S.on},key:()=>S.on?A.token:
 /* Was mitgeht, in einfachen Wörtern, dahinter die Felder dazu. Kommt ein Feld dazu, gehört es hierher, sonst schlägt test/sammel.js an */
 const WAS=[
   ['Bilder der Scheibe, leer und nach jedem Pfeil. Nur der Ausschnitt um die Scheibe.','leer lbx basis box w h d.b d.bx'],
-  ['Welches Feld die App gelesen hat, wo der Pfeil steckt und wie sicher sie war.','d d.k d.x d.y d.conf d.read'],
+  ['Welches Feld die App gelesen hat, wo der Pfeil steckt und wie sicher sie war. Auch, was die KI an der Stelle sah und ob der Pfeil bei der Suche neben den Ringen auffiel.','d d.k d.x d.y d.conf d.read d.ki d.rand'],
   ['Was du berichtigt oder beim Prüfen nachgetragen hast.','schlecht gepr fehlt fehlt.l fehlt.tip d.true d.tip d.ok'],
   ['Was daran falsch war: falsches Feld, nicht gelesen, zweimal gezählt oder gar kein Pfeil. Beim zweimal gezählten auch, welcher der echte war, sein Feld und wie lange danach er kam. Und ob die Kamera einen Pfeil gelesen hat, den du schon eingetragen hattest.','d.art d.dop d.dt d.feld'],
   ['Beim KI trainieren: welches Ziel du gewählt hast.','ueb'],
