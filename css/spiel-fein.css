@@ -152,6 +152,8 @@ html body #app #play.fein #letzte .btn-sm{flex:none;min-height:44px;padding:0 16
 @media (max-height:600px) and (orientation:portrait){html body #app #play.fein[data-mode="x01"] :is(#hint:not(.setup),#letzte){height:40px;min-height:40px}html body #app #play.fein #letzte :is(.zp,.btn-sm){min-height:40px;height:40px}
   html body #app #play.fein[data-mode="x01"]:has(#camAlarm) #letzte#letzte{display:none!important}}
 @media (prefers-reduced-motion:reduce){html body #app #play.fein #scores{transition:none!important}}
+/* Auf schmalen Handys wechselt die breite Karte sofort: Während sie wuchs, sprang ein langer Name zwischen „Chri...“ und „Christopher“ */
+@media (max-width:374px){html body #app #play.fein #scores[data-n="2"]{transition:none}}
 
 /* ---------- iPad quer mit Kamera: Tafel groß, Scheibe als Kontrollbild, ein Tipp macht sie groß ---------- */
 #brettGross{display:none}
