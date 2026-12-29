@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        teil: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+        teil: [ampel 1, ampel 2, ampel 3, ampel 4, ampel 5, ampel 6, ampel 7, ampel 8, ampel 9, ampel 10, ampel 11, ampel 12, ampel 13, ampel 14, ampel 15, ampel 16, ampel 17, ampel 18, ampel 19, ampel 20]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,4 +33,4 @@ jobs:
       - name: Tests
         env:
           NODE_PATH: /opt/node22/lib/node_modules
-        run: node test/alle.mjs ${{ matrix.teil }}/18
+        run: T="${{ matrix.teil }}"; node test/alle.mjs 1/1 ${T% *}

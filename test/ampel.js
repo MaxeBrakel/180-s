@@ -17,10 +17,13 @@ let bad=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FAIL ')+t);if(!c)bad++},n
   // ---- Leg-Balken ----
   await spiel({});await wirf([20,1],[1,1],[20,2]);const t1=await E(()=>judge().rem);await E(()=>next());await wirf([1,1],[1,1],[1,1]);await E(()=>next());ok(t1===40,'Rest 40');
   await messe();await wirf([20,2]);const q=await kam();ok(q.da&&q.ms<1000&&await E(()=>G.turn.length===1&&G.legLog.length===0),`Balken kommt ${q.ms} ms nach dem Siegpfeil, noch vor dem Ziehen`);
+  // Protokoll: wann ein Balken kommt und geht und wie lange die Seite am Stück stand
+  await E(()=>{const t0=performance.now(),l=window.__balken=[],z=()=>Math.round(performance.now()-t0);let war=t0;window.__steht=0;setInterval(()=>{const t=performance.now();__steht=Math.max(__steht,Math.round(t-war));war=t},20);new MutationObserver(m=>{for(const x of m){for(const n of x.addedNodes)if(n.id==='legBild')l.push('da '+z());for(const n of x.removedNodes)if(n.id==='legBild')l.push('weg '+z())}}).observe(document.body,{childList:true})});
   await nap(900);await pic('leg');ok(/Max.*1.*:.*0.*Tom/i.test(await da()),'Spielstand stimmt schon: '+await da());ok(await E(()=>/Tom wirft an/i.test(document.querySelector('#legBild .lb-a').innerText)),'richtiger Spieler wirft an');
   ok(await E(()=>/mit 4 Pfeilen/i.test(document.getElementById('legBild').innerText)),'Pfeile gezählt');
   await E(()=>next());await nap(300);ok(await E(()=>document.querySelectorAll('#legBild').length===1&&cur().name==='Tom'),'nach dem Ziehen bleibt derselbe Balken stehen, Tom ist dran');
-  await nap(5200);ok(!await da(),'danach ist er weg und kommt nicht noch einmal');
+  // Auf langsamen Rechnern steht die Seite bis zu gut einer Sekunde am Stück, dann kommt auch die Uhr des Balkens später. Deshalb: warten, bis er geht, danach darf kein zweiter kommen
+  await nap(3500);await bis(()=>!document.getElementById('legBild'),6000);await nap(1700);const w=await E(()=>[!document.getElementById('legBild'),__balken,'stand höchstens '+__steht]);ok(w[0]&&w[1].length===1,'danach ist er weg und kommt nicht noch einmal '+JSON.stringify(w));
   await E(()=>undo());await nap(1200);ok(!await da(),'Rückgängig zeigt ihn nicht erneut');
   // Korrektur: aus dem Siegpfeil wird eine 20
   await spiel({});await wirf([20,3],[1,1],[20,2]);await nap(200);await E(()=>{sel=2});await wirf([20,1]);await nap(1500);ok(!await da(),'korrigierter Siegpfeil: kein Balken');
