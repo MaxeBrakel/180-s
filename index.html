@@ -667,7 +667,7 @@ class Stab{
 class Watcher{
   constructor(cal,cb){this.cal=cal;this.cb=cb;this.merk(false);this.reset()}
   reset(){this.lichtSt=null;this.rauL=[];this.liR=null;this.liT=0;this.pfP=[];this.voll=false;this.frei=0;this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.tips=[];this.darts=0;this.seen=0;this.pull=false;this.big=0;
-    this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0;this.refO=this.known=this.cand=this.klar=null;this.ad=[];this.neu=this.odd=0;this.wait=this.alt=false;this.frag=null;this.pa=this.prQ=this.ruhG=null;this.evT=0;this.dRuh=0;this.lb=null;this.lg=[];this.lauT=0;this.lbW=false;this.rdN=0;this.warm=3;this.anT=0;this.stH=0}
+    this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0;this.refO=this.known=this.cand=this.klar=null;this.ad=[];this.neu=this.odd=0;this.wait=this.alt=false;this.frag=null;this.pa=this.prQ=this.ruhG=null;this.evT=0;this.dRuh=0;this.lb=null;this.lg=[];this.lauT=0;this.lbW=false;this.rdN=0;this.warm=3;this.anT=0;this.stH=0;this.stW=false}
   note(k,x){this.info={...x,k,disp:+this.stab.disp.toFixed(2),darts:this.darts};(this.cb.note||Watcher.note)?.(this.info,this)}
   // Mittelwert der ruhigen Bilder im Scheibenbereich (halbiert Sensorrauschen, dünne Spitzen heben sich besser ab). fr: Bilder oder Ausschnitte (box), d: volles letztes Bild.
   // Nur Bilder, die dem letzten gleichen: ein Pfeil, der ohne erkannte Bewegung dazukam, darf nicht halb eingeblendet werden
@@ -757,7 +757,9 @@ class Watcher{
     if(L.length>3){const o=L.shift(),B=this.lb,a=1/Math.min(8,++B.n);for(let i=0;i<o.length;i++)B.m[i]+=(o[i]-B.m[i])*a}}
   // Rauschen im Mittel der letzten Messungen: einzelne Bilder liegen auch im Dunkeln mal niedrig
   messLicht(d,box){this.rauL=[...(this.rauL||[]),this.liR||0].slice(-7);const r=[...this.rauL].sort((a,b)=>a-b)[this.rauL.length>>1];this.lichtSt=Vision.licht(this.cal,d,this.lichtSt,r,box)||this.lichtSt}
-  feed(d,full,now=Date.now()){
+  // „Pfeil steckt“ gemeldet, aber es kommt keine Zahl (nicht lesbar, Abpraller, gezogen): das ebenfalls melden, damit die Anzeige nicht weiter wartet
+  feed(d,full,now=Date.now()){const n=this.darts;this.wert=false;this.schau(d,full,now);if(this.wert&&this.stW&&(this.darts>n||this.quiet)){this.stW=false;if(this.darts<=n)this.cb.verworfen?.()}}
+  schau(d,full,now){
     this.f0=performance.now();
     let S=this.stab;const L=S.level(d,!!full);if(!S.P)S.anchor(L);S.track(L);
     // Bewegungsprüfung: steht die Kamera still, auf dem Originalbild (empfindlich wie bisher), sonst auf dem ausgerichteten Bild
@@ -797,7 +799,7 @@ class Watcher{
     if(this.quiet>4&&Math.abs(S.disp-(this.evD||0))>1&&S.stable())this.quiet=3;
     this.hist.push(d);if(this.hist.length>4)this.hist.shift();
     // Zwischen zwei Auswertungen: Ist ohne Bewegung ein Fleck dazugekommen, sofort auswerten statt bis zur nächsten Runde zu warten. Nur mit den Bildern, die ihn schon zeigen
-    if(this.empty){this.lauer(s);if(this.quiet===1&&this.lbW&&this.lg.length>1&&!this.pull&&!this.alt&&this.handT-this.stH<250){const f=this.fleck(this.lg,this.lb);if(f>.15&&f<4)this.cb.steckt?.()}
+    if(this.empty){this.lauer(s);if(this.quiet===1&&this.lbW&&this.lg.length>1&&!this.pull&&!this.alt&&this.handT-this.stH<250){const f=this.fleck(this.lg,this.lb);if(f>.15&&f<4){this.stW=true;this.cb.steckt?.()}}
       if(this.quiet>1)this.stH=this.handT;   // Arm im Bild zählt nur für diesen Wurf, sonst bliebe das Zeichen nach ein paar Würfen aus
       if(this.quiet>3&&!this.pull&&!this.big&&!this.alt&&this.lg.length>2&&now-this.lauT>600){const f=this.fleck(this.lg,this.lb);if(f>.08&&f<4){this.lauT=this.anT=now;this.lbW=true;this.rdN=0;this.quiet=3;this.hist=this.hist.slice(-3);this.note('lauer',{f:+f.toFixed(2)})}}}
     if(++this.quiet!==4){
@@ -805,7 +807,7 @@ class Watcher{
       // Erst fragen, wenn auch neben den Ringen kein neuer Pfeil steckt (rand schaut bei 6 und 9 nach)
       if(this.quiet===10&&this.prQ){const[a,b]=this.prQ;this.prQ=null;if(a===this.darts&&b===this.ad.length&&!this.cand&&!this.pull)this.cb.prall?.()}
       if(this.empty&&!this.pull&&!this.big&&!this.alt&&(this.quiet%16===6||this.quiet%16===9)&&(this.rdN<6||this.cand||this.rdN%8<2||(this.rdN++,false))){this.rdN++;this.rand(d,full)}if(this.quiet>(this.pull||this.big?9:this.darts?22:40)){this.quiet=0;this.hist=[]}return}
-    if(this.lbW){this.lb=null;this.lg=[];this.lbW=false}const fr=this.hist;this.hist=[];if(full)d=full();if(S.disp<.15&&this.empty)d=this.avg(fr,d,full?S.box():null);this.evD=S.disp;let A=this.aligned(d);
+    this.wert=true;if(this.lbW){this.lb=null;this.lg=[];this.lbW=false}const fr=this.hist;this.hist=[];if(full)d=full();if(S.disp<.15&&this.empty)d=this.avg(fr,d,full?S.box():null);this.evD=S.disp;let A=this.aligned(d);
     const pa=this.pa;this.pa=null;
     if(!this.empty){if(!A.raw){this.rebase(d);A={c:d,raw:true}}
       // Beim Übernehmen stecken noch Pfeile: nicht als leere Scheibe nehmen, sondern warten, bis sie gezogen sind (sure: der Spieler sagt, sie ist leer)
@@ -2027,7 +2029,7 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
         if(s!==this.st){this.st=s;drawPill()}},
       dart:t=>{const ew=window.Einwerfen?.on();if(!ew&&!human())return;const[sx,sy]=!t.ki?.neu&&window.CamLearn?.s||[0,0],h=hitAt(t.x+sx,t.y+sy);if(!ew&&this.dupe(h,window.CamLog?.zeiten(t)))return;const rec=recShot(t,h),d={...h,rec,edge:edgeDist(t.x+sx,t.y+sy),conf:t.field?(t.unsure?.5:Math.max(UNSURE,t.conf)):window.CamFrage?CamFrage.lesen(t,rec):t.conf};if(ew)ew.dart({...d,plen:t.plen});else camDart(d,t.erst)},viel:()=>!!window.Einwerfen?.on(),
       // Etwas Neues steckt, gelesen ist es noch nicht: Das Pfeilfeld darf schon leuchten. Kommt keine Zahl, war es keiner
-      steckt:()=>{if(human())document.dispatchEvent(new Event('pfeil-steckt'))},
+      steckt:()=>{if(human())document.dispatchEvent(new Event('pfeil-steckt'))},verworfen:()=>{if(human())document.dispatchEvent(new Event('pfeil-verworfen'))},
       blind:()=>{const ew=window.Einwerfen?.on();if(ew)return ew.blind();if(human()){this.turnSync();this.blindN++}},
       // Beim Ziehen weiter – außer die Kamera hat einen Wurf gesehen, aber nicht verorten können und er fehlt noch: der würde sonst still als Daneben zählen
       takeout:()=>{const ew=window.Einwerfen?.on();if(ew)return ew.pull();if(G&&view==='game'&&G.over===null)sfx('frei');if(!human()||!G.turn.length)return;this.gezogen()},

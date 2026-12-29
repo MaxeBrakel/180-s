@@ -145,4 +145,8 @@ feed(hand,1);feed(d4,8);ok(darts.length===nd+1,'nächster Pfeil nach dem Rest z�
 // 23) Dieselbe Kontrolle darf nichts erfinden: langsam wandernder Schatten, Licht wird langsam dunkler, nur Rauschen
   let erf=0;for(const n of[6,14,24])for(const art of[0,1,2]){let t=1e6;const w=new V.Watcher(cal,{state(){},dart(){erf++},takeout(){erf++},blind(){erf++;if(process.env.LAUT)console.log('     unklar',n,art)}});for(let i=0;i<110;i++){const o=base.slice();if(i>12)for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=(y*W+x)*3,g=art===1?1-.0025*(i-12):art===2?1-.3*Math.max(0,1-Math.hypot(x-60-i*3,y-180)/70):1;o[k]*=g;o[k+1]*=g;o[k+2]*=g}w.feed(rgba(o,n),null,t+=80)}}
   ok(erf===0,`Schatten, schwindendes Licht und Rauschen: ${erf} erfundene Meldungen`)}
+// 24) „Pfeil steckt“: Jeder Wurf meldet sich vor der Zahl, auch wenn der Arm oft im Bild war. Kommt keine Zahl (Pfeil fällt wieder heraus), folgt „verworfen“, sonst nie
+{const lauf=sq=>{let t=1e6;const L=[],w=new V.Watcher(cal,{state(){},dart(){L.push('Z')},takeout(){L.push('G')},blind(){L.push('U')},steckt(){L.push('s')},verworfen(){L.push('v')}});for(const[im,k]of sq)for(let i=0;i<k;i++)w.feed(rgba(im,6),null,t+=80);return L.join('')};
+  const a=lauf([[base,12],[hand,2],[d1,14],[hand,3],[d2,14]]),b=lauf([[base,12],[hand,2],[base,14],[hand,2],[base,14],[hand,2],[base,14],[hand,2],[d1,14]]),c=lauf([[base,12],[hand,1],[d1,3],[hand,1],[base,14]]);
+  ok(a==='sZsZ'&&/sZ$/.test(b)&&!/v/.test(b),`Pfeil steckt: vor jeder Zahl gemeldet (${a}, nach viel Arm ${b})`);ok(/^sv/.test(c)&&!/Z/.test(c),`Pfeil fällt heraus: als verworfen gemeldet (${c})`)}
 console.log(fails?fails+' Fehler':'alles ok');process.exit(fails?1:0);
