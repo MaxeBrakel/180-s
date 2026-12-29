@@ -656,7 +656,7 @@ class Stab{
 class Watcher{
   constructor(cal,cb){this.cal=cal;this.cb=cb;this.merk(false);this.reset()}
   reset(){this.lichtSt=null;this.pfP=[];this.voll=false;this.frei=0;this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.tips=[];this.darts=0;this.seen=0;this.pull=false;this.big=0;
-    this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0;this.refO=this.known=this.cand=this.klar=null;this.ad=[];this.neu=this.odd=0;this.wait=this.alt=false;this.frag=null;this.pa=this.prQ=this.ruhG=null;this.evT=0;this.dRuh=0;this.lb=null;this.lg=[];this.lauT=0;this.lbW=false;this.rdN=0;this.warm=3}
+    this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0;this.refO=this.known=this.cand=this.klar=null;this.ad=[];this.neu=this.odd=0;this.wait=this.alt=false;this.frag=null;this.pa=this.prQ=this.ruhG=null;this.evT=0;this.dRuh=0;this.lb=null;this.lg=[];this.lauT=0;this.lbW=false;this.rdN=0;this.warm=3;this.anT=0}
   note(k,x){this.info={...x,k,disp:+this.stab.disp.toFixed(2),darts:this.darts};(this.cb.note||Watcher.note)?.(this.info,this)}
   // Mittelwert der ruhigen Bilder im Scheibenbereich (halbiert Sensorrauschen, dünne Spitzen heben sich besser ab). fr: Bilder oder Ausschnitte (box), d: volles letztes Bild.
   // Nur Bilder, die dem letzten gleichen: ein Pfeil, der ohne erkannte Bewegung dazukam, darf nicht halb eingeblendet werden
@@ -723,6 +723,8 @@ class Watcher{
   // Grobes Bild: 2x2-Mittel je 8er-Raster (dämpft Sensorrauschen echter Handykameras); box: d ist nur dieser Ausschnitt
   small(d,box){const{roi:[x0,y0,x1,y1]}=this.cal,[bx,by,bw,bh]=box||[0,0,this.cal.w,this.cal.h],o=[],W4=bw*4,L=i=>d[i]+d[i+1]*2+d[i+2];
     for(let y=y0;y<Math.min(y1,by+bh)-1;y+=8)for(let x=x0;x<Math.min(x1,bx+bw)-1;x+=8){const i=((y-by)*bw+x-bx)*4;o.push((L(i)+L(i+4)+L(i+W4)+L(i+W4+4))>>4)}return o}
+  // Wie lange hat es gedauert? Von der ersten Regung bis jetzt, und davon die Rechenzeit dieses Bilds. Zeigt, wie schnell echte Handys sind
+  dauer(now){const r=performance.now()-this.f0;return[this.anT?Math.round(now-this.anT+r):null,Math.round(r)]}
   // Probelauf auf der leeren Scheibe: Beim ersten Mal rechnet das Handy jede Stelle langsam, erst danach schnell. Das fiel sonst auf den ersten Pfeil. Das Ergebnis wird weggeworfen
   ueben(){try{const cal=this.cal,E=this.empty,B=E.slice(),[a,b]=Vision.map(cal.H,20,40),[x,y]=Vision.map(cal.H,75,-20),n=Math.hypot(x-a,y-b),R=Math.sqrt(cal.area/90792)*5;
       for(let t=0;t<n;t++){const q=t/n,X=a+(x-a)*q,Y=b+(y-b)*q,k=q<.55?R*.3:R*1.3;for(let v=-k|0;v<=k;v++)for(let u=-k|0;u<=k;u++){const i=(((Y+v)|0)*cal.w+((X+u)|0))*4;if(i>=0&&i<B.length){B[i]=60;B[i+1]=90;B[i+2]=230}}}
@@ -743,6 +745,7 @@ class Watcher{
   lauer(s){const S=this.stab,L=this.lg;if(!this.lb||this.lb.S!==S)this.lb={S,n:0,m:new Float32Array(s.length)};L.push(s);
     if(L.length>3){const o=L.shift(),B=this.lb,a=1/Math.min(8,++B.n);for(let i=0;i<o.length;i++)B.m[i]+=(o[i]-B.m[i])*a}}
   feed(d,full,now=Date.now()){
+    this.f0=performance.now();
     let S=this.stab;const L=S.level(d,!!full);if(!S.P)S.anchor(L);S.track(L);
     // Bewegungsprüfung: steht die Kamera still, auf dem Originalbild (empfindlich wie bisher), sonst auf dem ausgerichteten Bild
     const s=S.grid(L),r=this.small(d,full?S.box():null),pr=this.prevR;this.prevR=r;
@@ -764,7 +767,7 @@ class Watcher{
       const q=mv/unruh,a=this.pa=this.pa||{t:now,r:q,mx:0,vor:now-this.evT,d:this.dRuh,ok:true,g:[],r0:this.ruhG};a.e=now;a.mx=Math.max(a.mx,q);if(!S.ok)a.ok=false;if(a.g.length<8)a.g.push(s);
       // Hängt die Unruhe lange, ändert sich aber nur wenig (Flackern, Rauschen, Nachschwingen): nicht ewig warten
       this.mvT=this.mvT||now;
-      if(!(S.ok&&now-this.mvT>(mv<n*.012?1200:3000)&&mv<n*.03)){this.quiet=0;this.frei=0;this.hist=[];this.lg=[];this.lbW=true;this.rdN=0;this.moveN++;this.cb.state('move');return}
+      if(!(S.ok&&now-this.mvT>(mv<n*.012?1200:3000)&&mv<n*.03)){if(!this.anT||this.quiet>3)this.anT=now;this.quiet=0;this.frei=0;this.hist=[];this.lg=[];this.lbW=true;this.rdN=0;this.moveN++;this.cb.state('move');return}
     }else this.mvT=0;
     this.nz=this.nz*.9+mad*.1;this.moveN=0;
     if(S.ok&&!this.pa){this.dRuh=S.disp;this.ruhG=s}
@@ -779,7 +782,7 @@ class Watcher{
     this.hist.push(d);if(this.hist.length>4)this.hist.shift();
     // Zwischen zwei Auswertungen: Ist ohne Bewegung ein Fleck dazugekommen, sofort auswerten statt bis zur nächsten Runde zu warten. Nur mit den Bildern, die ihn schon zeigen
     if(this.empty){this.lauer(s);if(this.quiet===1&&this.lbW&&this.lg.length>1&&!this.pull&&!this.alt&&this.handT<250){const f=this.fleck(this.lg,this.lb);if(f>.15&&f<3)this.cb.steckt?.()}
-      if(this.quiet>3&&!this.pull&&!this.big&&!this.alt&&this.lg.length>2&&now-this.lauT>600){const f=this.fleck(this.lg,this.lb);if(f>.08&&f<4){this.lauT=now;this.lbW=true;this.rdN=0;this.quiet=3;this.hist=this.hist.slice(-3);this.note('lauer',{f:+f.toFixed(2)})}}}
+      if(this.quiet>3&&!this.pull&&!this.big&&!this.alt&&this.lg.length>2&&now-this.lauT>600){const f=this.fleck(this.lg,this.lb);if(f>.08&&f<4){this.lauT=this.anT=now;this.lbW=true;this.rdN=0;this.quiet=3;this.hist=this.hist.slice(-3);this.note('lauer',{f:+f.toFixed(2)})}}}
     if(++this.quiet!==4){
       if(this.empty&&this.warm<3&&this.quiet>6&&!this.darts&&!this.pull&&!this.lbW){this.warm=Watcher.geuebt?3:this.warm+1;if(this.warm===3)Watcher.geuebt=true;else return this.ueben()}
       // Erst fragen, wenn auch neben den Ringen kein neuer Pfeil steckt (rand schaut bei 6 und 9 nach)
@@ -879,7 +882,7 @@ class Watcher{
     if(wisch||t&&!A.raw&&sum<.4){this.mess=(this.mess||0)+1;const z=this.mzT,gl=!wisch&&z&&t.ki?.p>=.3&&S.stable()&&Math.hypot(t.x-z[0],t.y-z[1])<3;this.mzT=wisch?null:[t.x,t.y];if(gl&&this.mess>2)t.conf=Math.min(t.conf||0,.5);if(this.mess<(wisch?12:gl?3:6)){this.quiet=0;this.note('unruhig',{D:D.n});this.cb.state('move');return}if(wisch){this.klar={r:this.refI,s:this.softR,em:this.em,seen:this.seen};t=null;ts.length=0}}this.mess=0;
     for(const t of ts)if(t.plen&&!t.guess)(this.lens=this.lens||[]).push(t.plen),this.lens=this.lens.slice(-9);this.keepRef(A);this.seen=e.n;this.em=e.m;this.peak=Math.max(this.peak,e.n);this.big=0;
     if(t)this.neu=[...(this.neu||[]),...ts.map(q=>({r:Math.hypot(q.x,q.y),sg:[q.sg[0]+D.x0,q.sg[1]+D.y0,q.sg[2]+D.x0,q.sg[3]+D.y0]}))];if(t&&this.wait)this.out();
-    if(t)for(const t of ts){this.evT=now;this.hg=!!t.haengt;t.erst=!this.darts&&!this.ad.length;this.darts++;this.pfP.push(this.pfPunkte(D,e,t));this.tips.push([t.x,t.y]);const n=D.n/ts.length;if(!ts.fehlt)(this.szs=this.szs||[]).push(n),this.szs=this.szs.slice(-9);this.sz=this.sz?Math.min(this.sz,n):n;this.cb.dart(t);this.note('pfeil',{...(ts.length>1?{zugleich:ts.length}:{}),x:+t.x.toFixed(1),y:+t.y.toFixed(1),img:t.img.map(v=>Math.round(v)),conf:+(t.conf||0).toFixed(2),...(t.ki?{ki:t.ki,kms:Math.round(KI.ms)}:{})});if(t===ts[ts.length-1]&&ts.fehlt){this.cb.blind?.();this.note('unklar',{D:D.n,neben:1})}}
+    if(t)for(const t of ts){this.evT=now;this.hg=!!t.haengt;t.erst=!this.darts&&!this.ad.length;this.darts++;this.pfP.push(this.pfPunkte(D,e,t));this.tips.push([t.x,t.y]);const n=D.n/ts.length;if(!ts.fehlt)(this.szs=this.szs||[]).push(n),this.szs=this.szs.slice(-9);this.sz=this.sz?Math.min(this.sz,n):n;this.cb.dart(t);this.note('pfeil',{...(ts.length>1?{zugleich:ts.length}:{}),x:+t.x.toFixed(1),y:+t.y.toFixed(1),img:t.img.map(v=>Math.round(v)),conf:+(t.conf||0).toFixed(2),ms:this.dauer(now),...(t.ki?{ki:t.ki,kms:Math.round(KI.ms)}:{})});if(t===ts[ts.length-1]&&ts.fehlt){this.cb.blind?.();this.note('unklar',{D:D.n,neben:1})}}
     else{if(!this.cand)this.cb.blind?.();this.note('unklar',{D:D.n})}this.cb.state('ready');
   }
   // Abgeprallt? Kurz war etwas vor der Scheibe, danach sieht alles aus wie vorher. Eine Hand kommt immer vom Bildrand und hängt daran, ein Pfeil steht frei vor der Scheibe,

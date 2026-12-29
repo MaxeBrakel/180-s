@@ -12,6 +12,9 @@ ok(gebaut===1&&rief===192,`der Kern rechnet mit (${rief} Aufrufe, einmal gebaut)
 {const u=Buffer.from(ki.match(/const WA='([^']+)'/)[1],'base64');let z=0;for(let i=0;i<u.length-1;i++)if(u[i]===0xfd&&u[i+1]===0x53)z++;ok(u.length>300&&!z,`v128.any_true kommt im Kern ${z}-mal vor`)}
 // Zu kurze Eingabe: abbrechen statt mit den Resten der vorigen Rechnung weiterzumachen
 for(const[t,K]of[['mit Kern',kern],['in JavaScript',js]]){let e='';try{K.netz(bild(1).slice(0,5000))}catch(z){e=z.message}ok(/zu kurz/.test(e),`zu kurze Eingabe ${t}: ${e||'wurde gerechnet'}`)}
+// Knappes Ja der KI: dicht am Draht oder bei verdeckter Spitze fragt die App nach, sonst zählt sie
+{const K=bau(undefined),pr=(p,rand,neu)=>{K.lies=()=>({l:'20',p,x:0,y:130,neu});const g=globalThis;g.lab=()=>'20';g.hitAt=()=>({n:20,m:1});g.edgeDist=()=>rand;return K.pruef({x:0,y:130,conf:.9},{},[1],[1]).conf};
+ ok(pr(.6,2,.1)===.5&&pr(.6,20,.01)===.5&&pr(.6,20,.1)===.9&&pr(.95,2,.1)===.9&&pr(.95,20,.01)===.9,'knappes Ja am Draht oder bei verdeckter Spitze: Nachfrage, sonst nicht')}
 // Fälle, in denen der Kern ausfällt
 const F={'WebAssembly fehlt':undefined,'Schutzregel verbietet ihn':{Module:class{constructor(){throw new WebAssembly.CompileError('blocked by CSP')}},Instance:WebAssembly.Instance},
   'Handy ohne vier Kanäle auf einmal':{Module:class{constructor(){throw new WebAssembly.CompileError('invalid opcode 0xfd')}},Instance:WebAssembly.Instance},'kein Speicher frei':{Module:WebAssembly.Module,Instance:class{constructor(){throw new RangeError('could not allocate memory')}}}};

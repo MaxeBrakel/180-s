@@ -67,6 +67,7 @@ const WAS=[
   ['Wie die Kamera zur Scheibe steht, und der Zoom.','pts shift zoom'],
   ['Wie hell und körnig das Bild war, und ob die Kamera bei wenig Licht langsamer aufnimmt, damit es heller wird.','licht licht.rau licht.hell licht.abstand licht.takt licht.takt.an licht.takt.rate licht.takt.rauV licht.takt.rauN licht.takt.hellV licht.takt.hellN'],
   ['Datum und Uhrzeit, der Stand der App und ob ein zweites Handy die Kamera war.','t d.t build dev'],
+  ['Wie lange dein Handy gebraucht hat, bis der Pfeil gezählt war.','d.ms'],
   ['Zufällige Nummern für jede Aufnahme und jeden Pfeil, dazu deine Spendernummer. Sie gehört zu deinem Konto, damit du deine Bilder löschen kannst.','id d.ev d.rec'],
   ['Nicht dabei: Namen, Raumcode und dein Standort.','']];
 /* ---------- Bedienung ---------- */
