@@ -107,8 +107,9 @@ const recOf=new Map();let blindEv=null;
 // ja: die Lesung wurde bestätigt, undefined: unbekannt, weil die Aufnahme fehlt. Damit lernt das Kamera-Handy, wann es nachfragen soll
 function fixBack(ev,l,ja){if(!M.room||!ev||ev.cid!==M.cid)return;(M.fix=M.fix||{})[ev.seq]=l;M.fixJa=M.fixJa||{};if(ja==null)delete M.fixJa[ev.seq];else M.fixJa[ev.seq]=!!ja;hb(true)}
 const _rm=recMark;recMark=function(id,w){_rm.apply(this,arguments);if(id!=null){const r=REC.find(r=>r.id===id);fixBack(recOf.get(id),lab(w),r&&r.status==='bestaetigt')}};
-// id: Nummer des Pfeils beim Üben (js/kitraining.js). So trifft ein zweites Feld denselben, und l null nimmt es wieder weg
-const blindOf=new Map;function fixBlind(l,id){const b=id&&blindOf.get(id);if(b)return fixBack(b,l||'',l?false:null);if(l==null)return;if(id&&blindEv){blindOf.set(id,blindEv);if(blindOf.size>40)blindOf.delete(blindOf.keys().next().value)}
+// id: Nummer des Pfeils beim Üben und Einwerfen (js/kitraining.js, js/einwerfen.js). So trifft ein zweites Feld denselben, und l null nimmt es wieder weg
+const blindOf=new Map;function blindDa(id){if(!blindEv)return;blindOf.set(id,blindEv);if(blindOf.size>40)blindOf.delete(blindOf.keys().next().value)}
+function fixBlind(l,id){const b=id&&blindOf.get(id);if(b){if(blindEv===b)blindEv=null;return fixBack(b,l||'',l?false:null)}if(l==null)return;if(id)blindDa(id);
   if(blindEv&&Date.now()-blindEv.t<180000){fixBack(blindEv,l,false);blindEv=null}}
 const _td=throwDart;throwDart=function(d,src){if(src==='tap'&&sel===null&&d&&!DEV)fixBlind(lab(d));return _td.apply(this,arguments)};
 // Pfeile genau dort einspeisen, wo auch die eigene Kamera sie abliefert (vgl. Cam.arm)
@@ -318,7 +319,7 @@ Object.assign(ACT,{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(DEV){D.wachT=Date.now();D.link?.wake();if(Cam.lost&&!Cam.stream)Promise.all([Cam.revive(),frisch()]).then(([ok])=>{if(ok)fort();devUi()});wake()}else M.link?.wake()});
 setInterval(()=>{if(!DEV&&M.link)hb(false)},300);
 
-CL.zeichne=devUi;CL.empfange=devMsg;CL.handSchick=handSchick;CL.tipp=e=>push({t:'tipp',g:D.auf,...e});CL.fixBlind=fixBlind;CL.geprueft=geprueft;CL.fixRec=(id,l)=>fixBack(recOf.get(id),l);CL.inject=e=>apply(e,0);CL.main=M;CL.devState=D;CL.open=c=>mainOpen(c||newCode());CL.close=mainClose;CL.pair=pairModal;
+CL.zeichne=devUi;CL.empfange=devMsg;CL.handSchick=handSchick;CL.tipp=e=>push({t:'tipp',g:D.auf,...e});CL.fixBlind=fixBlind;CL.blindDa=blindDa;CL.geprueft=geprueft;CL.fixRec=(id,l)=>fixBack(recOf.get(id),l);CL.inject=e=>apply(e,0);CL.main=M;CL.devState=D;CL.open=c=>mainOpen(c||newCode());CL.close=mainClose;CL.pair=pairModal;
 if(DEV)devInit();
 else{const s=store.get('camlink',null);if(s&&s.room)mainOpen(s.room)}
 })();
