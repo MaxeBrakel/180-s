@@ -47,6 +47,12 @@ console.log('Fremdes Konto');
 const fremd=await start(B);await holen(fremd);ok((await buch(fremd)).l.length===0,'sieht keine einzige Übung');
 ok(await handy.evaluate(B=>{const q=me(),u=q.cloud;q.cloud=B;const n=Schritt.fern(q).length;q.cloud=u;return n},B)===0,'Gemerktes gilt nur für das Konto, von dem es kam');
 
+{const w=await start(),r=await w.evaluate(async B=>{go('home');await window.coachHolen?.();const alt=__sb.from,frage=[];let los;const halt=new Promise(r=>los=r);
+  __sb.from=t=>{const o=new Proxy(function(){},{get:(_,k)=>k==='then'?(a,b)=>halt.then(()=>({data:[],error:null})).then(a,b):(...a)=>{if(k==='eq')frage.push(a[1]);return o}});return o};
+  const A=CL.user.id,eins=window.coachHolen?.(),p=newProfile('Fremd',{},'sh_black');p.cloud=B;P.push(p);CL.user={id:B};CL.me={id:B};const zwei=window.coachHolen?.(false),drei=window.coachHolen?.(false);
+  const n=frage.length;los();await Promise.all([eins,zwei,drei]);await window.coachHolen?.(false);__sb.from=alt;return{A,frage,n}},B);
+ ok(r.frage.length===2&&r.n===2&&r.frage[0]===r.A&&r.frage[1]===B,'Kontowechsel während des Holens: das neue Konto wird sofort geholt, danach gilt wieder die Pause',r);await w.context().close()}
+
 console.log('Grenzen');
 {const n0=S.spiele.length,mach=(i,t,o={})=>({id:'g'+i,client_id:'grenze-'+i,started:t-6e4,ended:t,mode:'dfocus',opts:{n:16},players:[{player:A,summary:{res:{txt:'<img src=x onerror=alert(1)>'.repeat(9)}},visits:[{darts:[{n:16,m:2,src:'tap'},{n:16,m:1,src:'tap'},{n:8,m:1,src:'tap'}]}]}],...o});
  const j=Date.now(),T=864e5;for(let i=0;i<150;i++)S.spiele.push(mach(i,j-T*2+i*1000));S.spiele.push(mach('alt',j-20*T),mach('feld',j-3000,{opts:{n:99}}),mach('art',j-2000,{mode:'constructor'}),mach('null',j-1000,{opts:null}));

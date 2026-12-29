@@ -5,7 +5,7 @@
    nicht: Dessen Haken zahlen Münzen und bleiben darum je Gerät. */
 (function(){
 const STUECK=8,HOECHST=120,PAUSE_=6e4;
-let laeuft=null,zuletzt=0;
+let laeuft=null,zuletzt=0,wer=null;   // laeuft und zuletzt gelten für das Konto wer
 /* Ein Spiel vom Server als Eintrag. w: seine Pfeile. null: kein Training oder kaum selbst geworfen (gleiche Regel wie ownHalf) */
 function eintrag(z,w){const m=z.matches,o=m?.opts||{},M=typeof m?.mode==='string'&&Object.hasOwn(MODES,m.mode)&&MODES[m.mode];if(!M||M.multi||typeof m.client_id!=='string')return null;
   const t0=Date.parse(m.started_at),ein=Date.parse(m.ended_at),A=new Map();for(const d of w)A.set(d.visit,(A.get(d.visit)||0)+(d.src!=='auto'?1:0));
@@ -31,8 +31,9 @@ async function hole(u){
   const vor=JSON.stringify(Schritt.tag(p));p.st.coach.fern={u,bis:bis?new Date(bis).toISOString():'',l:alle};
   saveP();if(JSON.stringify(Schritt.tag(p))!==vor&&p===me()&&['train','home'].includes(view)&&$('modal').hidden&&!document.activeElement?.matches('#app input')){const y=scrollY;go(view);scrollTo(0,y)}}
 /* Nie während eines Spiels oder mit laufender Kamera: Die Rechenzeit gehört der Erkennung. gleich: ohne die Pause von einer Minute */
-window.coachHolen=(gleich=true)=>{const u=window.CL?.user?.id;if(!u||!CL.me||['game','camera','kitraining','einwerfen'].includes(view)||!gleich&&Date.now()-zuletzt<PAUSE_)return Promise.resolve();
-  if(laeuft)return laeuft;zuletzt=Date.now();return laeuft=hole(u).catch(e=>console.warn('Coach vom Konto',e?.message||e)).finally(()=>{laeuft=null})};
+window.coachHolen=(gleich=true)=>{const u=window.CL?.user?.id;if(u!==wer){wer=u;laeuft=null;zuletzt=0}
+  if(!u||!CL.me||['game','camera','kitraining','einwerfen'].includes(view)||!gleich&&Date.now()-zuletzt<PAUSE_)return Promise.resolve();
+  if(laeuft)return laeuft;zuletzt=Date.now();const l=laeuft=hole(u).catch(e=>console.warn('Coach vom Konto',e?.message||e)).finally(()=>{if(laeuft===l)laeuft=null});return l};
 const _vt=vTrain;vTrain=function(){setTimeout(()=>window.coachHolen(false),0);return _vt.apply(this,arguments)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&['train','home'].includes(view))window.coachHolen(false)});
 })();
