@@ -71,13 +71,17 @@ const _pj=Prall.ja;Prall.ja=function(){abpr=true;try{return _pj.apply(this,argum
 // Erst die Zahl auf den Bildschirm, dann das Bild. g: die Aufnahme, zu der der Pfeil gehört, auch wenn schon der Nächste dran ist
 const schick=(id,o)=>{if(Cam.stream){const t=Date.now(),g=Leer.key();setTimeout(()=>CamLog.hand(id,{...o,g,alter:Date.now()-t}),40)}else CamLink.handSchick(id,{...o,g:G?G.t0+'|'+G.leg+'|'+G.log.length:''})};
 const merk=(id,l)=>{aktiv.set(id,{k:Leer.key(),l});if(aktiv.size>40)aktiv.delete(aktiv.keys().next().value)};
-const _td=throwDart;
+const _td=throwDart;let kamL='',kamT=0;   // zuletzt von der Kamera gezählt
+const zwei=l=>toast(`${l} zweimal gezählt? Dann Rückgängig.`,5000);
 throwDart=function(d,src){
   const g=G,s=sel,n=g?.turn.length,alt=s!==null?g?.turn[s]:null,hand=src==='tap'||src==='key',akt=!DEV&&hand&&s===null&&g&&!window.__still&&!ew()&&!!human()&&!fremd()&&kamera();
   const wann=tippT||(wahl?auf:0)||Date.now();
   let r;tauscht=s!==null;try{r=_td.apply(this,arguments)}finally{tauscht=false}if(G!==g||!g)return r;
   if(s!==null&&hand){if(alt?.hb&&g.turn[s]&&!g.turn[s].hb){g.turn[s].hb=alt.hb;saveG()}abgleich();return r}
-  const q=g.turn[n];if(!akt||g.turn.length!==n+1||q.hb)return r;
+  const q=g.turn[n];if(src==='cam'&&q){kamL=lab(q);kamT=Date.now()}
+  // Die Kamera war schneller als der Finger: Es kann derselbe Pfeil sein oder ein zweiter, darum zählen und melden
+  else if(src==='tap'&&akt&&q&&!abpr&&lab(q)===kamL&&Date.now()-kamT<2500)setTimeout(()=>zwei(lab(q)),60);
+  if(!akt||g.turn.length!==n+1||q.hb)return r;
   if(abpr){Tz.set(q.hb=vonFern||uid(),wann);saveG();return r}   // steckt nicht, braucht kein Bild
   if(src==='key'&&n)return r;   // eine Summe ist eine Eingabe: ein Bild für die ganze Aufnahme
   const id=q.hb=vonFern||uid();
@@ -104,7 +108,7 @@ Cam.dupe=function(h,z){this.turnSync();const tap=G.turn.filter(d=>d.src==='tap'&
   // Erst später gelesen: Seit dem Eintragen hat sich gar nichts geregt, und er steckte schon genau so auf dem Bild vom Eintragen. Das kann nur derselbe sein
   const s=z.wie&&z.r!=null&&z.on==null&&tap.find(d=>d.hb===z.wie&&weit(d)<30);if(s&&z.r<Tz.get(s.hb)&&rest(s)<2)return eins(s);
   // Eingetragen, während noch etwas in Bewegung war, oder dicht bei einem eingetragenen: zählen und immer melden
-  const nah=da.length||tap.some(d=>weit(d)<30);if(nah){const l=lab(h),n=G.turn.length;setTimeout(()=>{if(G?.turn.length>n||judge().done)toast(tap.some(d=>lab(d)===l)?`${l} zweimal gezählt? Dann Rückgängig.`:`${l} kam von der Kamera dazu. Zu viel? Dann Rückgängig.`,5000)},60)}
+  const nah=da.length||tap.some(d=>weit(d)<30);if(nah){const l=lab(h),n=G.turn.length;setTimeout(()=>{if(G?.turn.length>n||judge().done)tap.some(d=>lab(d)===l)?zwei(l):toast(`${l} kam von der Kamera dazu. Zu viel? Dann Rückgängig.`,5000)},60)}
   selbst(h,z,nah);return false};
 // Die Kamera meldet genau den Wurf, für den gerade jemand den Knopf gedrückt hat: nicht noch einmal eintragen lassen
 function selbst(h,z,still){if(!auf||!wahl&&!offen()||!z||!flug(z,auf)||z.on==null||z.of.length)return;ende();if(offen())closeModal();if(!still)setTimeout(()=>toast(`Die Kamera hat ${lab(h)} gerade selbst gezählt.`,4000),80)}
