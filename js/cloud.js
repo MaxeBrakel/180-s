@@ -265,12 +265,18 @@ function authModal(note){
   if(authTab==='reset')body=`<form class="col" data-form="reset" style="gap:10px"><input id="rMail" type="email" placeholder="Hinterlegte E-Mail" required aria-label="E-Mail"><button class="btn-acc">Link schicken</button></form><p class="soft" style="font-size:13px;margin-top:8px">Klappt nur, wenn beim Konto eine E-Mail hinterlegt ist. Sonst hilft der Besitzer der App weiter.</p><button class="btn-ghost btn-sm" data-act="cAuth" data-v="in" style="margin-top:6px">Zurück</button>`;
   openModal(`<h2>Dein Konto</h2><p class="soft" style="margin:6px 0 12px">Münzen, Level, Outfits und Statistiken liegen auf dem Server und sind auf jedem Gerät da.</p>${authTab==='reset'?'':tabs}<div style="margin-top:12px">${body}</div><p id="aMsg" class="hot" role="status" style="margin-top:10px">${esc(note||'')}</p>`);
 }
+// Bleibt die Antwort aus (Funkloch), hängt niemand fest: nach 15 Sekunden eine klare Meldung, dann geht der Knopf wieder
+const FRIST=15e3,frist=(v,ms=FRIST)=>{let t;return Promise.race([v,new Promise((_,n)=>{t=setTimeout(()=>n(new Error('Der Server antwortet nicht. Prüf dein Netz und versuch es nochmal.')),ms)})]).finally(()=>clearTimeout(t))};
 /* Konto anlegen (auch mit zweitem Client an der Station) */
 async function createAccount(client,{name,pw,pin,email,av,shirt}){
   if(pin&&!/^\d{4}$/.test(pin))throw new Error('Die PIN braucht genau 4 Ziffern.');
-  const{data:r,error}=await sb.rpc('register_account',{p_username:name,p_password:pw,p_email:email||null});if(error)throw new Error(error.message);if(r?.error)throw new Error(r.error);
-  const si=await client.auth.signInWithPassword({email:r.email,password:pw});if(si.error)throw new Error(si.error.message);
-  const{data:me_,error:e2}=await client.rpc('create_profile',{p_username:name,p_avatar:av||{},p_pin:pin||null,p_shirt:shirt||'sh_black'});if(e2)throw new Error(e2.message);
+  const{data:r,error}=await frist(sb.rpc('register_account',{p_username:name,p_password:pw,p_email:email||null}));if(error)throw new Error(error.message);
+  // Kam beim ersten Versuch nur die Antwort nicht an, gibt es das Konto schon. Mit derselben E-Mail und demselben Passwort geht es dort weiter
+  const da=r?.error&&email&&/gibt es schon/.test(r.error);if(r?.error&&!da)throw new Error(r.error);
+  const si=await frist(client.auth.signInWithPassword({email:da?email.toLowerCase():r.email,password:pw}));if(si.error)throw new Error(da&&/Invalid login/i.test(si.error.message)?r.error:si.error.message);
+  const profil=async()=>{const{data,error:e}=await frist(client.rpc('get_me'));if(e)throw new Error(e.message);return data};
+  if(da){const alt=await profil();if(alt)return{...alt,altes:true}}
+  const{data:me_,error:e2}=await frist(client.rpc('create_profile',{p_username:name,p_avatar:av||{},p_pin:pin||null,p_shirt:shirt||'sh_black'}));if(e2)throw new Error(e2.message);
   return me_;
 }
 async function loginEmail(v){v=v.trim();if(v.includes('@'))return v;const{data,error}=await sb.rpc('login_email',{p_username:v});if(error)throw new Error(error.message);
@@ -344,21 +350,23 @@ document.addEventListener('submit',async e=>{
   const f=e.target,k=f.dataset.form;if(!['login','signup','reset','cmail','cpw','snew','cprof','cpin','ccode','cpinset'].includes(k))return;
   e.preventDefault();const out=t=>{const m=document.getElementById('aMsg')||document.getElementById('sMsg');if(m)m.textContent=t};
   const tor=!!window.Start?.zu();if(tor){Start.arbeit(true);out('')}
-  const btn=e.submitter;f.querySelectorAll('button').forEach(b=>b.disabled=true);
+  const btn=e.submitter,btxt=btn?.innerHTML;f.querySelectorAll('button').forEach(b=>b.disabled=true);
+  if(btn&&['login','signup','cprof'].includes(k))btn.textContent={login:'Wird angemeldet',signup:'Konto wird erstellt',cprof:'Wird gespeichert'}[k];
   try{
     if(k==='login'){
-      const email=await loginEmail($('lName').value),{error}=await sb.auth.signInWithPassword({email,password:$('lPw').value});
+      const email=await frist(loginEmail($('lName').value)),{error}=await frist(sb.auth.signInWithPassword({email,password:$('lPw').value}));
       if(error)throw new Error(/Invalid login/i.test(error.message)?'E-Mail oder Passwort falsch':error.message);
-      await refresh();if(tor){if(CL.me){go('home');toast(`Willkommen zurück, <b>${esc(CL.me.username)}</b>.`)}else if(!CL.fehlt)throw new Error('Keine Verbindung zum Server');return}
+      await frist(refresh(),25e3);if(tor){if(CL.me){go('home');toast(`Willkommen zurück, <b>${esc(CL.me.username)}</b>.`)}else if(!CL.fehlt)throw new Error('Keine Verbindung zum Server');return}
       if(CL.me)accountModal('Angemeldet. Willkommen zurück!');else accountModal();
     }
     if(k==='signup'){
       if(!$('uMail').value.trim())throw new Error('Bitte gib deine E-Mail an.');
       const p=me(),imp=$('uImp')?.checked&&p&&!p.cloud;
       CL.me=await createAccount(sb,{name:$('uName').value.trim(),pw:$('uPw').value,pin:$('uPin')?.value.trim()||'',email:$('uMail').value.trim(),av:p&&!p.cloud?p.av:undefined,shirt:p&&!p.cloud?p.eq?.shirt:undefined});
-      const{data}=await sb.auth.getSession();CL.user=data.session?.user||null;
-      if(imp){const st=p.st;try{CL.me=await rpc('import_local',{p:{coins:p.coins,xp:p.xp,own:p.own,summary:{thrown:st.darts,xd:st.xd||0,pts:st.pts,f9p:st.f9p,f9d:st.f9d,v100:st.v100,v140:st.v140,v180:st.v180,hiv:st.hiV,coa:st.coA,coh:st.coH,hico:st.hiCo,legs:st.legs,legsw:st.legsW,best:st.best,vb:st.vb}}})}catch(er){console.warn(er)}p.cloud=CL.user.id;p.self=true;const dup=P.filter(q=>q!==p&&q.cloud===p.cloud);if(dup.length){P=P.filter(q=>!dup.includes(q));if(dup.some(q=>q.id===active))active=p.id}}
-      try{CL.me=await rpc('get_me')}catch{}
+      const{data}=await frist(sb.auth.getSession());CL.user=data.session?.user||null;
+      if(CL.me.altes){CL.fehlt=false;await frist(refresh(),25e3);if(tor){go('home');toast(`Willkommen zurück, <b>${esc(CL.me.username)}</b>.`)}else accountModal('Das Konto gab es schon. Du bist angemeldet.');return}
+      if(imp){const st=p.st;try{CL.me=await frist(rpc('import_local',{p:{coins:p.coins,xp:p.xp,own:p.own,summary:{thrown:st.darts,xd:st.xd||0,pts:st.pts,f9p:st.f9p,f9d:st.f9d,v100:st.v100,v140:st.v140,v180:st.v180,hiv:st.hiV,coa:st.coA,coh:st.coH,hico:st.hiCo,legs:st.legs,legsw:st.legsW,best:st.best,vb:st.vb}}}))}catch(er){console.warn(er)}p.cloud=CL.user.id;p.self=true;const dup=P.filter(q=>q!==p&&q.cloud===p.cloud);if(dup.length){P=P.filter(q=>!dup.includes(q));if(dup.some(q=>q.id===active))active=p.id}}
+      try{CL.me=await frist(rpc('get_me'))}catch{}
       CL.fehlt=false;const mp=mirror(CL.me,true);eigen(mp);saveP();if(tor)return Start.figur(mp);accountModal('Konto erstellt. Viel Spaß!');go(['game','camera'].includes(view)?view:view);
     }
     if(k==='reset'){const{error}=await sb.auth.resetPasswordForEmail($('rMail').value.trim(),{redirectTo:location.origin+location.pathname});if(error)throw new Error(/not authorized|sending|rate limit/i.test(error.message)?'Die Mail konnte gerade nicht verschickt werden. Versuch es später nochmal.':error.message);out('Falls es ein Konto mit dieser E-Mail gibt, kommt gleich ein Link. Schau auch im Spam nach.')}
@@ -377,8 +385,8 @@ document.addEventListener('submit',async e=>{
     if(k==='cprof'){
       const name=$('cName').value.trim(),pin=$('cPin')?.value.trim()||'';if(pin&&!/^\d{4}$/.test(pin))throw new Error('Die PIN braucht genau 4 Ziffern.');
       const p=me(),imp=(tor||$('cImp')?.checked)&&p&&!p.cloud;
-      CL.me=await rpc('create_profile',{p_username:name,p_avatar:p&&!p.cloud?p.av:{},p_pin:pin||null,p_shirt:p&&!p.cloud?p.eq?.shirt:'sh_black'});
-      if(imp){const st=p.st;try{CL.me=await rpc('import_local',{p:{coins:p.coins,xp:p.xp,own:p.own,summary:{thrown:st.darts,xd:st.xd||0,pts:st.pts,f9p:st.f9p,f9d:st.f9d,v100:st.v100,v140:st.v140,v180:st.v180,hiv:st.hiV,coa:st.coA,coh:st.coH,hico:st.hiCo,legs:st.legs,legsw:st.legsW,best:st.best,vb:st.vb}}})}catch(er){console.warn(er)}
+      CL.me=await frist(rpc('create_profile',{p_username:name,p_avatar:p&&!p.cloud?p.av:{},p_pin:pin||null,p_shirt:p&&!p.cloud?p.eq?.shirt:'sh_black'}));
+      if(imp){const st=p.st;try{CL.me=await frist(rpc('import_local',{p:{coins:p.coins,xp:p.xp,own:p.own,summary:{thrown:st.darts,xd:st.xd||0,pts:st.pts,f9p:st.f9p,f9d:st.f9d,v100:st.v100,v140:st.v140,v180:st.v180,hiv:st.hiV,coa:st.coA,coh:st.coH,hico:st.hiCo,legs:st.legs,legsw:st.legsW,best:st.best,vb:st.vb}}}))}catch(er){console.warn(er)}
         p.cloud=CL.user.id;p.self=true;}
       CL.fehlt=false;const mp=mirror(CL.me,true);eigen(mp);saveP();if(tor)return Start.figur(mp);accountModal('Profil angelegt.');go(view==='game'?'game':view);
     }
@@ -392,7 +400,7 @@ document.addEventListener('submit',async e=>{
     }
     if(k==='ccode'){const code=$('cCode').value.trim().toUpperCase();closeModal();await einchecken(code)}
   }catch(er){out(klar(er))}
-  finally{if(tor){Start.arbeit(false);Start.neu()}f.querySelectorAll('button').forEach(b=>b.disabled=false)}
+  finally{if(tor){Start.arbeit(false);Start.neu()}f.querySelectorAll('button').forEach(b=>b.disabled=false);if(btn)btn.innerHTML=btxt}
 },true);
 
 /* ---------- Aktionen ---------- */
