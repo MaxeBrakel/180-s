@@ -18,7 +18,10 @@ let bad=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FAIL ')+t);if(!c)bad++};
  await schief();ok(await bis(s=>s.offen,25000),'leer, Netz schief: Frage erscheint '+JSON.stringify(await st()));
  await p.click('#modal [data-act=closeM]');await p.waitForTimeout(6000);ok(await p.evaluate(()=>__ton.filter(k=>k==='frage').length===1&&!__sprach.length),'genau ein Ton, keine Computerstimme '+await p.evaluate(()=>JSON.stringify([__ton,__sprach])));await p.evaluate(()=>{SET.voice=SET.sfx=false});let s=await st();ok(!s.offen&&s.st==='voll','Nein: wartet, fragt nicht noch einmal '+JSON.stringify(s));
  ok(await p.evaluate(()=>{camDiag();return /Scheibe ist leer/.test($('modal').textContent)}),'Leiste oben bietet „Scheibe ist leer“ weiter an');
- await p.click('#modal [data-act=camLeer]');ok(await bis(s=>s.st==='ready',8000),'Ja: Kamera ist bereit');
+ await p.evaluate(()=>Promise.all(document.querySelector('#modal [role=dialog]').getAnimations().map(a=>a.finished)));
+ // War auf GitHub einmal rot, Ursache offen. Getrennt geprüft, damit man sieht, ob der Tipp nicht ankam oder die Kamera nicht bereit wurde
+ await p.evaluate(()=>{const l=ACT.camLeer;window.__ja=0;ACT.camLeer=function(){__ja++;return l.apply(this,arguments)}});await p.click('#modal [data-act=camLeer]');ok(await p.evaluate(()=>__ja===1&&$('modal').hidden),'Ja: Tipp kommt an, Fenster zu');
+ ok(await bis(s=>s.st==='ready',8000),'Ja: Kamera ist bereit '+await p.evaluate(()=>JSON.stringify({st:Cam.st,sure:Cam.w?.sure,leer:!!Cam.w?.empty,frag:!!Cam.w?.frag,ruhig:Cam.w?.quiet,bilder:Cam.dbg?.fr,steht:Cam.dbg?.stall,fehler:Cam.dbg?.err})));
  // Das Ja gilt nur für diesen einen Anlass: Nach einem Neustart der Kamera wird wieder auf steckende Pfeile geprüft
  ok(await p.evaluate(()=>!Cam.sure&&!Cam.w.sure),'Ja gilt nur einmal');await show(scene([at(20,3)]));await p.waitForTimeout(500);await p.evaluate(()=>{Cam.arm()});ok(!await bis(s=>s.st==='ready',5000),'Kamera neu gestartet, Pfeil steckt: wartet '+JSON.stringify(await st()));
  await p.evaluate(()=>{Cam.sure=Cam.w.sure=false});await show(scene([]));await p.evaluate(()=>Cam.arm());await bis(s=>s.st==='ready',8000);

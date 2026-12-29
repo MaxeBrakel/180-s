@@ -100,8 +100,8 @@ function connect(){
 function onStatus(s){
   if(s==='SUBSCRIBED'){clearTimeout(retryT);ON.conn='on';ON.err='';ON.tp.track(meMeta());if(ON.frisch){ON.frisch=false;synchron();hello()}else abgleich();paint();return}
   if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(s)){ON.conn='off';ON.sync=false;paint();clearTimeout(retryT);retryT=setTimeout(connect,2500+Math.random()*1500)}}
-window.OnBild={prueft:()=>prueft(),live:()=>{if(live())sendLive()},
-  // Die Frage hat Zeit gekostet: Nach der Antwort bleiben zum Ziehen oder für die übrigen Pfeile noch 15 Sekunden
+window.OnBild={berichtigt:()=>prueft()&&!!ON.frage.b,live:()=>{if(live())sendLive()},
+  // Das Berichtigen hat Zeit gekostet: Danach bleiben zum Ziehen oder für die übrigen Pfeile noch 15 Sekunden
   frist:()=>{if(myTurn())luft()},
   senden:m=>send({...m,gid:R()?.gid}),dran:()=>myTurn(),wer:()=>curId(),name:id=>nameOf(id),stand:()=>ON.log.length,
   // Figur eines Mitspielers von einem anderen Gerät
@@ -202,14 +202,15 @@ function onProp(m,from){
   const dup=ON.log.find(x=>x.pid===e.pid);if(dup)return send({t:'commit',gid:r.gid,e:dup});
   if((m.base|0)!==ON.log.length||!valid(e,from))return send({t:'state',room:r,log:ON.log,to:from});
   commit(e)}
-// Seit wann ist beim Werfer die Frage nach dem letzten Pfeil offen? Beim Schiedsrichter kann es die eigene sein
-const frageSeit=id=>id===myId?window.SiegFrage?.eigen()?ON.eigenT||Date.now():0:prueft()?ON.frage.t:0;
+// Siegpfeil unsicher: Seit wann steht „Stimmt nicht?“ beim Werfer (t), seit wann ist das Berichtigen offen (b), wann war es das zum ersten Mal (e)? Beim Schiedsrichter kann es der eigene Pfeil sein
+const frage=id=>id===myId?window.SiegFrage?.eigen()?{t:ON.eigenT||Date.now(),b:SiegFrage.offen()?ON.eigenB||Date.now():0,e:ON.eigenE}:null:prueft()?{t:ON.frage.t,b:ON.frage.b?ON.frage.bt:0,e:ON.frage.e}:null;
+// Zu lange? Mit Wurfuhr erst, wenn sie abgelaufen ist, gezählt ab dem ersten Öffnen, sonst ließe sie sich mit Auf und Zu anhalten. Ohne Uhr nur, wenn das Berichtigen liegen bleibt: Wer einfach feiert, dem nimmt keiner den Sieg weg
+const zuLang=(id,uhr,warten)=>{const f=frage(id),l=clockLeft(),alt=t=>!!t&&Date.now()-t>warten;return l!=null?l<-uhr&&(!f||alt(f.e||f.t)):!!f&&alt(f.b)};
 function valid(e,from){
   if(!passt(e))return false;if(from===e.by)return e.k!=='skip'&&!e.kick;
   // Über andere bestimmen nur Mitspieler, und nur wenn der Betroffene wirklich fehlt oder weit über der Zeit ist
-  if(e.k==='v'||!G.online.seats.includes(from)||isOut(from))return false;const weg=here(e.by)?0:Date.now()-(ON.gone[e.by]||Date.now()),l=clockLeft();
-  const fr=e.k==='skip'?frageSeit(e.by):0;
-  return e.k==='skip'?weg>15000||(fr?Date.now()-fr>40000:l!=null&&l<-10):!!e.kick&&weg>50000}
+  if(e.k==='v'||!G.online.seats.includes(from)||isOut(from))return false;const weg=here(e.by)?0:Date.now()-(ON.gone[e.by]||Date.now());
+  return e.k==='skip'?weg>15000||zuLang(e.by,10,40000):!!e.kick&&weg>50000}
 // Passt der Eintrag zum Spielstand? Werfen und überspringen geht nur bei dem, der dran ist
 function passt(e){return live()&&G.over===null&&G.online.seats.includes(e.by)&&!isOut(e.by)&&(e.k==='r'||curId()===e.by)}
 function commit(e){e.s=ON.log.length;e.a=myId;ON.log.push(e);save();send({t:'commit',gid:R().gid,e});applyEntry(e,true)}
@@ -235,8 +236,8 @@ function onCommit(m,from){
 
 /* ---------- Live-Pfeile der anderen ---------- */
 let liveT=null;
-function sendLive(){clearTimeout(liveT);liveT=setTimeout(()=>{if(!live()||curId()!==myId)return;send({t:'live',gid:R().gid,s:ON.log.length,d:G.turn.filter(d=>d.src!=='auto').map(cleanDart).filter(Boolean),...(window.SiegFrage?.eigen()?{f:1}:{})})},40)}
-// Der Werfer wird gerade gefragt, ob sein letzter Pfeil stimmt (js/siegfrage.js). Bis zur Antwort feiert hier niemand
+function sendLive(){clearTimeout(liveT);liveT=setTimeout(()=>{if(!live()||curId()!==myId)return;send({t:'live',gid:R().gid,s:ON.log.length,d:G.turn.filter(d=>d.src!=='auto').map(cleanDart).filter(Boolean),...(window.SiegFrage?.eigen()?{f:1,...(SiegFrage.offen()?{b:1}:{})}:{})})},40)}
+// Beim Werfer steht gerade „Stimmt nicht?“ (js/siegfrage.js, f). Gefeiert wird hier trotzdem sofort. Tippt er darauf (b), endet der Jubel auch hier
 const runde=()=>live()?R().gid+'|'+ON.log.length:'';
 const prueft=()=>!!ON.frage&&ON.frage.k===runde()&&curId()!==myId;
 // Nach der Antwort gilt auf allen Geräten dieselbe Frist, sonst könnte der Gegner einen bestätigten Sieg überspringen
@@ -244,15 +245,14 @@ const luft=()=>{const l=clockLeft();if(l!=null&&l<15){ON.turnAt=Date.now()-(R().
 function onLive(m,from){
   if(!live()||m.gid!==R().gid||(m.s|0)!==ON.log.length||curId()!==from)return;
   const d=(Array.isArray(m.d)?m.d:[]).slice(0,3).map(cleanDart);if(d.some(x=>!x))return;
-  const v=window.Nah?.stand(),war=prueft();if(m.f===1){if(!war)ON.frage={k:runde(),t:Date.now()}}else{ON.frage=null;if(war)luft()}
-  ON.lastLive=Date.now();showDarts(d,v,war&&!ON.frage);if(view==='game')updPlay()}
-// frei: Die Frage nach dem letzten Pfeil ist beantwortet, jetzt kommen Ansage und Jubel nach
-function showDarts(d,v=window.Nah?.stand(),frei){
-  sel=null;const vorher=G.turn.length,same=G.turn.length<=d.length&&G.turn.every((x,i)=>x.n===d[i].n&&x.m===d[i].m);
+  const v=window.Nah?.stand(),war=prueft();if(m.f===1){const b=war&&ON.frage.b;if(!war)ON.frage={k:runde(),t:Date.now()};ON.frage.b=m.b===1;ON.frage.bt=ON.frage.b?ON.frage.bt||Date.now():0;ON.frage.e=ON.frage.e||ON.frage.bt;if(ON.frage.b&&!b)window.SiegFrage?.still()}else{ON.frage=null;if(war)luft()}
+  ON.lastLive=Date.now();showDarts(d,v);if(view==='game')updPlay()}
+function showDarts(d,v=window.Nah?.stand()){
+  sel=null;const same=G.turn.length<=d.length&&G.turn.every((x,i)=>x.n===d[i].n&&x.m===d[i].m);
   // Gegner hat korrigiert: Pfeile tauschen, gefeiert wird nur, was dadurch besser geworden ist
-  if(!same&&d.length<=G.turn.length){G.turn=d.map(x=>({...x}));saveG();window.Nah?.nach(v);return}
+  if(!same&&d.length<=G.turn.length){G.turn=d.map(x=>({...x}));saveG();if(v?.win&&!judge().win)window.SiegFrage?.still();window.Nah?.nach(v);return}
   const was=ON.applying;ON.applying=true;try{if(!same)G.turn=[];for(let i=G.turn.length;i<d.length;i++)throwDart({...d[i]},'net')}finally{ON.applying=was}
-  const neu=G.turn.length;G.turn=d.map(x=>({...x}));saveG();if(frei&&same&&neu===vorher)window.Nah?.nach(v)}
+  G.turn=d.map(x=>({...x}));saveG()}
 
 /* ---------- Protokoll anwenden ---------- */
 function quiet(fn){const s=[say,sayLater,flash,confetti,toast,sfx];say=sayLater=flash=confetti=toast=sfx=()=>{};window.__still=true;try{return fn()}finally{window.__still=false;[say,sayLater,flash,confetti,toast,sfx]=s}}
@@ -269,7 +269,7 @@ function applyEntry(e,loud){
   if(!live())return;const frag=!!window.SiegFrage?.eigen();ON.applying=true;
   try{
     if(e.k==='r'){G.online.out=[...new Set([...(G.online.out||[]),e.by])];if(loud)toast(`<b>${esc(nameOf(e.by))}</b> ${e.kick?'ist nicht mehr dabei.':'hat aufgegeben.'}`)}
-    else if(loud&&G.over===null){if(e.by!==myId){const v=window.Nah?.stand(),war=prueft();ON.frage=null;showDarts(e.d,v,war)}else G.turn=e.d.map(x=>({...x}));if(e.k==='skip'&&e.by===myId&&frag)toast('Du wurdest übersprungen. Deine Aufnahme zählt nicht.',4000);sel=null;next()}
+    else if(loud&&G.over===null){if(e.by!==myId){ON.frage=null;showDarts(e.d)}else G.turn=e.d.map(x=>({...x}));if(e.k==='skip'&&e.by===myId&&frag)toast('Du wurdest übersprungen. Deine Aufnahme zählt nicht.',4000);sel=null;next()}
     else if(G.over===null)step(e.d);
     G.online.n=(G.online.n||0)+1;const o0=G.over;settle();
     if(loud&&G.over!==null&&o0===null&&!G.rec)finishGame();
@@ -280,7 +280,7 @@ function optsOf(o){return o.mode==='cricket'?{rounds:o.rounds}:{start:o.start,ou
 const recd=()=>store.get('onRec',[]);
 function rebuild(keepTurn){
   const r=R();if(!r||r.status!=='game')return false;let gut=true;
-  const old=G&&G.online&&G.online.gid===r.gid?{turn:G.turn,n:G.online.n,dbl:G.dbl,co:G.co}:null;
+  const old=G&&G.online&&G.online.gid===r.gid?{turn:G.turn,n:G.online.n,dbl:G.dbl,co:G.co,sf:G.sf}:null;
   quiet(()=>{
     G=newGame(r.o.mode,optsOf(r.o),partsOf(r));G.t0=r.t0||Date.now();MODES[G.mode].init(G);
     G.online={code:r.code,gid:r.gid,seats:[...r.seats],me:myId,out:[],n:0};G.ps.forEach((p,i)=>p.net=r.seats[i]);
@@ -291,7 +291,7 @@ function rebuild(keepTurn){
   merkBild();
   if(old){if(old.dbl)G.dbl=old.dbl;if(old.co)G.co=old.co}  // Doppelquote und Coach-Daten stehen nicht im Protokoll
   if(G.over!==null)G.rec=recd().includes(r.gid)||!seated();
-  if(keepTurn&&old&&old.n===ON.log.length&&G.over===null&&Array.isArray(old.turn))G.turn=old.turn;
+  if(keepTurn&&old&&old.n===ON.log.length&&G.over===null&&Array.isArray(old.turn)){G.turn=old.turn;if(old.sf)G.sf=old.sf}
   saveG();
   if(G.over!==null&&!G.rec)finishGame();
   if(ON.pend&&ON.pend.base<ON.log.length)pendPruefen();
@@ -351,21 +351,21 @@ updPlay=function(){_upd.apply(this,arguments);if(!G?.online||view!=='game')retur
     document.querySelectorAll('#turn button,#pad button').forEach(b=>b.disabled=true);
     const who=curId();$('hint').className='';
     $('hint').innerHTML=ON.pend?'Aufnahme wird übertragen …':isOut(myId)&&who!==myId?`Du bist raus. ${esc(nameOf(who))} wirft.`:`<span><b>${esc(nameOf(who))}</b> wirft an der eigenen Scheibe.</span>`;
-    if(prueft())$('hint').innerHTML=`<span><b>${esc(nameOf(who))}</b> prüft den letzten Pfeil</span>`}
+    if(prueft()&&ON.frage.b)$('hint').innerHTML=`<span><b>${esc(nameOf(who))}</b> berichtigt den letzten Pfeil</span>`}
   else if(!over){const u=$('bUndo');if(u)u.disabled=!G.turn.length}
   paintBar()};
 function clockLeft(){const c=R()?.o?.clock||0;if(!c||!live()||G.over!==null)return null;return c-(Date.now()-ON.turnAt)/1000}
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
 function paintBar(){
   const el=$('onBar');if(!el||!G?.online)return;const who=curId(),left=clockLeft(),gone=who&&!here(who)?Math.floor((Date.now()-(ON.gone[who]||Date.now()))/1000):0;
-  const fr=prueft()?Date.now()-ON.frage.t:-1,late=who!==myId&&(fr<0?left!=null&&left<-15:fr>45000);   // Während der Frage zählt nur, wie lange sie schon offen ist
+  const late=who!==myId&&zuLang(who,15,45000);
   const canSkip=who&&who!==myId&&seated()&&!isOut(myId)&&(gone>=20||late);
   const canKick=who&&who!==myId&&seated()&&!isOut(myId)&&gone>=60;
   const dot=ON.conn==='on'?'ok':ON.conn==='connecting'?'wait':'';
   el.innerHTML=`<div class="row on-row"><span class="cdot ${dot}"></span><span class="grow on-st">${ON.conn==='on'?`Online · Raum ${ON.code}`:ON.conn==='connecting'?'Verbinde …':'Keine Verbindung. Neuer Versuch läuft.'}</span>
     ${left!=null?`<span class="on-clock ${left<=10?'warn':''}" aria-label="Wurfuhr">${mmss(left)}</span>`:''}</div>
     ${who&&who!==myId&&!here(who)?`<div class="on-away"><span class="grow">${esc(nameOf(who))} ist nicht verbunden${gone?` · ${mmss(gone)}`:''}</span>${canSkip?'<button class="btn-sm" data-act="onSkip">Aufnahme überspringen</button>':''}${canKick?'<button class="btn-sm btn-ghost" data-act="onKick">Aus dem Spiel nehmen</button>':''}</div>`
-      :late&&canSkip?`<div class="on-away"><span class="grow">${esc(nameOf(who))} ${fr<0?'ist über der Zeit':'antwortet nicht'}.</span><button class="btn-sm" data-act="onSkip">Aufnahme überspringen</button></div>`:''}`}
+      :late&&canSkip?`<div class="on-away"><span class="grow">${esc(nameOf(who))} ${prueft()&&ON.frage.b?'antwortet nicht':'ist über der Zeit'}.</span><button class="btn-sm" data-act="onSkip">Aufnahme überspringen</button></div>`:''}`}
 
 /* Takt: Abgleich, Wurfuhr, erneutes Senden, Gastgeberwechsel */
 let takt=Date.now(),leitK='';
@@ -381,10 +381,11 @@ setInterval(()=>{
   const k=live()?R().gid+'|'+ON.log.length:'';if(k!==ON.turnKey){ON.turnKey=k;ON.turnAt=Date.now();ON.expired=false}
   if(ON.pend&&Date.now()-ON.pend.at>2500){if(darf()){const e=ON.pend.e;ON.pend=null;if(valid(e,myId))commit(e)}else sendProp()}
   const left=clockLeft();
-  // Frage nach dem letzten Pfeil offen: Die Uhr trägt nichts ein, und der Gegner bekommt das Zeichen noch einmal, falls es verloren ging
-  const eigen=!!window.SiegFrage?.eigen();if(eigen){ON.eigenT=ON.eigenT||Date.now();ON.eigenN=3}else ON.eigenT=0;
+  // Siegpfeil unsicher: Läuft die Uhr ab, zählt der Sieg, solange niemand widerspricht. Wird gerade berichtigt, trägt sie nichts ein. Der Gegner bekommt das Zeichen noch einmal, falls es verloren ging
+  const eigen=!!window.SiegFrage?.eigen();if(eigen){ON.eigenT=ON.eigenT||Date.now();ON.eigenB=SiegFrage.offen()?ON.eigenB||Date.now():0;ON.eigenE=ON.eigenE||ON.eigenB;ON.eigenN=3}else ON.eigenT=ON.eigenB=ON.eigenE=0;
   if(myTurn()&&ON.eigenN>0&&jetzt-(ON.eigenS||0)>2500){ON.eigenS=jetzt;if(!eigen)ON.eigenN--;sendLive()}
-  if(left!=null&&left<=0&&!ON.expired&&!eigen&&myTurn()){ON.expired=true;toast('Zeit abgelaufen. Die restlichen Pfeile zählen als Daneben.');next()}
+  if(left!=null&&left<=0&&!ON.expired&&eigen){if(!SiegFrage.offen()&&!SiegFrage.jubel()){ON.expired=true;SiegFrage.buche()}}
+  else if(left!=null&&left<=0&&!ON.expired&&myTurn()){ON.expired=true;toast('Zeit abgelaufen. Die restlichen Pfeile zählen als Daneben.');next()}
   const r=R();
   bullTakt();
   if(r&&!(live()&&G.over===null)&&r.host!==myId&&!here(r.host)&&ON.gone[r.host]&&Date.now()-ON.gone[r.host]>8000&&darf()){r.host=myId;neuer();send({t:'state',room:r,log:ON.log});paint()}

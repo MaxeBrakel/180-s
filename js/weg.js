@@ -29,7 +29,7 @@ updPlay=function(){_upd.apply(this,arguments);
   if(!G||view!=='game'||G.mode!=='x01'||G.over!==null||sel!==null){vor=[];return}
   const j=judge();if(j.win||j.bust||j.done){vor=[];return}
   const h=$('hint'),w=weg(j);if(!h||!w)return;
-  const frage=G.turn.some(d=>typeof unsure==='function'&&unsure(d))?'Pfeil mit <b>?</b> antippen und prüfen.':'';
+  const frage=!window.SiegFrage?.eigen()&&G.turn.some(d=>typeof unsure==='function'&&unsure(d))?'Pfeil mit <b>?</b> antippen und prüfen.':'';
   h.className='wm '+w.art+(w.art!=='fern'&&!frage&&!w.fuss?' gross':'');
   if(w.art==='fern'){vor=[];
     h.innerHTML=`<div class="fernz"><div class="bahn" aria-hidden="true"><i style="width:${(w.voll*100).toFixed(1)}%"></i></div><span>Finish</span></div>${frage?`<small>${frage}</small>`:''}`;return}

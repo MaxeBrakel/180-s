@@ -159,7 +159,8 @@ function start(rig,sc,cam,o){
       // Beim Jubel fährt die Kamera mit, eingeblendet über eine Drittelsekunde
       if(!o.ruhig&&t>=TS&&A3D_H.kamera&&A3D_H.JUBEL[o.jubel]?.kam)return A3D_H.kamera(cam,o.jubel,JV+(t-TS)*JF,W,H,{k:sst(0,.35,t-TS),wucht:wucht(t)});
       const w=Math.min(W,460,H*.80),h=w*1.25,y=2.86,hh=3.52,un=H*.04+Math.min(H*.08,Math.max(0,(H-h)*.16));cam.fov=2*Math.atan(hh/15)*180/PI;cam.aspect=.8;cam.position.set(0,y+.25,15);cam.lookAt(0,y,0);const s=o.ruhig?0:wucht(t);cam.setViewOffset(w,h,-(W-w)/2+s*w*.012,-(H-h-un)+s*w*.020,W,H)},
-    ende(){sc.remove(G);rig._zx=null;for(const x of weg_)x.dispose();for(const n of zi)geos[n].dispose()}};
+    ende(){sc.remove(G);rig._zx=null;for(const x of weg_)if(!(o.probe&&x.isMaterial))x.dispose();   // probe: Die Stoffe behalten, mit ihnen die übersetzten Shader
+      for(const n of zi)geos[n].dispose()}};
   const D=(a,k)=>zahl(a==='sz_180'?3.44:3.14,(a==='sz_180'?D180:DF)[k]);
   return api}
 window.ZAHLEN={start,geo,breite,dauer:ENDE,titelAb:{...ENDE},bereit:()=>window.FIGUR==='rund'||!window.FIGUR,vorab(z){try{for(const n of new Set(String(z)))geo(+n)}catch(e){}}};
