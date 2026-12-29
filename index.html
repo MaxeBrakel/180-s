@@ -702,6 +702,9 @@ class Watcher{
   wires(){if(!this.empty)return null;if(this.wE!==this.empty||this.wC!==this.cal){this.wE=this.empty;this.wC=this.cal;const c=this.cal;let p=Vision.ref.map(([x,y])=>Vision.map(c.H,x,y)),ok=false;
       for(let k=0;k<3;k++){const r=Vision.refine(p,this.empty,c.w,c.h);if(!r||!r.ok)break;ok=true;p=r.pts;if(r.shift<.2)break}this.wP=ok?p:null}return this.wP}
   keep(a){return a.raw?a.c.slice():a.c}
+  // Hat sich seit dem ersten ruhigen Bild nach dem Merken (roh) etwas geändert? Beide kommen frisch aus der Kamera und werden gleich umgerechnet: Was am Leerbild nicht passt, steckt in beiden, ein neuer Pfeil nur in A.
+  // An echten Bildern bleibt auf leerer Scheibe nichts übrig, ein nur 1 mm dünner Pfeil macht, wenn man ihn überhaupt sieht, mindestens 69 Punkte (Grenze hier etwa 20)
+  wieRoh(A){const R=this.roh,S=this.stab,c=this.cal;if(R?.E!==this.empty||R.cal!==c)return false;const H=S.H,p=S.disp;S.H=R.H;S.disp=R.disp;let o;try{o=this.aligned(R.d).c}finally{S.H=H;S.disp=p}return Vision.diff(o,A.c,c,24,true).n<=c.area*.00004}
   // Netz an den Drähten einrasten. Gilt nur, wenn die Suche zur Ruhe kommt, höchstens etwa 3 mm entfernt liegt (nie am Nachbardraht) und die Farben danach nicht schlechter passen
   rast(pts,d){try{const{w,h}=this.cal,mm=Math.sqrt(this.cal.area/90792);let p=pts,r=null;for(let k=0;k<4;k++){r=Vision.refine(p,d,w,h);if(!r||!r.ok||r.n<150)return null;p=r.pts;if(r.shift<.3)break}
       const z=Math.max(...p.map((q,i)=>Math.hypot(q[0]-pts[i][0],q[1]-pts[i][1])));if(!(r.shift<.6&&z<3.2*mm&&r.res<.7*mm+.6))return null;if(z<1.5)return p;
@@ -805,7 +808,7 @@ class Watcher{
       const q=mv/unruh,a=this.pa=this.pa||{t:now,r:q,mx:0,vor:now-this.evT,d:this.dRuh,ok:true,g:[],r0:this.ruhG};a.e=now;a.mx=Math.max(a.mx,q);if(!S.ok)a.ok=false;if(a.g.length<8)a.g.push(s);
       // Hängt die Unruhe lange, ändert sich aber nur wenig (Flackern, Rauschen, Nachschwingen): nicht ewig warten
       this.mvT=this.mvT||now;
-      if(!(S.ok&&now-this.mvT>(mv<n*.012?1200:3000)&&mv<n*.03)){if(!this.anT||this.quiet>3)this.anT=now;if(this.lbW?this.lbV&&(this.quiet||!this.lb):this.lb){const v=this.lbW?this.lbV:this.lb;this.lbV={...v,m:v.m.slice()};this.lb={...v,m:v.m.slice()}}this.quiet=0;this.frei=0;this.hist=[];this.lg=[];this.lq=[];this.lbW=true;this.rdN=0;this.moveN++;this.cb.state('move');return}
+      if(!(S.ok&&now-this.mvT>(mv<n*.012?1200:3000)&&mv<n*.03)){if(!this.anT||this.quiet>3)this.anT=now;if(this.lbW?this.lbV&&(this.quiet||!this.lb):this.lb){const v=this.lbW?this.lbV:this.lb;this.lbV={...v,m:v.m.slice()};this.lb={...v,m:v.m.slice()}}this.quiet=0;this.frei=0;this.hist=[];this.lg=[];this.lq=[];this.lbW=true;this.bewE=this.empty;this.rdN=0;this.moveN++;this.cb.state('move');return}
     }else this.mvT=0;
     this.nz=this.nz*.9+mad*.1;this.moveN=0;
     if(S.ok&&!this.pa){this.dRuh=S.disp;this.ruhG=s}
@@ -818,11 +821,13 @@ class Watcher{
     this.lostN=0;
     // Kamera hat sich verschoben und steht wieder still: gleich neu auswerten statt bis zur nächsten Runde zu warten
     if(this.quiet>4&&Math.abs(S.disp-(this.evD||0))>1&&S.stable())this.quiet=3;
+    // roh: das erste ruhige Bild nach dem Merken der leeren Scheibe, so wie es aus der Kamera kommt, mit seiner Lage. Nur nötig, wenn das Leerbild umgerechnet ist (softE), siehe wieRoh
+    if(this.softE&&!this.darts&&this.quiet>3&&this.roh?.E!==this.empty)this.roh={E:this.empty,d:full?full():d.slice(),cal:this.cal,H:S.H.slice(),disp:S.disp};
     this.hist.push(d);if(this.hist.length>4)this.hist.shift();
     // Zwischen zwei Auswertungen: Ist ohne Bewegung ein Fleck dazugekommen, sofort auswerten statt bis zur nächsten Runde zu warten. Nur mit den Bildern, die ihn schon zeigen
     if(this.empty){this.lauer(s);if(this.quiet===1&&this.lbW&&this.lg.length>1&&!this.pull&&!this.alt&&this.handT-this.stH<250){const f=this.fleck(this.lg,this.lb);if(f>.15&&f<4){this.stW=true;this.cb.steckt?.()}}
       if(this.quiet>1)this.stH=this.handT;   // Arm im Bild zählt nur für diesen Wurf, sonst bliebe das Zeichen nach ein paar Würfen aus
-      const w=this.wird;this.wird=false;if(this.quiet>2&&!this.lbW&&!this.pull&&!this.big&&!this.alt&&this.lg.length>2&&(w||now-this.lauT>600)){const f=this.fleck(this.lg,this.lb,true,true);if(!this.wird){if(!w)this.wirdN=0;if(f>.08&&f<4&&this.quiet>3&&now-this.lauT>600){this.lauT=this.anT=now;this.lbW=true;this.rdN=0;this.quiet=3;this.hist=this.hist.slice(-3);this.note('lauer',{f:+f.toFixed(2)})}}
+      const w=this.wird;this.wird=false;if(this.quiet>2&&!this.lbW&&!this.pull&&!this.big&&!this.alt&&this.lg.length>2&&(w||now-this.lauT>600)){const f=this.fleck(this.lg,this.lb,true,true);if(!this.wird){if(!w)this.wirdN=0;if(f>.08&&f<4&&this.quiet>3&&now-this.lauT>600){this.lauT=this.anT=now;this.lbW=true;this.bewE=this.empty;this.rdN=0;this.quiet=3;this.hist=this.hist.slice(-3);this.note('lauer',{f:+f.toFixed(2)})}}
       // Er wird noch: auch die regelmäßige Nachkontrolle wartet so lange
       else if(this.quiet===3)return}}
     if(++this.quiet!==4){
@@ -944,6 +949,9 @@ class Watcher{
     const nt=ts.length,sum=t?ts.reduce((z,q)=>z+q.size,0)*cal.area/D.n:1,wisch=nt>1&&(sum<.75||D.n>1.9*nt*((this.pfGr()||cal.area*.0125)));
     // Das Licht im Raum ging an oder aus, und auf der Scheibe steckt nichts: Das alte Leerbild passt nicht mehr, die nächsten Pfeile gingen im Unterschied unter. Dieses Bild ist das neue Leerbild
     if(!this.darts&&!this.pull&&!this.ad.length&&(!t||(t.conf||0)<=.5&&Math.hypot(t.x,t.y)>170)&&(D.tn>40||Math.max(...D.g)>1.15||Math.min(...D.g)<.87)&&!Vision.stuck(cal,A.c).hit&&(Vision.verify(cal,A.c)??0)>=.75){this.empty=this.refI=this.keep(A);this.softE=this.softR=!A.raw;this.clear();this.messLicht(this.empty);this.note('leer',{e:e.n,min,licht:1});this.cb.state('ready');return}
+    // Das Leerbild entstand, als das Handy noch nachwackelte, und passt an den Drähten nicht genau: verstreute Krümel, kein Fleck. Hat sich seit dem Merken nichts bewegt und zeigt auch die Kamera
+    // noch dasselbe wie gleich danach, ist die Scheibe leer: nichts melden. Nur wenn gar kein Pfeil gelesen wurde (t): Sonst könnte er schon vor dem ersten ruhigen Bild gesteckt haben. Der nächste Pfeil wird mit diesem Bild verglichen
+    if(!t&&this.bewE!==this.empty&&this.softE&&!this.darts&&!this.pull&&!this.ad.length&&Vision.blob(D)<min&&!Vision.stuck(cal,A.c).hit&&(Vision.verify(cal,A.c)??0)>=.75&&this.wieRoh(A)){this.info={k:'reste',D:D.n};this.keepRef(A);this.seen=e.n;this.em=e.m;this.peak=Math.max(this.peak,e.n);this.big=this.mess=0;this.cb.state('ready');return}
     // Steht das Bild still und zeigt dreimal dieselbe Spitze, wird es durch Warten nicht besser: melden und nachfragen. Nur wenn auch die KI dort eine Spitze sieht, sonst ist es Verwackeltes
     if(wisch||t&&!A.raw&&sum<.4){this.mess=(this.mess||0)+1;const z=this.mzT,gl=!wisch&&z&&t.ki?.p>=.3&&S.stable()&&Math.hypot(t.x-z[0],t.y-z[1])<3;this.mzT=wisch?null:[t.x,t.y];if(gl&&this.mess>2)t.conf=Math.min(t.conf||0,.5);if(this.mess<(wisch?12:gl?3:6)){this.quiet=0;this.note('unruhig',{D:D.n});this.cb.state('move');return}if(wisch){this.klar={r:this.refI,s:this.softR,em:this.em,seen:this.seen};t=null;ts.length=0}}this.mess=0;
     for(const t of ts)if(t.plen&&!t.guess)(this.lens=this.lens||[]).push(t.plen),this.lens=this.lens.slice(-9);this.keepRef(A);this.seen=e.n;this.em=e.m;this.peak=Math.max(this.peak,e.n);this.big=0;
