@@ -2,7 +2,7 @@
 
 /* ---------- Pfeil angetippt: Vorschläge über den Restzahlen, darunter bleibt die Scheibe frei ---------- */
 #play>section.col{position:relative}
-#play #fixSheet{position:absolute;z-index:6;box-sizing:border-box;container-type:size;display:grid;grid-template-rows:auto minmax(0,1.35fr) minmax(0,1fr) auto;gap:8px;padding:10px;
+#play #fixSheet{position:absolute;z-index:6;box-sizing:border-box;container-type:size;display:grid;grid-template-rows:auto minmax(0,1.2fr) minmax(0,1fr) auto;gap:8px;padding:10px;
   background:var(--b-night);border:3px solid var(--k-gelb);border-radius:22px;color:#fff}
 #play #fixSheet .fx-t{font:400 clamp(20px,12cqh,40px)/1 var(--f-disp);padding-left:4px}
 #play #fixSheet p{margin:0;font:600 clamp(15px,8cqh,24px)/1.1 var(--f-body);text-align:center}
