@@ -291,7 +291,8 @@ function shadowMesh(){const sd=M(new T.PlaneGeometry(2.4,2.4),new T.MeshBasicMat
    Ein Stück darf auch ein Versprechen liefern, dann wartet gang() darauf */
 const amStueck=g=>{let r;while(!(r=g.next()).done);return r.value};
 const pause=ms=>new Promise(f=>setTimeout(f,ms||0));
-async function gang(g,gilt){for(let v;;){const t0=performance.now();for(;;){if(!gilt())return;const r=g.next(v);v=undefined;if(r.done)return r.value;if(r.value){v=await r.value;break}if(performance.now()-t0>6)break}await pause()}}
+// frei: solange das nein sagt, ruht die Arbeit
+async function gang(g,gilt,frei){for(let v;;){while(frei&&!frei()&&gilt())await pause(80);const t0=performance.now();for(;;){if(!gilt())return;const r=g.next(v);v=undefined;if(r.done)return r.value;if(r.value){v=await r.value;break}if(performance.now()-t0>6)break}await pause()}}
 const build=(av,eq)=>amStueck(bauen(av,eq));
 function*bauen(av,eq){av=av||{};eq=eq||{};if(window.avNorm)av=avNorm(av); // altes Zahlenformat (Bots, Gäste) übersetzen
 
@@ -550,6 +551,7 @@ async function vorwaermen(o){
   if(waermt||document.hidden||!window.ZAHLEN||!A3D_H.buehne||pool.some(r=>r.__bu&&!r.getContext().isContextLost())||[...live].some(s=>s.o.buehne))return;waermt=true;
   const box=document.createElement('div');box.style.cssText='position:fixed;left:0;top:0;width:32px;height:40px;opacity:0;pointer-events:none;z-index:-1';box.setAttribute('aria-hidden','true');
   let r=null,rig=null,sz=null,bu=null;const s=scene(),gilt=()=>!document.getElementById('cheer')&&!r?.getContext().isContextLost();
+  // Die Wiederholung der Kamera hat Vorrang: Ihre Uhr läuft mit den gezeigten Bildern
   try{await gang(function*(){const c=document.createElement('canvas');box.append(c);document.body.append(box);yield pause(70);r=liveR(c,32,40,true);r.setPixelRatio(1);yield pause();s.environment=yield*umgebung(r,true);yield;
     rig=yield*bauen(o.av,o.eq);s.add(rig.root);const cam=new T.PerspectiveCamera(26,.8,.1,100);frame(cam,'jubel',.8,rig);yield;if(!rig.rund)return;
     // Ziffern formen, auch für später. Für die Shader reicht eine, die anderen haben dieselben Stoffe
@@ -559,7 +561,7 @@ async function vorwaermen(o){
     yield*vorab(r,s,cam,L,s.children.filter(k=>{let l=false;k.traverse(n=>{l=l||n.isLight});return!l}));
     for(const t of new Set(L.flatMap(n=>[].concat(n.material).map(m=>m.map)).filter(Boolean))){r.initTexture(t);yield}
     while(L.length){const t=L.splice(0,2);for(const m of t)for(let e=m;e&&e!==s;e=e.parent)e.visible=true;r.render(s,cam);for(const m of t)m.visible=false;yield*abgearbeitet(r)}
-    r.__bu=true}(),gilt)}catch(e){console.warn('Vorbereiten',e)}
+    r.__bu=true}(),gilt,()=>!document.getElementById('nah'))}catch(e){console.warn('Vorbereiten',e)}
   bu?.ende();sz?.ende();if(rig){s.remove(rig.root);dispose(rig.root)}box.remove();waermt=false;
   weglegen(r)}
 // Standbild im Voraus, zum Beispiel während jemand das Formular vor der Figurenseite ausfüllt
