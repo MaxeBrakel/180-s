@@ -85,7 +85,7 @@ const pf=n=>n===1?'1 Pfeil':n+' Pfeile';
 function satz(e,wer='H'){const H=wer!=='J',m=e.muster?.[0];
   if(!e.reif)return{kopf:{tippen:'Dafür brauche ich die Kamera.',leer:'Dafür brauche ich die Kamera.',wenig:H?'Noch zu früh.':'Noch ein bisschen!',tage:H?'Ein Tag sagt noch nichts.':'Einmal noch, dann schauen wir!',unklar:'Zu viele Pfeile sind unklar.'}[e.grund],
     klein:{tippen:'Beim Antippen sehe ich nicht genau, wo der Pfeil steckt.',leer:'Übe mit Kamera, dann sehe ich, wo deine Pfeile stecken.',wenig:`Noch ${pf(e.fehlt)} mit Kamera.`,tage:'Nach der nächsten Übung kann ich mehr sagen.',unklar:'Schau, ob die Linien der Kamera auf der Scheibe liegen.'}[e.grund]};
-  if(!m)return{kopf:H?'Kein klares Muster. Das ist gut.':'Kein klares Muster. Gut so!',klein:`${pf(e.n)} aus der Kamera.`};
+  if(!m)return{kopf:'Keine klare Richtung.',klein:'Die Pfeile streuen ums Feld.'};
   const aus=`${pf(e.n)} aus der Kamera.`;
   if(m.id==='eng')return{id:m.id,ri:m.ri,kopf:`Eng beieinander, nur ${WAS[m.ri]}.`,klein:`Im Schnitt ${m.wert} mm. ${aus}`,achte:H?'Der Wurf passt. Es ist das Zielen.':'Dein Wurf passt! Es ist nur das Zielen.',kann:['du zielst auf eine andere Stelle','die Kamera sitzt nicht genau'],probier:`Ziel ein Stück ${GEGEN[m.ri]}.`,vorher:'Schau zuerst, ob die Linien der Kamera auf der Scheibe liegen.',zeig:null};
   const T=TEXT[m.id];return{id:m.id,ri:m.ri||null,kopf:T.kopf||`Du liegst meist ${WAS[m.id]}.`,klein:(m.ri?`Im Schnitt ${m.wert} mm. `:'')+aus,achte:T[H?'H':'J'],kann:T.kann,...(m.ri?{vorher:'Schau zuerst, ob die Linien der Kamera auf der Scheibe liegen.'}:{})}}

@@ -1932,7 +1932,7 @@ function statsHtml(p){
     <section class="card"><h3 style="margin-bottom:10px">Aufnahmen</h3><div class="dist">${['0 bis 39','40 bis 59','60 bis 79','80 bis 99','100 bis 139','140 bis 179','180'].map((k,i)=>`<div><span class="soft">${k}</span><span><i style="width:${st.vb[i]/vbMax*100}%;${i>=4?'background:var(--acc)':''}"></i></span><b class="mono">${st.vb[i]}</b></div>`).join('')}</div></section>
     <section class="card"><h3 style="margin-bottom:10px">Häufigste Felder</h3><div class="dist">${seg.map(([k,v])=>`<div><span class="soft">${k}</span><span><i style="width:${v/segMax*100}%;background:var(--violet)"></i></span><b class="mono">${v}</b></div>`).join('')||'<p class="soft">Noch keine Daten.</p>'}</div></section>
   </div>
-  <section class="card"><h3 style="margin-bottom:10px">Trainings-Bestwerte</h3>${(r=>r.length?`<div class="kv">${r.map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join('')}</div>`:'<p class="soft">Noch keine Bestwerte. Jede Übung unter <b>Training</b> trägt sich hier ein.</p>')(PRAC.flatMap(x=>x.vars?x.vars.map(([v,n])=>[MODES[x.id].name+' · '+n,pracBest(p,x.id,v)]):[[MODES[x.id].name,pracBest(p,x.id)]]).filter(r=>r[1]!=null))}</section>`}
+  <section class="card"><h3 style="margin-bottom:10px">Trainings-Bestwerte</h3>${(r=>r.length?`<div class="kv">${r.map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join('')}</div>`:'<p class="soft">Noch keine Bestwerte. Jede Übung unter <b>Training</b> trägt sich hier ein.</p>')(PRAC.flatMap(x=>x.vars?x.vars.map(([v,n])=>[MODES[x.id].name+' · '+n,pracBest(p,x.id,v)]):[[MODES[x.id].name,pracBest(p,x.id)]]).concat(Object.entries(st.prac).filter(([k])=>/^dp\d+$/.test(k)).map(([k,v])=>['Doppel mit Punkten · '+(k==='dp25'?'Bull':'D'+k.slice(2)),v+' P.'])).filter(r=>r[1]!=null))}</section>`}
 function avgChart(a){if(a.length<2)return'<p class="soft">Ab zwei X01-Spielen siehst du hier deine Formkurve.</p>';
   const W=Math.max(240,Math.min(640,innerWidth-72)),H=220,pad=38,vs=a.map(x=>x[1]),lo=Math.max(0,Math.floor(Math.min(...vs)/10)*10-10),hi=Math.ceil(Math.max(...vs)/10)*10+10,X=i=>pad+i*(W-pad-10)/(a.length-1),Y=v=>H-pad-(v-lo)/(hi-lo)*(H-pad-10);
   let g='';for(let v=lo;v<=hi;v+=Math.max(10,Math.round((hi-lo)/4/10)*10))g+=`<line x1="${pad}" x2="${W-10}" y1="${Y(v)}" y2="${Y(v)}" stroke="#5269bd"/><text x="${pad-6}" y="${Y(v)+4}" fill="#d3dbfa" font-size="15" text-anchor="end">${v}</text>`;
@@ -1995,7 +1995,7 @@ function updPlay(){
     $('extra').innerHTML=`<div class="card" style="padding:10px"><div class="cric" style="grid-template-columns:${G.ps.map(()=>'1fr').join(' ')} auto">${CR.map(n=>G.ps.map((p,i)=>`<span class="${live[i][n]>=3?'acc':''}">${MK[Math.min(3,live[i][n])]||'·'}</span>`).join('')+`<span class="n">${n===25?'B':n}</span>`).join('')}</div></div>`}
   else $('extra').innerHTML='';
   [...$('turn').querySelectorAll('button')].forEach((b,i)=>{const d=G.turn[i];const u=unsure(d);b.textContent=d?lab(d)+(u?'?':''):'·';b.className=(sel===i?'sel ':'')+(d?.src==='cam'?'cam':'')+(u?' unsure':'');b.disabled=!d||over||bot;b.setAttribute('aria-label',d?`Pfeil ${i+1}: ${lab(d)}${u?', unsicher erkannt, antippen zum Bestätigen oder Korrigieren':', antippen zum Korrigieren'}`:`Pfeil ${i+1}`)});
-  $('sum').textContent=over?'':(j.sum??'');$('sumL').textContent=G.mode==='cricket'?'Treffer':G.mode==='atc'||G.mode==='bobs'||G.mode==='dfocus'?'Treffer':G.mode==='seg'?'Punkte':'Summe';
+  $('sum').textContent=over?'':(j.sum??'');$('sumL').textContent=G.mode==='cricket'?'Treffer':G.mode==='atc'||G.mode==='bobs'||G.mode==='dfocus'&&G.o.v!=='p'?'Treffer':G.mode==='seg'||G.mode==='dfocus'?'Punkte':'Summe';
   const h=over?{t:m.multi?`${G.ps[G.over].name} gewinnt!`:'Training beendet.'}:sel!==null?{t:'Tippe auf der Scheibe das richtige Feld an.'}:bot?{t:`${cur().name} wirft`}:m.hint(G,j);
   let ht=h.fin?`<span class="label">Finish</span><b>${h.fin}</b>`:esc(h.t||'');
   const sd=sel!==null&&!over?G.turn[sel]:null;
@@ -2371,6 +2371,7 @@ window.Start?.einbau();go(P.length?'home':'onboard');
 <script src="js/pro.js?v=261229205515"></script>
 <script src="js/stil.js?v=261229205515"></script>
 <script src="js/coach.js?v=261229205515"></script>
+<script src="js/schritt.js?v=261229205515"></script>
 <script src="js/bots.js?v=261229205515"></script>
 <script src="js/licht.js?v=261229205515"></script>
 <script src="js/camcheck.js?v=261229205515"></script>

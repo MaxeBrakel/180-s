@@ -3,6 +3,7 @@
 (function(){
 const pct=v=>Math.round(v*100)+'%';
 /* ---------- Neue Übungen ---------- */
+const mitP=G=>G.o.v==='p';
 Object.assign(MODES,{
   seg:{name:'Segment-Training',
     init(G){G.o.n=G.o.n||20;Object.assign(G.ps[0],{vis:0,pts:0,darts:0,h:0})},
@@ -12,12 +13,13 @@ Object.assign(MODES,{
     hint:(G,j)=>({t:`Nur die ${G.o.n} zählt: Einfach 1, Doppel 2, Triple 3 Punkte.`}),aim:G=>({n:G.o.n,m:3}),
     res:G=>({key:'seg'+G.o.n,v:G.score??0,txt:(G.score??0)+' von 90'}),label:G=>`Segment-Training · ${G.o.n}er · 10 Aufnahmen`},
   dfocus:{name:'Doppel-Fokus',
-    init(G){G.o.n=G.o.n||16;Object.assign(G.ps[0],{vis:0,h:0,darts:0})},
-    run(G,p,ds){const h=ds.filter(d=>d.n===G.o.n&&d.m===2).length;return{sum:h,h,done:ds.length>=3,used:ds.length}},
-    apply(G,p,j){p.h+=j.h;p.vis++;p.darts+=3;G.visits.push({p:0,hits:j.h,n:3});if(p.vis>=10){G.over=0;G.score=p.h}},
-    tile(G,p,i,j){return{big:(G.o.n===25?'Bull':'D'+G.o.n),sub:[['Treffer',p.h+j.h],['Aufnahme',Math.min(10,p.vis+1)+'/10'],['Quote',p.darts+G.turn.length?pct((p.h+j.h)/(p.darts+G.turn.length)):'–']]}},
-    hint:(G,j)=>({t:j.h?`${j.h} Treffer!`:'Alle Pfeile auf dasselbe Doppel. Ruhig bleiben, gleicher Ablauf.'}),aim:G=>({n:G.o.n,m:2}),
-    res:G=>({key:'df'+G.o.n,v:G.score??0,txt:(G.score??0)+' von 30 Treffern'}),label:G=>`Doppel-Fokus · ${G.o.n===25?'Bull':'D'+G.o.n} · 30 Pfeile`}});
+    // Variante v 'p' ist „mit Punkten“: gleiches Ziel, das Doppel zählt 2 und das einfache Feld 1
+    init(G){G.o.n=G.o.n||16;Object.assign(G.ps[0],{vis:0,h:0,pk:0,darts:0})},
+    run(G,p,ds){const h=ds.filter(d=>d.n===G.o.n&&d.m===2).length;return{sum:mitP(G)?2*h+ds.filter(d=>d.n===G.o.n&&d.m===1).length:h,h,done:ds.length>=3,used:ds.length}},
+    apply(G,p,j){p.h+=j.h;p.pk=(p.pk||0)+j.sum;p.vis++;p.darts+=3;G.visits.push({p:0,hits:j.h,n:3});if(p.vis>=10){G.over=0;G.score=mitP(G)?p.pk:p.h}},
+    tile(G,p,i,j){return{big:(G.o.n===25?'Bull':'D'+G.o.n),sub:[mitP(G)?['Punkte',(p.pk||0)+j.sum]:['Treffer',p.h+j.h],['Aufnahme',Math.min(10,p.vis+1)+'/10'],['Quote',p.darts+G.turn.length?pct((p.h+j.h)/(p.darts+G.turn.length)):'–']]}},
+    hint:(G,j)=>({t:mitP(G)?`Doppel zählt 2, die ${G.o.n===25?'25':'einfache '+G.o.n} zählt 1.`:j.h?`${j.h} Treffer!`:'Alle Pfeile auf dasselbe Doppel. Ruhig bleiben, gleicher Ablauf.'}),aim:G=>({n:G.o.n,m:2}),
+    res:G=>mitP(G)?{key:'dp'+G.o.n,v:G.score??0,txt:(G.score??0)+' von 60 Punkten'}:{key:'df'+G.o.n,v:G.score??0,txt:(G.score??0)+' von 30 Treffern'},label:G=>`${mitP(G)?'Doppel mit Punkten':'Doppel-Fokus'} · ${G.o.n===25?'Bull':'D'+G.o.n} · 30 Pfeile`}});
 const _pb=pracBest;
 pracBest=function(p,id,v){if(id==='seg'||id==='dfocus'){const k=(id==='seg'?'seg':'df')+(v||(id==='seg'?20:16)),b=p?.st.prac[k];return b==null?null:b+(id==='seg'?' P.':' Treffer')}if(id==='quiz'){const b=p?.st.prac.quiz;return b==null?null:b+'/10'}return _pb(p,id,v)};
 
@@ -122,10 +124,13 @@ function plan(p){const c=cs(p),today=dayKey();if(c.plan?.d===today)return c.plan
   // Startwerte für „Tschüss, 45!“ und „Triple-Jäger“: Ziele für alle mit Luft nach oben, auch ohne Hinweis
   if(a.m.t20n>=AB.t20){if(c.base.nb20==null&&a.m.nb20>=.28)c.base.nb20=a.m.nb20;if(c.base.tr20==null&&a.m.tr20<.12)c.base.tr20=a.m.tr20}
   c.plan={d:today,items:items.map(i=>({...i,done:false})),paid:false};saveP();return c.plan}
-window.coachPlan=plan;window.coachDoppel=meistDoppel;
-/* Eine Übung zählt für den Plan mit einem Treffer und eigenen Pfeilen in mindestens der Hälfte der Aufnahmen */
+window.coachPlan=plan;window.coachDoppel=meistDoppel;window.coachUebungen=DEF;
+/* Eine Übung zählt für den Plan mit einem Treffer und eigenen Pfeilen in mindestens der Hälfte der Aufnahmen.
+   Auch eine selbst gewählte zählt: Sie nimmt den Platz der letzten offenen ein. Dieselbe noch einmal zählt nicht doppelt */
 function markDone(p,mode,o,cid){const c=cs(p),pl=plan(p);let hit=false;
-  for(const i of pl.items)if(!i.done&&i.mode===mode&&(mode!=='seg'&&mode!=='dfocus'&&mode!=='atc'||i.o.n===o.n&&(mode!=='atc'||i.o.v===o.v))){i.done=true;hit=true;break}
+  for(const i of pl.items)if(!i.done&&i.mode===mode&&(mode!=='seg'&&mode!=='dfocus'&&mode!=='atc'||i.o.n===o.n&&(mode==='seg'||(i.o.v||'')===(o.v||'')))){i.done=true;hit=true;break}
+  if(!hit&&mode!=='quiz'){const w=Schritt.wahl(mode,o),k=Schritt.key(w),{m,...q}=w,x=pl.items.map(i=>!i.done).lastIndexOf(true);
+    if(x>=0&&!pl.items.some(i=>i.done&&Schritt.key(Schritt.wahl(i.mode,i.o))===k)){pl.items[x]={id:'selbst'+k.replace(/\W/g,''),mode,o:q,name:Schritt.name(mode,q),why:'Selbst gewählt',done:true};hit=true}}
   if(hit&&!pl.paid&&pl.items.every(i=>i.done)){pl.paid=true;c.days=(c.days||0)+1;if(!p.cloud)p.coins+=100;
     setTimeout(()=>{toast('<b>Tagesplan geschafft!</b> '+lohn(p,100),4500);confetti(120)},1200);
     claim(p,'plan:'+pl.d,cid)}
@@ -182,6 +187,7 @@ recordGame=function(G){
   const t0=G.ps.map(pt=>{const p=pt.kind==='p'&&prof(pt.pid);return p?totals(p):null});
   const ach0=G.ps.map(pt=>({...(pt.kind==='p'&&prof(pt.pid)?.ach||{})}));
   try{G.ps.forEach((pt,i)=>{const p=pt.kind==='p'&&prof(pt.pid);if(!p)return;if(G.co?.[i])merge(p,G.co[i]);
+    if(G.over!==null&&!MODES[G.mode].multi)Schritt.merke(p,G,i);
     if(G.over!==null&&!MODES[G.mode].multi&&G.log.some(d=>d.p===i&&d.m>0)&&ownHalf(gameStats(G,i)))markDone(p,G.mode,G.o,G.cid)})}catch(e){console.warn(e)}
   const r=_rec.apply(this,arguments);
   try{G.ps.forEach((pt,i)=>{const p=pt.kind==='p'&&prof(pt.pid);if(p){addFix(p,t0[i],G.co?.[i]);checkFix(p);
@@ -219,9 +225,9 @@ function scatter(p){const e=kamera(p);if(e.length<AB.zug)return'';const mw=k=>e.
     <text x="-50" y="-44" fill="#d3dbfa" font-size="13">5</text><text x="44" y="-44" fill="#d3dbfa" font-size="13">1</text><text x="-7" y="-44" fill="#fff" font-size="13">20</text>
     ${e.map(([t,r])=>`<circle cx="${(t*S).toFixed(1)}" cy="${(-r*S).toFixed(1)}" r="2.6" fill="#2fe08b" opacity=".75"/>`).join('')}
     <circle cx="${(mw(0)*S).toFixed(1)}" cy="${(-mw(1)*S).toFixed(1)}" r="5" fill="none" stroke="#f5b93d" stroke-width="2"/></svg>`}
-function planHtml(p,compact){const pl=plan(p),done=pl.items.filter(i=>i.done).length;
-  return`<section class="card col coachplan" style="gap:10px"><div class="row"><span class="label grow">Dein Plan heute</span><span class="chip ${done===pl.items.length?'acc':''}">${done}/${pl.items.length}</span>${done<pl.items.length?'<span class="chip gold">+100</span>':''}</div>
-  ${pl.items.map((i,k)=>`<button class="li ${i.done?'on':''}" data-act="cgo" data-k="${k}" ${i.done?'disabled':''}><span class="ck">${i.done?ICON('check',20):k+1}</span><div class="grow"><b>${esc(i.name)}</b><small>${esc(i.why)}</small></div>${i.done?'':'<span class="soft chev">'+ICON('chevron-right',20)+'</span>'}</button>`).join('')}
+function planHtml(p,compact){const pl=plan(p),done=pl.items.filter(i=>i.done).length,tag=Schritt.liste(p);
+  return`<section class="card col coachplan" style="gap:10px"><div class="row"><span class="label grow">${tag?'Dein Tag':'Dein Plan heute'}</span><span class="chip ${done===pl.items.length?'acc':''}">${done}/${pl.items.length}</span>${done<pl.items.length?'<span class="chip gold">+100</span>':''}</div>
+  ${tag?tag.map((i,k)=>`<button class="li ${i.ok?'on':''}" data-act="csgo" data-m="${esc(i.m)}" data-n="${esc(i.o.n)}" data-v="${esc(i.o.v)}" ${i.ok?'disabled':''}><span class="ck">${i.ok?ICON('check',20):k+1}</span><div class="grow"><b>${esc(i.name)}</b><small>${esc(i.klein)}</small></div>${i.ok?'':'<span class="soft chev">'+ICON('chevron-right',20)+'</span>'}</button>`).join(''):pl.items.map((i,k)=>`<button class="li ${i.done?'on':''}" data-act="cgo" data-k="${k}" ${i.done?'disabled':''}><span class="ck">${i.done?ICON('check',20):k+1}</span><div class="grow"><b>${esc(i.name)}</b><small>${esc(i.why)}</small></div>${i.done?'':'<span class="soft chev">'+ICON('chevron-right',20)+'</span>'}</button>`).join('')}
   ${compact?'<button class="btn-ghost btn-sm" data-act="coach">Analyse ansehen</button>':''}</section>`}
 function coachView(){const p=me(),a=analyse(p),m=a.m,pr=progress(p),z=m.zug,bild=scatter(p),offen=a.stand.filter(q=>q.fehlt);
   const top=a.list[0];
