@@ -986,6 +986,8 @@ class Watcher{
   // Gelernte Größe eines Pfeils, 0: noch keine. Nie kleiner als üblich: Pfeile, die von der Kamera weg über den Rand ragen (bei ihr oft 8, 11, 14), sind im Bild nur ein Viertel so groß.
   // Danach sähe jeder normale Pfeil aus wie zwei, zählte doppelt oder gar nicht, und das bliebe so
   pfGr(){const s=this.szs;return s?.length>1?Math.max([...s].sort((a,b)=>a-b)[s.length>>1],this.cal.area*.0125):0}
+  // KI trainieren: Größe und Länge der Pfeile lernt der Wächter beim Üben mit, aber nur für dort. Beim Verlassen gilt wieder, was er vorher wusste (ein beim Üben neu eingerichteter: nichts)
+  geuebt(an){if(an)this.vorU=this.vorU||[this.szs?.slice(),this.lens?.slice()];else if(this.vorU){[this.szs,this.lens]=this.vorU;this.vorU=null}}
   clear(){if(this.darts)this.hatte=this.darts;this.pfP=[];this.runde=(this.runde||0)+1;this.tips=[];this.hg=false;this.mess=0;this.klar=null;this.em=null;this.darts=0;this.seen=0;this.pull=false;this.big=0;this.sz=0;this.peak=0;this.rest=0;this.restN=0}
   // Scheibe nach kräftigem Stoß neu gefunden (np: neue Punkte). Steckende Pfeile bleiben: alte Bilder werden in die neue Lage umgerechnet
   relocate(np,d){const old=this.rebase(d,np),Hb=Stab.mul(old.H,this.cal.inv);
