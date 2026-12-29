@@ -1,7 +1,7 @@
 """Prüfung vor dem Training: sperrt Aufnahmen, bei denen Markierung und Bild nicht zusammenpassen.
 Aufruf: python3 -I tools/ki/widerspruch.py ORDNER [DATEI …]   (ohne DATEI alle Kamera-Dateien im Ordner)
 Schreibt ORDNER/sperre.json: [{id, grund}]. Was von Hand in ORDNER/nicht-verwenden.json steht, ist immer dabei. Aufnahmen selbst werden nie geändert oder gelöscht.
-Dazu ORDNER/geprueft.json: {id: Abdruck}, damit auffällt, wenn die Prüfung älter ist als die Aufnahmen.
+Dazu ORDNER/geprueft.json: {id: [Abdruck, …]}, einer je Datei, in der sie steht, damit auffällt, wenn die Prüfung älter ist als die Aufnahmen.
 tools/ki/export.js lernt nur aus geprüften Ordnern (tools/ki/frei.js), lässt alles Gesperrte weg und bricht ab, wenn die Prüfung nicht mehr passt."""
 import sys,os,re,json,io,base64,glob,hashlib
 import numpy as np
@@ -40,7 +40,7 @@ def sperre(ordner,dateien=None):
     n=0;G={}
     for f in dateien:
         for a in json.load(open(f))['aufnahmen']:
-            n+=1;G[a['id']]=abdruck(a)
+            n+=1;G.setdefault(a['id'],[]).append(abdruck(a))
             if a['id'] in S:continue
             try:g=pruefe(a)
             except Exception as e:g='Bild nicht lesbar ('+type(e).__name__+')'

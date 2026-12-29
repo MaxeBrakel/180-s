@@ -50,19 +50,21 @@ const API={bild:true,
     // Mehr als drei: Einer ist doppelt oder erfunden. Alle bleiben stehen, sonst fehlte am Ende der echte dritte
     if(!on()||S.D.length>5)return;
     sfx('hit');say(spoken(d));S.D.push({r:d,t:Date.now()});pruefen();draw(1)},
-  blind(){steckt++;if(S.phase!=='wurf'||S.schritt!=='werfen'||S.D.length>2)return;S.D.push({r:null,t:Date.now()});S.foc=S.D.length-1;pruefen();draw(1)},
+  blind(){steckt++;if(S.phase!=='wurf'||S.schritt!=='werfen'||S.D.length>2)return;S.D.push({r:null,bid:uid(),t:Date.now()});S.foc=S.D.length-1;pruefen();draw(1)},
   pull(){steckt=0;if(S.phase!=='wurf')return draw(1);if(S.schritt==='ziehen'){say('Bereit');weiter()}else if(S.D.length){S.gezogen=true;S.schritt='pruefen'}draw(1)}};
 
 /* ---------- Berichtigen ---------- */
 // Die Aufnahme liegt im Speicher, sobald die Kamera den Pfeil gemeldet hat
 const marke=(rec,w)=>{if(rec!=null)fern()?CamLink.fixRec(rec,lab(w)):CamLog.mark(rec,lab(w))};
 const hand=(id,o)=>fern()?CamLink.handSchick(id,{...o,g:''}):CamLog.hand(id,o);
+// Feld für einen nie Erkannten. null: doch herausgenommen, dann darf es nicht an der Aufnahme bleiben
+const unerkannt=(q,l)=>{CamLog.blind(q.bid,l);CamLink.fixBlind?.(l,q.bid)};
 function feld(w){const i=S.foc;if(i==null)return;S.foc=null;w={n:w.n,m:w.m};
   if(i==='neu'){const q={r:null,w,hid:uid(),t:Date.now()};if(S.D.length<3){const mit=S.D.map(q=>name(q.w||q.r));S.D.push(q);hand(q.hid,{l:lab(w),mit})}pruefen();return draw()}
   const q=S.D[i];if(!q)return draw();
   if(q.r){marke(q.r.rec,w);q.w=same(q.r,w)?null:w}
   else if(q.hid){q.w=w;hand(q.hid,{l:lab(w)})}
-  else{q.w=w;CamLog.mark(null,lab(w));CamLink.fixBlind?.(lab(w))}
+  else{q.w=w;unerkannt(q,lab(w))}
   draw()}
 // Welcher andere Pfeil steckt am nächsten? nah: selbes Feld oder gleich daneben, dann ist er wohl zweimal gezählt
 const RING=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5],ort=q=>{const d=q.w||q.r;return!d?.m?null:!q.w&&q.r.x!=null?[q.r.x,q.r.y]:aimPoint(d)};
@@ -74,10 +76,11 @@ function doppelt(){const v=wie(S.foc);let q=S.D[S.foc];if(!v)return kein();let e
   // Gleiches Feld: Zu viel ist immer der später gelesene, egal welchen von beiden jemand antippt
   if(e.r&&!e.hid&&!q.w&&!e.w&&same(q.r,e.r)&&e.t>q.t)[q,e]=[e,q];
   S.foc=S.D.indexOf(q);q.dop=e;kein()}
-function zurueck(){const q=S.Z.pop();if(!q)return;S.K=S.K.filter(z=>z!==q);delete q.dop;if(q.hid)hand(q.hid,{l:lab(q.w)});S.foc=null;S.D.splice(Math.min(q.platz,S.D.length),0,q);S.schritt=S.gezogen?'pruefen':'werfen';pruefen();draw()}
+function zurueck(){const q=S.Z.pop();if(!q)return;S.K=S.K.filter(z=>z!==q);delete q.dop;if(q.hid)hand(q.hid,{l:lab(q.w)});else if(!q.r&&q.w)unerkannt(q,lab(q.w));S.foc=null;S.D.splice(Math.min(q.platz,S.D.length),0,q);S.schritt=S.gezogen?'pruefen':'werfen';pruefen();draw()}
 function kein(){const q=S.D[S.foc];S.foc=null;if(!q)return draw();q.platz=S.D.indexOf(q);S.D.splice(q.platz,1);S.Z.push(q);
   if(q.r)S.K.push(q);
   else if(q.hid)hand(q.hid,{weg:1});
+  else if(q.w)unerkannt(q,null);
   if(!S.gezogen)S.schritt='werfen';pruefen();draw()}
 function stimmt(){if(S.D.length>3)return;const o=S.D.findIndex(q=>!q.r&&!q.w);if(o>=0){S.foc=o;return draw()}fertig(true);if(S.gezogen)weiter();else S.schritt='ziehen';draw()}
 
@@ -113,7 +116,7 @@ function werfen(){const D=S.schritt==='ziehen'?S.alt:S.D,h=hilfe();
     <div class="kt-n" aria-hidden="true">${[...Array(N)].map((_,i)=>`<i class="${i<S.nr-1?'ja':i===S.nr-1?'da':''}"></i>`).join('')}</div>
     <div class="kt-s${D.length>3?' viel':''}" style="--n:${Math.max(3,D.length)}">${[...Array(Math.max(3,D.length)).keys()].map(i=>{const q=D[i],v=q&&(q.w||q.r);return`<button data-act="ktWahl" data-i="${i}" class="${S.foc===i?'on ':''}${q?.w?'neu ':''}${v&&!v.m?'dn':''}" ${q&&S.schritt!=='ziehen'?'':'disabled'} aria-label="Pfeil ${i+1}${q?`: ${v?name(v):'nicht erkannt'}, antippen zum Ändern`:''}"><b>${v?name(v):q?'?':'·'}</b><small>${q?q.w?q.r?'war '+name(q.r):'von dir':q.r?'gelesen':'nicht erkannt':'Pfeil '+(i+1)}</small></button>`}).join('')}</div>
     ${h?`<section class="kt-hilfe" role="alert"><div><b>${esc(h.t)}</b><span>${esc(h.u)}</span></div>${h.akt?`<button data-act="${h.akt[0]}"${h.akt[2]?` data-c="${h.akt[2]}"`:''}>${esc(h.akt[1])}</button>`:''}</section>`:`<p class="kt-f" role="status">${satz()}</p>`}
-    <div class="kt-tipp">${h||S.schritt==='ziehen'?'':S.foc!=null?D.length>3&&nie(D[S.foc])?'<p>Steckt er doch? Dann tippe das Feld an.</p>':`<p>${S.D[S.foc]?.r?'Oder tippe':'Tippe'} das Feld auf der Scheibe an.</p>`:D.length>3?'<p>Tippe oben den an, der zu viel ist.</p>':S.Z.length?`<p>${nie(S.Z.at(-1))?'Der nicht erkannte ist weg.':`${name(S.Z.at(-1).r||S.Z.at(-1).w)} zählt nicht.`}</p><button data-act="ktZurueck">Zurückholen</button>`:S.schritt==='pruefen'?'<p>Falsch gelesen? Tippe oben den Pfeil an.</p>':''}</div>
+    <div class="kt-tipp">${h||S.schritt==='ziehen'?'':S.foc!=null?D.length>3&&nie(D[S.foc])?'<p>Steckt er doch? Dann tippe das Feld an.</p>':`<p>${S.D[S.foc]?.r?'Oder tippe':'Tippe'} das Feld auf der Scheibe an.</p>`:D.length>3?`<p>Tippe oben den an, der zu viel ist.</p>${S.Z.length?'<button data-act="ktZurueck">Zurückholen</button>':''}`:S.Z.length?`<p>${nie(S.Z.at(-1))?'Der nicht erkannte ist weg.':`${name(S.Z.at(-1).r||S.Z.at(-1).w)} zählt nicht.`}</p><button data-act="ktZurueck">Zurückholen</button>`:S.schritt==='pruefen'?'<p>Falsch gelesen? Tippe oben den Pfeil an.</p>':''}</div>
     <div class="kt-b${S.foc!=null?' wahl':''}"><svg id="ktB" viewBox="-226 -226 452 452" role="img" aria-label="Dartscheibe${S.foc!=null?', tippe das Feld an':''}">${boardSvg(boardTheme())}${stellen(D).map(punkt).join('')}</svg></div>
     <div class="kt-u">${unten()}</div></div>`}
 // Was mit den Bildern passiert, in einem Satz und ohne Versprechen: Besser wird die Erkennung erst nach dem nächsten Training
@@ -132,7 +135,7 @@ function ende(){const g=S.sum,x=g.neu.length,z=(n,t)=>`<div><b>${n}</b><span>${t
 const html=()=>S.phase==='start'?start():S.phase==='ende'?ende():werfen();
 // Die Scheibe bekommt allen Platz, der unter der Kopfzeile bleibt
 const mass=()=>{const e=document.querySelector('.kt-w');if(e)e.style.setProperty('--kt-oben',Math.round(e.getBoundingClientRect().top+scrollY)+'px')};
-// Ändert die Kamera die Auswahl oder die Knöpfe unten, während der Finger schon unterwegs ist, träfe er etwas anderes als gemeint. Darum gelten Tipps dort erst 0,6 Sekunden danach. Wer selbst umschaltet, wartet nicht.
+// Ändert die Kamera die Auswahl oder die Knöpfe unten und oben rechts, während der Finger schon unterwegs ist, träfe er etwas anderes als gemeint. Darum gelten Tipps dort erst 0,6 Sekunden danach. Wer selbst umschaltet, wartet nicht.
 // Es zählt die Zeit des Fingers, nicht die der Bearbeitung
 let gez='',unt='',zu=0;const gleich=e=>e.timeStamp<zu;
 function draw(kam){if(!da())return;const h=html(),u=S.phase==='wurf'?S.foc+S.schritt+unten():S.phase;if(u!==unt){unt=u;zu=kam===1?performance.now()+600:0}gez=h;$('app').innerHTML=h;mass();drawPill()}
@@ -153,7 +156,7 @@ const _t=vTrain;vTrain=function(){return _t.apply(this,arguments).replace('<div 
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on()&&Cam.lost&&!Cam.stream)Cam.revive()});
 document.addEventListener('click',e=>{const s=e.target.closest?.('#ktB');if(!s||!on()||S.foc==null||gleich(e))return;const r=s.getBoundingClientRect(),h=hitAt((e.clientX-r.left)/r.width*452-226,226-(e.clientY-r.top)/r.height*452);feld(h)});
 // Nach jedem Tipp tauschen die Knöpfe den Platz: Der zweite Tipp eines Doppeltipps darf nicht „Aufhören“, „Stimmt alles“ oder „Gezogen, weiter“ treffen. Nur an derselben Stelle: Wer schnell woanders hintippt, meint es so
-let tippZeit=0,tippX=0,tippY=0;document.addEventListener('click',e=>{const b=e.target.closest?.('.kt-w [data-act]');if(!b)return;if(gleich(e)&&b.closest('.kt-u,.kt-tipp')){e.stopImmediatePropagation();e.preventDefault();return}const n=Date.now(),d=n-tippZeit,weit=Math.hypot(e.clientX-tippX,e.clientY-tippY);tippZeit=n;tippX=e.clientX;tippY=e.clientY;if(d<400&&weit<48&&/^kt(Ende|Ok|Zogen|Durch|Dop|Kein)$/.test(b.dataset.act)){e.stopImmediatePropagation();e.preventDefault()}},true);
+let tippZeit=0,tippX=0,tippY=0;document.addEventListener('click',e=>{const b=e.target.closest?.('.kt-w [data-act]');if(!b)return;if(gleich(e)&&b.closest('.kt-u,.kt-tipp,header')){e.stopImmediatePropagation();e.preventDefault();return}const n=Date.now(),d=n-tippZeit,weit=Math.hypot(e.clientX-tippX,e.clientY-tippY);tippZeit=n;tippX=e.clientX;tippY=e.clientY;if(d<400&&weit<48&&/^kt(Ende|Ok|Zogen|Durch|Dop|Kein)$/.test(b.dataset.act)){e.stopImmediatePropagation();e.preventDefault()}},true);
 Object.assign(ACT,{
   kiTraining:()=>{S={phase:'start'};go('kitraining')},
   ktLos:el=>{const z=el.dataset.id;if(camOn())return los(z);S={phase:'start',will:z};ACT.camera()},

@@ -30,6 +30,7 @@ frei('eine Aufnahme kam dazu: halt',False,lambda:schreib(AL+[A('spaeter',p(b(30)
 frei('Markierung seitdem geändert: halt',False,lambda:schreib([dict(AL[0],d=[dict(AL[0]['d'][0],true='19')]+AL[0]['d'][1:])]+AL[1:]))
 frei('von Hand gesperrt, Liste kennt es nicht: halt',False,lambda:(schreib(AL),schreib([{'id':'liste'},{'id':'sauber'}],'nicht-verwenden.json')))
 frei('neu geprüft: wieder frei',True,lambda:W.sperre(o))
+frei('dieselbe Aufnahme steht anders in einer zweiten Datei: neu geprüft ist frei',True,lambda:(json.dump({'aufnahmen':[dict(AL[0],d=AL[0]['d'][:1])]},open(o+'/x-1790000000000.json','w')),W.sperre(o)))
 frei('nie geprüft: halt',False,lambda:os.remove(o+'/geprueft.json'))
 # Abholen: Widersprüchliches wird kein Prüffall, auch nicht, wenn es schon in faelle.json lag
 o=tempfile.mkdtemp();open(o+'/k','w').write('x');json.dump({'aufnahmen':[L[1][0]]},open(o+'/faelle.json','w'));Z=[{'id':i+1,'wer':'aa','d':L[k][0]} for i,k in enumerate((1,2))]
