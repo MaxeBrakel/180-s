@@ -65,8 +65,9 @@ const WAS=[
   ['Pfeile, die du selbst eingetragen hast, weil die Kamera sie nicht gemeldet hat: das Bild dazu, dein Feld oder deine Summe, die anderen Pfeile dieser Aufnahme und wie gut der Pfeil im Bild zu sehen ist, und ein Ausschnitt um dein Feld, mit und ohne Pfeil. Auch wenn du ihn zurückgenommen hast.','d.sicht d.mit d.summe d.zug d.zurueck d.nah d.nleer d.nbx'],
   ['Bis zu fünf Aufnahmen vom Zettel aus den Minuten davor und danach. Auch getippte und die deiner Mitspieler.','soll soll.g soll.l soll.t'],
   ['Wie die Kamera zur Scheibe steht, und der Zoom.','pts shift zoom'],
-  ['Wie hell und körnig das Bild war.','licht licht.rau licht.hell licht.abstand'],
+  ['Wie hell und körnig das Bild war, und ob die Kamera bei wenig Licht langsamer aufnimmt, damit es heller wird.','licht licht.rau licht.hell licht.abstand licht.takt licht.takt.an licht.takt.rate licht.takt.rauV licht.takt.rauN licht.takt.hellV licht.takt.hellN'],
   ['Datum und Uhrzeit, der Stand der App und ob ein zweites Handy die Kamera war.','t d.t build dev'],
+  ['Wie lange dein Handy gebraucht hat, bis der Pfeil gezählt war.','d.ms'],
   ['Zufällige Nummern für jede Aufnahme und jeden Pfeil, dazu deine Spendernummer. Sie gehört zu deinem Konto, damit du deine Bilder löschen kannst.','id d.ev d.rec'],
   ['Nicht dabei: Namen, Raumcode und dein Standort.','']];
 /* ---------- Bedienung ---------- */
