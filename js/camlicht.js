@@ -18,16 +18,17 @@ function lage(){
     if(!s.armed)return z('gelb','einrichten','Kamera ist noch nicht eingerichtet','Tippe am Kamera-Handy auf Einrichtung und übernimm die leere Scheibe.',4000);
     if(s.steht)return z('rot','Bild steht','Das Kamerabild steht still','Deine Pfeile werden gerade nicht gezählt.',0,['clCmd','Neu starten','restart']);
     const a=s.akku?z('gelb','Akku '+s.akku+' %',`Kamera-Handy hat noch ${s.akku} Prozent Akku`,'Steck es am besten ans Ladekabel.',0):null;
-    return sicht(s.w,dran,['clCmd','Scheibe neu übernehmen','rearm'],a,li())}
+    return sicht(s.w,dran,['clCmd','Scheibe neu übernehmen','rearm'],a,li(),s.hg)}
   if(Cam.lost)return z('rot','ausgefallen','Kamera ist ausgefallen','Deine Pfeile werden gerade nicht gezählt.',500,['camRestart','Neu starten']);
-  if(Cam.on)return sicht(Cam.st,dran,['camera','Zur Kamera'],null,li());
+  if(Cam.on)return sicht(Cam.st,dran,['camera','Zur Kamera'],null,li(),Cam.w?.haengt?.());
   if(Cam.stream)return z('gelb','einrichten','','',1e9);
   return null}
 // Licht von der eigenen Kamera oder vom Kamera-Handy: [Stufe, Pegel], null: noch nicht sicher. Ein Kamera-Handy mit älterer Fassung schickt nur dunkel
 function li(){const m=M();if(!(m?.room&&!Cam.stream))return Cam.licht();const s=m.st;return s?.licht||(s?.dunkel==null?null:[s.dunkel?2:0,s.dunkel?.2:1])}
 const DUNKEL=l=>({...(l[0]>1?z('gelb','zu dunkel','Zu dunkel für die Kamera','Mach mehr Licht an, am besten eine Lampe schräg von vorn.',0,['lichtHilfe','So geht’s'])
   :z('gelb','etwas dunkel','Etwas dunkel','Eine Lampe auf die Scheibe hilft, vor allem bei dunklen Pfeilen.',0,['lichtHilfe','So geht’s'])),pegel:l[1]});
-function sicht(w,dran,akt,akku,l){const dunkel=l?.[0]>0;
+function sicht(w,dran,akt,akku,l,hg){const dunkel=l?.[0]>0;
+  if(hg&&dran)return z('gelb','kommt nicht weiter','Kamera kommt nicht weiter','Ist die Scheibe frei? Dann lass sie neu lernen. Ist es dunkel, mach vorher kurz Licht an.',1,['camNeu','Neu lernen']);
   if(w==='shift')return z('gelb','verrutscht','Kamera ist verrutscht','Stell das Handy fest hin und richte die Scheibe neu aus.',2500,M()?.room?undefined:akt);
   if(!dran)return akku||z('gruen','bereit');
   if(w==='blocked')return z('gelb','verdeckt','Sicht auf die Scheibe ist verdeckt','Geh kurz aus dem Bild, dann zählt die Kamera weiter.',6000);
@@ -65,6 +66,10 @@ function balken(l){let e=document.getElementById('camAlarm');if(!e){e=document.c
   e.className=zustand(l)==='hilfe'?'rot':l.f;e.innerHTML=`<div><b>${esc(l.t)}</b><span>${esc(l.u)}</span>${l.pegel!=null?Licht.anzeige(l.pegel):''}</div>${l.akt?`<button data-act="${l.akt[0]}"${l.akt[2]?` data-c="${l.akt[2]}"`:''}>${esc(l.akt[1])}</button>`:''}<button class="x" data-act="camZu" aria-label="Hinweis schließen">${window.ICON?.('close',20)||'×'}</button>`}
 // Die Lampe ist an: sofort sichtbar, mit vollem Balken. Danach passt das alte Leerbild oft nicht mehr, deshalb der Knopf
 function reicht(){an='';danke=Date.now()+8000;zuD=true;balken({f:'gut',t:'Jetzt reicht das Licht',u:'Zieh die Pfeile und lass die leere Scheibe neu lernen.',pegel:1,akt:['lichtNeu','Neu lernen']})}
+const NEUNEIN='Die Scheibe ist nicht zu erkennen. Mach Licht an, geh aus dem Bild und tippe noch einmal auf „Neu lernen“.';
+// Am Kamera-Handy gab es dieselbe Absage
+document.addEventListener('kamera-neu-nein',()=>toast(NEUNEIN,7000));
+ACT.camNeu=()=>{const m=M();if(m?.room&&!Cam.stream)return ACT.clCmd({dataset:{c:'neu'}});if(!Cam.on)return;if(!Cam.neuLernen())return toast(NEUNEIN,7000);toast('Die Kamera lernt die leere Scheibe neu. Zieh alle Pfeile und lass sie kurz frei.',4000)};
 ACT.lichtNeu=()=>{danke=0;document.getElementById('camAlarm')?.remove();const m=M();if(m?.room&&!Cam.stream)return ACT.clCmd({dataset:{c:'rearm'}});if(!Cam.on)return;Cam.rearm();toast('Zieh alle Pfeile und lass die Scheibe kurz frei.')};
 // Kamerabild im Spiel hochkant: so groß, wie es neben der runden Scheibe Platz hat, ohne ihren Zahlenring zu berühren.
 // Passt nicht einmal ein Tippfeld von 44 Punkten oder ist das Zahlenfeld offen, bleibt ein Kameraknopf in der Kopfzeile

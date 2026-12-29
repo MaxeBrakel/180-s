@@ -42,6 +42,10 @@ let bad=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FAIL ')+t);if(!c)bad++},n
   await cam(st('ready'));let s=await S();ok(s.p==='Kamera sieht zu'&&s.f==='gruen'&&!s.b,'grün: '+s.p);await pic('gruen');
   await cam(st('pull'));s=await S();ok(s.p==='Pfeile ziehen'&&!s.b,'gelb: '+s.p);
   await cam(st('blocked'));await nap(1500);s=await S();ok(s.f==='gruen'&&!s.b,'kurz verdeckt: nichts flackert');
+  // Seit zwanzig Sekunden kein gutes Bild (hg): Die App sagt es und bietet an, neu zu lernen. Der Knopf fragt das Kamera-Handy, und dessen Absage kommt hier an
+  await E(()=>{window.__cmd=[]});await cam(st('blocked',{hg:1}));await E(()=>{CamLink.main.link.send=o=>{__cmd.push(o.c);return true}});await nap(400);await E(()=>CamLicht.takt());s=await S();ok(/kommt nicht weiter/.test(s.b)&&/Neu lernen/i.test(s.b),'Kamera hängt: '+s.b);await pic('haengt');
+  ok(await E(()=>{const k=document.querySelector('#camAlarm [data-act=camNeu]'),r=k.getBoundingClientRect(),d=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);k.click();return r.height>=44&&k.contains(d)&&__cmd.join()==='neu'}),'„Neu lernen“ ist zu treffen und geht ans Kamera-Handy');
+  await cam(st('ready'));await nap(500);ok(!(await S()).b,'danach ist der Hinweis weg');
   await cam({...st('ready'),peer:false});await nap(1000);ok(!(await S()).b,'kurzer Aussetzer meldet noch nichts');ok(await bis(()=>/nicht da/.test(document.getElementById('camAlarm')?.innerText||''),4000),'weg: Balken');await nap(500);await pic('rot');s=await S();ok(s.f==='rot'&&(await E(()=>__s.filter(k=>k==='camweg').length))===1,'rot mit einem Ton: '+s.b);
   await cam({peer:true});await nap(600);s=await S();ok(/läuft wieder/.test(s.b),'Rückkehr: '+s.b);await pic('wieder');await nap(3000);ok(!(await S()).b,'Balken verschwindet von selbst');
   await cam({stT:Date.now()-12000,auf:0});await nap(500);ok(/antwortet nicht/.test((await S()).b),'verbunden, aber stumm: Balken');

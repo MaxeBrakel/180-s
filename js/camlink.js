@@ -100,6 +100,7 @@ function mainMsg(p){
   if(p.k==='fixok'){if(p.cid===M.cid&&M.fix)for(const[k,l]of Object.entries(p.l||{}))if(M.fix[k]===l){delete M.fix[k];delete M.fixJa?.[k]};return}
   if(p.k==='gpok'){for(const id of p.l||[])if(M.gp)delete M.gp[id];return}
   if(p.k==='handok'){for(const[id,r]of p.l||[])if(M.hand?.[id]?.r===r)delete M.hand[id];return}
+  if(p.k==='neunein'){document.dispatchEvent(new Event('kamera-neu-nein'));return}
   if(p.k==='steckt'||p.k==='verworfen'){if(human())document.dispatchEvent(new Event('pfeil-'+p.k));return}
   if(p.k==='hello'){hb(true);return}}
 // Änderungen am Hauptgerät gehen zurück ans Kamera-Handy: dort liegen die Bilder für die Kamera-Datei. Wird mit jedem Lebenszeichen wiederholt, bis es bestätigt ist
@@ -180,7 +181,7 @@ function devMsg(p){
     if(Array.isArray(p.hand)){for(const q of p.hand){if(D.handR?.[q.id]===q.r)continue;(D.handR=D.handR||{})[q.id]=q.r;try{window.Fehlt?.antwort(q);window.CamLog?.hand(q.id,q)}catch(e){console.warn(e)}}D.link.send({k:'handok',l:p.hand.map(q=>[q.id,q.r])})}
     if(Array.isArray(p.gp)){for(const q of p.gp){if((D.gpR=D.gpR||[]).includes(q.id))continue;D.gpR=[...D.gpR,q.id].slice(-40);if(q.cid===D.cid)try{window.CamLog?.geprueft(q)}catch(e){console.warn(e)}}D.link.send({k:'gpok',l:p.gp.map(q=>q.id)})}
     if(p.ack&&p.ack.cid===D.cid&&p.ack.seq>D.acked){D.acked=p.ack.seq;D.out=D.out.filter(e=>e.seq>D.acked);devSave()}return}
-  if(p.k==='cmd'){if(p.c==='rearm')rearm(true);else if(p.c==='restart')restart(true);else if(p.c==='leer')leer();return}
+  if(p.k==='cmd'){if(p.c==='rearm')rearm(true);else if(p.c==='neu')neu(true);else if(p.c==='restart')restart(true);else if(p.c==='leer')leer();return}
   if(p.k==='bye'){D.bye=true;devUi()}}
 // Leer und dieselbe Aufnahme: zurückgenommen. Leer und schon die nächste: die alte bleibt stehen, bis die Pfeile gezogen sind
 // Sieht die Kamera selbst eine leere Scheibe, kommt kein Ziehen mehr: Dann bleibt auch nichts stehen (zurück, geändert, weiter)
@@ -192,7 +193,7 @@ function push(e){e.at=Date.now();D.seq++;const m={seq:D.seq,e,sent:0};D.out.push
 function send(m){if(D.link.send({k:'ev',cid:D.cid,seq:m.seq,e:m.e,jz:Date.now()}))m.sent=Date.now()}
 // Unbestätigtes erneut senden; nach Wiederverbinden oder Lücken-Meldung sofort ab der gemeldeten Nummer
 function resend(now,from){if(D.link.state!=='on')return;const t=Date.now();for(const m of D.out){if(m.seq<=(from??D.acked))continue;if(now||t-m.sent>RESEND)send(m)}}
-function devState(){return{k:'st',cid:D.cid,seq:D.seq,armed:!!(Cam.on&&D.w),lost:!!Cam.lost,w:Cam.stream?(Cam.on&&D.w?D.wst:'setup'):'off',darts:D.darts.slice(0,3),...(D.w?.husch?{hu:D.w.husch}:{}),...(steht()?{steht:1}:{}),...(Cam.dunkel()!=null?{dunkel:+Cam.dunkel(),licht:Cam.licht()}:{}),...(D.frage&&D.w?.voll?{frage:1}:{}),...(D.akku!=null&&D.akku<=.2?{akku:Math.round(D.akku*20)*5}:{})}}
+function devState(){return{k:'st',cid:D.cid,seq:D.seq,armed:!!(Cam.on&&D.w),lost:!!Cam.lost,w:Cam.stream?(Cam.on&&D.w?D.wst:'setup'):'off',darts:D.darts.slice(0,3),...(D.w?.husch?{hu:D.w.husch}:{}),...(steht()?{steht:1}:{}),...(Cam.on&&D.w?.haengt?.()?{hg:1}:{}),...(Cam.dunkel()!=null?{dunkel:+Cam.dunkel(),licht:Cam.licht()}:{}),...(D.frage&&D.w?.voll?{frage:1}:{}),...(D.akku!=null&&D.akku<=.2?{akku:Math.round(D.akku*20)*5}:{})}}
 // Bild eingefroren: Die Kamera liefert, aber es kommt seit 4 Sekunden kein neues Bild
 let vt=-1,vtT=0;function steht(){if(!Cam.stream||document.hidden){vt=-1;vtT=Date.now();return false}if(video.currentTime!==vt){vt=video.currentTime;vtT=Date.now()}return Date.now()-vtT>4000}
 if(DEV)navigator.getBattery?.().then(b=>{const f=()=>{D.akku=b.charging?null:b.level};f();b.onlevelchange=b.onchargingchange=f}).catch(()=>{})
@@ -212,6 +213,9 @@ function watch(){D.w=new Watcher(Cam.cal,{state:s=>{if(s==='ready')D.voll=false;
 // Stecken noch Pfeile, wartet der Wächter, bis sie gezogen sind. Zweites Mal übernehmen heißt: die Scheibe ist leer
 function rearm(remote){if(!Cam.stream||!Cam.pts)return;Cam.sure=!!(D.voll||D.w?.voll);Cam.arm();D.voll=!Cam.sure&&Cam.voll();
   toastDev(D.voll?'Es stecken noch Pfeile. Zieh sie, dann übernehme ich die leere Scheibe von selbst.':remote?'Leere Scheibe wird neu übernommen. Scheibe frei lassen.':'Leere Scheibe übernommen. Scheibe frei lassen.')}
+// Die Kamera kommt nicht weiter und jemand tippt auf „Neu lernen“, hier oder am Spielgerät
+function neu(remote){if(!Cam.stream||!Cam.pts)return;if(!Cam.neuLernen()){if(remote)D.link.send({k:'neunein'});return toast('Die Scheibe ist nicht zu erkennen. Macht Licht an, geht aus dem Bild und tippt noch einmal.',7000)}
+  D.voll=Cam.voll();toastDev('Die Scheibe wird neu gelernt. Scheibe frei lassen.')}
 // Nach einem Ausfall mit dem alten Wächter weiterzählen (Cam.fort). Läuft die Kamera noch und jemand startet sie neu, fängt sie frisch an
 // Vorher beim Spielhandy nachfragen, welche Aufnahme gerade läuft: Der letzte Stand kann vom vorigen Spieler sein. Ohne Antwort geht es nach einer Sekunde weiter
 const frisch=()=>new Promise(r=>{const t=setTimeout(r,1000);D.hbDa=()=>{clearTimeout(t);D.hbDa=null;r()};if(!D.link?.send({k:'hello'}))D.hbDa()});
@@ -231,14 +235,14 @@ function vLink(){const armed=Cam.on&&D.w;
     <button class="btn-acc" data-act="clDStart">${ico('cam',20)} Kamera starten</button><p class="soft" id="clDErr" role="status"></p></div>`;
   return`<div class="cl-run${D.locked&&armed?' locked':''}" id="clRun">
     <div class="cl-top"><span class="cl-dot" id="clDDot"></span><span id="clDConn"></span><span class="grow"></span><span class="num soft">${fmt(D.code)}</span></div>
-    <div class="cl-big" role="status"><i id="clDZ"></i><b id="clDBig"></b><small id="clDSub"></small></div>
+    <div class="cl-big" role="status"><i id="clDZ"></i><b id="clDBig"></b><small id="clDSub"></small><button id="clDNeu" data-act="clDNeu" hidden>Neu lernen</button></div>
     <div class="cl-darts" id="clDDarts"></div>
     <div class="cl-ctl" id="clDCtl"><button data-act="clDSetup">Einrichtung</button><button data-act="clDRearm">Leere Scheibe übernehmen</button><button data-act="clDRestart">Kamera neu starten</button><button data-act="camLog" id="clDLog" hidden>Spiel verschicken</button><button class="btn-acc" data-act="clDLock">${ico('lock',18)} Sperren</button></div>
     <div class="cl-lock" id="clLock" aria-label="Bildschirm gesperrt. Zum Entsperren 1,5 Sekunden gedrückt halten."><div class="cl-hold"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="p" cx="22" cy="22" r="19"/></svg>${ico('lock',18)}</div><span>Gesperrt. Zum Entsperren 1,5 s gedrückt halten.</span></div></div>`}
 // Das andere Gerät meldet sich alle 3 Sekunden. Schweigt es 9 Sekunden, ist die Verbindung weg, auch wenn die Leitung noch offen aussieht
 const netzDa=()=>D.conn==='on'&&D.main&&!D.bye&&Date.now()-Math.max(D.hbT||0,D.wachT||0)<9000;
-const devZ=()=>KamZ.handy({lost:Cam.lost,armed:!!(Cam.on&&D.w),netz:netzDa(),w:D.wst,ms:Date.now()-(D.wstT||Date.now()),gate:D.gate,fertig:!!D.tu?.f,licht:D.kt===2?0:Cam.licht()?.[0]});
-let zWar='';if(DEV)setInterval(()=>{const k=devZ()+netzDa();if(k!==zWar){zWar=k;devUi()}},400);
+const devZ=()=>KamZ.handy({lost:Cam.lost,armed:!!(Cam.on&&D.w),netz:netzDa(),w:D.wst,ms:Date.now()-(D.wstT||Date.now()),hg:D.w?.haengt?.(),gate:D.gate,fertig:!!D.tu?.f,licht:D.kt===2?0:Cam.licht()?.[0]});
+let zWar='';if(DEV)setInterval(()=>{const k=devZ()+netzDa()+!!D.w?.haengt?.();if(k!==zWar){zWar=k;devUi()}},400);
 function devUi(){if(!DEV)return;drawPill();
   const cn=$('clDConn');if(cn)cn.textContent=D.bye?'Das Hauptgerät hat die Kopplung beendet':D.conn!=='on'?'Keine Verbindung, versuche es weiter':netzDa()?'Verbunden mit dem Hauptgerät':D.main?'Das Hauptgerät antwortet nicht':'Wartet auf das Hauptgerät';
   if(view!=='camlink')return;
@@ -250,10 +254,10 @@ function devUi(){if(!DEV)return;drawPill();
   const sub=Cam.lost?'Halte das Schloss gedrückt und tippe auf „Kamera neu starten“. Am anderen Gerät geht es auch.':!armed?'Tippe auf „Einrichtung“ und übernimm die leere Scheibe.'
     :!netz?'Keine Verbindung zum Spielgerät. '+(D.conn!=='on'?'Prüfe hier das Internet.':'Ist die App dort offen?')
     :z==='zieh'?D.frage?'Ist die Scheibe leer? Antworte am anderen Gerät oder entsperre hier.':D.wst==='voll'&&!D.tu?.f?'Es stecken noch Pfeile. Zieh sie, dann geht es los.':'Danach geht es weiter.'
-    :z==='sucht'?'Lass die Scheibe kurz frei.':z==='hilfe'?D.wst==='shift'?'Das Handy hat sich bewegt. Stell es fest hin und tippe auf „Einrichtung“.':D.wst==='blocked'?'Etwas verdeckt die Scheibe.':'Das Bild ist unruhig. Steht das Handy fest?'
+    :z==='sucht'?'Lass die Scheibe kurz frei.':z==='hilfe'?D.w?.haengt?.()?'Ist die Scheibe frei? Dann tippe auf „Neu lernen“. Ist es dunkel, mach vorher kurz Licht an.':D.wst==='shift'?'Das Handy hat sich bewegt. Stell es fest hin und tippe auf „Einrichtung“.':D.wst==='blocked'?'Etwas verdeckt die Scheibe.':'Das Bild ist unruhig. Steht das Handy fest?'
     :z==='dunkel'||z==='finster'?'Eine Lampe auf die Scheibe hilft.':D.gate==='play'?'Deine Pfeile zählen.':D.gate==='bot'?'Der Gegner ist dran.':'Starte das Spiel am anderen Gerät.';
   const lg=$('clDLog'),nl=window.CamLog?.liste().length||window.CamLog?.fixes()||0;if(lg){lg.hidden=!nl;lg.textContent=`Spiel verschicken (${nl})`}
-  run.dataset.z=z;const ic=$('clDZ');if(ic.dataset.z!==z){ic.dataset.z=z;ic.innerHTML=KamZ.Z[z].i}$('clDBig').textContent=KamZ.Z[z].wort;$('clDSub').textContent=sub;
+  run.dataset.z=z;const ic=$('clDZ');if(ic.dataset.z!==z){ic.dataset.z=z;ic.innerHTML=KamZ.Z[z].i}$('clDBig').textContent=KamZ.Z[z].wort;$('clDSub').textContent=sub;$('clDNeu').hidden=!(armed&&netz&&!Cam.lost&&D.w.haengt?.());
   $('clDDarts').innerHTML=[0,1,2].map(i=>{const d=devDarts()[i];return`<span class="${d?'has':window.Steckt?.art(i)||''}">${d?esc(d):'·'}</span>`}).join('')}
 // Sperre: alles Antippen wird geschluckt, nur langes Drücken (1,5 s) entsperrt; nach 20 s ohne Bedienung sperrt sie sich wieder
 let holdT=0,holdA=0;
@@ -305,9 +309,9 @@ Object.assign(ACT,{
   clEnd:()=>{mainClose();closeModal();toast('Kamera-Handy getrennt.')},
   // Gemerkte Kopplung, aber das zweite Handy ist nicht da: ohne Umweg zur eigenen Kamera
   clSolo:()=>{mainClose();closeModal();ACT.camera()},
-  clCmd:el=>{if(!M.link||!M.peer)return toast('Das Kamera-Handy ist nicht verbunden.');M.link.send({k:'cmd',c:el.dataset.c});if(el.dataset.c==='leer')return closeModal();toast(el.dataset.c==='rearm'?'Kamera übernimmt die leere Scheibe neu. Scheibe frei lassen.':'Kamera wird neu gestartet.')},
+  clCmd:el=>{if(!M.link||!M.peer)return toast('Das Kamera-Handy ist nicht verbunden.');M.link.send({k:'cmd',c:el.dataset.c});if(el.dataset.c==='leer')return closeModal();toast(el.dataset.c==='neu'?'Das Kamera-Handy lernt die leere Scheibe neu. Zieh alle Pfeile und lass sie kurz frei.':el.dataset.c==='rearm'?'Kamera übernimmt die leere Scheibe neu. Scheibe frei lassen.':'Kamera wird neu gestartet.')},
   clDStart:async()=>{full();wake();camFrom='camlink';try{await Cam.start();go('camera')}catch(e){Cam.stream=null;const el=$('clDErr');if(el)el.textContent=!isSecureContext||!navigator.mediaDevices?'Die Kamera läuft nur über eine https-Adresse.':e?.name==='NotAllowedError'?'Kein Zugriff auf die Kamera. Erlaube sie in den Browser-Einstellungen und versuch es erneut.':'Es wurde keine nutzbare Kamera gefunden.'}},
-  clDSetup:async()=>{camFrom='camlink';if(!Cam.stream){try{await Cam.start()}catch{return toastDev('Kamera ließ sich nicht starten.')}}go('camera')},clDRearm:()=>rearm(false),clDRestart:()=>restart(false),clDLock:()=>lock()});
+  clDSetup:async()=>{camFrom='camlink';if(!Cam.stream){try{await Cam.start()}catch{return toastDev('Kamera ließ sich nicht starten.')}}go('camera')},clDRearm:()=>rearm(false),clDNeu:()=>neu(false),clDRestart:()=>restart(false),clDLock:()=>lock()});
 // Kamera-Gerät: Bild nach Rückkehr in den Vordergrund wieder anstoßen, verlorene Kamera neu starten, Verbindung prüfen
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(DEV){D.wachT=Date.now();D.link?.wake();if(Cam.lost&&!Cam.stream)Promise.all([Cam.revive(),frisch()]).then(([ok])=>{if(ok)fort();devUi()});wake()}else M.link?.wake()});
 setInterval(()=>{if(!DEV&&M.link)hb(false)},300);

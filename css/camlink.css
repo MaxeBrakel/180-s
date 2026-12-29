@@ -47,6 +47,10 @@ body.cl-dev #me{display:none}
 .cl-lock{display:none}
 .cl-run.locked .cl-lock{display:flex;position:absolute;inset:0;z-index:2;flex-direction:column;justify-content:flex-end;align-items:center;gap:var(--s2);
   padding-bottom:calc(var(--s5) + env(safe-area-inset-bottom));touch-action:none;color:var(--b-sisal-3);font-size:var(--t-small)}
+/* Kamera kommt nicht weiter: Der Knopf liegt über der Sperre, sonst käme niemand ohne Entsperren heran */
+#clDNeu{position:relative;z-index:3;min-height:64px;padding:0 32px;font-size:24px;font-weight:800;border-radius:16px;background:var(--kt);color:var(--kz);border:0}
+#clDNeu[hidden]{display:none}
+@media (orientation:portrait) and (max-height:640px){.cl-run .cl-big:has(#clDNeu:not([hidden])) #clDZ{display:none}}   /* kleines Handy: sonst rutscht das Schloss auf die Pfeilfelder */
 .cl-hold{position:relative;width:56px;height:56px;display:grid;place-items:center}
 .cl-hold svg:first-child{position:absolute;inset:0;width:56px;height:56px;transform:rotate(-90deg)}
 .cl-hold circle{fill:none;stroke:var(--b-wire);stroke-width:2.5}

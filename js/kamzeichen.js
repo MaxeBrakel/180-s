@@ -24,7 +24,7 @@ function spiel(l,ms,licht){if(!l)return null;const kt=window.KiTraining?.lage(),
   if(l.f==='gruen'||!l.warte)return ruhig;   // ohne Wartezeit: Akku fast leer, sie zählt aber noch. Der Balken sagt, was hilft
   if(l.warte<1e8&&ms>=l.warte)return'hilfe';
   return/^(einrichten|verbindet)/.test(l.kurz)||(s||kt)&&/^sucht/.test(l.kurz)?'sucht':ruhig}
-// Kamera-Handy. o: {lost,armed,netz,w,ms,gate,fertig,licht}
+// Kamera-Handy. o: {lost,armed,netz,w,ms,hg,gate,fertig,licht}, hg: kommt allein nicht weiter
 function handy(o){if(o.lost||!o.armed||!o.netz)return'hilfe';if(o.w==='pull'||o.w==='voll'||o.fertig)return'zieh';if(o.w==='init'&&o.gate==='play')return'sucht';
-  if(o.w in GEDULD&&o.ms>=GEDULD[o.w])return'hilfe';return gut(o.gate==='play'?'sieht':'bereit',o.licht)}
+  if(o.hg||o.w in GEDULD&&o.ms>=GEDULD[o.w])return'hilfe';return gut(o.gate==='play'?'sieht':'bereit',o.licht)}
 return{Z,text,spiel,handy}})();
