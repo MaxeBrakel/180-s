@@ -102,6 +102,8 @@ const _nt=Watcher.note;Watcher.note=function(i,w){try{if(i.k==='pfeil'||i.k==='u
     if(i.k==='leer'&&Cam.stream&&w===waechter()&&w.cal.w===work.width&&(i.hand===undefined||w!==lw||!pin||i.hand>=700&&(pin.vis!==wann()||voll3()))){pinne=i.hand===undefined?'zug':'neu';ruhig(w)}}catch{}return _nt.apply(this,arguments)};
 const _f2=Watcher.prototype.feed;Watcher.prototype.feed=function(){const ref=this.refI,mt=this.meldN||0,r=_f2.apply(this,arguments);
   try{if(!Cam.stream||this!==waechter())return r;const t=Date.now();
+    // Die Kamera war weg (Ausfall, App im Hintergrund): Was sie beim ersten Blick danach neu sieht, kann schon die ganze Zeit stecken
+    if(this.fT&&t-this.fT>1500)this.weg=[this.fT,t];this.fT=t;
     // Zeiten für die Frage, ob ein Pfeil schon von Hand eingetragen ist (js/fehlt.js). blickT: Alles, was da steckte, kennt die Kamera, was sie danach meldet, kam später dazu.
     // einT: erste Bewegung seitdem. offen: Bewegungen dieser Aufnahme, nach denen sie nichts gemeldet hat, da könnte ein übersehener Pfeil dabei sein
     // ruckT: zuletzt hat sich etwas geregt, auch viel weniger als bei einem Wurf, oder das Handy stand nicht ganz still
@@ -168,7 +170,7 @@ function hand(id,o){const h=Hd.get(id),d=Dp.get(id);if(d&&(o.weg||o.l!=null)){d.
   v.d.push(q);Hd.set(id,{v,q});if(Hd.size>40)Hd.delete(Hd.keys().next().value);
   window.Dienst?.wurf(v,q);window.Dienst?.richtig(v,q);clearTimeout(v.tm);v.tm=setTimeout(()=>keep(v),2500);return sicht}
 // Was die Kamera über den Zeitpunkt eines gerade gelesenen Pfeils weiß
-const zeiten=t=>{const w=waechter();return w?{p:w.blickT||0,on:w.einT||null,of:w.offK===wann()?(w.offen||[]).slice(-9):[],r:w.ruckT||0,...(davor(t)?{vor:1}:{}),...(schonDa(t)?{wie:schonBild(t)}:{})}:null};
+const zeiten=t=>{const w=waechter();return w?{p:w.blickT||0,on:w.einT||null,of:w.offK===wann()?(w.offen||[]).slice(-9):[],r:w.ruckT||0,...(w.weg&&(w.blickT||0)<w.weg[1]?{weg:w.weg,...(t.gr>1.5?{dick:1}:{})}:{}),...(davor(t)?{vor:1}:{}),...(schonDa(t)?{wie:schonBild(t)}:{})}:null};
 // Steckte dicht bei diesem Pfeil schon auf dem letzten ruhigen Bild vor der Bewegung etwas, das zu Beginn der Aufnahme nicht da war?
 function davor(t){try{const w=waechter(),f=t?.img&&pin&&[...RG].reverse().find(f=>f!==pin&&f.k===wann()&&f.t<=(w.bewA||1e15));if(!f||f.t<pin.t)return false;const A=kl(f),B=kl(passe(pin,f.box)),[bw,bh]=gr(f),W=Math.ceil(bw/8),H=Math.ceil(bh/8),X=(t.img[0]-f.box[0])/8|0,Y=(t.img[1]-f.box[1])/8|0;let n=0;
     for(let y=Math.max(0,Y-5);y<=Math.min(H-1,Y+5);y++)for(let x=Math.max(0,X-5);x<=Math.min(W-1,X+5);x++){const i=(y*W+x)*4;if(Math.abs(A[i]-B[i])+Math.abs(A[i+1]-B[i+1])+Math.abs(A[i+2]-B[i+2])>42)n++}return n>=4}catch{return false}}
