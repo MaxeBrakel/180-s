@@ -107,7 +107,7 @@ function ende(){const g=S.sum,x=g.neu.length,z=(n,t)=>`<div><b>${n}</b><span>${t
       <div class="kt-z2">${z(g.n-x,'richtig gelesen')}${z(x,'berichtigt')}${g.offen?z(g.offen,'nicht bestätigt'):''}</div></section>
     ${steckt?'<p class="kt-zieh">Zieh noch die Pfeile.</p>':''}
     <p class="kt-wie">${bilder()}</p>
-    ${x?`<section><h2 class="fa-h">Berichtigt</h2><div class="kt-neu">${g.neu.map(([a,b])=>`<span><s>${a||'nicht gesehen'}</s> <b>${b}</b></span>`).join('')}</div></section>`:''}
+    ${x?`<section><h2 class="fa-h">Berichtigt</h2><div class="kt-neu">${g.neu.map(([a,b])=>`<span><b>${b}</b><small>${a?'war '+a:'nicht gesehen'}</small></span>`).join('')}</div></section>`:''}
     <div class="kt-k"><button class="btn-acc" data-act="ktLos" data-id="${ziel().id}">Noch fünf Aufnahmen</button><button data-act="ktFertig">Fertig</button></div></div>`}
 const html=()=>S.phase==='start'?start():S.phase==='ende'?ende():werfen();
 // Die Scheibe bekommt allen Platz, der unter der Kopfzeile bleibt
