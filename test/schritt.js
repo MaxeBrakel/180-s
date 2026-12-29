@@ -88,7 +88,12 @@ eq(await nach([['seg',{n:19}]]),['scoring',0,''],'Selbst gewählt: weiter mit de
 
 /* Nächster Tag: ein Durchgang, dann der Plan */
 {const r=await E(()=>{frisch();const q=me();runde(20,1);runde(20,1);vor(864e5);G=null;const o={leer:Schritt.naechster(q),n:Schritt.heute(q).n,s:Schritt.heute(q).seite};vor(864e5);o.spaeter=Schritt.heute(q).n;coachPlan(q).items=[{id:'scoring',mode:'scoring',o:{},name:'Scoring 30',why:'x',done:false},{id:'b',mode:'bull',o:{},name:'Bull',why:'x',done:false},{id:'c',mode:'halve',o:{},name:'H',why:'x',done:false}];runde(20,1);o.d=dran();vor(864e5);o.vorbei=Schritt.tag(q).erst;return o});
- eq([r.leer,r.n,r.spaeter],[null,20,20],'Am nächsten Tag zuerst das gleiche Doppel');ok(/Heute reicht ein Durchgang/.test(r.s),'Und er sagt es',r.s);eq(r.d,['scoring',0,''],'Danach der Plan statt noch einmal');eq(r.vorbei,0,'Am Tag darauf ist es vorbei')}
+ eq([r.leer,r.n,r.spaeter],[null,20,20],'Am nächsten Tag zuerst das gleiche Doppel');eq(r.s,'Zuletzt 60 Pfeile auf Doppel 20. Heute reicht ein Durchgang.','Und er sagt es');eq(r.d,['scoring',0,''],'Danach der Plan statt noch einmal');eq(r.vorbei,0,'Am Tag darauf ist es vorbei')}
+
+/* Übersprungene Pfeile waren nie geworfen, auch nicht am nächsten Tag und nicht in halb gefüllten Aufnahmen */
+{const n=await seite(),r=await n.evaluate(()=>{const q=me(),teil=(auf,je)=>{startGame('dfocus',{n:20},[{kind:'p',pid:q.id,name:q.name}]);for(let i=0;i<10;i++){if(i<auf)for(let k=0;k<je;k++)throwDart({n:3,m:1},'tap');next()}},o=[];
+  frisch();teil(5,3);teil(5,3);o.push(Schritt.amStueck(q));vor(864e5);G=null;o.push(Schritt.heute(q).seite);frisch();teil(10,1);o.push(Schritt.amStueck(q));return o});
+ eq(r,[30,'Zuletzt 30 Pfeile auf Doppel 20. Heute reicht ein Durchgang.',10],'Nur geworfene Pfeile werden genannt');await n.context().close()}
 
 /* Alte und kaputte Stände */
 {const r=await E(()=>{const q=me(),o=[];G=null;q.st.coach={base:{},fixed:{},days:3,plan:{d:dayKey(),paid:false,items:[{id:'dfocus',mode:'dfocus',o:{n:12},name:'Doppel-Fokus D12',why:'Doppel üben lohnt sich',done:true},{id:'scoring',mode:'scoring',o:{},name:'Scoring 30',why:'Grundlagen',done:false},{id:'quiz',mode:'quiz',o:{},name:'Checkout-Quiz',why:'Grundlagen',done:false}]}};
@@ -98,6 +103,12 @@ eq(await nach([['seg',{n:19}]]),['scoring',0,''],'Selbst gewählt: weiter mit de
  ok(/Als Nächstes.*Scoring 30/.test(r[0]),'Doppel schon abgehakt: nicht noch einmal vorschlagen',r[0]);eq(r.slice(1,5),[null,'true,false,false','true,false,false',3],'Alter Plan bleibt stehen und zählt weiter');ok(r.slice(5).every(Boolean),'Kaputtes Tagebuch stört nicht',r.slice(5));
 }
 {const n=await seite();await n.evaluate(()=>{frisch();runde(20,1);runde(20,1);saveP()});await n.waitForTimeout(1500);await n.reload();await n.waitForFunction(()=>window.Schritt&&me());eq(await n.evaluate(()=>{const s=Schritt.naechster(me());return[s.o.n,s.o.v]}),[20,'p'],'Nach dem Neuladen derselbe Schritt');await n.context().close()}
+
+{const n=await seite(),r=await n.evaluate(()=>{frisch();const q=me(),B='<img src=x class=boese>',g={m:'dfocus',n:20,t0:1,t:2,w:30,h:1,f:5,x:'1 von 30 Treffern',a:0},o=[];
+  for(const e of[{n:B},{n:21},{n:'20'},{m:B},{m:'toString'},{v:B},{h:B},{w:null},{x:5},{n:undefined}]){q.st.coach.tag={d:dayKey(),l:[{...g},{...g,...e}],erst:B,erstW:B};q.st=cleanStats(q.st);go('train');const t=Schritt.tag(q);o.push(t.l.length,t.erst,document.querySelectorAll('.boese').length)}
+  q.st.coach.tag={d:dayKey(),l:[],erst:20,erstW:B};go('train');o.push(document.querySelectorAll('.boese').length);
+  q.st.coach.tag={d:dayKey(),l:[{...g,x:B}],erst:0};q.st.coach.plan.items[0]={id:'a',mode:'dfocus',o:{n:20},name:B,why:B,done:true};q.st.coach.plan.items[1]={id:'b',mode:'scoring',o:{n:'"><img class=boese>',v:'"><img class=boese>'},name:B,why:B,done:false};go('train');o.push(document.querySelectorAll('.boese').length);return o});
+ eq(r,[...Array(10).fill([1,0,0]).flat(),0,0],'Fremde Einträge fliegen raus, saubere bleiben, Text wird nie zu Bauteilen');await n.context().close()}
 
 /* Ohne Richtung im Wurfbild: kein Lob, kein Tadel. Keine Gedankenstriche, keine Behauptung über Fortschritt */
 {const t=await E(()=>['H','J'].map(w=>{const s=Wurf.satz({reif:true,n:60,muster:[]},w);return[s.kopf,s.klein]}));eq(t,[['Keine klare Richtung.','Die Pfeile streuen ums Feld.'],['Keine klare Richtung.','Die Pfeile streuen ums Feld.']],'Neuer Satz bei beiden');

@@ -1,5 +1,5 @@
 /* 180's: Was kommt als Nächstes? Nach jeder Übung genau ein Schritt mit einem Satz Begründung aus den eigenen Würfen.
-   Tagebuch p.st.coach.tag: d der Tag, l die Übungen von heute, erst das Doppel vom letzten Mal (dafür reicht heute ein Durchgang).
+   Tagebuch p.st.coach.tag: d der Tag, l die Übungen von heute, erst das Doppel vom letzten Mal (dafür reicht heute ein Durchgang), erstW die Pfeile darauf.
    Eintrag: m Übung, n Feld, v Variante, t0 Anfang, t Ende, w eigene Pfeile, h Treffer aufs Ziel, f Pfeile in der Zahl, x Ergebnis, a mit „Weiter“ aufgefüllt, pz Pause danach.
    Die Treffer entscheiden nur, wohin gewechselt wird. Nach zwei gleichen Durchgängen wird immer gewechselt. „Besser geworden“ sagt die App nicht: Das gäben 60 Pfeile nicht her. */
 (function(){
@@ -9,28 +9,32 @@ const wahl=(m,o={})=>({m,...(m==='seg'||m==='dfocus'?{n:o.n}:{}),...(o.v&&(m==='
 const name=(m,o={})=>m==='dfocus'?o.v==='p'?feld(o.n)+' mit Punkten':'Doppel-Fokus '+(o.n===25?'Bull':'D'+o.n):m==='seg'?'Segment-Training '+o.n:m==='atc'&&['dbl','trp'].includes(o.v)?`${MODES.atc.name} · ${o.v==='dbl'?'Doppel':'Triples'}`:m==='quiz'?'Checkout-Quiz':MODES[m]?.name||'Übung';
 const kopf=s=>s.m==='dfocus'&&s.o.v!=='p'?feld(s.o.n):s.name;
 
-function tag(p){coachPlan(p);const c=p.st.coach,d=dayKey(),t=c.tag;if(isObj(t)&&t.d===d&&Array.isArray(t.l))return t;
-  const l=isObj(t)&&Array.isArray(t.l)?t.l.filter(isObj):[],e=l.find(q=>q.m==='dfocus'&&!q.v&&l.filter(r=>key(r)===key(q)).length>1);
-  return c.tag={d,l:[],erst:e?.n||(l.length?0:+t?.erst||0)}}
+// Nur saubere Einträge bleiben: Ein beschädigter oder fremder Stand darf nicht bis in die Sätze kommen
+const zahl=v=>Number.isFinite(v)&&v>=0,feldOk=n=>Number.isInteger(n)&&(n>0&&n<21||n===25);
+const heil=e=>isObj(e)&&typeof e.m==='string'&&Object.hasOwn(MODES,e.m)&&(e.n===undefined?e.m!=='dfocus'&&e.m!=='seg':feldOk(e.n))&&(e.v===undefined||['p','any','dbl','trp'].includes(e.v))&&['t0','t','w','h','f'].every(k=>zahl(e[k]))&&typeof e.x==='string';
+function tag(p){coachPlan(p);const c=p.st.coach,d=dayKey(),t=isObj(c.tag)?c.tag:{},alt=Array.isArray(t.l)?t.l:[],l=alt.filter(heil);if(!feldOk(t.erst))t.erst=0;if(!zahl(t.erstW))t.erstW=0;
+  if(t===c.tag&&t.d===d){if(t.l!==alt||l.length<alt.length)t.l=l;return t}
+  const e=l.find(q=>q.m==='dfocus'&&!q.v&&l.filter(r=>key(r)===key(q)).length>1),o=e||l.length?{}:t;
+  return c.tag={d,l:[],erst:e?.n||o.erst||0,erstW:e?l.filter(r=>key(r)===key(e)).reduce((a,r)=>a+r.w,0):o.erstW||0}}
 function merke(p,G,i){const s=gameStats(G,i);if(!ownHalf(s))return;const ds=G.log.filter(d=>d.p===i),n=G.o.n,l=tag(p).l;
-  l.push({...wahl(G.mode,G.o),t0:G.t0,t:Date.now(),w:s.thrown,h:ds.filter(d=>d.n===n&&d.m===2).length,f:ds.filter(d=>d.n===n&&d.m).length,x:MODES[G.mode].res?.(G)?.txt||'',a:ds.some(d=>d.src==='auto')?1:0});if(l.length>40)l.splice(0,l.length-40)}
+  l.push({...wahl(G.mode,G.o),t0:G.t0,t:Date.now(),w:ds.filter(d=>d.src!=='auto').length,h:ds.filter(d=>d.n===n&&d.m===2).length,f:ds.filter(d=>d.n===n&&d.m).length,x:MODES[G.mode].res?.(G)?.txt||'',a:ds.some(d=>d.src==='auto')?1:0});if(l.length>40)l.splice(0,l.length-40)}
 
 /* Der nächste Schritt aus der Liste l. grund: der Satz dazu. fest: Teil ohne Zahlen, gilt auch für später */
 const S=(m,o,grund,x)=>({m,o,name:name(m,o),grund,...x});
 const halb=n=>n===20?10:n===16?8:16;
 function naechster(p,l){const t=tag(p);l=l||t.l;const e=l[l.length-1];if(!e)return null;
-  const zahl=k=>l.filter(q=>key(q)===k).length,dop=n=>zahl('dfocus:'+n);
-  const ausPlan=()=>{const i=coachPlan(p).items.find(i=>!i.done&&!zahl(key(wahl(i.mode,i.o))));if(i)return S(i.mode,{...i.o},'Steht heute auf deinem Plan.');
-    const d=coachUebungen.filter(d=>d.mode!=='quiz'&&key(wahl(d.mode,d.o))!==key(e)).map(d=>[zahl(key(wahl(d.mode,d.o))),d]).sort((a,b)=>a[0]-b[0])[0];return S(d[1].mode,{...d[1].o},d[0]?'Zur Abwechslung.':'Das war heute noch nicht dran.')};
-  const finish=()=>zahl('cotrain:')?ausPlan():S('cotrain',{},'Die Doppel hast du geübt. Jetzt der Weg dorthin.');
+  const oft=k=>l.filter(q=>key(q)===k).length,dop=n=>oft('dfocus:'+n);
+  const ausPlan=()=>{const i=coachPlan(p).items.find(i=>!i.done&&!oft(key(wahl(i.mode,i.o))));if(i)return S(i.mode,{...i.o},'Steht heute auf deinem Plan.');
+    const d=coachUebungen.filter(d=>d.mode!=='quiz'&&key(wahl(d.mode,d.o))!==key(e)).map(d=>[oft(key(wahl(d.mode,d.o))),d]).sort((a,b)=>a[0]-b[0])[0];return S(d[1].mode,{...d[1].o},d[0]?'Zur Abwechslung.':'Das war heute noch nicht dran.')};
+  const finish=()=>oft('cotrain:')?ausPlan():S('cotrain',{},'Die Doppel hast du geübt. Jetzt der Weg dorthin.');
   if(e.m==='dfocus'){const n=e.n,k=dop(n);
     if(!e.v&&k<2){if(t.erst===n)return ausPlan();return S('dfocus',{n},'Ein Durchgang sagt noch wenig.',{wdh:1})}
     const zwei=l.filter(q=>key(q)==='dfocus:'+n).slice(-2),T=zwei.reduce((a,q)=>a+q.h,0),F=zwei.reduce((a,q)=>a+q.f,0),voll=!zwei.some(q=>q.a),satz=`${treffer(T)} ${voll?'bei 60 Pfeilen':'in zwei Durchgängen'}`,za=!e.v&&voll?{t:T,von:60}:{};   // za: die Zahlen zum Wechsel, nur wenn alle Pfeile geworfen sind
     const zweites=l.some(q=>q.m==='dfocus'&&!q.v&&q.n!==n&&dop(q.n)>1);
     if(!zweites){
-      if(!e.v&&T<=WENIG&&!zahl(`dfocus:${n}p`))return S('dfocus',{n,v:'p'},`${satz}${F>T?`, aber ${F} in der ${n}`:''}. Darum zählt jetzt auch ${einfach(n)}.`,{seite:`Heute ${satz.replace('Kein','kein')}${F>T?`, ${F} in der ${n}`:''}. Doppel zählt 2, ${einfach(n)} zählt 1.`,...za});
+      if(!e.v&&T<=WENIG&&!oft(`dfocus:${n}p`))return S('dfocus',{n,v:'p'},`${satz}${F>T?`, aber ${F} in der ${n}`:''}. Darum zählt jetzt auch ${einfach(n)}.`,{seite:`Heute ${satz.replace('Kein','kein')}${F>T?`, ${F} in der ${n}`:''}. Doppel zählt 2, ${einfach(n)} zählt 1.`,...za});
       const h=halb(n);if(e.v||T<VIEL){const fest=h===16?'Triffst du statt der Doppel 16 die einfache, bleibt Doppel 8.':`Triffst du bei ${2*n} Rest die einfache ${n}, bleibt Doppel ${h}.`;return S('dfocus',{n:h},(e.v?'':satz+'. ')+fest,{fest,...za})}}
-    return zahl('bobs:')?finish():S('bobs',{},(zweites?'Zwei Doppel geübt':satz)+'. Jetzt alle Doppel der Reihe nach.',zweites?{}:za)}
+    return oft('bobs:')?finish():S('bobs',{},(zweites?'Zwei Doppel geübt':satz)+'. Jetzt alle Doppel der Reihe nach.',zweites?{}:za)}
   if(e.m==='bobs'&&l.some(q=>q.m==='dfocus'))return finish();
   return ausPlan()}
 
@@ -53,7 +57,7 @@ function leiste(g){const p=me();if(!p||!g||g.over===null||g.online||g.tag!=null|
 /* Trainingsseite: n das Feld, auf das er zeigt, ziel: leuchtet es? */
 function heute(p){const t=tag(p),s=naechster(p);
   if(!s){const pl=coachPlan(p),d=pl.items.find(i=>i.mode==='dfocus');
-    if(t.erst)return{n:t.erst,ziel:1,m:'dfocus',o:{n:t.erst},seite:`Zuletzt schon 60 Pfeile auf ${t.erst===25?'das Bull':feld(t.erst)}. Heute reicht ein Durchgang.`};
+    if(t.erst)return{n:t.erst,ziel:1,m:'dfocus',o:{n:t.erst},seite:`Zuletzt ${t.erstW||'schon mehrere'} Pfeile auf ${t.erst===25?'das Bull':feld(t.erst)}. Heute reicht ein Durchgang.`};
     // Stand von früher: Übung heute schon abgehakt, aber noch ohne Tagebuch
     const i=d?.done&&pl.items.find(i=>!i.done);if(i)return zeig(S(i.mode,{...i.o},'Steht heute auf deinem Plan.'));
     const n=d?.o.n||coachDoppel(p);return{n,ziel:1,m:'dfocus',o:{n}}}

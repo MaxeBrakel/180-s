@@ -23,7 +23,7 @@ function begruessung(p){const pl=coachPlan(p),H=Schritt.heute(p),n=H.n,T=TYP[typ
   const st=`--sx:${(T.x*300-zx*f-135).toFixed(1)};--sy:${(138+T.y*300-zy*f-135).toFixed(1)}`,an=stufe()==='an',satz=H.satz||`Heute ${n===25?'das Bull':'die '+feld(n)}.<br>30 Pfeile.`;
   return`<section class="tr-start"><div class="tr-b tr-gruss"><div class="tr-f" style="${st}"><svg class="tr-sb" viewBox="-226 -226 452 452" aria-hidden="true">${boardSvg(boardTheme())}${H.ziel?ziel(n):''}</svg><img src="${bild('gruss')}" alt="" draggable="false"></div>
     ${an?`<div class="tr-blase"><b>${satz}</b></div>`:''}<button class="tr-name" data-act="trainerTyp" aria-label="Dein Coach ist ${T.n}. Wechseln"><b>${T.n}</b><span>wechseln</span></button></div>
-    <div class="tr-neben">${an?`<p>${H.seite?esc(H.seite):quote(p)}</p>`:`<p><b>${satz.replace('<br>',' ').replace('Heute das ','').replace('Heute die ','')}</b></p>`}<button class="btn-acc tr-los" data-act="csgo" data-m="${H.m}" data-n="${H.o.n??''}" data-v="${H.o.v||''}">Los</button><!--plan--></div></section>`}
+    <div class="tr-neben">${an?`<p>${H.seite?esc(H.seite):quote(p)}</p>`:`<p><b>${satz.replace('<br>',' ').replace('Heute das ','').replace('Heute die ','')}</b></p>`}<button class="btn-acc tr-los" data-act="csgo" data-m="${esc(H.m)}" data-n="${esc(H.o.n)}" data-v="${esc(H.o.v)}">Los</button><!--plan--></div></section>`}
 const _vt=vTrain;
 vTrain=function(){const h=_vt.apply(this,arguments),p=me();if(!p)return h;try{
     const t=document.createElement('template');t.innerHTML=h;const w=t.content.querySelector('.wrap'),k=w?.querySelector('h1');if(!k)return h;
