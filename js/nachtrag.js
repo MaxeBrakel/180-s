@@ -5,11 +5,13 @@
 (()=>{
 let el=null,A=null,wahl=false,tm=0,mitT=0,zuletzt='';const WARTE=8000,ENDE=45000;   // A: {k Aufnahme, p Spieler, l gezählte Pfeile, n Länge des Protokolls danach, vor: online, noch nicht abgeschickt}
 const key=()=>Leer.key(),wort=['Kein Pfeil','Nur 1 Pfeil','Nur 2 Pfeile'],vorn=p=>G.ps.length>1?esc(G.ps[p].name)+': ':'';
+// Am Handy steht der Name vor dem Satz, sonst bezieht ihn der Nächste auf sich. Vorname, außer zwei heißen gleich. Wo die Zeile mit den Feldern passt, steht er dort
+const kurzN=n=>n.trim().split(/\s+/)[0],wer=p=>{if(G.ps.length<2)return'';const n=G.ps[p].name,k=kurzN(n);return`<em><span>${esc(G.ps.some((q,i)=>i!==p&&kurzN(q.name)===k)?n:k)}</span>:</em> `};
 function schluss(){if(!wahl)return;wahl=false;if($('fehltF'))closeModal();window.Fehlt?.ende()}
 function weg(){clearTimeout(tm);clearInterval(mitT);el?.remove();el=null;A=null;schluss()}
 function zeig(){const n=A.l.length;if(n>2)return weg();
   if(!el){el=document.createElement('div');el.id='nachtrag';el.setAttribute('role','status');document.body.append(el);clearInterval(mitT);mitT=setInterval(platz,150)}   // Karten und Schilder darüber wachsen oft erst nach dem Umschalten: Die Einblendung geht mit, sonst schauen die Pfeilfelder darunter hervor
-  el.innerHTML=`<strong>${wort[n]} gezählt</strong><p>${vorn(A.p)}${A.l.map(esc).join(', ')}</p><div class="nt-k"><button class="ja" data-act="ntRein">${n+1}. Pfeil eintragen</button><button data-act="ntPasst">Stimmt so</button></div>`;
+  el.innerHTML=`<strong>${wer(A.p)}<span>${wort[n]}<i> gezählt</i></span></strong><p>${vorn(A.p)}${A.l.map(esc).join(', ')}</p><div class="nt-k"><button class="ja" data-act="ntRein">${n+1}. Pfeil eintragen</button><button data-act="ntPasst">Stimmt so</button></div>`;
   clearTimeout(tm);tm=setTimeout(A.vor?passt:()=>{if(wahl)tm=setTimeout(weg,ENDE);else weg()},A.vor?WARTE:ENDE);sync()}
 // Platz: groß über letzter Aufnahme und leeren Pfeilfeldern, klein nur über der letzten Aufnahme (Aussehen: css/nachtrag.css)
 function platz(){if(!el)return;const b=id=>{const r=$(id)?.getBoundingClientRect();return r&&r.height>0&&r.width>0?r:null},z=b('letzte')||b('hint'),t=b('turn'),kurz=el.classList.contains('kurz'),l=(kurz?[z]:[z,t]).filter(Boolean);

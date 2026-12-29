@@ -412,8 +412,9 @@ function dispose(o){o.traverse(n=>{if(n.geometry&&!n.isSkinnedMesh)n.geometry.di
 /* ---------- Live ---------- */
 const live=new Set(),pool=[];
 // Freie Live-Renderer wiederverwenden: Kontext, Shader und Umgebung bleiben erhalten (Jubel, Editor, Vorschau starten ohne Neukompilieren)
-function liveR(canvas,w,h){
-  if(canvas.isConnected)for(let r;(r=pool.pop());){
+function liveR(canvas,w,h,bu){
+  if(canvas.isConnected)for(let r;(r=pool.find(q=>!!q.__bu===!!bu)||pool.at(-1));){
+    pool.splice(pool.indexOf(r),1);
     if(r.getContext().isContextLost()){try{r.dispose()}catch{}continue}
     const el=r.domElement;for(const a of[...el.attributes])el.removeAttribute(a.name);for(const a of canvas.attributes)el.setAttribute(a.name,a.value);
     canvas.replaceWith(el);r.setSize(w,h,false);return r}
@@ -422,7 +423,7 @@ function liveR(canvas,w,h){
 function ohneKarte(r){if(r.__ohne==null){let n='';try{const g=r.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');n=e?String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)):''}catch{}r.__ohne=/swiftshader|llvmpipe|softpipe|basic render|software/i.test(n)}return r.__ohne}
 function mount(canvas,o){
   const w=canvas.clientWidth||300,h=canvas.clientHeight||400;
-  const r=liveR(canvas,w,h),s=scene(),lahm=ohneKarte(r);if(lahm)r.setPixelRatio(1);canvas=r.domElement;s.environment=envFor(r);const cam=new T.PerspectiveCamera(26,w/h,.1,100);let rig=build(o.av,o.eq);s.add(rig.root);frame(cam,o.mode||'full',w/h,rig);
+  const r=liveR(canvas,w,h,o.buehne),s=scene(),lahm=ohneKarte(r);if(lahm)r.setPixelRatio(1);canvas=r.domElement;s.environment=envFor(r);const cam=new T.PerspectiveCamera(26,w/h,.1,100);let rig=build(o.av,o.eq);s.add(rig.root);frame(cam,o.mode||'full',w/h,rig);
   // Szene mit Zahl (js/zahlen.js): füllt den Bildschirm, daher etwas gröber gerechnet. Die Uhr läuft erst nach dem ersten fertigen Bild
   // o.buehne: Farbe der Bühne. Boden, Lichter und Kamerafahrt kommen aus js/jubel.js, o.eng nutzt die ganze Fläche (Vorschau)
   const sz=o.szene&&rig.rund&&window.ZAHLEN?ZAHLEN.start(rig,s,cam,o.szene):null,bu=o.buehne&&rig.rund&&A3D_H.buehne?A3D_H.buehne(s,o.buehne):null;const grob=sz||bu&&!o.eng;if(grob)r.setPixelRatio(lahm?1:Math.min(1.5,devicePixelRatio||1));
@@ -444,7 +445,7 @@ function mount(canvas,o){
     const W=canvas.clientWidth,H=canvas.clientHeight;if(W&&H&&(W!==st.w||H!==st.h)){st.w=W;st.h=H;r.setSize(W,H,false);if(!bu&&!st.nah)frame(cam,o.mode||'full',W/H,st.rig)}
     if(bu||st.nah)stelle(st.w||w,st.h||h,t);o.vorBild?.(st);r.render(s,cam);if(!st.los){st.los=1;st.t0=performance.now()}requestAnimationFrame(loop)};
   const ev=[];
-  const stop=()=>{if(st.zu)return;st.zu=true;st.on=false;window.removeEventListener('a3d-ready',onReady);for(const[k,f]of ev)canvas.removeEventListener(k,f);bu?.ende();cam.clearViewOffset();if(sz)sz.ende();if(grob||lahm){r.setPixelRatio(Math.min(2,devicePixelRatio||1))}s.remove(st.rig.root);dispose(st.rig.root);live.delete(st);
+  const stop=()=>{if(st.zu)return;st.zu=true;st.on=false;if(grob&&st.los)r.__bu=true;window.removeEventListener('a3d-ready',onReady);for(const[k,f]of ev)canvas.removeEventListener(k,f);bu?.ende();cam.clearViewOffset();if(sz)sz.ende();if(grob||lahm){r.setPixelRatio(Math.min(2,devicePixelRatio||1))}s.remove(st.rig.root);dispose(st.rig.root);live.delete(st);
     if(!canvas.isConnected&&pool.length<2&&!r.getContext().isContextLost()){r.setSize(1,1,false);pool.push(r)}else{r.dispose();try{r.forceContextLoss()}catch{}}};
   // Was liegt unter dem Finger? Teil der Figur, beim Rumpf dazu die Richtung vom Bauch aus (x links, y hoch, z vorn)
   st.treffer=(cx,cy)=>{const b=canvas.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((cx-b.left)/b.width*2-1,1-(cy-b.top)/b.height*2),cam);const l=[];st.rig.root.traverse(m=>{if(!m.isMesh||!m.visible||m.material.transparent)return;m.geometry.boundingSphere=null;l.push(m)});
@@ -460,7 +461,22 @@ function mount(canvas,o){
   st.play=(a,ab=0)=>{st.anim=a;st.ab=ab;st.t0=performance.now()};st.hopsen=()=>{if(sz){const z=zeit_()-sz.TS;if(z>0&&st.rig.hopser==null)st.rig.hopser=sz.JV+z*sz.JF;return}const j=A3D_H?.JUBEL?.[st.anim],t=zeit_();if(j&&(st.rig.hopser==null||t-st.rig.hopser>.30))st.rig.hopser=t%j.T};st.uhr=zeit_;st.stop=stop;
   live.add(st);requestAnimationFrame(loop);return st;
 }
-window.A3D={ok:true,malen,gross,wenn:f=>diskOk?f():wart.push(f),snap,mount,build,POSE,img:(av,eq,mode='bust',cls='',pose='idle')=>{const u=snap(av,eq,mode,pose);if(!u)return null;let pa='';if(u===BLANK){const key=schluessel(av,eq,mode,pose);let id=pendId.get(key);if(!id){pendId.set(key,id=++pendN);pendImg.set(id,Object.assign([{...av},{...eq},mode,pose],{key}))}wachen();pa=` data-a3p="${id}"`}return`<img class="av3 ${cls}" src="${u}"${pa} alt="" draggable="false">`}};
+/* Der erste Jubel übersetzt alle Shader der Bühne, das hielt ihn sonst eine gute Sekunde auf. Hier passiert das vorher, unsichtbar und in kleinen Schritten,
+   damit das Spiel und die Kamera weiterlaufen. Übrig bleibt nur ein warmer Renderer im Vorrat. Einmal reicht, solange er lebt */
+let waermt=false;
+async function vorwaermen(o){
+  if(waermt||document.hidden||!window.ZAHLEN||!A3D_H.buehne||pool.some(r=>r.__bu&&!r.getContext().isContextLost())||[...live].some(s=>s.o.buehne))return;waermt=true;
+  const halt=()=>new Promise(f=>setTimeout(()=>requestAnimationFrame(f),70)),box=document.createElement('div');box.style.cssText='position:fixed;left:0;top:0;width:32px;height:40px;opacity:0;pointer-events:none;z-index:-1';box.setAttribute('aria-hidden','true');
+  let r=null,rig=null,sz=null,bu=null;const s=scene();
+  try{const c=document.createElement('canvas');box.append(c);document.body.append(box);r=liveR(c,32,40,true);r.setPixelRatio(1);await halt();s.environment=envFor(r);await halt();
+    rig=build(o.av,o.eq);s.add(rig.root);const cam=new T.PerspectiveCamera(26,.8,.1,100);frame(cam,'jubel',.8,rig);await halt();
+    if(rig.rund){sz=ZAHLEN.start(rig,s,cam,{art:'sz_fin',zahl:100,jubel:o.anim,TJ:2.05,probe:true});bu=A3D_H.buehne(s,o.buehne);
+      const M=new Map();s.traverse(m=>{if(!m.isMesh)return;m.visible=false;m.frustumCulled=false;for(const x of[].concat(m.material))if(!M.has(x))M.set(x,m)});
+      const L=[...new Set(M.values())];while(L.length&&!document.getElementById('cheer')){await halt();const t=L.splice(0,3);for(const m of t)for(let e=m;e&&e!==s;e=e.parent)e.visible=true;r.render(s,cam);for(const m of t)m.visible=false}
+      r.__bu=!document.getElementById('cheer')}}catch(e){console.warn('Vorbereiten',e)}
+  bu?.ende();sz?.ende();if(rig){s.remove(rig.root);dispose(rig.root)}box.remove();waermt=false;
+  if(r){r.setPixelRatio(Math.min(2,devicePixelRatio||1));if(pool.length<2&&!r.getContext().isContextLost()){r.setSize(1,1,false);pool.push(r)}else{r.dispose();try{r.forceContextLoss()}catch{}}}}
+window.A3D={ok:true,vorwaermen,malen,gross,wenn:f=>diskOk?f():wart.push(f),snap,mount,build,POSE,img:(av,eq,mode='bust',cls='',pose='idle')=>{const u=snap(av,eq,mode,pose);if(!u)return null;let pa='';if(u===BLANK){const key=schluessel(av,eq,mode,pose);let id=pendId.get(key);if(!id){pendId.set(key,id=++pendN);pendImg.set(id,Object.assign([{...av},{...eq},mode,pose],{key}))}wachen();pa=` data-a3p="${id}"`}return`<img class="av3 ${cls}" src="${u}"${pa} alt="" draggable="false">`}};
 // Platzhalter-Bilder tauschen sich selbst aus, sobald Figur und Texturen geladen sind
 function swapPend(){
   const l=bilder().map(im=>{const y=im.getBoundingClientRect().top;return[im,y>-200&&y<innerHeight+100?0:1]}).sort((a,b)=>a[1]-b[1]);   // was man sieht zuerst
