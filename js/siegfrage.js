@@ -23,6 +23,7 @@ function zeig(){
   if(k!==wach){wach=k;if(an)seit=Date.now()}
   const m=$('bMiss');let b=$('sgN');
   if(m){if(da&&!b)m.after(b=knopf('sgN'));if(!da)b?.remove();m.hidden=da;if(G?.over!=null)m.disabled=true}
+  const w=$('bNext');if(w&&offen())w.disabled=true;
   // Zwischen Wiederholung und Jubel ist kurz nichts offen: Der Knopf bleibt so lange oben stehen
   if(da&&($('cheer')||$('nah'))){clearTimeout(wegT);wegT=0;if(!oben)document.body.append(oben=knopf('sgJ'))}
   else if(!da){clearTimeout(wegT);wegT=0;oben?.remove();oben=null}
@@ -43,12 +44,12 @@ function geklaert(){
   if(judge().done)return plane();
   Cam.turnSync();Cam.offen=Cam.tk;toast('Trag die übrigen Pfeile ein, dann „Weiter“.',5000)}
 const _next=next;next=function(){
-  if(!durch&&idx()>=0&&(G.online||canWinMatch(G,cur()))){G.sf={k:Leer.key(),z:1};saveG();plane();return}
+  if(!durch&&idx()>=0&&(G.online||canWinMatch(G,cur()))){if(!sf()?.z){G.sf={k:Leer.key(),z:1};saveG();halt()}if(!uhr)plane();return}
   halt();const r=_next.apply(this,arguments);zeig();return r};
 // Unter dem Jubel liegt „Weiter“: Wer ihn wegtippt, überspringt nur den Jubel
 const _weiter=weiter;weiter=function(){
   if(idx()<0)return _weiter.apply(this,arguments);
-  if(!reif()||jubel()||Date.now()-ende<400)return;
+  if(!reif()||jubel()||Date.now()-ende<400||sel!==null)return;   // Wird gerade berichtigt, erst wählen, was es war
   halt();durch=true;try{return _weiter.apply(this,arguments)}finally{durch=false}};
 // Der erste Pfeil auf leerer Scheibe gehört schon zum nächsten Leg: Dann hat niemand widersprochen, und der Pfeil darf nicht verloren gehen
 const _cam=camDart;camDart=function(d,erst){

@@ -54,6 +54,7 @@ let f=0,n=0;const eq=(a,b,t)=>{const g=JSON.stringify(a)===JSON.stringify(b);g?n
   console.log('4) „Stimmt nicht?“ nimmt alles zurück');
   for(const[w,vor]of[['im Jubel',0],['nach dem Jubel',1]]){await los({legs:2},100,1);const k=await konto(p);await cam(p,20,3);await cam(p,20,2,.5);await jubelAn(p);if(vor)await jubelAus(p);await nein(p);
     eq([await p.locator('#cheer').count(),await p.locator('#legBild').count(),await p.locator('#fixSheet').count(),await p.evaluate(()=>sel),await knopf(p),await tafel(p)],[0,0,1,1,null,1],w+': Jubel aus, Berichtigen offen, Legstand zurück');
+    await warte(p,500);await p.keyboard.press('Enter');eq([await p.evaluate(()=>$('bNext').disabled),(await stand(p)).turn,await konto(p)===k],[true,'T20 D20',true],w+': „Weiter“ bucht nichts, solange die Auswahl offen ist');
     if(!vor)await bild(p,'berichtigen');eq(await p.evaluate(()=>[...document.querySelectorAll('#play button')].filter(e=>e.textContent.trim()==='Daneben'&&e.checkVisibility({visibilityProperty:true})).length),1,'„Daneben“ steht genau einmal da');
     await p.evaluate(()=>throwDart({n:20,m:1},'tap'));await warte(p,400);eq([await stand(p),await konto(p)===k,await tafel(p),await feier(p),await knopf(p)],[{turn:'T20 20',legs:[1,0],over:null},true,1,[1,1],null],w+': einfache 20 eingetragen, nichts bleibt vom Sieg');
     await cam(p,10,2);await warte(p,400);eq((await feier(p))[0],2,w+': mit dem nächsten Pfeil wirklich gewonnen, neue Ansage')}
