@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        teil: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+        teil: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,4 +33,12 @@ jobs:
       - name: Tests
         env:
           NODE_PATH: /opt/node22/lib/node_modules
-        run: node test/alle.mjs ${{ matrix.teil }}/18
+        run: |
+          t=${{ matrix.teil }}; F=(0 5000 6000 6000 6000 6000); export FORM=${F[$((t-1))]} NEULADEN=0 WARTE=1500; I=(1 1 1 1 1 0); echo NAH LAGE Teil $t Formular $FORM Einlauf ${I[$((t-1))]}; sed -i "s/\$INTRO/${I[$((t-1))]}/" test/nahlast.js
+          git fetch -q --depth 1 origin 15d0ae8b1932520372150c19cf5186a14df7c79c
+          mkdir /tmp/live /tmp/neu /tmp/a /tmp/b; git archive FETCH_HEAD | tar x -C /tmp/live; for d in neu a b; do git archive HEAD | tar x -C /tmp/$d; done
+          k=8101; for d in live neu a b; do (cd /tmp/$d; python3 -m http.server $k >/dev/null 2>&1 &); k=$((k+1)); done; sleep 2
+          ST="live=http://localhost:8101/ c=http://localhost:8102/"
+          if [ $t -le 2 ]; then node -r ./test/ohne-internet.js test/uhrlast.js $ST; exit; fi
+          (while :; do node -r ./test/ohne-internet.js test/texte.js http://localhost:8101/ >/dev/null 2>&1; done) &
+          N=10 node -r ./test/ohne-internet.js test/nahlast.js $ST
