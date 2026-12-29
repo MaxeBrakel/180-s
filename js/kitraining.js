@@ -87,7 +87,9 @@ function start(){const[a,...r]=ZIELE;
     ${spende()?'':`<section class="kt-aus"><b>Würfe spenden ist aus</b><p>So bleiben die Bilder auf deinem Handy und die KI bekommt sie nicht.</p><button data-act="sammel">Einschalten</button></section>`}
     <div class="kt-a1"><h2 class="fa-h">Das hilft am meisten</h2>${karte(a,'gross')}${camOn()?'':'<p class="soft">Zuerst richtest du kurz die Kamera ein.</p>'}</div>
     <div class="kt-a2"><h2 class="fa-h">Oder</h2><div class="kt-l">${r.map(q=>karte(q)).join('')}</div></div></div>`}
-const punkt=(q,i)=>{const d=q.w||q.r;if(!d?.m)return'';const[x,y]=!q.w&&q.r.x!=null?[q.r.x,q.r.y]:aimPoint(d);
+// Punkte auf der Scheibe. Stecken zwei fast an derselben Stelle, rücken sie auseinander, bis beide Zahlen zu lesen sind
+const AB=35;function stellen(D){const P=D.map(ort);for(let k=0;k<12;k++)for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j];if(!a||!b)continue;let x=b[0]-a[0],y=b[1]-a[1],w=Math.hypot(x,y);if(w>=AB-.5)continue;if(w<4){x=1;y=0;w=1}const s=(AB-Math.hypot(b[0]-a[0],b[1]-a[1]))/2;P[i]=[a[0]-x/w*s,a[1]-y/w*s];P[j]=[b[0]+x/w*s,b[1]+y/w*s]}return P}
+const punkt=(o,i)=>{if(!o)return'';const[x,y]=o;
   return`<g class="kt-p${S.foc===i?' on':''}" transform="translate(${x.toFixed(1)} ${(-y).toFixed(1)})"><circle r="17"/><text y="7">${i+1}</text></g>`};
 function hilfe(){if($('camPill')?.dataset.z!=='hilfe')return null;const l=window.CamLicht?.lage();return l?.t?l:{t:'Die Kamera läuft nicht',u:'Starte sie neu, dann geht es weiter.',akt:['ktKam','Zur Kamera']}}
 function satz(){const st=Cam.on?Cam.st:M()?.st?.w,n=S.D.length;
@@ -98,8 +100,7 @@ function satz(){const st=Cam.on?Cam.st:M()?.st?.w,n=S.D.length;
 function weg(d){if(!d.r)return'<button data-act="ktKein">Weiß ich nicht</button>';
   const v=wie(S.foc),k='<button data-act="ktKein">Da steckt kein Pfeil</button>';if(!v)return k;const z=`<button data-act="ktDop"${v.nah?' class="vorn"':''}>Zweimal gezählt<small>wie Pfeil ${v.j+1}</small></button>`;return v.nah?z+k:k+z}
 function unten(){const f=S.foc,d=f!=null&&f!=='neu'?S.D[f]:null;
-  if(f!=null)return`${d?.r?`<div class="kt-a">${Einwerfen.alts(d.r).map(q=>`<button data-act="ktFeld" data-n="${q.n}" data-m="${q.m}">${name(q)}</button>`).join('')}</div>`:''}<p class="soft">${d?.r?'Oder tippe':'Tippe'} das Feld auf der Scheibe an.</p>
-    ${d?`<div class="kt-2">${weg(d)}</div>`:''}`;
+  if(f!=null)return`${d?.r?`<div class="kt-a">${Einwerfen.alts(d.r).map(q=>`<button data-act="ktFeld" data-n="${q.n}" data-m="${q.m}">${name(q)}</button>`).join('')}</div>`:''}${d?`<div class="kt-2">${weg(d)}</div>`:''}`;
   if(S.schritt==='ziehen')return`<button class="btn-acc kt-ok" data-act="ktZogen">Gezogen, weiter</button><p class="soft">Die Kamera merkt es auch selbst.</p>`;
   const mehr=S.D.length<3?'<button data-act="ktFehlt">Pfeil fehlt?</button>':'';
   if(S.D.length>3)return'';
@@ -109,8 +110,8 @@ function werfen(){const D=S.schritt==='ziehen'?S.alt:S.D,h=hilfe();
     <div class="kt-n" aria-hidden="true">${[...Array(N)].map((_,i)=>`<i class="${i<S.nr-1?'ja':i===S.nr-1?'da':''}"></i>`).join('')}</div>
     <div class="kt-s${D.length>3?' viel':''}" style="--n:${Math.max(3,D.length)}">${[...Array(Math.max(3,D.length)).keys()].map(i=>{const q=D[i],v=q&&(q.w||q.r);return`<button data-act="ktWahl" data-i="${i}" class="${S.foc===i?'on ':''}${q?.w?'neu ':''}${v&&!v.m?'dn':''}" ${q&&S.schritt!=='ziehen'?'':'disabled'} aria-label="Pfeil ${i+1}${q?`: ${v?name(v):'nicht erkannt'}, antippen zum Ändern`:''}"><b>${v?name(v):q?'?':'·'}</b><small>${q?q.w?q.r?'war '+name(q.r):'von dir':q.r?'gelesen':'nicht erkannt':'Pfeil '+(i+1)}</small></button>`}).join('')}</div>
     ${h?`<section class="kt-hilfe" role="alert"><div><b>${esc(h.t)}</b><span>${esc(h.u)}</span></div>${h.akt?`<button data-act="${h.akt[0]}"${h.akt[2]?` data-c="${h.akt[2]}"`:''}>${esc(h.akt[1])}</button>`:''}</section>`:`<p class="kt-f" role="status">${satz()}</p>`}
-    ${h||S.foc!=null||S.schritt==='ziehen'?'':D.length>3?'<p class="kt-tipp">Tippe oben den an, der zu viel ist.</p>':S.K.length?`<p class="kt-tipp">${name(S.K.at(-1).r)} zählt nicht.<button data-act="ktZurueck">Zurückholen</button></p>`:S.schritt==='pruefen'?'<p class="kt-tipp">Falsch gelesen? Tippe oben den Pfeil an.</p>':''}
-    <div class="kt-b${S.foc!=null?' wahl':''}"><svg id="ktB" viewBox="-226 -226 452 452" role="img" aria-label="Dartscheibe${S.foc!=null?', tippe das Feld an':''}">${boardSvg(boardTheme())}${D.map(punkt).join('')}</svg></div>
+    <div class="kt-tipp">${h||S.schritt==='ziehen'?'':S.foc!=null?`<p>${S.D[S.foc]?.r?'Oder tippe':'Tippe'} das Feld auf der Scheibe an.</p>`:D.length>3?'<p>Tippe oben den an, der zu viel ist.</p>':S.K.length?`<p>${name(S.K.at(-1).r)} zählt nicht.</p><button data-act="ktZurueck">Zurückholen</button>`:S.schritt==='pruefen'?'<p>Falsch gelesen? Tippe oben den Pfeil an.</p>':''}</div>
+    <div class="kt-b${S.foc!=null?' wahl':''}"><svg id="ktB" viewBox="-226 -226 452 452" role="img" aria-label="Dartscheibe${S.foc!=null?', tippe das Feld an':''}">${boardSvg(boardTheme())}${stellen(D).map(punkt).join('')}</svg></div>
     <div class="kt-u">${unten()}</div></div>`}
 // Was mit den Bildern passiert, in einem Satz und ohne Versprechen: Besser wird die Erkennung erst nach dem nächsten Training
 function bilder(){const wo=fern()?'Kamera-Handy':'Handy';
@@ -146,6 +147,8 @@ const _cg=ACT.clGo;if(_cg)ACT.clGo=function(){if(S.will&&camOn()){closeModal();r
 const _t=vTrain;vTrain=function(){return _t.apply(this,arguments).replace('<div class="grid2">',()=>`<button class="kt-ein" data-act="kiTraining"><b>KI trainieren</b><small>Hilf der Kamera, deine Pfeile besser zu lesen. Zählt für nichts.</small></button><div class="grid2">`)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on()&&Cam.lost&&!Cam.stream)Cam.revive()});
 document.addEventListener('click',e=>{const s=e.target.closest?.('#ktB');if(!s||!on()||S.foc==null)return;const r=s.getBoundingClientRect(),h=hitAt((e.clientX-r.left)/r.width*452-226,226-(e.clientY-r.top)/r.height*452);feld(h)});
+// Nach jedem Tipp tauschen die Knöpfe den Platz: Der zweite Tipp eines Doppeltipps darf nicht „Aufhören“, „Stimmt alles“ oder „Gezogen, weiter“ treffen
+let tippZeit=0;document.addEventListener('click',e=>{const b=e.target.closest?.('.kt-w [data-act]');if(!b)return;const n=Date.now(),d=n-tippZeit;tippZeit=n;if(d<400&&/^kt(Ende|Ok|Zogen|Durch|Dop|Kein)$/.test(b.dataset.act)){e.stopImmediatePropagation();e.preventDefault()}},true);
 Object.assign(ACT,{
   kiTraining:()=>{S={phase:'start'};go('kitraining')},
   ktLos:el=>{const z=el.dataset.id;if(camOn())return los(z);S={phase:'start',will:z};ACT.camera()},
