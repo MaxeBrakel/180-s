@@ -25,7 +25,7 @@ const da=()=>view==='bull'&&!!st();
 const API={dart(d){setz(d,true)},blind(){if(ichWerfe())toast('Pfeil gesehen, aber nicht genau erkannt. Tippe die Stelle auf der Scheibe an.',4000)},pull(){}};
 const ichWerfe=()=>{const b=da()&&st(),i=b&&!b.aus&&ich(b);return i&&!bot(i)?i:null};
 function setz(d,cam){if(!ichWerfe())return;const b=st();if(cam&&mein&&!mein.cam)return;   // schon von Hand gesetzt: derselbe Pfeil
-  mein={k:schl(b)+ich(b),d:wurf(d),cam};sfx(mein.d.weg?'miss':'hit');clearTimeout(uhr);if(cam)uhr=setTimeout(passt,4500);mal()}
+  mein={k:schl(b)+ich(b),d:wurf(d),cam,bis:Date.now()+4500};sfx(mein.d.weg?'miss':'hit');clearTimeout(uhr);if(cam)uhr=setTimeout(passt,4500);mal()}
 function passt(){clearTimeout(uhr);const i=ichWerfe();if(!i||!mein||mein.k!==schl(st())+i)return;const d=mein.d;mein=null;
   if(L){L.b.w[i]=d;say(d.weg?'Daneben':Math.round(mm(d))+' Millimeter');lokal()}else OnBull.wurf(d);mal()}
 
@@ -46,7 +46,9 @@ startGame=function(mode,o,parts,tag){
   L={mode,o,parts,tag,b:neu(parts.map((_,i)=>String(i)))};mein=null;Cam.ready();go('bull');lokal()};
 const _go=go;
 go=function(v){if(L&&!['bull','camera'].includes(v)){L=null;clearTimeout(ausT);clearTimeout(botT)}clearTimeout(uhr);
-  if(v==='bull'&&!st())v=netz()?'bull':'home';const r=_go.call(this,v,...[].slice.call(arguments,1));if(v==='bull'&&view==='bull'){gez='';mal();if(L)lokal()}return r};
+  if(v==='bull'&&!st())v=netz()?'bull':'home';const r=_go.call(this,v,...[].slice.call(arguments,1));if(v==='bull'&&view==='bull'){gez='';mal();if(L)lokal();
+    // Neu gezeichnet, während ein Kamera-Pfeil wartet: Die Zeit läuft weiter, sonst käme der Nächste nie dran
+    if(mein?.cam)uhr=setTimeout(passt,Math.max(300,mein.bis-Date.now()))}return r};
 
 /* ---------- Ansicht ---------- */
 const html=()=>`<div class="bull" id="bull"><div class="bu-k"><span class="label" id="buR"></span><h1 id="buT" role="status"></h1><p id="buU"></p></div>

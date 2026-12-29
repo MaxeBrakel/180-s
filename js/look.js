@@ -47,7 +47,7 @@ const _modal=itemModal;
 itemModal=function(id){_modal(id);const i=item(id),p=me();
   const b=document.querySelector('#modal [data-act=equip]');if(b&&OPT.includes(i.t)&&p.eq[i.t]===id){b.disabled=false;b.textContent='Ablegen'}
   if(window.A3D&&['shirt','pants','shoes','head','acc','cel'].includes(i.t)){const pv=document.querySelector('#modal .pv');if(pv){pv.innerHTML='<canvas class="c3" style="width:100%;height:100%;display:block"></canvas>';
-    const m=A3D.mount(pv.firstChild,{av:i.t==='shirt'||i.t==='pants'?Trikot.ohne(p.av,['tr']):p.av,eq:i.t==='cel'?p.eq:{...p.eq,[i.t]:id},anim:i.t==='cel'?id:'idle',orbit:true,mode:'full',...(i.t==='cel'&&A3D_H?.rund?{buehne:JubelFarbe(id),eng:true,mode:'jubel'}:{})});if(i.t==='cel')window.celSchau=m;pv.insertAdjacentHTML('beforeend','<span class="hint3d" style="position:absolute;z-index:2;color:#fff">Zum Drehen wischen</span>')}}};
+    const m=A3D.mount(pv.firstChild,{av:i.t==='shirt'||i.t==='pants'?Trikot.ohne(p.av,['tr']):p.av,eq:i.t==='cel'?p.eq:{...p.eq,[i.t]:id},anim:i.t==='cel'?id:'idle',orbit:true,mode:'full',sanft:true,...(i.t==='cel'&&A3D_H?.rund?{buehne:JubelFarbe(id),eng:true,mode:'jubel'}:{})});if(i.t==='cel')window.celSchau=m;pv.insertAdjacentHTML('beforeend','<span class="hint3d" style="position:absolute;z-index:2;color:#fff">Zum Drehen wischen</span>')}}};
 
 /* Garderobe im Profil: alle Kategorien */
 const _vProfile=vProfile;
@@ -86,7 +86,7 @@ editorHtml=function(isNew){EDIT.av=norm(EDIT.av);
   <div class="col" style="gap:14px"><input id="eName" value="${esc(EDIT.name)}" maxlength="16" placeholder="Dein Spielername" autocomplete="off" aria-label="Spielername">
   <div id="edCtl">${controls(isNew)}</div><p id="eMsg" class="hot" role="status"></p>
   <button class="btn-acc${view==='onboard'?'':' mo-fuss'}" data-act="esave">${view==='onboard'?'Los geht’s':isNew?'Spieler erstellen':'Speichern'}</button></div></div>`};
-function mountEd(){const c=document.getElementById('edCv');if(c&&window.A3D&&!c.dataset.on){c.dataset.on=1;edLive=A3D.mount(c,{av:EDIT.av,eq:eqOf(),anim:'idle',orbit:true,mode:'full'})}}
+function mountEd(){const c=document.getElementById('edCv');if(c&&window.A3D&&!c.dataset.on){c.dataset.on=1;edLive=A3D.mount(c,{av:EDIT.av,eq:eqOf(),anim:'idle',orbit:true,mode:'full',sanft:true})}}
 const _ref=refreshEditor;
 refreshEditor=function(){edTab='body';_ref();requestAnimationFrame(mountEd)};
 function redraw(){const n=$('eName')?.value;if(n!=null)EDIT.name=n;const c=document.getElementById('edCtl');if(c)c.innerHTML=controls(!EDIT.id);edLive?.update(EDIT.av,eqOf())}
