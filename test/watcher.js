@@ -152,9 +152,11 @@ feed(hand,1);feed(d4,8);ok(darts.length===nd+1,'nächster Pfeil nach dem Rest z�
   ok(a==='sZsZ'&&/sZ$/.test(b)&&!/v/.test(b),`Pfeil steckt: vor jeder Zahl gemeldet (${a}, nach viel Arm ${b})`);ok(/^sv/.test(c)&&!/Z/.test(c),`Pfeil fällt heraus: als verworfen gemeldet (${c})`)}
 // 25) Ein Pfeil wird ohne Bewegung erst nach und nach sichtbar, weil Licht oder Schärfe sich noch ändern: nicht halb sichtbar falsch lesen, sondern einmal und richtig
 {const lauf=(bild,k,n,vor)=>{let t=1e6;const L=[],w=new V.Watcher(cal,{state(){},dart(q){const h=V.hitAt(q.x,q.y);L.push('SDT'[h.m-1]+h.n)},takeout(){L.push('GEZOGEN')},blind(){L.push('UNKLAR')}});for(let i=0;i<vor+k+60;i++){const im=bild(Math.max(0,Math.min(1,(i-vor)/k)),i);w.feed(rgba(im,n),null,t+=80)}return L.join(' ')},misch=(A,B,q)=>A.map((v,i)=>v+(B[i]-v)*q);
-  let gut=0,m=0;for(const vor of[18,22,30])for(const k of[8,15,25]){m++;const q=lauf(x=>misch(base,d1,x),k,6,vor);if(q==='T20')gut++;else console.log('     ',vor,k,q)}
-  // Einer darf danebengehen: Fällt die regelmäßige Nachkontrolle mitten in das Einblenden, liest sie zu früh. Das war schon immer so
-  ok(gut>=m-1,`Pfeil wird langsam sichtbar: ${gut} von ${m} zählen einmal und richtig`);
+  // Auch die regelmäßige Nachkontrolle darf ihn nicht halb lesen, egal wann sie kommt, auch neben einem steckenden Pfeil
+  const bei=(o,X,Y)=>{const d=o.slice(),x=cx+X*S,y=cy-Y*S;line(d,x,y,x+42,y+49,1,[240,240,240]);line(d,x+42,y+49,x+62,y+74,5,[40,180,230]);return d},eins=bei(base,-70,-30);
+  let gut=0,m=0;for(const[X,Y,z]of[[0,130,'S20'],[-20,60,'S5'],[20,50,'S1']])for(const vor of[16,25,33])for(const k of[6,15,25]){m++;const q=lauf(x=>misch(base,bei(base,X,Y),x),k,6,vor);if(q===z)gut++;else console.log('     ',z,vor,k,q)}
+  for(const vor of[40,47,55]){m++;const q=lauf((x,i)=>i<8?base:misch(eins,bei(eins,20,50),x),15,6,vor);if(q==='S8 S1')gut++;else console.log('     neben S8',vor,q)}
+  ok(gut===m,`Pfeil wird langsam sichtbar: ${gut} von ${m} zählen einmal und richtig`);
 // 26) Ohne neuen Pfeil: Licht wird langsam heller oder dunkler. Mit leerer Scheibe und mit steckendem Pfeil zählt nichts dazu
   let erf=0;m=0;for(const n of[6,14])for(const k of[8,25,60])for(const[g,f]of[[.6,1],[1,.6]])for(const st of[0,1]){m++;const hell=(o,x)=>o.map(v=>v*(g+(f-g)*x));   // nie heller als das Bild selbst: Was im Weiß untergeht, kann keine Kamera sehen
     const q=lauf((x,i)=>hell(st&&i>=8?d1:base,x),k,n,26).split(' ').filter(Boolean);if(q.length!==st){erf++;console.log('     ',n,k,f,st,q.join(' '))}}

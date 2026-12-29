@@ -668,7 +668,7 @@ class Stab{
 class Watcher{
   constructor(cal,cb){this.cal=cal;this.cb=cb;this.merk(false);this.reset()}
   reset(){this.lichtSt=null;this.rauL=[];this.liR=null;this.liT=0;this.pfP=[];this.voll=false;this.frei=0;this.empty=this.refI=this.prev=this.prevR=null;this.nz=null;this.moveN=0;this.quiet=0;this.tips=[];this.darts=0;this.seen=0;this.pull=false;this.big=0;
-    this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0;this.refO=this.known=this.cand=this.klar=null;this.ad=[];this.neu=this.odd=0;this.wait=this.alt=false;this.frag=null;this.pa=this.prQ=this.ruhG=null;this.evT=0;this.dRuh=0;this.lb=null;this.lg=[];this.lauT=0;this.lbW=false;this.rdN=0;this.warm=3;this.anT=0;this.stH=0;this.stW=false;this.lbV=null}
+    this.stab=new Stab(this.cal);this.softE=this.softR=false;this.mvT=0;this.lostT=-1e9;this.lostN=0;this.hist=[];this.sz=0;this.peak=0;this.rest=0;this.restN=0;this.vb=0;this.handT=this.handL=0;this.refO=this.known=this.cand=this.klar=null;this.ad=[];this.neu=this.odd=0;this.wait=this.alt=false;this.frag=null;this.pa=this.prQ=this.ruhG=null;this.evT=0;this.dRuh=0;this.lb=null;this.lg=[];this.lq=[];this.lauT=0;this.wird=false;this.wirdN=0;this.lbW=false;this.rdN=0;this.warm=3;this.anT=0;this.stH=0;this.stW=false;this.lbV=null}
   note(k,x){this.info={...x,k,disp:+this.stab.disp.toFixed(2),darts:this.darts};(this.cb.note||Watcher.note)?.(this.info,this)}
   // Mittelwert der ruhigen Bilder im Scheibenbereich (halbiert Sensorrauschen, dünne Spitzen heben sich besser ab). fr: Bilder oder Ausschnitte (box), d: volles letztes Bild.
   // Nur Bilder, die dem letzten gleichen: ein Pfeil, der ohne erkannte Bewegung dazukam, darf nicht halb eingeblendet werden
@@ -744,7 +744,8 @@ class Watcher{
   // Laufende Kontrolle auf schwache Änderungen: Ein schwarzer Pfeil auf schwarzem Feld löst bei wenig Licht keine Bewegung aus. Darum das Mittel der letzten drei ruhigen Bilder mit dem Mittel der ruhigen
   // Bilder davor vergleichen: Gemittelt rauscht es viel weniger, die Schwelle darf niedriger sein. Gesucht ist ein zusammenhängender Fleck in Pfeilgröße, verstreute Punkte zählen nicht.
   // Liefert den Fleck in Anteilen einer Pfeilgröße, 0: nichts. alle: Jedes der letzten Bilder muss ihn zeigen, sonst mischt das Mittel vorher und nachher
-  // fest: Der Fleck darf in diesen Bildern nicht mehr wachsen. Ein halb sichtbarer Pfeil (Licht oder Schärfe ändern sich noch) würde falsch gelesen und danach noch einmal gezählt
+  // fest: Der Fleck darf nicht mehr wachsen. Ein halb sichtbarer Pfeil (Licht oder Schärfe ändern sich noch) würde falsch gelesen und danach noch einmal gezählt. Geschaut wird auf die letzten acht
+  // Bilder: Ein Einschlag ist erst nicht und dann ganz da, zwei halbe Bilder heißen, er wird noch (wird). So lange lernt auch das Mittel davor nichts dazu
   fleck(G,B,alle=true,fest=false){const S=this.stab,{GX,GY,GG}=S,n=GX.length,k=G.length;if(!k||!B||B.S!==S||B.n<3)return 0;
     if(S.nx==null){let i=1;while(i<n&&GY[i]===GY[0])i++;S.nx=i}const nx=S.nx,ny=n/nx|0,z=(GX[1]-GX[0])*S.f,pf=this.cal.area*.0125/(z*z),df=new Float32Array(n);
     for(let i=0;i<n;i++){let t=0;for(const g of G)t+=g[i];df[i]=t/k-B.m[i]}
@@ -753,11 +754,13 @@ class Watcher{
     for(let i=0;i<n;i++)if(v[i]===1){const q=[i];v[i]=2;for(let h=0;h<q.length;h++){const x=q[h]%nx,y=q[h]/nx|0;for(let e=-1;e<=1;e++)for(let c=-1;c<=1;c++){const u=x+c,w=y+e,j=w*nx+u;if(u>=0&&w>=0&&u<nx&&w<ny&&v[j]===1){v[j]=2;q.push(j)}}}if(!b||q.length>b.length)b=q}
     if(!b||b.length<4)return 0;
     if(fest){let t=0;for(const x of v)if(x)t++;if(t>b.length*2)return 0}   // überall etwas anders: Licht oder Schärfe, kein Pfeil
-    let t0=0,t1=0;if(alle)for(const g of G){let t=0,m=0;for(const i of b){const w=df[i]>md?1:-1;t+=w*(g[i]-B.m[i]-md);m+=w*(df[i]-md)}if(t<m*.6)return 0;if(g===G[0])t0=t;t1=t}
-    return fest&&t0<t1*.85?0:b.length/pf}
+    if(alle)for(const g of G){let t=0,m=0;for(const i of b){const w=df[i]>md?1:-1;t+=w*(g[i]-B.m[i]-md);m+=w*(df[i]-md)}if(t<m*.6)return 0}
+    if(fest){const H=this.lq.map(g=>{let t=0;for(const i of b)t+=(df[i]>md?1:-1)*(g[i]-B.m[i]-md);return t}),M=H[H.length-1],h=H.filter(t=>t>M*.25&&t<M*.85).length;
+      if(h>1&&++this.wirdN<60){this.wird=true;return 0}}
+    return b.length/pf}
   // Ruhiges Bild merken: erst in die letzten drei, was dort herausfällt, kommt in den langsamen Mittelwert davor
-  lauer(s){const S=this.stab,L=this.lg;if(!this.lb||this.lb.S!==S)this.lb={S,n:0,m:new Float32Array(s.length)};L.push(s);
-    if(L.length>3){const o=L.shift(),B=this.lb,a=1/Math.min(8,++B.n);for(let i=0;i<o.length;i++)B.m[i]+=(o[i]-B.m[i])*a}}
+  lauer(s){const S=this.stab,L=this.lg;if(!this.lb||this.lb.S!==S)this.lb={S,n:0,m:new Float32Array(s.length)};L.push(s);if(this.lq.push(s)>8)this.lq.shift();
+    if(L.length>3){const o=L.shift(),B=this.lb;if(this.wird)return;const a=1/Math.min(8,++B.n);for(let i=0;i<o.length;i++)B.m[i]+=(o[i]-B.m[i])*a}}
   // Rauschen im Mittel der letzten Messungen: einzelne Bilder liegen auch im Dunkeln mal niedrig
   messLicht(d,box){this.rauL=[...(this.rauL||[]),this.liR||0].slice(-7);const r=[...this.rauL].sort((a,b)=>a-b)[this.rauL.length>>1];this.lichtSt=Vision.licht(this.cal,d,this.lichtSt,r,box)||this.lichtSt}
   // „Pfeil steckt“ gemeldet, aber es kommt keine Zahl (nicht lesbar, Abpraller, gezogen): das ebenfalls melden, damit die Anzeige nicht weiter wartet
@@ -792,7 +795,7 @@ class Watcher{
       const q=mv/unruh,a=this.pa=this.pa||{t:now,r:q,mx:0,vor:now-this.evT,d:this.dRuh,ok:true,g:[],r0:this.ruhG};a.e=now;a.mx=Math.max(a.mx,q);if(!S.ok)a.ok=false;if(a.g.length<8)a.g.push(s);
       // Hängt die Unruhe lange, ändert sich aber nur wenig (Flackern, Rauschen, Nachschwingen): nicht ewig warten
       this.mvT=this.mvT||now;
-      if(!(S.ok&&now-this.mvT>(mv<n*.012?1200:3000)&&mv<n*.03)){if(!this.anT||this.quiet>3)this.anT=now;if(this.lbW?this.lbV&&(this.quiet||!this.lb):this.lb){const v=this.lbW?this.lbV:this.lb;this.lbV={...v,m:v.m.slice()};this.lb={...v,m:v.m.slice()}}this.quiet=0;this.frei=0;this.hist=[];this.lg=[];this.lbW=true;this.rdN=0;this.moveN++;this.cb.state('move');return}
+      if(!(S.ok&&now-this.mvT>(mv<n*.012?1200:3000)&&mv<n*.03)){if(!this.anT||this.quiet>3)this.anT=now;if(this.lbW?this.lbV&&(this.quiet||!this.lb):this.lb){const v=this.lbW?this.lbV:this.lb;this.lbV={...v,m:v.m.slice()};this.lb={...v,m:v.m.slice()}}this.quiet=0;this.frei=0;this.hist=[];this.lg=[];this.lq=[];this.lbW=true;this.rdN=0;this.moveN++;this.cb.state('move');return}
     }else this.mvT=0;
     this.nz=this.nz*.9+mad*.1;this.moveN=0;
     if(S.ok&&!this.pa){this.dRuh=S.disp;this.ruhG=s}
@@ -808,13 +811,15 @@ class Watcher{
     // Zwischen zwei Auswertungen: Ist ohne Bewegung ein Fleck dazugekommen, sofort auswerten statt bis zur nächsten Runde zu warten. Nur mit den Bildern, die ihn schon zeigen
     if(this.empty){this.lauer(s);if(this.quiet===1&&this.lbW&&this.lg.length>1&&!this.pull&&!this.alt&&this.handT-this.stH<250){const f=this.fleck(this.lg,this.lb);if(f>.15&&f<4){this.stW=true;this.cb.steckt?.()}}
       if(this.quiet>1)this.stH=this.handT;   // Arm im Bild zählt nur für diesen Wurf, sonst bliebe das Zeichen nach ein paar Würfen aus
-      if(this.quiet>3&&!this.pull&&!this.big&&!this.alt&&this.lg.length>2&&now-this.lauT>600){const f=this.fleck(this.lg,this.lb,true,true);if(f>.08&&f<4){this.lauT=this.anT=now;this.lbW=true;this.rdN=0;this.quiet=3;this.hist=this.hist.slice(-3);this.note('lauer',{f:+f.toFixed(2)})}}}
+      const w=this.wird;this.wird=false;if(this.quiet>2&&!this.lbW&&!this.pull&&!this.big&&!this.alt&&this.lg.length>2&&(w||now-this.lauT>600)){const f=this.fleck(this.lg,this.lb,true,true);if(!this.wird){if(!w)this.wirdN=0;if(f>.08&&f<4&&this.quiet>3&&now-this.lauT>600){this.lauT=this.anT=now;this.lbW=true;this.rdN=0;this.quiet=3;this.hist=this.hist.slice(-3);this.note('lauer',{f:+f.toFixed(2)})}}
+      // Er wird noch: auch die regelmäßige Nachkontrolle wartet so lange
+      else if(this.quiet===3)return}}
     if(++this.quiet!==4){
       if(this.empty&&this.warm<3&&this.quiet>6&&!this.darts&&!this.pull&&!this.lbW){this.warm=Watcher.geuebt?3:this.warm+1;if(this.warm===3)Watcher.geuebt=true;else return this.ueben()}
       // Erst fragen, wenn auch neben den Ringen kein neuer Pfeil steckt (rand schaut bei 6 und 9 nach)
       if(this.quiet===10&&this.prQ){const[a,b]=this.prQ;this.prQ=null;if(a===this.darts&&b===this.ad.length&&!this.cand&&!this.pull)this.cb.prall?.()}
       if(this.empty&&!this.pull&&!this.big&&!this.alt&&(this.quiet%16===6||this.quiet%16===9)&&(this.rdN<6||this.cand||this.rdN%8<2||(this.rdN++,false))){this.rdN++;this.rand(d,full)}if(this.quiet>(this.pull||this.big?9:this.darts?22:40)){this.quiet=0;this.hist=[]}return}
-    this.wert=true;if(this.lbW){this.lb=null;this.lg=[];this.lbW=false}const fr=this.hist;this.hist=[];if(full)d=full();if(S.disp<.15&&this.empty)d=this.avg(fr,d,full?S.box():null);this.evD=S.disp;let A=this.aligned(d);
+    this.wert=true;if(this.lbW){this.lb=null;this.lg=[];this.lq=[];this.lbW=false}const fr=this.hist;this.hist=[];if(full)d=full();if(S.disp<.15&&this.empty)d=this.avg(fr,d,full?S.box():null);this.evD=S.disp;let A=this.aligned(d);
     const pa=this.pa;this.pa=null;
     if(!this.empty){if(!A.raw){this.rebase(d);A={c:d,raw:true}}
       // Beim Übernehmen stecken noch Pfeile: nicht als leere Scheibe nehmen, sondern warten, bis sie gezogen sind (sure: der Spieler sagt, sie ist leer)
@@ -2076,7 +2081,7 @@ const Cam={on:false,stream:null,cal:null,w:null,st:'init',pts:null,
   // Ein neuer hielte steckende Pfeile im schlechten Fall für die leere Scheibe und zählte sie beim Ziehen noch einmal. a: {w,t,k} vom Ausfall, k: welche Aufnahme es war
   fort(neu,a,k=Leer.key(),n=G?.turn.length){const w=a?.w;if(!w||!neu||w===neu||!w.empty||Date.now()-a.t>300000||w.cal.w!==neu.cal.w||w.cal.h!==neu.cal.h)return neu;
     if(Vision.ref.some(([x,y])=>{const p=Vision.map(w.cal.H,x,y),q=Vision.map(neu.cal.H,x,y);return Math.hypot(p[0]-q[0],p[1]-q[1])>8}))return neu;   // Handy steht jetzt anders
-    w.cb=neu.cb;w.sure=neu.sure;w.prev=w.prevR=null;w.hist=[];w.quiet=w.mvT=w.handT=w.handA=w.stH=w.handL=w.big=0;w.handG=false;w.lb=w.lbV=null;w.lg=[];w.pa=w.prQ=w.ruhG=null;
+    w.cb=neu.cb;w.sure=neu.sure;w.prev=w.prevR=null;w.hist=[];w.quiet=w.mvT=w.handT=w.handA=w.stH=w.handL=w.big=0;w.handG=false;w.lb=w.lbV=null;w.lg=[];w.lq=[];w.wird=false;w.wirdN=0;w.pa=w.prQ=w.ruhG=null;
     if(a.k!==k){w.clear();w.refI=w.empty;w.softR=w.softE;w.ad=[];w.wait=w.voll=false;w.neu=0;w.alt=!n}return w},   // n: Pfeile, die für den Nächsten schon eingetragen sind
   stop(){this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.on=false;this.w=null;this.wasOn=false;this.lost=null;this.lock?.release?.().catch(()=>{});drawPill();if(view==='camera')drawCam()},
   loop(g=this.gen){
