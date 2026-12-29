@@ -7,11 +7,12 @@ Die Datenbank läuft bei Supabase. Hier liegt ihr kompletter Bauplan, ohne Spiel
 | `migrations/` | Alle Schritte in der Reihenfolge, in der sie eingespielt wurden: Tabellen, Funktionen, Zugriffsrechte, Shop, Erfolge, Aufgaben |
 | `nachbau.sh` | Baut alles in einem leeren, lokalen Postgres neu auf und vergleicht das Ergebnis mit `abdruck.txt` |
 | `fingerabdruck.sql` | Die Abfrage für den Vergleich. Sie liest nur |
-| `abdruck.txt` | Abdruck des Live-Servers vom 27.12.2026 |
+| `abdruck.txt` | Abdruck des Live-Servers vom 29.12.2026 |
 | `bonus.sql` | Fertig, aber **noch nicht eingespielt** |
-| `haertung.sql` | Eingespielt, bis auf Block 5 und 13. Die Datei erklärt jeden Block und wie man ihn zurücknimmt |
+| `haertung.sql` | Eingespielt, bis auf Block 5. Block 13 ist durch `spiele_sperre.sql` ersetzt. Die Datei erklärt jeden Block und wie man ihn zurücknimmt |
+| `spiele_sperre_test.sql` | Prüft im Nachbau, dass ein fremdes Konto keine Spiele liest: `supabase/nachbau.sh spiele_sperre_test.sql` |
 | `vor_haertung.sql` | Alte Fassungen der Funktionen, zum Zurücknehmen |
-| `seed.sql`, `wardrobe.sql`, `jubel_neu.sql`, `sammelbox.sql`, `checkin_auskunft.sql` | Einzelne Teile, alle auch in `migrations/` enthalten |
+| `seed.sql`, `wardrobe.sql`, `jubel_neu.sql`, `sammelbox.sql`, `checkin_auskunft.sql`, `karneval.sql`, `spiele_sperre.sql` | Einzelne Teile, alle auch in `migrations/` enthalten |
 | `proposals/` | Alte Vorschläge, nicht einspielen |
 
 ## Etwas ändern
@@ -20,7 +21,7 @@ Die Datenbank läuft bei Supabase. Hier liegt ihr kompletter Bauplan, ohne Spiel
 2. Mit `supabase/nachbau.sh` prüfen.
 3. Am Live-Server einspielen, `fingerabdruck.sql` dort ausführen und `abdruck.txt` anpassen.
 
-Nie etwas direkt am Server ändern, ohne es hier einzutragen. Genau so fehlte eine Korrektur, nachgetragen als `20261225142303_xp_name_nachtrag.sql`.
+Nie etwas direkt am Server ändern, ohne es hier einzutragen. Genau so fehlte eine Korrektur, nachgetragen als `20261225142303_xp_name_nachtrag.sql`. Ebenso die 13 Artikel vom Karneval: direkt eingespielt, nachgetragen als `20261227213000_karneval.sql`. Die Nummer ist geschätzt, in der Liste der Migrationen am Server steht dieser Schritt nicht.
 
 ## Neu aufbauen
 
