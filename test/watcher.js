@@ -161,4 +161,9 @@ feed(hand,1);feed(d4,8);ok(darts.length===nd+1,'nächster Pfeil nach dem Rest z�
   let erf=0;m=0;for(const n of[6,14])for(const k of[8,25,60])for(const[g,f]of[[.6,1],[1,.6]])for(const st of[0,1]){m++;const hell=(o,x)=>o.map(v=>v*(g+(f-g)*x));   // nie heller als das Bild selbst: Was im Weiß untergeht, kann keine Kamera sehen
     const q=lauf((x,i)=>hell(st&&i>=8?d1:base,x),k,n,26).split(' ').filter(Boolean);if(q.length!==st){erf++;console.log('     ',n,k,f,st,q.join(' '))}}
   ok(erf===0,`Licht wird langsam heller oder dunkler: ${erf} von ${m} mit erfundener Meldung`)}
+// 27) Gelernte Pfeilgröße: Nach Pfeilen, die über den Rand hinausragen und darum klein zu sehen sind, zählt ein normaler Pfeil weiter einmal. Zwei auf einmal bleiben zwei
+{const pf=(o,X,Y,w,l=76)=>{const a=cx+X*S,b=cy-Y*S,p=r=>[a+Math.cos(w)*r,b+Math.sin(w)*r];line(o,a,b,...p(48),1,[240,240,240]);line(o,...p(48),...p(l),7,[205,60,160]);return o},leer=()=>base.slice(),
+  klein=[pf(leer(),-166,0,3.14),pf(leer(),-166,-3,3.1)],lauf=(bilder,k)=>{let t=1e6;const L=[],w=new V.Watcher(cal,{state(){},dart(q){const h=V.hitAt(q.x,q.y);L.push('SDT'[h.m-1]+h.n)},takeout(){},blind(){L.push('UNKLAR')}});const s=(im,n)=>{for(let i=0;i<n;i++)w.feed(rgba(im,6),null,t+=140)};s(base,10);return bilder.map(im=>{L.length=0;s(hand,1);s(im,k);const r=L.join(' ');s(hand,1);s(base,12);return r})};
+  const q=lauf([...klein,d1,d1,pf(leer(),40,60,-.4)],30);ok(q.slice(2).join('|')==='T20|T20|S18',`normaler Pfeil nach kleinen zählt einmal (${q.join(' | ')})`);
+  const z=lauf([...klein,pf(pf(leer(),-70,-52,.6),60,60,.9),pf(pf(leer(),-7,103,.75),7,103,.75)],30).slice(2).map(x=>x.split(' ').sort().join(' '));ok(z[0]==='S16 S18'&&z[1]==='T20 T20',`zwei Pfeile auf einmal bleiben zwei (${z.join(' | ')})`)}
 console.log(fails?fails+' Fehler':'alles ok');process.exit(fails?1:0);
