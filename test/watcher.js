@@ -194,6 +194,13 @@ feed(hand,1);feed(d4,8);ok(darts.length===nd+1,'n채chster Pfeil nach dem Rest z�
       const leer=krumm(base,20,11);lauf(leer,6);w.empty=w.refI=rgba(base,2);w.softE=w.softR=true;lauf(leer,wart);lauf(krumm(pfeil(x,y,c,...q),20,11),48);if(!L.length){still++;console.log('     still:',cn,wn,wart,feld(x,y))}else if(L[0]===feld(x,y))gut++}
     if(gut<vorher[cn+' '+wn][i]){schlechter++;console.log('     ',cn,wn,wart,gut,'statt',vorher[cn+' '+wn][i])}});
   seed=merk;ok(!still&&!schlechter,`D체nne Pfeile neben einem unpassenden Leerbild: ${m-still} von ${m} gemeldet, ${schlechter} von 18 Gruppen schlechter gelesen als vorher`)}
+// 35) Ein Pfeil kam mit aufs Leerbild und wird danach gezogen. Kann der Farbvergleich der Felder nichts dazu sagen (echte F채lle), entscheidet das Bild von vor der Aufnahme: gezogen, kein neuer Wurf.
+// Gegenprobe: Ein neuer Pfeil genau dort, wo eben einer steckte, z채hlt
+{const merk=seed,X=cx+18*S,Y=cy-55*S,o=base.slice();line(o,X,Y,X+42,Y+42,1,[0,0,0]);const einer=o.map((v,i)=>base[i]+Math.max(-24,Math.min(24,v-base[i]))*(i%3===2?-2.5:2.5)),beide=d1.map((v,i)=>v+einer[i]-base[i]),hell=f=>x=>x.map(v=>v*f),hand=base.map((v,i)=>{const x=(i/3|0)%W,y=i/3/W|0;return x>W*.4&&x<W*.6&&y>H*.3?[60,50,45][i%3]:v});
+  const lauf=(folge,stumm)=>{seed=7;let t=1e6;const L=[],w=new V.Watcher(cal,{state(){},dart(q){L.push('-DT'[V.hitAt(q.x,q.y).m-1]+V.hitAt(q.x,q.y).n)},takeout(){L.push('gezogen')},blind(){L.push('UNKLAR')}}),s=(im,k)=>{for(let i=0;i<k;i++)w.feed(rgba(im,4),null,t+=77)},{gone,off}=V.Vision;
+    if(stumm){V.Vision.gone=()=>9;V.Vision.off=()=>false}s(base,12);for(const f of folge){L.push('/');s(hand,2);s(f,45)}V.Vision.gone=gone;V.Vision.off=off;return L.join(' ').split('/').slice(1).map(q=>q.trim())};
+  for(const f of[1,.93]){const g=hell(f),a=lauf([d1,beide,einer,g(base)],true);ok(a[2]==='gezogen'&&a[3]==='gezogen',`Zuletzt gezogener Pfeil, Licht ${f*100} %: kein neuer Wurf (${a.join(' / ')})`)}
+  const b=lauf([d1,base,d1,base,einer]);ok(b[0]==='T20'&&b[1]==='gezogen'&&b[2]==='T20'&&b[3]==='gezogen'&&/\d|UNKLAR/.test(b[4]),`Neuer Pfeil an derselben Stelle z채hlt weiter (${b.join(' / ')})`);seed=merk}
 // 29) Licht geht an (Karls F채lle): Dunkel gelernt, eine Hand steht davor, Licht an. Die Ausrichtung folgte der Hand, das Netz wanderte mit, das Spiel stand. Und: Dunkel gelernt, Pfeil steckt, Licht an. Das galt als gezogen, und beim echten Ziehen z채hlte ein erfundener Pfeil
 {const dk=o=>o.map(v=>v*.25),wurf=(b,x,y,a=1,dx=60,dy=70)=>{const o=b.slice(),X=cx+x*S,Y=cy-y*S;line(o,X,Y,X+dx,Y+dy,1,[240,240,240]);line(o,X+dx,Y+dy,X+dx+20,Y+dy+25,5,[40,180,230]);return o.map((v,k)=>b[k]+(v-b[k])*a)};
   const hand=b=>b.map((v,i)=>{const x=(i/3|0)%W,y=i/3/W|0;return x>W*.1&&x<W*.9&&y<H*.98?v*.05+[57,47.5,43][i%3]:v});
