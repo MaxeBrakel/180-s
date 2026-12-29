@@ -137,17 +137,23 @@ html body #app #play.fein #letzte .btn-sm{flex:none;min-height:44px;padding:0 16
   html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps:not(.sets) .pl>:is(svg,img,img.av3){width:34px;height:34px}
 }
 /* Hochkant teilen sich letzte Aufnahme und Finish-Zeile einen Platz, der Rest geht an die Scheibe */
-@media (orientation:portrait) and (min-height:601px){
+@media (orientation:portrait){
   html body #app #play.fein.zeilefrei[data-mode="x01"] #hint{display:none}
   html body #app #play.fein[data-mode="x01"]:not(.korr) #letzte{display:none!important}
 }
 /* Letzte Aufnahme und Hinweiszeile teilen sich hochkant den Platz: gleich hoch, sonst springt die Scheibe */
 @media (min-width:700px) and (min-height:560px) and (orientation:portrait){html body #app #play.fein[data-mode="x01"]{--tafel:16vh}html body #app #play.fein[data-mode="x01"] #letzte{height:52px}html body #app #play.fein[data-mode="x01"] #scores[data-n="2"] .ps.now .sc{font-size:min(66cqw,19vh)}html body #app #play.fein #scores[data-n="2"] .ps{min-height:0}html body #app #play.fein[data-mode="x01"] #turn button{min-height:92px}}
 /* Wenig Höhe: kleine Handys und Handy quer behalten den Platz für die Scheibe */
-@media (max-height:600px){html body #app #play.fein[data-mode="x01"] #letzte#letzte{display:none!important}
+@media (max-height:600px) and (orientation:landscape){html body #app #play.fein[data-mode="x01"] #letzte#letzte{display:none!important}}
+@media (max-height:600px){
   html body #app #play.fein[data-mode="x01"] #hint:not(.setup){height:34px;padding-block:0;font-size:14px}html body #app #play.fein #hint.wm:not(.fern) small{display:block}
   html body #app #play.fein #turn button[data-ziel]::after{display:none}}
+/* Kleinste Handys hochkant: Auch hier steht die letzte Aufnahme an der Stelle der Hinweiszeile. Beide 40 hoch, sonst springt die Scheibe. Die 6 Punkte dafür geben die Knöpfe unten ab, die Scheibe bleibt so groß wie zuvor */
+@media (max-height:600px) and (orientation:portrait){html body #app #play.fein[data-mode="x01"]:not(:has(#pad)) .ctl button{min-height:50px}html body #app #play.fein[data-mode="x01"] :is(#hint:not(.setup),#letzte){height:40px;min-height:40px}html body #app #play.fein #letzte :is(.zp,.btn-sm){min-height:40px;height:40px}html body #app #play.fein #letzte#letzte .btn-sm{width:70px;padding:0 4px}
+  html body #app #play.fein[data-mode="x01"]:has(#camAlarm) #letzte#letzte{display:none!important}}
 @media (prefers-reduced-motion:reduce){html body #app #play.fein #scores{transition:none!important}}
+/* Auf schmalen Handys wechselt die breite Karte sofort: Während sie wuchs, sprang ein langer Name zwischen „Chri...“ und „Christopher“ */
+@media (max-width:374px){html body #app #play.fein #scores[data-n="2"]{transition:none}}
 
 /* ---------- iPad quer mit Kamera: Tafel groß, Scheibe als Kontrollbild, ein Tipp macht sie groß ---------- */
 #brettGross{display:none}

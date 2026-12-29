@@ -98,13 +98,13 @@ throwDart=function(d,src){
   if(src==='cam'&&letztes&&letztes.t>=t)merke();
   if(!fahre(g,n,src,t)&&!vorher)leeren(true)};
 /* ---------- Korrektur: wird aus 85 eine 100, gibt es Ansage, Zoom und Jubel nachträglich ---------- */
-const stand=()=>{if(!G||G.over!==null)return null;const j=judge();return{sum:j.bust?0:j.sum,win:!!j.win&&!window.SiegFrage?.offen(),bust:!!j.bust}};   // Ein Sieg, nach dem noch gefragt wird, ist noch keiner
+const stand=()=>{if(!G||G.over!==null)return null;const j=judge();return{sum:j.bust?0:j.sum,win:!!j.win,bust:!!j.bust}};
 // Ring an die Stelle im richtigen Feld, die der Kamera am nächsten liegt, der Finger tippt ja nur ungefähr
 function ort(a,b){if(!a||!b.m||!Number.isFinite(a.x)||!Number.isFinite(a.y))return;let k=null;
   for(let x=-30;x<=30;x++)for(let y=-30;y<=30;y++){const e=Math.hypot(x,y);if(e>30||k&&e>=k.e)continue;const h=hitAt(a.x+x,a.y+y);if(h.n===b.n&&h.m===b.m)k={e,x:a.x+x,y:a.y+y}}
   if(k){b.x=k.x;b.y=k.y}}
 function nach(v){
-  if(!v||!G||G.over!==null)return;const j=judge();if(!j.done)return;if(window.SiegFrage?.offen())return SiegFrage.ton();
+  if(!v||!G||G.over!==null)return;const j=judge();if(!j.done)return;
   if(j.bust){if(!v.bust)say('Überworfen');return}
   const sieg=j.win&&!v.win;if(!sieg&&j.sum===v.sum)return;
   say(sieg?`Game shot! ${cur().name}`:j.sum===180?'Hundert-achtzig!':j.sum?String(j.sum):'No score');
@@ -119,9 +119,9 @@ function zoom(j,seit,quelle){
 function fahre(g,n,src,t){
   const netz=src==='net'&&G?.online&&gast&&gast.von===OnBild.wer()&&gast.s===OnBild.stand();
   if(SET.nah===false||src!=='cam'&&!netz||!G||G!==g||G.mode!=='x01'||G.turn.length<=n)return false;
-  const j=judge();if(!j.done||j.bust||window.SiegFrage?.offen()||!(j.win||j.sum>=100))return false;
+  const j=judge();if(!j.done||j.bust||!(j.win||j.sum>=100))return false;
   return zoom(j,netz?t-400:Cam.stream?t-50:t,netz?()=>gast:undefined)}
-const _undo=undo;undo=function(){aus();vorher=null;reihe=[];sperr=Date.now()+400;return _undo.apply(this,arguments)};
+const _undo=undo;undo=function(){aus();vorher=null;reihe=[];sperr=Date.now()+900;return _undo.apply(this,arguments)};
 const _go=go;go=function(v){if(v!=='game'&&v!=='summary'){aus();vorher=null;reihe=[]}return _go.apply(this,arguments)};
 /* ---------- Online: eigene Scheibe zeigen, fremde ansehen ---------- */
 let sendT=0;
@@ -141,5 +141,5 @@ settingsModal=function(){_set.apply(this,arguments);const l=document.querySelect
   l.insertAdjacentHTML('beforeend',z('nah',SET.nah!==false,'Wiederholung','Bei Finish und ab 100 Punkten zeigt die App deine drei Pfeile noch einmal ganz nah')+
     z('onBild',!!SET.onBild,'Meine Scheibe online zeigen','Dein Gegner sieht nach jedem Pfeil ein Foto deiner Scheibe. Nur der Bereich um die Scheibe, nichts wird gespeichert.'))};
 ACT.nahAn=el=>{const k=el.dataset.k;SET[k]=k==='nah'?SET.nah===false:!SET[k];saveS();if($('onBildS'))go('online');else settingsModal()};
-window.Nah={neu,fremd,senden:f=>{const b=bild(640,.68);if(b)f({k:'brett',...b})},stand,nach,laeuft:()=>!!vorher,get bild(){return letztes}};
+window.Nah={neu,fremd,senden:f=>{const b=bild(640,.68);if(b)f({k:'brett',...b})},stand,nach,laeuft:()=>!!vorher,aus:()=>{aus();vorher=null;reihe=[]},get bild(){return letztes}};
 })();
