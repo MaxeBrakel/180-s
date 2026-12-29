@@ -32,12 +32,18 @@ let f=0,n=0;const eq=(a,b,t)=>{const g=JSON.stringify(a)===JSON.stringify(b);g?n
   eq([(await stand(p)).over,await konto(p)===k0],[null,true],'gebucht ist noch nichts');
   // Ohne die Szene mit der goldenen Zahl: Auf einem langsamen Rechner käme die Schrift sonst erst ganz am Ende
   await p.evaluate(()=>{window.__z=window.ZAHLEN;window.ZAHLEN=null});const cdp=await p.context().newCDPSession(p),rand=async t=>cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:t,topMax:t,bottom:t?34:0,bottomMax:t?34:0}});
-  for(const[w,h,t,r=0]of[[320,568,'320'],[360,640,'360'],[393,852,'393'],[393,852,'393-insel',59],[844,390,'quer'],[1180,820,'ipad'],[820,1180,'ipadhoch']]){await p.setViewportSize({width:w,height:h});await rand(r);await los({legs:2},120,1);await cam(p,20,3);await cam(p,20,1);await cam(p,20,2,.5);await jubelAn(p);await bis(p,()=>!!document.querySelector('#cheer .cap')&&!!$('sgJ'),9000);await warte(p,700);await bild(p,t+'-oben');
-    const m=await p.evaluate(r=>{const b=$('sgJ')?.getBoundingClientRect(),c=document.querySelector('#cheer .cap');if(!b||!c)return'fehlt';
-      // Nur die Schrift zählt, nicht der leere Rand der Zeile
-      const g=document.createRange();g.selectNodeContents(c.firstChild);const z=g.getBoundingClientRect(),fs=parseFloat(getComputedStyle(c).fontSize),mi=(z.top+z.bottom)/2,o=mi-fs*.42,u=mi+fs*.42;
-      const f=c.querySelector('small')?.getBoundingClientRect(),trifft=(l,t,r,q)=>b.right>l&&b.left<r&&b.bottom>t&&b.top<q;
-      return{zahl:trifft(z.left,o,z.right,u),name:!!f&&trifft(f.left,f.top,f.right,f.bottom),gross:b.height>=44&&b.width>=100,drin:b.left>=0&&b.top>=r&&b.right<=innerWidth&&b.bottom<=innerHeight,frei:document.elementFromPoint((b.left+b.right)/2,(b.top+b.bottom)/2)?.id}},r);
+  await p.evaluate(()=>Promise.all([...document.fonts].map(f=>f.load().catch(()=>{}))));
+  for(const[w,h,t,r=0]of[[320,568,'320'],[360,640,'360'],[393,852,'393'],[393,852,'393-insel',59],[844,390,'quer'],[1180,820,'ipad'],[820,1180,'ipadhoch']]){await p.setViewportSize({width:w,height:h});await rand(r);await los({legs:2},120,1);
+    // Gemessen wird in der Seite, sobald Knopf und Schrift zusammen da sind, und zwar an der fertigen Schrift. Auf einem langsamen Rechner steht die Seite beim ersten Jubel
+    // sekundenlang, während die Bühne entsteht. Eine feste Wartezeit von außen kam dann erst nach dem Jubel dran, und die Schrift war schon wieder weg
+    await p.evaluate(r=>{const da=()=>({Knopf:$('sgJ'),Zahl:document.querySelector('#cheer .cap'),Name:document.querySelector('#cheer .cap small')}),t0=performance.now(),weg=[];let war='';
+      window.__oben=new Promise(fertig=>{const o=new MutationObserver(()=>{const d=da(),l=Object.keys(d).filter(k=>!d[k]).join(' und ')||'nichts';if(l!==war){war=l;weg.push(Math.round(performance.now()-t0)+' ms: es fehlt '+l)}
+        if(l!=='nichts')return;o.disconnect();clearTimeout(u);const b=d.Knopf.getBoundingClientRect(),c=d.Zahl;for(const a of c.getAnimations()){a.pause();a.currentTime=700}
+        // Nur die Schrift zählt, nicht der leere Rand der Zeile
+        const g=document.createRange();g.selectNodeContents(c.firstChild);const z=g.getBoundingClientRect(),fs=parseFloat(getComputedStyle(c).fontSize),mi=(z.top+z.bottom)/2,f=d.Name.getBoundingClientRect(),trifft=(l,t,r,q)=>b.right>l&&b.left<r&&b.bottom>t&&b.top<q;
+        const m={zahl:trifft(z.left,mi-fs*.42,z.right,mi+fs*.42),name:trifft(f.left,f.top,f.right,f.bottom),gross:b.height>=44&&b.width>=100,drin:b.left>=0&&b.top>=r&&b.right<=innerWidth&&b.bottom<=innerHeight,frei:document.elementFromPoint((b.left+b.right)/2,(b.top+b.bottom)/2)?.id};
+        for(const a of c.getAnimations())a.play();fertig(m)}),u=setTimeout(()=>{o.disconnect();fertig('nie alles zusammen da: '+(weg.join(', ')||'es kam gar kein Jubel'))},12000);o.observe(document.body,{childList:true,subtree:true})})},r);
+    await cam(p,20,3);await cam(p,20,1);await cam(p,20,2,.5);const m=await p.evaluate(()=>__oben);if(BILD){await warte(p,700);await bild(p,t+'-oben')}
     eq(m,{zahl:false,name:false,gross:true,drin:true,frei:'sgJ'},`oben bei ${w} x ${h}${r?' mit Kamerainsel':''}: Knopf berührt weder Zahl noch Namen`);
     await jubelAus(p);await warte(p,150);await bild(p,t+'-unten');
     eq(await p.evaluate(()=>{const e=$('sgN'),b=e?.getBoundingClientRect(),w=$('bNext').getBoundingClientRect();return e&&{passt:e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1,hoch:Math.abs(b.height-w.height)<2&&b.height>=44,drin:b.left>=0&&b.right<=innerWidth+.5&&b.bottom<=innerHeight+.5,neben:b.right<=w.left+.5,weg:!$('bMiss').getClientRects().length}}),{passt:true,hoch:true,drin:true,neben:true,weg:true},`unten bei ${w} x ${h}: Knopf statt „Daneben“`)}
@@ -47,8 +53,12 @@ let f=0,n=0;const eq=(a,b,t)=>{const g=JSON.stringify(a)===JSON.stringify(b);g?n
 
   console.log('3) Gezogen: gebucht wird drei Sekunden nach dem Jubel');await los({},40);const k1=await konto(p);await cam(p,20,2,.5);await jubelAn(p);await ziehen(p);await warte(p,300);
   eq([await stand(p),await konto(p)===k1,await knopf(p)],[{turn:'D20',legs:[0,0],over:null},true,'oben'],'im Jubel gezogen: noch nichts gebucht');
-  await jubelAus(p);const t0=Date.now();eq(await knopf(p),'unten','nach dem Jubel steht der Knopf unten');await warte(p,1800);eq((await stand(p)).over,null,'zwei Sekunden später noch offen');await vorbei(p);const dt=Date.now()-t0;eq(dt>2400&&dt<4600||dt,true,'nach etwa drei Sekunden gebucht');
+  // In der Seite gemessen: vom Ende des Jubels bis zum Buchen. Von außen kam die Uhr je nach Rechner bis zu gut einer halben Sekunde zu spät in Gang
+  const frist=(p,steht)=>p.evaluate(steht=>{window.__fr=new Promise(r=>{let e=0;new MutationObserver((l,o)=>{if($('cheer')||$('nah'))return;o.disconnect();e=performance.now();const i=setInterval(()=>{if(G.over!==null){clearInterval(i);r(Math.round(performance.now()-e))}},10)}).observe(document.body,{childList:true});
+    if(steht){const t=performance.now();while(performance.now()-t<steht);jubelAus()}})},steht);
+  await frist(p,0);await jubelAus(p);eq(await knopf(p),'unten','nach dem Jubel steht der Knopf unten');await warte(p,1800);eq((await stand(p)).over,null,'zwei Sekunden später noch offen');await vorbei(p);const dt=await p.evaluate(()=>__fr);eq(dt>=2990&&dt<4600||dt,true,'volle drei Sekunden Zeit, dann gebucht: '+dt+' ms');
   eq([(await stand(p)).over,await feier(p),await knopf(p),await konto(p)!==k1],[0,[1,1],null,true],'Sieg gebucht, Jubel genau einmal, Knopf weg');
+  await los({},40);await cam(p,20,2,.5);await jubelAn(p);await ziehen(p);await warte(p,300);await frist(p,900);await vorbei(p);const ds=await p.evaluate(()=>__fr);eq(ds>=2990&&ds<4600||ds,true,'die Seite hängt am Ende des Jubels: trotzdem volle drei Sekunden, '+ds+' ms');
   await los({},40);await cam(p,20,2,.5);await jubelAn(p);await jubelAus(p);await warte(p,4500);eq([(await stand(p)).over,await knopf(p)],[null,'unten'],'nicht gezogen: der Knopf bleibt, nichts wird gebucht');await ziehen(p);await warte(p,1500);eq((await stand(p)).over,null,'dann gezogen: noch drei Sekunden Zeit');await vorbei(p);eq((await stand(p)).over,0,'danach gebucht');
 
   console.log('4) „Stimmt nicht?“ nimmt alles zurück');
@@ -90,7 +100,9 @@ let f=0,n=0;const eq=(a,b,t)=>{const g=JSON.stringify(a)===JSON.stringify(b);g?n
   for(const legs of[1,2]){await los({legs},40);const k0=await konto(p);await cam(p,20,2,.5);await nachwurf();await warte(p,300);const s0=await stand(p);eq([s0.turn,s0.legs,s0.over,await konto(p)===k0],['D20',[0,0],null,true],`${legs} Leg: Pfeil direkt nach dem Sieg verändert nichts`);
     if(legs===1){await ziehen(p);eq(await vorbei(p),true,'und der Sieg wird danach gebucht')}else{await warte(p,3200);await nachwurf();await warte(p,400);const s1=await stand(p);eq([s1.legs,s1.turn,await p.evaluate(()=>cur().name)],[[1,0],'19','Tom'],'später geworfen: Leg gebucht, der Pfeil zählt für Tom')}}
   const auf=async()=>{await p.reload();await p.waitForFunction(()=>typeof G!=='undefined'&&window.SiegFrage);await warte(p,300);if(await p.locator('[data-act=resume]').count())await p.click('[data-act=resume]');await p.waitForFunction(()=>view==='game');await warte(p,400)};
-  await los({},40);const k2=await konto(p);await cam(p,20,2,.5);await jubelAn(p);await auf();eq([await knopf(p),await p.locator('#cheer').count(),await konto(p)===k2],['unten',0,true],'im Jubel geschlossen: Knopf da, kein neuer Jubel, nichts gebucht');await warte(p,4000);eq((await stand(p)).over,null,'nicht gezogen: es wartet');
+  // Ab dem zehnten Match merkt sich der Coach beim Neuladen einen Ausgangswert (js/coach.js, f0). Mit dem Buchen hat das nichts zu tun
+  const ohneCoach=k=>{const l=JSON.parse(k);delete l[2].coach;return JSON.stringify(l)};
+  await los({},40);const k2=await konto(p);await cam(p,20,2,.5);await jubelAn(p);await auf();eq([await knopf(p),await p.locator('#cheer').count(),ohneCoach(await konto(p))===ohneCoach(k2)],['unten',0,true],'im Jubel geschlossen: Knopf da, kein neuer Jubel, nichts gebucht');await warte(p,4000);eq((await stand(p)).over,null,'nicht gezogen: es wartet');
   await ziehen(p);await auf();eq([(await stand(p)).over,await knopf(p)],[null,'unten'],'gezogen und geschlossen: noch drei Sekunden Zeit');await vorbei(p);eq([(await stand(p)).over,await konto(p)!==k2],[0,true],'dann einmal gebucht');
   await los({legs:2},40);await cam(p,20,2,.5);await warte(p,500);eq([await knopf(p),await tafel(p)],['unten',1],'erstes von zwei Legs auf einem Gerät: Knopf da');await ziehen(p);eq([(await stand(p)).legs,await knopf(p)],[[1,0],null],'dort bucht das Ziehen sofort, sonst ginge der nächste Pfeil verloren');
   await los({legs:2},40);await cam(p,20,2,.5);await nein(p);await p.evaluate(()=>throwDart({n:20,m:1},'tap'));await warte(p,300);eq([await stand(p),await tafel(p)],[{turn:'20',legs:[0,0],over:null},0],'zurückgenommen: kein Leg');
