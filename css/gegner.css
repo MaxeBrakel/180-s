@@ -1,0 +1,51 @@
+/* Scheibe des Gegners live (js/gegner.js) */
+#ggLive{container-type:inline-size;position:relative;margin:0;flex:none;width:min(100%,64svh);aspect-ratio:1;justify-self:center;border-radius:var(--b-r-btn);overflow:hidden;background:var(--b-night)}
+@media (orientation:portrait){#play #pRight.live #ggLive{width:min(100cqw,100cqh)}}
+/* Handy quer: Sonst liegen die gesperrten Knöpfe über den drei Pfeilen */
+@media (orientation:landscape) and (max-height:500px){#play.ggruhe .ctl{display:none}}
+/* Hochkant, der andere wirft: Die gesperrten Knöpfe machen dem Bild Platz */
+@media (orientation:portrait){#play.ggruhe{box-sizing:border-box;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}#play.ggruhe .ctl{display:none}}
+@media (orientation:landscape) and (min-height:560px){#ggLive{width:min(100%,calc(100svh - 90px))}}
+/* Solange noch keine frischen Bilder da sind, läuft das Video unsichtbar mit und nimmt keinen Platz weg */
+#pRight:not(.live) #ggLive{position:absolute;width:2px;opacity:.01;pointer-events:none}
+#play #pRight.live :is(#board,#gegner),#play #pRight.ggaus #gegner{display:none!important}
+#play #pRight.ggaus.fremd:not(.live) #board{display:block!important}
+#ggLive .gg-b{position:absolute;inset:0;transform-origin:0 0;transition:transform .7s cubic-bezier(.5,0,.1,1)}
+#ggLive video{display:block;width:100%;height:100%;object-fit:cover}
+#ggLive.nah{box-shadow:inset 0 0 0 4px var(--k-gelb)}
+#ggLive.nah::after{content:"";position:absolute;inset:0;border:4px solid var(--k-gelb);border-radius:inherit;pointer-events:none}
+#ggLive .gg-l{position:absolute;left:10px;top:10px;display:flex;align-items:center;gap:7px;padding:5px 11px 6px;border-radius:99px;background:var(--b-red);color:#fff;font:700 14px/1.1 var(--f-body)}
+#ggLive .gg-l::before,#ggAn i,#ggKam::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+#gegner figcaption{display:none}
+#ggName{margin:0;flex:none;max-width:100%;box-sizing:border-box;padding-top:6px;font:700 15px/20px var(--f-body);color:#fff;text-align:center;justify-self:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (orientation:portrait){#play #pRight.ggname.live #ggLive,#play #pRight.ggname.fremd #gegner{width:min(100cqw,calc(100cqh - 26px))}}
+@media (orientation:landscape) and (min-height:560px){#play #pRight.ggname :is(#ggLive,#gegner){width:min(100%,64svh,calc(100svh - 124px))}}
+/* Wenig Platz: Wer wirft, steht schon in der Zeile darüber */
+@media (max-height:500px){#ggName{display:none}}
+@container (max-height:290px){#ggName{display:none}#play #pRight.ggname.live #ggLive,#play #pRight.ggname.fremd #gegner{width:min(100cqw,100cqh)}}
+#ggLive .gg-z{position:absolute;right:10px;top:10px;max-width:calc(100% - 92px);box-sizing:border-box;padding:5px 11px 6px;border-radius:12px;background:var(--k-gelb);color:var(--k-tinte);font:400 clamp(17px,2.6svh,28px)/1.15 var(--f-disp);text-align:right}
+#ggLive .gg-z:empty{display:none}
+#gegner{container-type:inline-size}
+@container (max-width:345px){#ggLive .gg-l{left:5px;top:5px;padding:4px 9px 5px;gap:5px;font-size:13px}}
+/* Kleines Bild: Das Schild läge auf dem Double-Ring */
+@container (max-width:290px){#ggLive .gg-l{font-size:0;gap:0;padding:8px}#ggLive .gg-z{max-width:calc(100% - 52px);font-size:16px}}
+/* Anzeige am eigenen Handy: steht links in der Zeile mit dem Raum, weit weg vom Kameraknopf oben rechts */
+.gg-leiste{display:flex;align-items:flex-end;gap:8px;min-height:40px}.gg-leiste>#onBar{flex:1;min-width:0}
+@media (max-width:360px),(max-height:500px){.gg-leiste:has(button:not([hidden])){margin-bottom:2px}.gg-leiste>#ggAn,.gg-leiste>#ggSeh{margin-top:0}}
+/* 44 px zum Tippen, die Zeile wird davon nicht höher und die Scheibe nicht kleiner */
+#ggAn,#ggSeh{flex:none;margin-top:-4px;position:relative;z-index:21;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;border-radius:var(--b-r-btn);background:var(--b-surface);color:#fff;font:700 14px/1.1 var(--f-body);white-space:nowrap}
+#ggAn[hidden],#ggSeh[hidden]{display:none}
+/* Am Handy hochkant füllt das Kameraschild die ganze Zeile darüber: 8 px Abstand nach oben und unten. Die Zeile ist immer gleich hoch, mit und ohne Knopf */
+@media (orientation:portrait) and (min-width:361px) and (max-width:699px){.gg-leiste{min-height:44px}#ggAn,#ggSeh{margin-top:0}}
+#leerFrage{margin-top:var(--gg-u,0)}
+#ggAn.an,#ggKam.an{background:var(--b-red);color:#fff}
+#ggAn.an i{animation:ggPuls .9s ease-in-out infinite alternate}
+#ggKam{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:99px;font:700 14px/1.1 var(--f-body);color:#fff}
+@keyframes ggPuls{to{opacity:.3}}
+@media (prefers-reduced-motion:reduce){#ggLive .gg-b{transition:none}#ggAn.an i{animation:none}}
+.gg-klein{margin:0 0 16px;font-size:15px;line-height:1.4}
+/* Hinweis im Warteraum: leise, Anwerfen bleibt der wichtigste Knopf */
+.gg-tipp{display:flex;align-items:center;gap:8px;padding-top:12px;border-top:1px solid var(--b-wire)}
+.gg-tipp .grow{min-width:0}.gg-tipp b,.gg-tipp small{display:block}.gg-tipp small{margin-top:2px;font-size:14px}
+#app .gg-tipp button{flex:none;min-width:44px;min-height:44px;padding:0 14px;border:1px solid var(--b-wire);border-radius:var(--b-r-btn);background:none;color:#fff;font:700 15px/1.1 var(--f-body)}
+#app .gg-tipp .gg-x{padding:0;border-color:transparent;font-size:24px}
