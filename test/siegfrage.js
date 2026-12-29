@@ -47,8 +47,12 @@ let f=0,n=0;const eq=(a,b,t)=>{const g=JSON.stringify(a)===JSON.stringify(b);g?n
 
   console.log('3) Gezogen: gebucht wird drei Sekunden nach dem Jubel');await los({},40);const k1=await konto(p);await cam(p,20,2,.5);await jubelAn(p);await ziehen(p);await warte(p,300);
   eq([await stand(p),await konto(p)===k1,await knopf(p)],[{turn:'D20',legs:[0,0],over:null},true,'oben'],'im Jubel gezogen: noch nichts gebucht');
-  await jubelAus(p);const t0=Date.now();eq(await knopf(p),'unten','nach dem Jubel steht der Knopf unten');await warte(p,1800);eq((await stand(p)).over,null,'zwei Sekunden später noch offen');await vorbei(p);const dt=Date.now()-t0;eq(dt>2400&&dt<4600||dt,true,'nach etwa drei Sekunden gebucht');
+  // In der Seite gemessen: vom Ende des Jubels bis zum Buchen. Von außen kam die Uhr je nach Rechner bis zu gut einer halben Sekunde zu spät in Gang
+  const frist=(p,steht)=>p.evaluate(steht=>{window.__fr=new Promise(r=>{let e=0;new MutationObserver((l,o)=>{if($('cheer')||$('nah'))return;o.disconnect();e=performance.now();const i=setInterval(()=>{if(G.over!==null){clearInterval(i);r(Math.round(performance.now()-e))}},10)}).observe(document.body,{childList:true});
+    if(steht){const t=performance.now();while(performance.now()-t<steht);jubelAus()}})},steht);
+  await frist(p,0);await jubelAus(p);eq(await knopf(p),'unten','nach dem Jubel steht der Knopf unten');await warte(p,1800);eq((await stand(p)).over,null,'zwei Sekunden später noch offen');await vorbei(p);const dt=await p.evaluate(()=>__fr);eq(dt>=2990&&dt<4600||dt,true,'volle drei Sekunden Zeit, dann gebucht: '+dt+' ms');
   eq([(await stand(p)).over,await feier(p),await knopf(p),await konto(p)!==k1],[0,[1,1],null,true],'Sieg gebucht, Jubel genau einmal, Knopf weg');
+  await los({},40);await cam(p,20,2,.5);await jubelAn(p);await ziehen(p);await warte(p,300);await frist(p,900);await vorbei(p);const ds=await p.evaluate(()=>__fr);eq(ds>=2990&&ds<4600||ds,true,'die Seite hängt am Ende des Jubels: trotzdem volle drei Sekunden, '+ds+' ms');
   await los({},40);await cam(p,20,2,.5);await jubelAn(p);await jubelAus(p);await warte(p,4500);eq([(await stand(p)).over,await knopf(p)],[null,'unten'],'nicht gezogen: der Knopf bleibt, nichts wird gebucht');await ziehen(p);await warte(p,1500);eq((await stand(p)).over,null,'dann gezogen: noch drei Sekunden Zeit');await vorbei(p);eq((await stand(p)).over,0,'danach gebucht');
 
   console.log('4) „Stimmt nicht?“ nimmt alles zurück');
