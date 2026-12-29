@@ -143,5 +143,5 @@ Object.assign(ACT,{
   ktZogen:()=>{if(on()&&S.schritt==='ziehen'){steckt=0;weiter();draw()}},
   ktEnde:()=>{if(on()){if(S.D?.length||S.K?.length)fertig(false);schluss()}},
   ktFertig:()=>go('train')});
-window.KiTraining={html,on:()=>da()?API:null,laeuft:on,gelesen:r=>{neu=r;return r.id},letzt:()=>neu,rest:()=>{if(da()||!steckt)return false;steckt=0;return true},lage:()=>on()?S.schritt:null,state:()=>S};
+window.KiTraining={html,on:()=>da()?API:null,laeuft:on,gelesen:r=>{neu=r;return r.id},letzt:()=>neu,rest:()=>{if(da()||!steckt)return false;steckt=0;return true},lage:()=>on()?S.schritt:null,dunkel:()=>on()&&S.ziel==='dunkel',state:()=>S};
 })();
