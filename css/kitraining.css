@@ -18,7 +18,7 @@
 .kt-w header{display:flex;justify-content:space-between;align-items:center;gap:12px}.kt-w header div{display:grid;gap:2px;min-width:0}
 .kt-w header small{font:600 16px/1.2 var(--f-body);color:var(--k-mint)}.kt-w header b{font:400 28px/1 var(--f-disp)}#app .kt-w header button{flex:none;min-height:48px;border-radius:14px}
 .kt-n{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.kt-n i{height:7px;border-radius:7px;background:var(--b-surface)}.kt-n .ja{background:var(--k-mint)}.kt-n .da{background:#fff}
-.kt-s{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kt-s{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:8px}
 #app .kt-s button{display:grid;align-content:center;justify-items:center;gap:4px;min-height:clamp(64px,13svh,104px);padding:4px 2px;border:3px solid transparent;border-radius:16px;background:var(--b-surface);color:#fff;opacity:1;text-transform:none;letter-spacing:0}
 .kt-s b{font:400 clamp(38px,8svh,64px)/.95 var(--f-disp)}.kt-s .dn b{font-size:26px}.kt-s small{font:600 15px/1.1 var(--f-body);color:var(--b-sisal-2)}
 #app .kt-s .neu{background:var(--k-mint);color:var(--k-tinte)}.kt-s .neu small{color:var(--bt2)}#app .kt-s .on{border-color:var(--k-gelb)}
@@ -52,3 +52,8 @@
 .kt-k{position:sticky;bottom:calc(var(--nav) + var(--safe-b));z-index:2;margin-inline:-4px;padding:10px 4px;background:var(--b-night);display:grid;gap:8px}.kt-k{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}#app .kt-k button{min-height:68px}
 /* Handy quer: Zahlen links, alles andere rechts, sonst verdecken die Knöpfe die Zahlen */
 @media (orientation:landscape) and (max-height:520px){#app .kt-e{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start;align-items:start;gap:8px 14px}.kt-e>*{grid-column:2}.kt-e>.kt-dank{grid-column:1;grid-row:1/span 6;padding:12px 14px}.kt-e .kt-z2 div{padding:8px 10px}.kt-e .kt-z2 span{font-size:15px}.kt-e .kt-k{padding:6px 4px}.kt-e .kt-k button{padding-inline:8px}}
+/* Mehr als drei gelesen: schmalere Felder. Zweimal gezählt: der wahrscheinlichste Knopf steht vorn und fällt auf */
+#app .kt-s.viel{gap:6px}#app .kt-s.viel b{font-size:clamp(26px,calc(100vw/var(--n)/2.7),56px)}#app .kt-s.viel small{font-size:13px}
+.kt-2>button small{display:block;font:600 15px/1.2 var(--f-body);opacity:.85}#app .kt-2>.vorn{background:var(--k-gelb);color:var(--k-tinte);border-color:transparent}
+.kt-tipp button{min-height:44px;margin:-10px 0 -10px 8px;padding:0 12px}
+.kt-z2.vier{grid-auto-flow:row;grid-template-columns:1fr 1fr}

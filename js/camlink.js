@@ -71,7 +71,7 @@ function tuNow(){try{return G&&G.over===null&&human()?{g:G.t0+'|'+G.leg+'|'+G.lo
 let handNr=0;function handSchick(id,e){if(!M.room)return;(M.hand=M.hand||{})[id]={...e,r:++handNr,t:Date.now()};hb(true)}
 const handL=()=>{const l=[];for(const[id,e]of Object.entries(M.hand)){const alter=Date.now()-e.t;if(alter>120000)delete M.hand[id];else{const{t,...q}=e;l.push({id,...q,alter})}}return l};
 // KI trainieren: bestätigte Aufnahme. Die Bilder liegen am Kamera-Handy, dort heißen die Pfeile nach der Nummer ihrer Meldung. Wird wiederholt, bis es bestätigt ist
-function geprueft(o){if(!M.room)return;const ev=l=>l.map(r=>recOf.get(r)).filter(e=>e?.cid===M.cid).map(e=>e.seq);(M.gp=M.gp||{})[o.id]={...o,cid:M.cid,l:ev(o.l),kein:ev(o.kein),t:Date.now()};hb(true)}
+function geprueft(o){if(!M.room)return;const ev=l=>l.map(r=>recOf.get(r)).filter(e=>e?.cid===M.cid).map(e=>e.seq);(M.gp=M.gp||{})[o.id]={...o,cid:M.cid,l:ev(o.l),kein:ev(o.kein),dop:(o.dop||[]).map(([a,b,h])=>[ev([a])[0],ev([b])[0]??null,h]).filter(p=>p[0]!=null),t:Date.now()};hb(true)}
 const gpL=()=>{const l=[];for(const[id,e]of Object.entries(M.gp)){const w=Date.now()-e.t;if(w>120000)delete M.gp[id];else{const{t,...q}=e;l.push({...q,alter:e.alter+w})}}return l};
 function hb(force){if(!M.link)return;const g=gateNow(),want=!!($('clModal')||view==='camera'),tu=tuNow(),tk=(tu?tu.g+tu.l.join()+(tu.f||''):'')+(window.KiTraining?.on()?'|kt'+KiTraining.dunkel():'');
   if(!force&&g===M.gate&&tk===M.tk&&Date.now()-M.hbT<HB)return;M.gate=g;M.tk=tk;M.hbT=Date.now();
