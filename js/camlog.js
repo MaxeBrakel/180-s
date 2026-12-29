@@ -103,7 +103,7 @@ const _nt=Watcher.note;Watcher.note=function(i,w){try{if(i.k==='pfeil'||i.k==='u
 const _f2=Watcher.prototype.feed;Watcher.prototype.feed=function(){const ref=this.refI,mt=this.meldN||0,r=_f2.apply(this,arguments);
   try{if(!Cam.stream||this!==waechter())return r;const t=Date.now();
     // Die Kamera war weg (Ausfall, App im Hintergrund): Was sie beim ersten Blick danach neu sieht, kann schon die ganze Zeit stecken
-    if(this.fT&&t-this.fT>1500)this.weg=[this.fT,t];this.fT=t;
+    if(this.fT&&t-this.fT>800)this.weg=[this.fT,t];this.fT=t;
     // Zeiten für die Frage, ob ein Pfeil schon von Hand eingetragen ist (js/fehlt.js). blickT: Alles, was da steckte, kennt die Kamera, was sie danach meldet, kam später dazu.
     // einT: erste Bewegung seitdem. offen: Bewegungen dieser Aufnahme, nach denen sie nichts gemeldet hat, da könnte ein übersehener Pfeil dabei sein
     // ruckT: zuletzt hat sich etwas geregt, auch viel weniger als bei einem Wurf, oder das Handy stand nicht ganz still
