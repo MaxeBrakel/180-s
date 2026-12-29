@@ -247,7 +247,7 @@ function devUi(){if(!DEV)return;drawPill();
     :D.gate==='play'?'Deine Pfeile zählen.':D.gate==='bot'?'Der Gegner ist dran.':'Starte das Spiel am anderen Gerät.';
   const lg=$('clDLog'),nl=window.CamLog?.liste().length||window.CamLog?.fixes()||0;if(lg){lg.hidden=!nl;lg.textContent=`Spiel verschicken (${nl})`}
   run.dataset.z=z;const ic=$('clDZ');if(ic.dataset.z!==z){ic.dataset.z=z;ic.innerHTML=KamZ.Z[z].i}$('clDBig').textContent=KamZ.Z[z].wort;$('clDSub').textContent=sub;
-  $('clDDarts').innerHTML=[0,1,2].map(i=>{const d=devDarts()[i];return`<span class="${d?'has':window.Steckt?.feld()===i?'steckt':''}">${d?esc(d):'·'}</span>`}).join('')}
+  $('clDDarts').innerHTML=[0,1,2].map(i=>{const d=devDarts()[i];return`<span class="${d?'has':window.Steckt?.art(i)||''}">${d?esc(d):'·'}</span>`}).join('')}
 // Sperre: alles Antippen wird geschluckt, nur langes Drücken (1,5 s) entsperrt; nach 20 s ohne Bedienung sperrt sie sich wieder
 let holdT=0,holdA=0;
 function bindLock(){const l=$('clLock');if(!l||l.dataset.b)return;l.dataset.b=1;const ring=l.querySelector('.p');

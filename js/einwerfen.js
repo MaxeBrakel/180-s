@@ -55,7 +55,7 @@ function gameSheet(){
   if(!auf){el?.remove();return}
   const h=$('hint');if(h.querySelector('[data-act=okDart]')){h.querySelectorAll('button,.soft').forEach(x=>x.remove())}
   if(!el||el.dataset.k!==k){el?.remove();el=document.createElement('div');el.id='fixSheet';el.dataset.k=k;S.parentNode.append(el);
-    fixSheet(el,d,r=>{if(r.how==='ok')return ACT.okDart();throwDart({n:r.n,m:r.m,...(r.how==='alt'&&d.x!=null?{x:d.x,y:d.y}:{})},'tap')},{spiel:true,weg:G.online?null:()=>{snap();G.turn.splice(sel,1);sel=null;saveG();toast('Der Pfeil zählt nicht.',2200);updPlay()}})}
+    fixSheet(el,d,r=>{if(r.how==='ok')return ACT.okDart();throwDart({n:r.n,m:r.m,...(r.how==='alt'&&d.x!=null?{x:d.x,y:d.y}:{})},'tap')},{spiel:true,weg:G.online?null:()=>{snap();G.turn.splice(sel,1);sel=null;saveG();updPlay()}})}
   legeSheet()}
 function legeSheet(){const el=$('fixSheet'),S=$('scores'),W=$('turn');if(!el||!S||!W)return;const o=el.offsetParent?.getBoundingClientRect(),s=S.getBoundingClientRect(),w=W.getBoundingClientRect();if(!o)return;
   el.style.left=s.left-o.left+'px';el.style.width=s.width+'px';el.style.top=s.top-o.top+'px';el.style.height=Math.max(150,w.top-s.top-8)+'px'}

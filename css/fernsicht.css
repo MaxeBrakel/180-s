@@ -40,5 +40,9 @@ html body #app #play.fein #letzte .btn-sm{font:400 19px/1.05 var(--f-disp);lette
 /* ---------- Ein Pfeil steckt, die Zahl kommt gleich: Das nächste Feld leuchtet sofort (js/steckt.js) ---------- */
 html body #app #play #turn button.steckt,.cl-darts span.steckt{background:#fff!important;color:transparent!important;box-shadow:0 0 0 4px #fff,0 0 30px 6px rgba(255,255,255,.55)!important;opacity:1!important}
 html body #app #play #turn button.steckt::before,html body #app #play #turn button.steckt::after{opacity:0!important}
+/* Die Zahl braucht länger: ruhiger Rest */
+html body #app #play #turn button.steckt.ruhig,.cl-darts span.steckt.ruhig{background:#8fa2e6!important;box-shadow:0 0 0 3px #fff!important;animation:none}
 @media (prefers-reduced-motion:no-preference){html body #app #play #turn button.steckt,.cl-darts span.steckt{animation:steckt .16s ease-out}}
 @keyframes steckt{from{transform:scale(.94)}}
+html body #app #play #letzte :is(.zp,i).frisch{background:#fff;color:var(--k-tinte);border-color:#fff}
+#play #letzte :is(.zp,i){transition:background-color .3s,color .3s}
