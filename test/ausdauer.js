@@ -57,7 +57,8 @@ const NETZ=`(()=>{__netzNeu();const f=()=>({createClient:()=>({auth:{getSession:
   const nachBot=async()=>{if(!m.bot||m.over)return true;if(!await until(p,()=>G.over!==null||G.cur===0&&!G.turn.length&&!botTimer||G.cur===0,60000)){await melde('Bot hängt');return false}
     const s=await st();if(s.over!==null){m.over=1;return true}m.rem=s.rem.slice();m.legs=s.legs.slice();m.leg=s.legs[0]+s.legs[1];m.cur=0;return true};
   const ziel=()=>{const j=run(m.rem[m.cur],m.turn),f=j.rem,r=R();if(r<.75){if(f<=40&&f%2===0)return{n:f/2,m:2};if(f<=40)return{n:1,m:1};if(f<=60)return{n:f-40,m:1};return{n:[20,19,18][ri(3)],m:R()<.4?3:1}}return{n:1+ri(20),m:1+ri(3)}};
-  let rueck=0;
+  // Hat sich vorher ungeklärt etwas bewegt, zählt die App im Zweifel beide, aber nie still. Der Spieler nimmt den zweiten zurück
+  let rueck=0;const nimmZurueck=async()=>{const z=await p.evaluate(()=>[G.turn.length,G.turn.at(-1)?.src,$('toast').textContent]);if(z[0]===m.turn.length+1&&z[1]==='cam'&&/zweimal gezählt|Zu viel/.test(z[2])){rueck++;log('nimmt den doppelten zurück');await p.click('#bUndo');await sleep(400)}};
   const klick=async d=>{await until(p,()=>!document.getElementById('nah')&&!document.getElementById('cheer'),8000);const auf=p.locator('#fixSheet [data-fx=board]');if(await auf.count()){if(await p.locator('#legBild').count())await melde('Leg-Balken verdeckt die Korrektur');await auf.click()}if(!await until(p,()=>$('board')?.getBoundingClientRect().width>50,3000)){await melde('Scheibe zum Antippen fehlt');throw 0}const B=await p.locator('#board').boundingBox(),[x,y]=at(d.n,d.m);await p.mouse.click(B.x+B.width*(x+226)/452,B.y+B.height*(226-y)/452)};
   const frei=(d)=>{for(let i=0;i<30;i++){const q=at(d.n,d.m,(R()-.5)*10);if(brett.every(b=>Math.hypot(b[0]-q[0],b[1]-q[1])>14))return q}return at(d.n,d.m)};
   const steck=async d=>{const q=frei(d);await zeig([...brett,q])};
@@ -66,7 +67,7 @@ const NETZ=`(()=>{__netzNeu();const f=()=>({createClient:()=>({auth:{getSession:
     if(R()<.5){await sleep(900);if(await p.locator('#prallFrage').count()){falsch++;log('falsche Frage')}}m.turn.push(d);await sleep(250);const s=await st();if(s.turn[v]!==lab(d)&&s.turn.length===v+1){log(`Kamera las ${s.turn[v]} statt ${lab(d)}`);lese++;m.turn[v]=await p.evaluate(i=>({n:G.turn[i].n,m:G.turn[i].m}),v)}n++;return soll('nach dem Wurf')};
   let lese=0,knapp=0,prall=0,gefragt=0,falsch=0;
   const zieh=async(ms=9000)=>{log('zieht');const g=await p.evaluate(()=>G.log.length+'|'+G.leg);await zeig([]);return until(p,g=>G.over!==null||G.log.length+'|'+G.leg!==g,ms,g)};
-  const schild=async(was)=>{const ok=await until(p,()=>['gruen'].includes($('camPill').dataset.f)&&!document.querySelector('#camAlarm:not(.gut)'),12000);if(!ok)await melde('Kamera-Schild nach '+was+' nicht grün')};
+  const schild=async(was)=>{const ok=await until(p,()=>($('camPill').dataset.f==='gruen'||judge().done&&/ziehen/.test($('camPill').textContent))&&!document.querySelector('#camAlarm:not(.gut)'),12000);if(!ok)await melde('Kamera-Schild nach '+was+' nicht grün')};
   /* ---------- Zwischenfälle ---------- */
   const E={
     async korrektur(){if(!m.turn.length)return;const i=ri(m.turn.length),d={n:1+ri(20),m:1+ri(3)};log(`korrigiert Pfeil ${i+1} auf ${lab(d)}`);await p.click(`#turn [data-i="${i}"]`);await klick(d);m.turn[i]=d;m.turn.length=run(m.rem[m.cur],m.turn).u;return soll('nach Korrektur')},
@@ -77,14 +78,14 @@ const NETZ=`(()=>{__netzNeu();const f=()=>({createClient:()=>({auth:{getSession:
     async kameraWeg(){log('Kamera fällt aus');await k.evaluate(()=>Cam.stream.getVideoTracks()[0].dispatchEvent(new Event('ended')));if(!await until(p,()=>$('camPill').dataset.f==='rot'&&!!document.getElementById('camAlarm'),9000)){await melde('Ausfall wird nicht gemeldet');return false}
       const tipp=!run(m.rem[m.cur],m.turn).done&&R()<.5;if(tipp){const d=ziel();log(`trägt ${lab(d)} von Hand ein`);await klick(d);m.turn.push(d);brett=[...brett,frei(d)];await zeig(brett);if(!await soll('von Hand'))return false}
       log('startet die Kamera neu');await p.click('#camAlarm button[data-act]:not(.x)');if(!await until(k,()=>Cam.on,15000)){await melde('Kamera startet nicht');return false}
-      await sleep(1500);await schild('Neustart');return soll('nach dem Neustart')},
+      await sleep(1500);if(tipp)await nimmZurueck();await schild('Neustart');return soll('nach dem Neustart')},
     // Kamera weg, die Aufnahme wird von Hand zu Ende gebracht, der Nächste ist schon dran, erst dann läuft sie wieder
     async kameraLange(){if(m.bot||run(m.rem[m.cur],m.turn).done)return true;log('Kamera fällt länger aus');await k.evaluate(()=>Cam.stream.getVideoTracks()[0].dispatchEvent(new Event('ended')));if(!await until(p,()=>$('camPill').dataset.f==='rot'&&!!document.getElementById('camAlarm'),9000)){await melde('Ausfall wird nicht gemeldet');return false}
       while(!run(m.rem[m.cur],m.turn).done){const d=ziel();log(`trägt ${lab(d)} von Hand ein`);await klick(d);m.turn.push(d);if(!await soll('von Hand'))return false}
       if(run(m.rem[m.cur],m.turn).win)await sleep(6000);await p.click('#bNext');wechsel();log('Weiter von Hand');await zeig([]);if(m.over){await k.evaluate(()=>0);await p.evaluate(()=>0)}
       else if(R()<.6){const d=ziel(),q=frei(d);log(`trägt ${lab(d)} für den Nächsten ein`);await klick(d);m.turn.push(d);await zeig([q]);if(!await soll('von Hand, Nächster'))return false}
       log('startet die Kamera neu');if(ZWEI)await k.evaluate(()=>ACT.clDRestart());else await p.evaluate(()=>Cam.revive());if(!await until(k,()=>Cam.on,15000)){await melde('Kamera startet nicht');return false}
-      await sleep(4000);if(m.over)return false;await schild('langem Ausfall');return soll('nach langem Ausfall')},
+      await sleep(4000);if(m.over)return false;await nimmZurueck();await schild('langem Ausfall');return soll('nach langem Ausfall')},
     // Wie eben, aber die alten Pfeile stecken noch, wenn die Kamera wieder läuft. Sie gehören nicht dem Nächsten
     async kameraSteckt(){if(m.bot||run(m.rem[m.cur],m.turn).done)return true;log('Kamera fällt aus, Pfeile bleiben stecken');await k.evaluate(()=>Cam.stream.getVideoTracks()[0].dispatchEvent(new Event('ended')));if(!await until(p,()=>$('camPill').dataset.f==='rot'&&!!document.getElementById('camAlarm'),9000)){await melde('Ausfall wird nicht gemeldet');return false}
       while(!run(m.rem[m.cur],m.turn).done){const d=ziel();log(`trägt ${lab(d)} von Hand ein`);await klick(d);m.turn.push(d);await zeig([...brett,frei(d)]);if(!await soll('von Hand'))return false}

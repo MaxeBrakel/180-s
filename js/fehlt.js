@@ -74,13 +74,16 @@ const merk=(id,l)=>{aktiv.set(id,{k:Leer.key(),l});if(aktiv.size>40)aktiv.delete
 const _td=throwDart;let kamL='',kamT=0;   // zuletzt von der Kamera gezählt
 const zwei=l=>toast(`${l} zweimal gezählt? Dann Rückgängig.`,5000);
 throwDart=function(d,src){
-  const g=G,s=sel,n=g?.turn.length,alt=s!==null?g?.turn[s]:null,hand=src==='tap'||src==='key',akt=!DEV&&hand&&s===null&&g&&!window.__still&&!ew()&&!!human()&&!fremd()&&kamera();
+  const g=G,s=sel,n=g?.turn.length,alt=s!==null?g?.turn[s]:null,hand=src==='tap'||src==='key',kann=!DEV&&hand&&s===null&&g&&!window.__still&&!ew()&&!!human()&&!fremd(),akt=kann&&kamera(),
+    weg=kann&&!akt&&src==='tap'&&window.CamLicht?.lage()?.f==='rot';   // die Kamera ist gerade ausgefallen
   const wann=tippT||(wahl?auf:0)||Date.now();
   let r;tauscht=s!==null;try{r=_td.apply(this,arguments)}finally{tauscht=false}if(G!==g||!g)return r;
   if(s!==null&&hand){if(alt?.hb&&g.turn[s]&&!g.turn[s].hb){g.turn[s].hb=alt.hb;saveG()}abgleich();return r}
   const q=g.turn[n];if(src==='cam'&&q){kamL=lab(q);kamT=Date.now()}
   // Die Kamera war schneller als der Finger: Es kann derselbe Pfeil sein oder ein zweiter, darum zählen und melden
   else if(src==='tap'&&akt&&q&&!abpr&&lab(q)===kamL&&Date.now()-kamT<2500)setTimeout(()=>zwei(lab(q)),60);
+  // Kein Bild davon, aber merken, wann es war: Läuft die Kamera wieder, sieht sie genau diesen Pfeil
+  if(weg&&g.turn.length===n+1&&!q.hb){Tz.set(q.hb=uid(),wann);saveG();return r}
   if(!akt||g.turn.length!==n+1||q.hb)return r;
   if(abpr){Tz.set(q.hb=vonFern||uid(),wann);saveG();return r}   // steckt nicht, braucht kein Bild
   if(src==='key'&&n)return r;   // eine Summe ist eine Eingabe: ein Bild für die ganze Aufnahme
@@ -95,7 +98,8 @@ function abgleich(){if(DEV||!G||tauscht)return;const k=Leer.key();for(const[id,a
    Verglichen werden Zeiten, nicht Orte allein: z.p ist der letzte ruhige Blick davor (js/camlog.js), z.on die erste Bewegung danach. Tz merkt, wann von Hand eingetragen wurde.
    Steckte beim Eintragen schon alles, was die Kamera kannte, oder begann die Bewegung erst danach, ist es ein neuer Pfeil, auch im selben Feld.
    Nur wenn es bloß einen Wurf gab und er dicht beim eingetragenen Feld gelesen wird, ist es derselbe. Im Zweifel wird gezählt und kurz gemeldet, nie still geschluckt */
-const Tz=new Map,flug=(z,t)=>!(z.p>=t)&&!(z.on!=null&&z.on>t);
+// z.weg: Von da bis da sah die Kamera nichts und hat seitdem noch nicht in Ruhe hingeschaut. Wer in dieser Zeit eingetragen hat, meint den Pfeil, der jetzt steckt. z.dick: so viel Neues auf einmal, dass zwei dicht beisammen stecken können
+const Tz=new Map,blind=(z,t)=>!!z.weg&&t>=z.weg[0]&&t<=z.weg[1],flug=(z,t)=>blind(z,t)||!(z.p>=t)&&!(z.on!=null&&z.on>t);
 Cam.dupe=function(h,z){this.turnSync();const tap=G.turn.filter(d=>d.src==='tap'&&!d.cc),mitX=tap.filter(d=>d.x!=null);if(!tap.length){selbst(h,z);return false}z=z||{p:0,on:null,of:[],r:null};
   const weit=d=>d.x==null?1e9:d.n===h.n&&d.m===h.m?0:h.x==null?1e9:Math.hypot(d.x-h.x,d.y-h.y);
   const da=tap.filter(d=>Tz.has(d.hb)&&flug(z,Tz.get(d.hb))),b=da.filter(d=>weit(d)<30).sort((a,b)=>weit(a)-weit(b))[0];
@@ -104,7 +108,7 @@ Cam.dupe=function(h,z){this.turnSync();const tap=G.turn.filter(d=>d.src==='tap'&
   const eins=b=>{b.cc=1;saveG();doppelt(b);return true};
   // Genau hier steckte schon vor der Bewegung etwas, und kein anderer gezählter Pfeil erklärt es: Dann ist der eingetragene wohl der alte, und dieser kam dazu
   const alt=z.vor&&!G.turn.some(d=>d!==b&&d.m>0&&d.x!=null&&h.x!=null&&Math.hypot(d.x-h.x,d.y-h.y)<45);
-  if(b&&z.on!=null&&mitX.length>this.blindN&&!rest(b)&&!alt)return eins(b);
+  if(b&&(z.on!=null||blind(z,Tz.get(b.hb)))&&!z.dick&&mitX.length>this.blindN&&!rest(b)&&!alt)return eins(b);
   // Erst später gelesen: Seit dem Eintragen hat sich gar nichts geregt, und er steckte schon genau so auf dem Bild vom Eintragen. Das kann nur derselbe sein
   const s=z.wie&&z.r!=null&&z.on==null&&tap.find(d=>d.hb===z.wie&&weit(d)<30);if(s&&z.r<Tz.get(s.hb)&&rest(s)<2)return eins(s);
   // Eingetragen, während noch etwas in Bewegung war, oder dicht bei einem eingetragenen: zählen und immer melden
