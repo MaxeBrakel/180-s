@@ -220,10 +220,10 @@ window.JubelFarbe=id=>(STYLE[id]||STYLE.cel_fist).col;
 /* ---------- Auslöser im Spiel ---------- */
 // Beim Sieg läuft erst die Restzahl auf null (js/runter.js), dann kommt sofort die Bühne
 const SIEG_AB=700,gleich=f=>{clearTimeout(siegT);siegT=setTimeout(()=>{siegT=0;f()},SIEG_AB)};window.jubelKommt=()=>!!siegT;   // Berichtigen, Rückgängig und Verlassen nehmen auch den Jubel weg, der erst noch kommt
-// Die Bühne wird einmal vorbereitet, nach der ersten Aufnahme oder sobald ein Finish möglich ist, am Anfang einer Aufnahme, wenn noch keiner wirft
+// Die Bühne wird einmal vorbereitet, gleich zu Beginn, damit auch ein 180 in der ersten Aufnahme nicht darauf wartet. Das läuft in kleinen Stücken und hält das Werfen nicht auf
 let warmT=0;const _updW=updPlay;
 updPlay=function(){const r=_updW.apply(this,arguments);
-  if(RUND&&SET.cheer&&!warmT&&!still_()&&view==='game'&&G?.over===null&&G.mode==='x01'&&!G.turn.length&&(cur().rem<=230||G.log.length>0)&&A3D?.vorwaermen){warmT=setTimeout(()=>{warmT=0;if(view!=='game'||!G||document.getElementById('cheer')||document.getElementById('pcStage'))return;const L=playerLook(cur(),2);A3D.vorwaermen({av:L.av,eq:L.eq,anim:L.cel,buehne:JubelFarbe(L.cel)})},250)}
+  if(RUND&&SET.cheer&&!warmT&&!still_()&&view==='game'&&G?.over===null&&G.mode==='x01'&&!G.turn.length&&A3D?.vorwaermen){const los=()=>{warmT=0;if(view!=='game'||!G||document.getElementById('cheer'))return;if(document.getElementById('pcStage')){warmT=setTimeout(los,500);return}const L=playerLook(cur(),2);A3D.vorwaermen({av:L.av,eq:L.eq,anim:L.cel,buehne:JubelFarbe(L.cel)})};warmT=setTimeout(los,250)}
   return r};
 const _throw=throwDart;
 throwDart=function(d,src){

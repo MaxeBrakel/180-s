@@ -10,6 +10,8 @@ const auf=async(name,vp)=>{const c=await b.newContext({viewport:vp,serviceWorker
   await p.goto(U);await p.waitForSelector('#eName');await p.evaluate(n=>{$('eName').value=n;ACT.esave();closeModal()},name);await p.waitForFunction(()=>me()&&window.Online&&window.Bull);return p};
 const foto=(p,n)=>O&&p.screenshot({path:`${O}/${n}.png`}),cam=(p,x,y)=>p.evaluate(([x,y])=>Einwerfen.on().dart({...hitAt(x,y),conf:.95}),[x,y]),titel=p=>p.textContent('#buT').catch(()=>''),liste=p=>p.textContent('#buL').catch(()=>'');
 const bis=(p,f,a,t=WARTE)=>p.waitForFunction(f,a,{timeout:t}).then(()=>true,()=>false);
+// Ob der Pfeil zählt, fragt eine Uhr ab, nicht das nächste Bild: Drei Seiten zugleich ohne Grafikkarte zeigen manchmal über eine Sekunde kein neues Bild, gezählt ist da längst
+const gilt=(p,t)=>p.waitForFunction(()=>Bull.state().b?.w['0'],null,{timeout:t,polling:50}).then(()=>true,()=>false);
 const tippe=async(p,x,y)=>{const q=await p.evaluate(()=>{const e=$('buB').getBoundingClientRect();return[e.x,e.y,e.width,$('buB').viewBox.baseVal.width/2]});await p.mouse.click(q[0]+(x/q[3]+1)/2*q[2],q[1]+(1-y/q[3])/2*q[2])};
 const online=async()=>{
   const A=await auf('Anna',{width:1180,height:820}),B=await auf('Ben',{width:393,height:852});
@@ -41,6 +43,8 @@ const lokal=async()=>{const p=await auf('Maxi',{width:820,height:1180});
   await start();await p.evaluate(()=>{SETUP.parts=[SETUP.parts[0],{kind:'bot',bot:5,name:BOTS[5].n}];go('play')});await p.click('[data-act=start]');await p.click('[data-act=buWeg]');ok(/Daneben/.test(await titel(p)),'Scheibe verfehlt');await p.click('[data-act=buOk]');ok(await bis(p,()=>/fängt an/.test($('buT').textContent)),'der Bot wirft mit');
   await p.evaluate(()=>go('play'));await p.waitForTimeout(4600);ok(await p.evaluate(()=>view==='play'&&!Bull.aktiv()),'Verlassen bricht ab');
   // Kamera-Pfeil wird von selbst übernommen
-  await p.click('[data-act=start]');await cam(p,2,2);ok(await bis(p,()=>Bull.state().b.w['0'],null,6000),'Kamera-Pfeil gilt nach kurzer Zeit von selbst');
+  await p.click('[data-act=start]');await cam(p,2,2);ok(await gilt(p,6000),'Kamera-Pfeil gilt nach kurzer Zeit von selbst');
+  // Mitten in der Wartezeit zeichnet die App neu (Konto geladen, Figuren nachgeladen): der Pfeil gilt trotzdem
+  await start();await p.click('[data-act=start]');await cam(p,2,2);await p.waitForTimeout(1000);await p.evaluate(()=>go(view));ok(await gilt(p,9000),'Kamera-Pfeil gilt auch, wenn die Seite dazwischen neu gezeichnet wird');
   ok(await p.evaluate(()=>{const g=(w,d=Object.keys(w))=>Bull.werte({order:d,dran:d,w});return g({a:{x:5,y:0},b:{x:0,y:1}}).art==='stechen'&&g({a:{weg:1},b:{weg:1}}).art==='stechen'&&g({a:{x:30,y:0},b:{x:0,y:34.5}}).ids[0]==='a'&&g({a:{x:30,y:0},b:{x:0,y:20},c:{x:21,y:0}}).order.join()==='b,c,a'}),'Regeln: Gleichstand, beide im Bull, beide daneben')};
 await Promise.all([online(),lokal()]);ok(!errs.length,'keine Seitenfehler '+errs.slice(0,3));await b.close();process.exit(fails?1:0)})().catch(e=>{console.log('  FEHLER  Abbruch',e.message.slice(0,400));process.exit(1)});

@@ -44,7 +44,10 @@ function auf(){const p=me();if(!p)return;closeModal();const ts=p.av?.ts||[],i=Ma
   <div class="tw-b"><div class="tw-licht"></div><canvas></canvas><div class="tw-pl" role="group" aria-label="Gespeicherte Trikots"></div><button class="tw-um" data-tw="um">${ic('M4 9A8 4 0 0 1 20 9M20 5V9H16M20 15A8 4 0 0 1 4 15M4 19V15H8')}<span>Rücken</span></button><p class="tw-tipp">Tippe aufs Trikot, um den Teil zu ändern</p></div><div class="tw-tabs" role="tablist"></div><div class="tw-p"></div><footer><button class="tw-weiter" data-tw="weiter">Weiter</button><button class="btn-acc" data-tw="save">Speichern und anlegen</button></footer>`;
   document.body.append(d);document.body.classList.add('tw-an');$q('.tw-i',d).focus({preventScroll:true});
   d.addEventListener('click',klick);d.addEventListener('input',tippen);d.addEventListener('keydown',taste);
-  try{S.live=A3D.mount($q('canvas',d),{av:fig(),eq:p.eq,anim:'idle',orbit:true,mode:'full',ruhig:ruhig(),tipp:getippt,vorBild:blickSeite});if(A3D_H?.rund){S.live.nah={...GANZ};d.classList.add('tippbar')}}catch(e){console.warn(e)}
+  // Antippen geht, sobald sich die Figur bewegt. Ein früherer Tipp auf das Standbild wird dann nachgeholt
+  let frueh=null;d.addEventListener('click',e=>{if(!d.classList.contains('tippbar'))frueh=e.target.closest('.tw-b')&&!e.target.closest('button')?[e.clientX,e.clientY]:null});
+  const lebt=()=>{if(!S||!A3D_H?.rund||!d.isConnected)return;d.classList.add('tippbar');if(frueh)getippt(S.live.treffer(...frueh))};
+  try{S.live=A3D.mount($q('canvas',d),{av:fig(),eq:p.eq,anim:'idle',orbit:true,mode:'full',sanft:true,ruhig:ruhig(),tipp:getippt,vorBild:blickSeite,lebt});if(A3D_H?.rund)S.live.nah={...GANZ}}catch(e){console.warn(e)}
   hinten();malen()}
 /* ---------- Antippen und Blick ---------- */
 const um=a=>Math.atan2(Math.sin(a),Math.cos(a)),istRuecken=()=>!!S?.live&&Math.abs(um(S.live.rot))>1.7;
@@ -115,8 +118,12 @@ ACT.werkstatt=auf;
 
 /* ---------- Einlauf: Figuren zeigen kurz den Rücken ---------- */
 const wer=q=>{if(q.kind==='bot'){const b=BOTS[q.bot];return{av:b.av,eq:{shirt:b.sh}}}const p=q.kind==='p'?prof(q.pid):null;return p?{av:p.av,eq:p.eq}:Gaeste.figur(q)};
+// Zwei Spieler ausgewählt und einer trägt ein eigenes Trikot: Die Leinwände für den Einlauf entstehen schon jetzt
+let warmT=0;const _vPl=vPlay;vPlay=function(){clearTimeout(warmT);warmT=setTimeout(()=>{const S=SETUP,ps=S?.parts;if(view!=='play'||!SET.intro||S.mode!=='x01'||ps?.length!==2||!TrikotEinlauf.noetig({ps}))return;A3D.paarWaermen?.(ps.map(wer),()=>view==='play')},700);return _vPl.apply(this,arguments)};
 window.TrikotEinlauf={
   noetig:g=>g.ps.length===2&&g.ps.some(q=>T.dabei(wer(q).av)),derby:g=>g.ps.length===2&&T.derby(wer(g.ps[0]).av?.tr,wer(g.ps[1]).av?.tr),
-  zeig(st,g){const t0=performance.now(),still=ruhig(),L=[...st.querySelectorAll('.pc-av')].map((e,i)=>{const w=wer(g.ps[i]),o=T.dabei(w.av),c=document.createElement('canvas');e.replaceChildren(c);return{m:A3D.mount(c,{...w,anim:'idle',mode:'einlauf'}),r:!!o&&(!!o.n||o.z!=null),i}});
-    const s=(a,b,x)=>{const u=Math.min(1,Math.max(0,(x-a)/(b-a)));return u*u*(3-2*u)},f=()=>{if(!st.isConnected){L.forEach(l=>l.m.stop());return}const t=(performance.now()-t0)/1000;for(const l of L)if(l.r)l.m.rot=still?Math.PI:Math.PI*(s(.9+l.i*.12,1.45+l.i*.12,t)+s(3.3+l.i*.12,3.85+l.i*.12,t));requestAnimationFrame(f)};f()}};
+  // Die Figuren entstehen in Stücken hinter einem Standbild. Die Drehung beginnt, sobald sich beide bewegen, lebt meldet das der Karte
+  zeig(st,g,lebt){let t0=0,da=0;const still=ruhig(),L=[...st.querySelectorAll('.pc-av')].map((e,i)=>{const w=wer(g.ps[i]),o=T.dabei(w.av),c=document.createElement('canvas'),r=!!o&&(!!o.n||o.z!=null);e.style.position='relative';e.replaceChildren(c);
+      return{m:A3D.mount(c,{...w,anim:'idle',mode:'einlauf',sanft:true,rot:still&&r?Math.PI:0,lebt:()=>{if(++da===2){t0=performance.now();lebt?.()}}}),r,i}});
+    const s=(a,b,x)=>{const u=Math.min(1,Math.max(0,(x-a)/(b-a)));return u*u*(3-2*u)},f=()=>{if(!st.isConnected){L.forEach(l=>l.m.stop());return}const t=t0?(performance.now()-t0)/1000:0;for(const l of L)if(l.r)l.m.rot=still?Math.PI:Math.PI*(s(.9+l.i*.12,1.45+l.i*.12,t)+s(3.3+l.i*.12,3.85+l.i*.12,t));requestAnimationFrame(f)};f()}};
 })();

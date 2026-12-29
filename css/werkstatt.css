@@ -68,6 +68,8 @@ body.tw-an{overflow:hidden}body.tw-an #modal{z-index:80}
 /* Einlauf mit Figuren */
 .pc-duel.mit-figur .pc-av{width:100%;height:clamp(140px,36vh,340px)}
 .pc-duel.mit-figur .pc-av canvas{width:100%;height:100%;display:block}
+/* Die Figur nimmt die ganze Breite, der Name steht auch auf Tablets darunter, sonst rutscht er aus der Karte */
+.pc-duel.mit-figur .pc-head{flex-direction:column;align-items:flex-start}.pc-duel.mit-figur .pc-r .pc-head{flex-direction:column;align-items:flex-end}
 .pc-duel.mit-figur .pc-kit,.pc-duel.mit-figur .pc-walk{display:none}
 .pc-duel.mit-figur .pc-figs>div:nth-child(n+4){display:none}
 @media(max-height:700px){.pc-duel.mit-figur .pc-figs{display:none}}
