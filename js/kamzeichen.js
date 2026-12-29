@@ -15,14 +15,15 @@ const Z={
 const GEDULD={blocked:6000,move:9000,shift:2500};
 const text=z=>`<i>${Z[z].i}</i><span>${Z[z].wort}</span>`;
 // Sonst wäre es grün. licht: Stufe vom Licht-Check, bleibt gelb, bis es wieder reicht, auch ohne Balken und beim Zug des Gegners
+// In der Übung „Schwarze Pfeile, wenig Licht“ ist wenig Licht gewollt, da bleibt es grün (KiTraining.dunkel, am Kamera-Handy kt 2)
 const gut=(z,licht)=>licht>1?'finster':licht>0?'dunkel':z;
 // Spielgerät. l: Lage der Ampel, ms: wie lange sie schon so ist
-function spiel(l,ms,licht){if(!l)return null;const s=!!G&&view==='game'&&G.over===null&&!!human(),ruhig=gut(s?'sieht':'bereit',licht);
+function spiel(l,ms,licht){if(!l)return null;const kt=window.KiTraining?.lage(),s=!!G&&view==='game'&&G.over===null&&!!human(),ruhig=gut(s||kt?'sieht':'bereit',window.KiTraining?.dunkel()?0:licht);
   if(l.f==='rot')return ms>=Math.min(l.warte,2500)?'hilfe':ruhig;
-  if(l.kurz==='Pfeile ziehen'||s&&judge().done)return'zieh';
+  if(l.kurz==='Pfeile ziehen'||kt==='ziehen'||s&&judge().done)return'zieh';
   if(l.f==='gruen'||!l.warte)return ruhig;   // ohne Wartezeit: Akku fast leer, sie zählt aber noch. Der Balken sagt, was hilft
   if(l.warte<1e8&&ms>=l.warte)return'hilfe';
-  return/^(einrichten|verbindet)/.test(l.kurz)||s&&/^sucht/.test(l.kurz)?'sucht':ruhig}
+  return/^(einrichten|verbindet)/.test(l.kurz)||(s||kt)&&/^sucht/.test(l.kurz)?'sucht':ruhig}
 // Kamera-Handy. o: {lost,armed,netz,w,ms,gate,fertig,licht}
 function handy(o){if(o.lost||!o.armed||!o.netz)return'hilfe';if(o.w==='pull'||o.w==='voll'||o.fertig)return'zieh';if(o.w==='init'&&o.gate==='play')return'sucht';
   if(o.w in GEDULD&&o.ms>=GEDULD[o.w])return'hilfe';return gut(o.gate==='play'?'sieht':'bereit',o.licht)}
