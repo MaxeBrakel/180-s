@@ -1,4 +1,7 @@
 // Einlass: ohne eigenes Konto kommt niemand in die App. Server nachgebildet. Aufruf: node test/start.js http://localhost:8099/ [Bildordner]
+// WARTE: So lange darf ein Schritt höchstens dauern, vorher geht es weiter, sobald er da ist. Ohne Grafikkarte steht die Seite beim ersten Zeichnen der 3D-Figur
+// einige Sekunden, auf einem vollen Testrechner wurden daraus mehr als 8 bis 12. Bleibt ein Schritt ganz aus, wird der Test weiter rot.
+const WARTE=30000;
 const{chromium}=require('playwright');const U=process.argv[2]||'http://localhost:8099/',O=process.argv[3];let f=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FEHLER ')+t);if(!c)f++};
 const K={},prof={};let nr=0;   // Konten auf dem nachgebildeten Server
 const srv=(n,a,uid)=>{a=a||{};const n2=Object.values(K).find(k=>k.name.toLowerCase()===String(a.p_username||a.email||'').toLowerCase()||k.email===a.email);
@@ -14,8 +17,8 @@ window.__reset=()=>cb('PASSWORD_RECOVERY');window.supabase={createClient:()=>({a
  rpc:async(n,a)=>{const r=await __srv(n,a,s()?.user?.id);return{data:null,error:null,...r}},from:()=>q(),channel:()=>({on(){return this},subscribe(){return this},unsubscribe(){}}),removeChannel(){}})}})()`;
 (async()=>{const b=await chromium.launch(),err=[];
 const geraet=async(vp={width:393,height:852})=>{const c=await b.newContext({viewport:vp,deviceScaleFactor:O?2:1,serviceWorkers:'block'});await c.exposeFunction('__srv',srv);await c.route(/supabase[^/]*\.js/,r=>r.fulfill({contentType:'text/javascript',body:STUB}));
-  await c.addInitScript(()=>{localStorage.setItem('180.torTest','1');localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,shop:1,train:1,prof:1}))});const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>err.push(e.message));p.on('dialog',d=>d.accept());return p};
-const bis=(p,fn,a)=>p.waitForFunction(fn,a,{timeout:8000}).then(()=>true,()=>false),foto=(p,n)=>O&&p.screenshot({path:`${O}/${n}.png`});
+  await c.addInitScript(()=>{localStorage.setItem('180.torTest','1');localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,shop:1,train:1,prof:1}))});const p=await c.newPage();p.setDefaultTimeout(WARTE);p.on('pageerror',e=>err.push(e.message));p.on('dialog',d=>d.accept());return p};
+const bis=(p,fn,a)=>p.waitForFunction(fn,a,{timeout:WARTE}).then(()=>true,()=>false),foto=(p,n)=>O&&p.screenshot({path:`${O}/${n}.png`});
 const p=await geraet();await p.goto(U);await p.waitForSelector('.st');ok(await p.$('#uName')&&!await p.$('#eName')&&!await p.isVisible('#nav button'),'neues Gerät: nur Registrieren oder Anmelden');await p.waitForTimeout(500);await foto(p,'neu');
 for(const v of['home','play','online','profile','game','shop'])await p.evaluate(v=>go(v),v);ok(await p.$('.st')&&await p.evaluate(()=>view==='onboard'),'kein Weg daran vorbei');
 await p.fill('#uName','Tom');await p.fill('#uPw','geheim1');await p.click('.st-form .btn-acc');await p.waitForTimeout(300);ok(!nr,'ohne E-Mail entsteht kein Konto');await p.fill('#uMail','tom@example.com');await p.click('.st-form .btn-acc');ok(await bis(p,()=>!!document.querySelector('#eName')),'Konto erstellt, jetzt die Figur');ok(await p.evaluate(()=>EDIT.name==='Tom'&&$('eName').readOnly&&$('modal').hidden),'Name steht fest');await p.waitForTimeout(900);await foto(p,'figur');ok(!!await p.$('#eName'),'der Abgleich im Hintergrund stört nicht');

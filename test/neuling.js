@@ -1,4 +1,7 @@
 // Neuling: zum ersten Mal in der App, vom Einlass bis zum ersten Spiel. Server nachgebildet. Aufruf: node test/neuling.js http://localhost:8099/ [Bildordner]
+// WARTE: So lange darf ein Schritt höchstens dauern, vorher geht es weiter, sobald er da ist. Ohne Grafikkarte steht die Seite beim ersten Zeichnen der 3D-Figur
+// einige Sekunden, auf einem vollen Testrechner wurden daraus mehr als 8 bis 12. Bleibt ein Schritt ganz aus, wird der Test weiter rot.
+const WARTE=30000;
 const{chromium}=require('playwright');const U=process.argv[2]||'http://localhost:8099/',O=process.argv[3];let f=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FEHLER ')+t);if(!c)f++};
 // __fehler: englische Meldung, die der nachgebildete Server als Nächstes liefert
 const STUB=`(()=>{const A='180.auth',s=()=>{try{return JSON.parse(localStorage.getItem(A))}catch{return null}};let cb=()=>{},prof=null;
@@ -9,8 +12,8 @@ window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:s(
   return{data:n==='create_profile'||n==='get_me'?prof:n==='checkin_token_create'?'ABC234':n==='station_players'?[]:n==='submit_match'?{players:[{player:'neu00001',coins:95,balance:395,breakdown:{'Matchsieg':40},lv0:1,lv1:1,streak:1}],cam_ratio:0}:null,error:null}},from:()=>q(),channel:()=>({on(){return this},subscribe(){return this},unsubscribe(){}}),removeChannel(){}})}})()`;
 (async()=>{const b=await chromium.launch(),err=[];
 const geraet=async vp=>{const c=await b.newContext({viewport:vp,deviceScaleFactor:O?2:1,hasTouch:true,isMobile:true,serviceWorkers:'block'});await c.route(/supabase\.co\//,r=>r.abort());await c.route(/supabase[^/]*\.js/,r=>r.fulfill({contentType:'text/javascript',body:STUB}));
-  await c.addInitScript(()=>localStorage.setItem('180.torTest','1'));const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>err.push(e.message));p.on('dialog',d=>d.accept());return p};
-const bis=(p,fn,a)=>p.waitForFunction(fn,a,{timeout:8000}).then(()=>true,()=>false),foto=(p,n)=>O&&p.screenshot({path:`${O}/${n}.png`});
+  await c.addInitScript(()=>localStorage.setItem('180.torTest','1'));const p=await c.newPage();p.setDefaultTimeout(WARTE);p.on('pageerror',e=>err.push(e.message));p.on('dialog',d=>d.accept());return p};
+const bis=(p,fn,a)=>p.waitForFunction(fn,a,{timeout:WARTE}).then(()=>true,()=>false),foto=(p,n)=>O&&p.screenshot({path:`${O}/${n}.png`});
 const breit=async(p,t)=>ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),t+' passt in die Breite');
 const tipp=async(p,k)=>{const da=await bis(p,k=>document.getElementById('coach')?.dataset.k===k,k),t=da?await p.innerText('#coach'):'';if(da){await p.tap('[data-act=tipok]');await bis(p,()=>!document.getElementById('coach'))}return t};
 for(const[name,vp]of[['Handy',{width:390,height:844}],['Tablet',{width:1024,height:768}]]){const p=await geraet(vp);await p.goto(U);await p.waitForSelector('.st');console.log(name);await breit(p,'Einlass');
