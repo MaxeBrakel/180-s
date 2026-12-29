@@ -85,6 +85,7 @@ const hier=t=>Number.isFinite(t)&&M.uhr?.length?t+Math.min(...M.uhr):null;
 const zeit=z=>{if(!z||typeof z!=='object')return null;const p=hier(z.p),on=hier(z.on);return p==null?null:{p,on,of:(Array.isArray(z.of)?z.of:[]).slice(0,9),r:hier(z.r),dick:!!z.dick,weg:Array.isArray(z.weg)&&hier(z.weg[1])!=null?[hier(z.weg[0]),hier(z.weg[1])]:null,vor:!!z.vor,wie:typeof z.wie==='string'?z.wie:null}};
 function mainMsg(p){
   if(!p||typeof p!=='object')return;
+  if(p.k==='gg')return window.Gegner?.vomKam?.(p);   // Scheibe live zeigen (js/gegner.js)
   if(p.k==='st'||p.k==='ev'){M.stT=Date.now();uhr(p.jz);if(p.k==='st')M.ruf=true}
   if(p.k==='ev'){M.peer=true;
     if(p.cid!==M.cid){M.cid=p.cid;M.last=0;M.buf={};M.fix=M.fixJa=null;M.uhr=null;uhr(p.jz)}
@@ -174,6 +175,7 @@ function devInit(){
   setInterval(()=>{resend(false);status(false);img()},500);
   go('camlink')}
 function devMsg(p){
+  if(p.k==='gg')return window.Gegner?.amKam?.(p);
   if(p.k==='ack'){if(p.cid===D.cid){if(p.seq>D.acked){D.acked=p.seq;D.out=D.out.filter(e=>e.seq>D.acked);devSave()}else if(p.seq<D.seq)resend(true,p.seq)}return}
   if(p.k==='hb'){D.main=true;D.hbT=Date.now();const g=p.gate||'idle';if(g!==D.gate){D.gate=g;devUi()}D.wantImg=!!p.img;if(Array.isArray(p.sh))D.sh=p.sh;devTu(p);if(p.soll?.length)window.CamLog?.soll(p.soll);window.Sammel?.link(p.sa);D.ew=!!p.ew;D.kt=p.kt|0;D.w?.geuebt(!!D.kt);D.hbDa?.();if(p.dienst){D.di=true;window.Dienst?.set(p.dienst.k,p.dienst.bis,true)}else if(D.di){D.di=false;window.Dienst?.set(null,0,true)}
     if(p.fix&&p.fix.cid===D.cid){for(const[k,l]of Object.entries(p.fix.l||{}))if(D.fixed[k]!==l){D.fixed[k]=l;window.CamLog?.markEv(+k,String(l));if(p.fix.ja&&k in p.fix.ja)window.CamFrage?.antwort(D.cid+':'+k,!!p.fix.ja[k])}D.link.send({k:'fixok',cid:D.cid,l:p.fix.l});devUi()}
@@ -312,7 +314,7 @@ Object.assign(ACT,{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(DEV){D.wachT=Date.now();D.link?.wake();if(Cam.lost&&!Cam.stream)Promise.all([Cam.revive(),frisch()]).then(([ok])=>{if(ok)fort();devUi()});wake()}else M.link?.wake()});
 setInterval(()=>{if(!DEV&&M.link)hb(false)},300);
 
-CL.zeichne=devUi;CL.handSchick=handSchick;CL.tipp=e=>push({t:'tipp',g:D.auf,...e});CL.fixBlind=fixBlind;CL.geprueft=geprueft;CL.fixRec=(id,l)=>fixBack(recOf.get(id),l);CL.inject=e=>apply(e,0);CL.main=M;CL.devState=D;CL.open=c=>mainOpen(c||newCode());CL.close=mainClose;CL.pair=pairModal;
+CL.zeichne=devUi;CL.handSchick=handSchick;CL.tipp=e=>push({t:'tipp',g:D.auf,...e});CL.fixBlind=fixBlind;CL.zumKam=p=>M.link?.send(p);CL.zumHaupt=p=>D.link?.send(p);CL.geprueft=geprueft;CL.fixRec=(id,l)=>fixBack(recOf.get(id),l);CL.inject=e=>apply(e,0);CL.main=M;CL.devState=D;CL.open=c=>mainOpen(c||newCode());CL.close=mainClose;CL.pair=pairModal;
 if(DEV)devInit();
 else{const s=store.get('camlink',null);if(s&&s.room)mainOpen(s.room)}
 })();

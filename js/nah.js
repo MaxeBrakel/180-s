@@ -1,7 +1,7 @@
 /* 180's Nahaufnahme: Nach jedem Kamera-Pfeil gibt es ein scharfes Bild der Scheibe.
    Bei Leg-Gewinn und Aufnahmen ab 100 läuft eine Wiederholung, Pfeil für Pfeil, erst danach kommt der Jubel.
    Online kann man seine Scheibe zeigen (freiwillig, ab Werk aus): der Gegner sieht nach jedem Pfeil ein Standbild.
-   Bilder bleiben im Arbeitsspeicher und gehen nur direkt an verbundene Geräte, nichts wird gespeichert. */
+   Sehen alle im Raum das Livebild (js/gegner.js), kommt es daraus. Sonst geht ein Foto über den Raum an alle, auch an Zuschauer. Nichts wird gespeichert. */
 (function(){
 const ruhig=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 let letztes=null;          // {d:Bilddaten, q:Eckpunkte der Scheibe im Bild 0..1, t:Zeit}
@@ -17,7 +17,7 @@ function bild(px,guete){
   x.drawImage(video,a*k,b*k,(e-a)*k,(f-b)*k,(a-x0)*m,(b-y0)*m,(e-a)*m,(f-b)*m);
   return{d:c.toDataURL('image/jpeg',guete),q:Cam.pts.map(p=>[+((p[0]-x0)/(2*r)).toFixed(4),+((p[1]-y0)/(2*r)).toFixed(4)])}}
 const gut=p=>p&&typeof p.d==='string'&&p.d.length<240000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.d)&&Array.isArray(p.q)&&p.q.length===4&&p.q.every(v=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite));
-function neu(p){if(!gut(p))return;letztes={d:p.d,q:p.q,t:Date.now()};merke();online()}
+function neu(p){if(!gut(p))return;letztes={d:p.d,q:p.q,t:Date.now(),s:G?.online?window.OnBild?.stand():null};merke();online()}
 // Bild je Aufnahme, damit eine Korrektur auch nach dem Weiterschalten das richtige findet
 const bilder=new Map(),schl=()=>[G.t0,G.leg,G.cur,cur().rem,G.log?.length].join('|');
 function merke(){if(!G||G.over!==null||!G.turn.length)return;const k=schl();bilder.delete(k);bilder.set(k,letztes);if(bilder.size>4)bilder.delete(bilder.keys().next().value);foto(letztes)}
@@ -126,9 +126,12 @@ const _go=go;go=function(v){if(v!=='game'&&v!=='summary'){aus();vorher=null;reih
 /* ---------- Online: eigene Scheibe zeigen, fremde ansehen ---------- */
 let sendT=0;
 async function online(){
-  if(!SET.onBild||!G?.online||!window.OnBild?.dran()||!letztes||letztes.t===sendT)return;const L=letztes;sendT=L.t;
+  if(!SET.onBild||!G?.online||!window.OnBild?.dran()||!letztes||letztes.t===sendT||letztes.s!==OnBild.stand())return;
+  if(window.Gegner?.alleLive?.())return;   // alle sehen das Livebild und holen sich ihr Bild daraus, dann geht nichts über den Server
+  const L=letztes;sendT=L.t;
   try{const im=new Image();im.src=L.d;await im.decode();if(L!==letztes)return;const c=document.createElement('canvas');c.width=c.height=Math.min(480,im.width);c.getContext('2d').drawImage(im,0,0,c.width,c.height);OnBild.senden({t:'bild',s:OnBild.stand(),d:c.toDataURL('image/jpeg',.6),q:L.q})}catch{}}
-function fremd(m,von){if(!gut(m)||!G?.online)return;gast={d:m.d,q:m.q,von,s:m.s|0,t:Date.now()};if(!OnBild.dran()&&gast.von===OnBild.wer()&&gast.s===OnBild.stand())foto(gast);zeig()}
+// t: Zeit des Pfeils, wenn das Bild aus dem eigenen Livebild stammt (js/gegner.js)
+function fremd(m,von,t){if(!gut(m)||!G?.online)return;gast={d:m.d,q:m.q,von,s:m.s|0,t:t||Date.now()};if(!OnBild.dran()&&gast.von===OnBild.wer()&&gast.s===OnBild.stand())foto(gast);zeig()}
 function zeig(){
   const r=$('pRight');if(!r)return;const who=G?.online&&G.over===null&&!OnBild.dran()?OnBild.wer():null,an=!!(gast&&who&&gast.von===who&&gast.s===OnBild.stand());let e=$('gegner');
   r.classList.toggle('fremd',an);if(!an){e?.remove();return}
@@ -141,5 +144,5 @@ settingsModal=function(){_set.apply(this,arguments);const l=document.querySelect
   l.insertAdjacentHTML('beforeend',z('nah',SET.nah!==false,'Wiederholung','Bei Finish und ab 100 Punkten zeigt die App deine drei Pfeile noch einmal ganz nah')+
     z('onBild',!!SET.onBild,'Meine Scheibe online zeigen','Dein Gegner sieht nach jedem Pfeil ein Foto deiner Scheibe. Nur der Bereich um die Scheibe, nichts wird gespeichert.'))};
 ACT.nahAn=el=>{const k=el.dataset.k;SET[k]=k==='nah'?SET.nah===false:!SET[k];saveS();if($('onBildS'))go('online');else settingsModal()};
-window.Nah={neu,fremd,senden:f=>{const b=bild(640,.68);if(b)f({k:'brett',...b})},stand,nach,laeuft:()=>!!vorher,aus:()=>{aus();vorher=null;reihe=[]},get bild(){return letztes}};
+window.Nah={neu,fremd,nachreichen:online,senden:f=>{const b=bild(640,.68);if(b)f({k:'brett',...b})},stand,nach,laeuft:()=>!!vorher,aus:()=>{aus();vorher=null;reihe=[]},get bild(){return letztes}};
 })();
