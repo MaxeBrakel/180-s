@@ -11,6 +11,9 @@ p('freier Pfeil bleibt unverändert',V.hinten({enden:frei},cal,w)===w&&w.x===20&
 p('kurz, aber kein Pfeil in der Nähe: unverändert',V.hinten({enden:frei},cal,kurz).x===60&&kurz.conf===.9);
 p('sicher gelesene Spitze bleibt',V.hinten({enden:frei},cal,t({x:0,y:170,nah:1,vis:30})).x===0);
 const g=V.hinten({enden:frei},cal,t({x:0,y:170,nah:1,vis:30,conf:.5}));p('verdeckt: rückt zur Spitze und fragt nach',Math.hypot(g.x-20,g.y-130)<20&&g.guess&&g.conf<=.4&&g.gerechnet);
+// Frei zu sehende Scheibe am berechneten Ort: Dort kann keine Spitze verdeckt sein, die erste Lesung bleibt. Liegt dort ein anderer Pfeil, wird gerechnet
+{const W=1000,Hh=1000,D=(x,y)=>{const m=new Uint8Array(W*Hh);if(x!=null)for(let v=-9;v<=9;v++)for(let u=-9;u<=9;u++)m[(500-y*3+v)*W+500+x*3+u]=2;return{enden:frei,occ:m,x0:0,y0:0,W,Hh}},q=()=>t({x:0,y:170,nah:1,vis:30,conf:.5}),a=V.hinten(D(),cal,q()),b=V.hinten(D(Math.round(g.x),Math.round(g.y)),cal,q());
+  p('freie Scheibe am berechneten Ort: bleibt',a.x===0&&a.y===170&&!a.gerechnet&&a.conf===.5);p('dort steckt etwas davor: gerechnet und gefragt',b.gerechnet&&b.conf<=.4&&Math.hypot(b.x-g.x,b.y-g.y)<.01)}
 // Der umgekehrte Fall: Die Spitze der D8 ist frei zu sehen, aber ihr Ende ragt links aus dem ausgewerteten Ausschnitt. Die Rechnung hielt die Spitze für verdeckt und machte daraus eine 16. Gezeichnet, gestoßen und gelesen wie am Ende des Legs in test/camshake.js
 {const cs=fs.readFileSync(path.join(__dirname,'camshake.js'),'utf8'),q=new Function(h.slice(h.indexOf('/* ---------- Scheibe'),h.indexOf('/* ---------- ENDE ERKENNUNG'))+';return{ORDER,R,hitAt,Vision,Watcher}')();
   const Z=new Function('V','W','H',cs.slice(cs.indexOf('/* --- Szene rendern'),cs.indexOf('/* --- künstliche Kamera'))+';return{scene,scenes,at,truth}')(q,960,540),L=[];let T=1e6;
