@@ -1,4 +1,4 @@
--- 180's: Freunde. NOCH NICHT eingespielt.
+-- 180's: Freunde. Eingespielt am 30.12.2026.
 -- WAS     Anfrage über den genauen Spielernamen oder über einen Link. Erst wenn beide zugestimmt haben, liefert freunde_liste() fertige Summen.
 -- ZUGRIFF Auf die Tabellen kommt niemand direkt, nur über die Funktionen unten. Kontonummern, Mail, Münzen, Training und einzelne Spiele gibt keine davon heraus.
 -- NAMEN   Eine Anfrage bekommt immer dieselbe Antwort: ob es den Namen gibt, ob abgelehnt wurde oder ob jemand blockiert hat, bleibt verborgen. Höchstens 10 Anfragen und Links am Tag.
