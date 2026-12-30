@@ -7,7 +7,7 @@ Die Datenbank läuft bei Supabase. Hier liegt ihr kompletter Bauplan, ohne Spiel
 | `migrations/` | Alle Schritte in der Reihenfolge, in der sie eingespielt wurden: Tabellen, Funktionen, Zugriffsrechte, Shop, Erfolge, Aufgaben |
 | `nachbau.sh` | Baut alles in einem leeren, lokalen Postgres neu auf und vergleicht das Ergebnis mit `abdruck.txt` |
 | `fingerabdruck.sql` | Die Abfrage für den Vergleich. Sie liest nur |
-| `abdruck.txt` | Abdruck des Live-Servers vom 30.12.2026. |
+| `abdruck.txt` | Abdruck des Live-Servers vom 30.12.2026. Enthält schon `sammelbox_tag`, `pin_antwort` und `neue_tabellen`, **noch nicht eingespielt** |
 | `bonus.sql` | Fertig, aber **noch nicht eingespielt** |
 | `haertung.sql` | Eingespielt, bis auf Block 5. Block 13 ist durch `spiele_sperre.sql` ersetzt. Die Datei erklärt jeden Block und wie man ihn zurücknimmt |
 | `spiele_sperre_test.sql` | Prüft im Nachbau, dass ein fremdes Konto keine Spiele liest: `supabase/nachbau.sh spiele_sperre_test.sql` |
@@ -22,13 +22,17 @@ Die Datenbank läuft bei Supabase. Hier liegt ihr kompletter Bauplan, ohne Spiel
 | `spendernummer_zurueck.sql` | Rückweg zu `spendernummer.sql` |
 | `spendernummer_test.sql` | Prüft die Spendernummer und ihren Rückweg im Nachbau: `supabase/nachbau.sh spendernummer_test.sql` |
 | `migrations/20261230235051_sammelbox_platz.sql` | Eingespielt am 30.12.2026: Sammelbox je Spieler 380 statt 300 MB. Test `sammelbox_platz_test.sql`, Rückweg `sammelbox_platz_zurueck.sql`, erst nach `sammelbox_tag_zurueck.sql` |
+| `migrations/20261231090000_sammelbox_tag.sql` | **Noch nicht eingespielt**: Tagesmenge der Sammelbox zählt jede Übertragung ganz, Bilder nur als JPEG. Rückweg `sammelbox_tag_zurueck.sql`, vor `sammelbox_platz_zurueck.sql` |
+| `migrations/20261231090100_pin_antwort.sql` | **Noch nicht eingespielt**: eine Antwort für jeden Fehlversuch beim Einchecken. Rückweg `pin_antwort_zurueck.sql` |
+| `migrations/20261231090200_neue_tabellen.sql` | **Noch nicht eingespielt**: neue Tabellen starten ohne Rechte für die App. Rückweg `neue_tabellen_zurueck.sql` |
+| `serverpflege_test.sql` | Prüft diese drei und ihre Rückwege: `supabase/nachbau.sh serverpflege_test.sql` |
 | `vor_haertung.sql` | Alte Fassungen der Funktionen, zum Zurücknehmen |
 | `seed.sql`, `wardrobe.sql`, `jubel_neu.sql`, `sammelbox.sql`, `checkin_auskunft.sql`, `karneval.sql`, `spiele_sperre.sql`, `spendernummer.sql` | Einzelne Teile, alle auch in `migrations/` enthalten |
 | `proposals/` | Alte Vorschläge, nicht einspielen |
 
 ## Etwas ändern
 
-1. Neue Datei in `migrations/` anlegen: `JJJJMMTTHHMMSS_name.sql`. Alte Dateien nie ändern.
+1. Neue Datei in `migrations/` anlegen: `JJJJMMTTHHMMSS_name.sql`. Alte Dateien nie ändern. Eine neue Tabelle braucht `enable row level security` und ein eigenes `grant`, von selbst darf die App dort nichts.
 2. Mit `supabase/nachbau.sh` prüfen.
 3. Am Live-Server einspielen, `fingerabdruck.sql` dort ausführen und `abdruck.txt` anpassen.
 
