@@ -164,8 +164,6 @@ button.li:active,.li[data-state=pressed]{background:var(--b-raise)}
 #camPill.on{color:var(--b-sisal)}
 #camPill.on::before{background:var(--b-green)}
 #camPill.wait::before{background:var(--b-brass)}
-#me .coins{font:800 22px var(--f-disp);color:var(--b-sisal);font-variant-numeric:tabular-nums}
-#me .coins::before{background:var(--b-brass);box-shadow:none}
 #me svg,#me img.av3{background:var(--b-raise)}
 
 /* Seitenleiste innerhalb von Ansichten (Menü, Info, Stimme) */

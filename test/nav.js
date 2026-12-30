@@ -24,7 +24,7 @@ const eq=(a,b,msg)=>ok(JSON.stringify(a)===JSON.stringify(b),`${msg}: erwartet $
   const V=()=>E(()=>view);
   const back=async()=>{await pg.goBack({waitUntil:'commit'}).catch(()=>{});await pg.waitForTimeout(250)};
   const modalOpen=()=>E(()=>!document.getElementById('modal').hidden);
-  const tab=async v=>{await pg.click(`#nav [data-v=${v}]`);await pg.waitForTimeout(120)};
+  const tab=async v=>{await pg.click(v==='shop'?'#muenz':`#nav [data-v=${v}]`);await pg.waitForTimeout(120)};
   const solo=()=>E(()=>{const p=me();startGame('x01',{start:501,out:2,legs:1},[{kind:'p',pid:p.id,name:p.name}])});
 
   await pg.goto(URL,{waitUntil:'domcontentloaded'});await pg.waitForSelector('#eName');
