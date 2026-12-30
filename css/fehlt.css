@@ -11,7 +11,7 @@
 #play .pbar.mitfehlt .info{flex:1 1 0;min-width:0}
 #play .pbar #fehltK.oben{flex:none;min-height:44px;padding:4px 8px;font-size:14px}
 @media (max-width:420px){#play .pbar.mitfehlt .info{visibility:hidden}}
-#clRun #fehltK.dev{position:absolute;left:50%;translate:-50%;bottom:calc(132px + env(safe-area-inset-bottom,0px));z-index:6;min-width:220px;min-height:56px;font-size:19px}
+#clRun #fehltK.dev{position:relative;align-self:center;flex:none;order:1;z-index:6;min-width:220px;min-height:56px;font-size:19px}#clRun .cl-ctl{order:2}
 
 /* Scheibe hervorgehoben: alles andere dunkler, ein gelber Ring, die Frage daneben */
 #fehltS{position:fixed;inset:0;z-index:38;background:color-mix(in srgb,var(--b-night) 72%,transparent)}

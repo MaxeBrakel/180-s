@@ -54,7 +54,7 @@ if(!NUR||NUR==='schau'){console.log('Schau');
 {const p=await neu({reducedMotion:'reduce'});await start(p,'a');await p.waitForFunction(()=>window.LOG.length);const r=await p.evaluate(()=>({l:LOG[0],i:!!$('scanSuch')}));ok(r.l[1]&&!r.i,'reduzierte Bewegung: ruhige Fassung');if(B){await p.evaluate(()=>{Scan.probe('ruhe',900);overlay()});await p.screenshot({path:B+'/ruhig.png'})}await p.context().close()}}
 
 if(!NUR||NUR==='maße'){console.log('Größen und Geräte');
-for(const[w,h,q]of[[390,844],[320,568],[844,390],[820,1180],[1180,820],[1440,900],[390,844,'?cam=123456'],[844,390,'?cam=123456']]){const p=await neu({w,h,q:q||'',hasTouch:w<1200});
+for(const[w,h,q]of[[390,844],[320,568],[844,390],[820,1180],[1180,820],[1440,900],[390,844,'?cam=123456#k=AAAAAAAAAAAAAAAAAAAAAA'],[844,390,'?cam=123456#k=AAAAAAAAAAAAAAAAAAAAAA']]){const p=await neu({w,h,q:q||'',hasTouch:w<1200});
   if(q){await zeig(p,'a');await p.waitForFunction(()=>view==='camlink');await p.waitForTimeout(500);await p.evaluate(()=>ACT.clDStart())}else await start(p,'a');
   await p.waitForFunction(()=>window.LOG.length);const g=await p.evaluate(()=>LOG[0][1]);
   const r=await p.evaluate(()=>{Scan.probe('gross',1650);overlay();const a=$('scanFx').getBoundingClientRect(),c=$('camView').getBoundingClientRect();return[a.x-c.x,a.y-c.y,a.width-c.width,a.height-c.height,document.documentElement.scrollWidth-innerWidth].map(Math.round)});

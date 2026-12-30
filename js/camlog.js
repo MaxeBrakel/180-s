@@ -4,7 +4,7 @@
 (()=>{
 const L=[],MAX=40;let no=0,t0=0;
 const lab2=i=>i.x==null?'':lab(hitAt(i.x,i.y));
-// Gelesen heißt: das Feld, das im Spiel gezählt hat. Am zweiten Handy ist x/y roh, das Spielhandy rechnet den gelernten Versatz dazu (camlink.js, apply), außer die KI hat den Pfeil verortet
+// Gelesen heißt: das Feld, das im Spiel gezählt hat. Am zweiten Handy ist x/y roh, das Spielgerät rechnet den gelernten Versatz dazu (camlink.js, apply), außer die KI hat den Pfeil verortet
 const gelesen=i=>{const[x,y]=!i.ki?.neu&&window.CamLink?.versatz?.()||[0,0];return i.x==null?'':lab(hitAt(i.x+x,i.y+y))};
 Watcher.note=(i,w)=>{try{
   if(i.k==='leer'&&!L.length||i.k==='leer'&&L[L.length-1]?.k==='leer')return;
@@ -66,7 +66,7 @@ function blind(id,l){const h=Bl.get(id);if(!h){const n=l!=null&&mark(null,l);if(
   h.q.true=l!=null&&passtU(h.v,h.q,l)?l:null;h.q.mT=Date.now();keep(h.v);window.Dienst?.richtig(h.v,h.q)}
 // Gesehen, aber nicht gelesen: Das getippte Feld gehört nur dazu, wenn dort im Bild auch etwas dazukam
 const passtU=(v,q,l)=>{try{return q.k!=='unklar'||!q.bx||dort(waechter(),v,q.bx,l)!==false}catch{return true}};
-// Vom Hauptgerät geändert: Pfeil über die laufende Nummer der Meldung finden
+// Vom Spielgerät geändert: Pfeil über die laufende Nummer der Meldung finden
 function markEv(ev,l){for(let a=V.length-1;a>=0;a--)for(const q of V[a].d)if(q.ev===ev){if(l&&!passtU(V[a],q,l))return true;const t=!l||q.read===l?null:l;   // leer: Das Feld wurde zurückgenommen
       if(q.true!==t){q.true=t;keep(V[a]);window.Dienst?.richtig(V[a],q)}return true}return false}
 const dbo=()=>new Promise((ok,no)=>{const r=indexedDB.open('180kamera',1);r.onupgradeneeded=()=>r.result.createObjectStore('v',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});

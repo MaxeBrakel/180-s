@@ -14,9 +14,9 @@ const Z={
   sucht:{wort:'Kamera sucht',f:'blau',i:I('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5"/>')},
   achtung:{wort:'Kamera prüfen',f:'gelb',i:I('<path d="M12 4v10"/><path d="M12 19.6v.01"/>',4)},
   hilfe:{wort:'Kamera prüfen',f:'rot',i:I('<path d="M12 4v10"/><path d="M12 19.6v.01"/>',4)}};
-const GRUND={blocked:'Scheibe verdeckt',shift:'Handy verrutscht',move:'Bild unruhig',init:'Keine leere Scheibe',netz:'Keine Verbindung',steht:'Bild steht still',aus:'Kamera ist aus',neu:'Kamera einrichten'};
+const GRUND={blocked:'Scheibe verdeckt',shift:'Handy verrutscht',move:'Bild unruhig',init:'Keine leere Scheibe',netz:'Keine Verbindung',steht:'Bild steht still',aus:'Kamera ist aus',neu:'Kamera einrichten',tab:'Anderer Tab offen'};
 // Grund aus der Lage der Ampel (js/camlicht.js)
-const AUS={'verdeckt':'blocked','verrutscht':'shift','unruhig':'move','sucht die Scheibe':'init','kein Netz':'netz','getrennt':'netz','antwortet nicht':'netz','Bild steht':'steht','ausgefallen':'aus','einrichten':'neu'};
+const AUS={'verdeckt':'blocked','verrutscht':'shift','unruhig':'move','sucht die Scheibe':'init','kein Netz':'netz','getrennt':'netz','antwortet nicht':'netz','Bild steht':'steht','ausgefallen':'aus','einrichten':'neu','anderer Tab':'tab'};
 const art=l=>l&&AUS[l.kurz]||'';
 const wort=(z,g)=>(z==='hilfe'||z==='achtung')&&GRUND[g]||Z[z].wort;
 const GEDULD={blocked:6000,move:9000,shift:2500};
@@ -31,7 +31,7 @@ const text=(z,g)=>`<i>${Z[z].i}</i><span>${wort(z,g)}</span>`;
 const gut=(z,licht)=>licht>1?'finster':licht>0?'dunkel':z;
 // Spielgerät. l: Lage der Ampel, ms: wie lange sie schon so ist, steckt: Es stecken Pfeile
 // Solange das Bild unruhig ist, wertet die Kamera nichts aus: Dann darf es auch bei wenig Licht und in der Übung nicht grün bleiben
-function spiel(l,ms,licht,steckt){if(!l)return null;const kt=window.KiTraining?.lage(),s=!!G&&view==='game'&&G.over===null&&!!human(),ruhig=gut(s||kt?'sieht':'bereit',window.KiTraining?.dunkel()?0:licht);
+function spiel(l,ms,licht,steckt){if(!l)return null;const kt=window.KiTraining?.lage(),s=!!G&&view==='game'&&G.over===null&&!!human(),ruhig=gut(s||kt?'sieht':'bereit',window.KiTraining?.dunkel()?0:licht);if(l.kurz==='anderer Tab')return'achtung';
   // Ein kurzes Loch in der Verbindung schließt sich meist von selbst, kein Pfeil geht dabei verloren: erst gelb, rot mit dem Balken
   if(l.f==='rot')return ms>=l.warte?'hilfe':ms>=2500?'achtung':ruhig;
   if(davor(art(l))&&ms>=LANG)return'hilfe';

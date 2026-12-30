@@ -1,4 +1,4 @@
-/* 180's – Kamera-Gerät koppeln (js/camlink.js). Nur Marken-Variablen aus css/brand.css. */
+/* 180's – Kamera-Handy koppeln (js/camlink.js). Nur Marken-Variablen aus css/brand.css. */
 
 /* Hauptgerät: Karte in der Kamera-Ansicht und Kopplungs-Dialog */
 .cl-card h3{margin:0 0 2px}
@@ -11,13 +11,12 @@
 #modal .mo-x:has(+.cl-pair){margin-bottom:-36px}.cl-pair h2{margin-right:52px}
 .cl-pair h2{margin-bottom:0;align-self:flex-start}
 .cl-pair .qr{width:min(220px,60vw);background:var(--b-chalk);border-radius:var(--b-r);padding:var(--s2)}
-.cl-code{font:800 44px/1 var(--f-disp);font-variant-numeric:tabular-nums;text-align:center;color:var(--b-sisal);letter-spacing:.04em}
 .cl-live{display:flex;align-items:center;gap:var(--s3);background:var(--b-raise);border-radius:var(--b-r);padding:var(--s2) var(--s3);min-height:64px}
 .cl-live img{width:64px;height:64px;object-fit:cover;border-radius:var(--b-r);flex:none;background:var(--b-night)}
 .cl-live b{display:block;font:800 22px/1.1 var(--f-disp)}
 .cl-pair button svg{vertical-align:-3px}
 
-/* Kamera-Gerät */
+/* Kamera-Handy */
 body.cl-dev #me{display:none}
 .cl-dev-start{max-width:620px;gap:var(--s3)}
 .cl-dev-start h1{border-bottom:var(--oche);padding-bottom:var(--s2);align-self:flex-start}
@@ -43,7 +42,13 @@ body.cl-dev #me{display:none}
 .cl-ctl{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
 .cl-ctl .btn-acc{grid-column:1/-1}
 .cl-ctl svg{vertical-align:-3px;margin-right:6px}
-.cl-run.locked .cl-ctl{visibility:hidden}
+.cl-run.locked .cl-ctl{visibility:hidden;height:96px;overflow:hidden;flex:none}.cl-ctl .btn-ghost{border:1px solid var(--b-wire)}
+/* Niedrige Bildschirme: enger, entsperrt lässt sich alles erreichen, gesperrt steht „Pfeil fehlt?“ neben dem Schloss */
+.cl-run:not(.locked){overflow-y:auto}.cl-run>*{flex-shrink:0}.cl-run:not(.locked) .cl-ctl{position:sticky;bottom:0;background:#000;z-index:7}
+@media (max-height:640px){#clRun{gap:var(--s2)}}
+@media (max-height:800px){#clRun:not(.locked) #clDZ{display:none}}
+@media (max-height:480px){.cl-ctl{display:flex;flex-wrap:wrap}.cl-ctl button{flex:1 1 0;min-width:0;min-height:44px;padding:4px 6px;font-size:15px;line-height:1.1}.cl-ctl .btn-acc{flex:1 0 100%;font-size:20px}#clRun:not(.locked) #clDSub{display:none}#clRun:not(.locked) #fehltK.dev{min-height:44px}#clRun #fehltK.dev{min-height:48px;font-size:24px;min-width:130px}#clRun.locked #fehltK.dev{min-width:130px;position:absolute;right:var(--s3);bottom:calc(var(--s3) + env(safe-area-inset-bottom))}#clRun .cl-darts span{padding-block:var(--s2)}}
+@media (max-height:360px){#clRun .cl-darts span{padding-block:0;font-size:32px}#clDSub{display:none}#clRun.locked .cl-ctl{height:88px}#clRun #fehltK.dev{font-size:20px}.cl-lock span{max-width:200px;text-align:center}#clRun.locked .cl-lock{padding-bottom:var(--s2);gap:2px}#clRun:not(.locked) #fehltK.dev{display:none}#clRun #clDConn{flex:1 1 0;min-width:0}#clDTeil b{font-size:12px;padding:4px 7px}#clRun .cl-top .grow{display:none}}
 .cl-lock{display:none}
 .cl-run.locked .cl-lock{display:flex;position:absolute;inset:0;z-index:2;flex-direction:column;justify-content:flex-end;align-items:center;gap:var(--s2);
   padding-bottom:calc(var(--s5) + env(safe-area-inset-bottom));touch-action:none;color:var(--b-sisal-3);font-size:var(--t-small)}
@@ -56,6 +61,12 @@ body.cl-dev #me{display:none}
 /* Kamera steht: Koppeln ist erledigt, nur noch das Wichtige zeigen */
 .cl-pair .cl-ok{display:none;font-size:18px}
 .cl-pair.steht .cl-ok{display:block}
-.cl-pair.steht>.soft,.cl-pair.steht .qr,.cl-pair.steht .cl-code,.cl-pair.steht .cl-teil{display:none}
+.cl-pair.steht.neu .cl-ok{display:none}
 /* Fenster (Kamera-Datei) müssen über dem Kamerabild liegen, sonst wirkt der Knopf tot */
 body:has(.cl-run) #modal{z-index:80}
+#clQr{display:flex;flex-direction:column;gap:var(--s3)}#clQr[hidden]{display:none}#clQr .qr{align-self:center}#clQr p{margin:0}#clQr .cl-gilt{font-size:var(--t-small);text-align:center}
+.cl-alt{margin:0;padding:var(--s2) var(--s3);border-radius:var(--b-r);background:var(--k-gelb);color:var(--k-tinte)}.cl-alt[hidden]{display:none}.cl-alt b{display:block}
+/* Was das Kamera-Handy weitergibt */
+#clRun .cl-top{flex-wrap:wrap}#clDTeil{display:contents}#clDTeil b{flex:none;padding:4px 10px;border-radius:99px;background:var(--b-surface);color:#fff;font:700 14px/1.1 var(--f-body);white-space:nowrap}
+/* Nur beim Wechsel des Kamera-Handys: was mit dem jetzigen passiert */
+.cl-wechsel{display:none}.cl-pair.neu .cl-wechsel{display:block}.cl-pair.neu .cl-wechsel+.soft,.cl-pair.neu #clRemote{display:none}#clQr{scroll-margin-top:90px}

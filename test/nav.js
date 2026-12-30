@@ -156,8 +156,8 @@ const eq=(a,b,msg)=>ok(JSON.stringify(a)===JSON.stringify(b),`${msg}: erwartet $
     const v=await V();ok(v==='online','?join öffnet den Online-Warteraum ('+v+')');ok(!/join=/.test(pg.url()),'Adresse aufgeräumt');
     ok(await E(()=>history.state&&history.state.nav===1),'Verlauf aktiv');
     await back();ok(await V()!=='online'||await modalOpen(),'Zurück verlässt den Warteraum');
-    const p2=await ctx.newPage();await p2.goto(URL+'?cam=123456',{waitUntil:'domcontentloaded'});await p2.waitForTimeout(1000);
-    eq(await p2.evaluate(()=>view),'camlink','?cam öffnet die Kamera-Ansicht');ok(/cam=123456/.test(p2.url()),'Kopplungscode bleibt in der Adresse');
+    const p2=await ctx.newPage();await p2.goto(URL+'?cam=123456#k=AAAAAAAAAAAAAAAAAAAAAA',{waitUntil:'domcontentloaded'});await p2.waitForTimeout(1000);
+    eq(await p2.evaluate(()=>view),'camlink','?cam öffnet die Kamera-Ansicht');ok(/\?cam=123456$/.test(p2.url()),'die Zahl bleibt in der Adresse, das Geheimnis nicht');
     await p2.evaluate(()=>{document.body.dispatchEvent(new MouseEvent('click'))});
     await p2.close();
   });

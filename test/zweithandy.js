@@ -19,7 +19,7 @@ const CAM=`(()=>{const cv=document.createElement('canvas');cv.width=1080;cv.heig
  const pic=async(p,n)=>{if(OUT){fs.mkdirSync(OUT,{recursive:true});await p.screenshot({path:path.join(OUT,n+'.png')})}};
  const m=await mk('Spiel'),c=await mk('Kamera',1);
  await m.goto(URL);await m.waitForFunction(()=>document.getElementById('eName'));await m.evaluate(()=>{$('eName').value='Max';ACT.esave();SET.sfx=true;SET.voice=false;window.__s=[];const f=sfx;sfx=k=>{__s.push(k);return f(k)}});await sleep(300);
- await m.evaluate(()=>CamLink.pair());const code=await m.evaluate(()=>CamLink.main.room);
+ await m.evaluate(()=>CamLink.pair());const code=await m.evaluate(()=>CamLink.link().split('?cam=')[1]);
  // Gelesene Felder mit den wahren vergleichen, bei falschen den Abstand zum richtigen Feld messen
  const felder=async(wo,soll,q)=>{for(const[i,w]of soll.entries()){const d=q[i],want=w==='50'?'Bull':w,gut=!!d&&d.l===want;let mm=null;
    if(d&&!gut&&d.x!=null)mm=await m.evaluate(([x,y,want])=>{for(let r=.5;r<60;r+=.5)for(let a=0;a<72;a++)if(lab(hitAt(x+r*Math.sin(a*Math.PI/36),y+r*Math.cos(a*Math.PI/36)))===want)return r;return null},[d.x,d.y,want]);
