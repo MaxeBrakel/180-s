@@ -49,7 +49,8 @@ async function fresh(b,ls){
     await pg.evaluate(()=>closeModal());await wait(4500);
     const c=await pg.evaluate(()=>({turn:G.turn.length,vis:G.visits.length}));
     ok(c.turn+c.vis>0,'Nach dem Schließen wirft der Bot weiter',c);
-    // Jubel oder Spielerkarten-Einlauf: Bot wartet ebenfalls
+    // Jubel oder Spielerkarten-Einlauf: Bot wartet ebenfalls. Der echte Jubel ist aus: Warf der Bot zufällig 100 oder mehr, räumte er das nachgestellte Fenster weg
+    await pg.evaluate(()=>{SET.cheer=false});
     for(const [name,on,off] of [['Jubel',()=>{const d=document.createElement('div');d.id='cheer';document.body.append(d)},()=>document.getElementById('cheer').remove()],
                               ['Einlauf (body.intro)',()=>document.body.classList.add('intro'),()=>document.body.classList.remove('intro')]]){
       await pg.evaluate(()=>{const p=me();startGame('x01',{start:501,out:2,legs:1},[{kind:'bot',bot:5,name:BOTS[5].n},{kind:'p',pid:p.id,name:p.name}])});
