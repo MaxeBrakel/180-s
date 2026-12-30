@@ -476,7 +476,9 @@ async function vorwaermen(o){
       r.__bu=!document.getElementById('cheer')}}catch(e){console.warn('Vorbereiten',e)}
   bu?.ende();sz?.ende();if(rig){s.remove(rig.root);dispose(rig.root)}box.remove();waermt=false;
   if(r){r.setPixelRatio(Math.min(2,devicePixelRatio||1));if(pool.length<2&&!r.getContext().isContextLost()){r.setSize(1,1,false);pool.push(r)}else{r.dispose();try{r.forceContextLoss()}catch{}}}}
-window.A3D={ok:true,vorwaermen,malen,gross,wenn:f=>diskOk?f():wart.push(f),snap,mount,build,POSE,img:(av,eq,mode='bust',cls='',pose='idle')=>{const u=snap(av,eq,mode,pose);if(!u)return null;let pa='';if(u===BLANK){const key=schluessel(av,eq,mode,pose);let id=pendId.get(key);if(!id){pendId.set(key,id=++pendN);pendImg.set(id,Object.assign([{...av},{...eq},mode,pose],{key}))}wachen();pa=` data-a3p="${id}"`}return`<img class="av3 ${cls}" src="${u}"${pa} alt="" draggable="false">`}};
+// Bausteine für js/paar.js: zwei Figuren auf einer Fläche. zurueck legt die Leinwand in den Vorrat
+const zurueck=(c,r)=>{r.setScissorTest(false);r.autoClear=true;if(!c.isConnected&&pool.length<2&&!r.getContext().isContextLost()){r.setSize(1,1,false);r.setViewport(0,0,1,1);pool.push(r)}else{r.dispose();try{r.forceContextLoss()}catch{}}};
+window.A3D={ok:true,teile:{scene,envFor,frame,reset,dispose,ohneKarte,leinwand:liveR,zurueck},vorwaermen,malen,gross,wenn:f=>diskOk?f():wart.push(f),snap,mount,build,POSE,img:(av,eq,mode='bust',cls='',pose='idle')=>{const u=snap(av,eq,mode,pose);if(!u)return null;let pa='';if(u===BLANK){const key=schluessel(av,eq,mode,pose);let id=pendId.get(key);if(!id){pendId.set(key,id=++pendN);pendImg.set(id,Object.assign([{...av},{...eq},mode,pose],{key}))}wachen();pa=` data-a3p="${id}"`}return`<img class="av3 ${cls}" src="${u}"${pa} alt="" draggable="false">`}};
 // Platzhalter-Bilder tauschen sich selbst aus, sobald Figur und Texturen geladen sind
 function swapPend(){
   const l=bilder().map(im=>{const y=im.getBoundingClientRect().top;return[im,y>-200&&y<innerHeight+100?0:1]}).sort((a,b)=>a[1]-b[1]);   // was man sieht zuerst
