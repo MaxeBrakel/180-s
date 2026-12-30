@@ -11,6 +11,7 @@ const z=(f,kurz,t,u,warte=0,akt)=>({f,kurz,t,u,warte,akt});
 function lage(){
   const m=M(),spiel=G&&view==='game'&&G.over===null,dran=spiel?human():['einwerfen','bull','kitraining'].includes(view);   // Sonst schaut die Kamera nicht hin, und ihr letzter Zustand bliebe stehen
   if(m?.room&&!Cam.stream){
+    if(m.tab)return z('gelb','anderer Tab','180\'s ist in einem anderen Tab offen','Dort zählt die Kamera gerade.',1500,['clHol','Hier weiter']);
     if(m.conn!=='on')return z('rot','kein Netz','Prüfe das Internet an diesem Handy','Deine Pfeile kannst du solange antippen.',4000);
     if(!m.peer)return z('rot','getrennt','Schau nach dem Kamera-Handy','Ist die App dort offen und der Bildschirm an?',m.ruf?2500:9000,['clPair','Verbinden']);
     if(Date.now()-Math.max(m.stT||0,m.auf||0)>STUMM)return z('rot','antwortet nicht','Schau nach dem Kamera-Handy','Ist die App dort offen und der Bildschirm an?',0,['clPair','Ansehen']);

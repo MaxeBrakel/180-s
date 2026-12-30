@@ -86,9 +86,18 @@ const PUB=/^[\w-]{87}$/;
 const lade=k=>{try{const v=JSON.parse(localStorage.getItem('180.'+k));return v?.v===2?v:null}catch{return null}};
 const lege=(k,v)=>{try{if(!v){localStorage.removeItem('180.'+k);return localStorage.getItem('180.'+k)===null}const t=JSON.stringify({v:2,...v});localStorage.setItem('180.'+k,t);return localStorage.getItem('180.'+k)===t}catch{return false}};
 /* Sind mehrere Tabs offen, führt nur einer die Leitung: der zuletzt geöffnete, danach der, den man ansieht */
-function fuehrung(name,an,ab){if(!navigator.locks?.request){an();return{hol(){},los(){}}}
-  let hab=false,frei=null,will=false;const hol=()=>{if(hab||will)return;will=true;navigator.locks.request('180.'+name,{steal:true},()=>{will=false;hab=true;an();return new Promise(r=>{frei=r})}).catch(e=>{will=false;if(hab){hab=false;ab()}else if(e?.name!=='AbortError'){hab=true;an()}})};
-  hol();document.addEventListener('visibilitychange',()=>{if(!document.hidden)hol()});return{hol,get hab(){return hab}}}
+function fuehrung(name,an,ab){if(!navigator.locks?.request){an(false);return{hol(){},los(){}}}
+  let hab=false,will=false,sichtT=0;const N='180.'+name;
+  // an(true): Ein anderer Tab hat bis eben geführt
+  const halt=war=>{will=false;hab=true;an(war);return new Promise(()=>{})},aus=e=>{will=false;if(hab){hab=false;ab();
+      // Im Hintergrund eingefroren und erst nach dem Zurückkommen erfahren, dass ein anderer übernommen hat
+      if(!document.hidden&&Date.now()-sichtT<1500)hol()}else if(e?.name!=='AbortError')halt(false)};
+  const hol=()=>{if(hab||will)return;will=true;navigator.locks.request(N,{ifAvailable:true},l=>{if(l)return halt(false);
+    if(document.hidden){will=false;ab();return}
+    navigator.locks.request(N,{steal:true},()=>halt(true)).catch(aus)}).catch(aus)};
+  // Es führt der Tab, den man gerade sieht. Sind zwei Fenster nebeneinander offen, der zuletzt angetippte
+  const da=e=>{if(document.hidden)return;if(e.type!=='focus')sichtT=Date.now();hol()};
+  hol();document.addEventListener('visibilitychange',da);addEventListener('pageshow',da);addEventListener('focus',da);return{hol,get hab(){return hab}}}
 
 /* ======================================================================
    SPIELGERÄT. on: {msg, da, status, neu, voll, tab, altDa}
@@ -116,7 +125,7 @@ function haupt(on){let A=null,fuehrt=false,letztS='off',vorab=[];const F='kamPaa
   function raeum(){if(!A)return;const n=A.l.filter(x=>x.bis>Date.now());if(n.length!==A.l.length){A.l=n;sicher();for(const[s,z]of L)if(!n.some(x=>x.s===s)){z.close();L.delete(s)}status()}}
   function starte(){A=gut(lade(F));if(vorab.length){A.l=[...A.l,...vorab].slice(-2);vorab=[];sicher()}if(A.a)akt=sitz(A.a);for(const w of A.w)W.set(w.s,sitz(w.s,true));for(const l of A.l)offen(l);status()}
   function schluss(){for(const x of[akt,...W.values(),...L.values()])x?.close();akt=null;W.clear();L.clear();altZu();status();on.da(false)}
-  A=gut(lade(F));const T=fuehrung(F,()=>{fuehrt=true;starte();on.tab?.(true)},()=>{fuehrt=false;schluss();on.tab?.(false)});setInterval(raeum,5000);
+  A=gut(lade(F));const T=fuehrung(F,()=>{fuehrt=true;on.tab?.(true);starte()},()=>{fuehrt=false;schluss();on.tab?.(false)});setInterval(raeum,5000);
   return{get da(){return!!akt?.da},get state(){return letztS},get gekoppelt(){return!!A.a},get offen(){return!!(A.a||A.w.length||A.l.length)},get fuehrt(){return fuehrt},hol:()=>T.hol(),
     // Gültiger Link fürs Koppelfenster. Läuft er bald ab, kommt ein frischer. Der vorige gilt noch zu Ende, vielleicht wird er gerade gescannt
     link(frisch){raeum();let l=A.l[A.l.length-1];if(frisch||!l||l.bis-Date.now()<FRISCH){let z;do{z=String(crypto.getRandomValues(new Uint32Array(1))[0]%1e6).padStart(6,'0')}while(/^(\d)\1{5}$/.test(z));
@@ -128,7 +137,7 @@ function haupt(on){let A=null,fuehrt=false,letztS='off',vorab=[];const F='kamPaa
     get test(){return{akt,W,L,get A(){return A}}}}}
 
 /* ======================================================================
-   KAMERA-HANDY. on: {msg, da, status, lage, neu, voll}
+   KAMERA-HANDY. on: {msg, da, status, lage, neu, voll, tab}
    Ablage „kamGeraet“: d gültiges Dauergeheimnis, n noch unbestätigte, l Link-Geheimnis, solange nichts bestätigt ist
    lage: '' alles gut, 'ohne' nie gekoppelt, 'stumm' keine Antwort, 'tab' ein anderer Tab führt, 'getrennt'
    ====================================================================== */
@@ -151,7 +160,7 @@ function kamera(link,on){const F='kamGeraet',N=new Map;let A,akt=null,V=null,fue
     // Frisch gescannt: Der neue Link geht vor. Was vorher galt, bleibt, bis der neue bestätigt ist
     if(neuL){A.l=neuL;neuL=null;sicher()}seit=Date.now();
     if(!C){setL('ohne');return}if(A.d)akt=sitz(A.d);for(const s of A.n)N.set(s,sitz(s,true));if(A.l)versuch();setL(A.d||A.n.length||A.l?'':'ohne');status()}
-  A=gut(lade(F));const T=fuehrung(F,()=>{fuehrt=true;starte()},()=>{fuehrt=false;zuAlle();on.da(false);setL('tab')});
+  A=gut(lade(F));const T=fuehrung(F,war=>{fuehrt=true;on.tab?.(true,war);starte()},()=>{fuehrt=false;on.tab?.(false);zuAlle();on.da(false);setL('tab')});
   setInterval(()=>{if(!fuehrt||akt?.da||letztS!=='on'||lage==='ohne'||lage==='getrennt')return;if(V?.fertig&&Date.now()-V.t0>HAENGT)versuch();if(Date.now()-seit>STUMM)setL('stumm')},1000);
   return{get da(){return!!akt?.da},get state(){return letztS},get lage(){return lage},get gekoppelt(){return!!A.d},hol:()=>T.hol(),send:p=>!!akt?.send(p),fertig:()=>akt?akt.fertig():Promise.resolve(),wake(){seit=Date.now();for(const x of[akt,...N.values(),V])x?.wake()},
     drop(v){for(const x of[akt,...N.values()])x?.drop(v)},trennen(){const v=akt;if(v)v.send({k:'los'});(v?v.fertig():Promise.resolve()).then(()=>setTimeout(()=>weg('getrennt'),200))},

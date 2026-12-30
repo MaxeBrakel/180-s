@@ -25,19 +25,21 @@ const CL=window.CamLink={dev:DEV,hold:()=>DEV||!!(M.room&&M.peer),bleib:()=>DEV&
 /* ======================================================================
    SPIELGERÄT
    ====================================================================== */
-const M={room:null,link:null,peer:false,conn:'off',st:null,img:null,cid:null,last:0,buf:{},gate:null,hbT:0};
-const saveM=()=>store.set('camlink',M.room?{room:M.room,cid:M.cid,last:M.last}:null);
+const M={ids:[],room:null,link:null,peer:false,conn:'off',st:null,img:null,cid:null,last:0,buf:{},gate:null,hbT:0};
+const saveM=()=>store.set('camlink',M.room?{room:M.room,cid:M.cid,last:M.last,ids:M.ids}:null);
 /* room: Es gibt eine Kopplung oder einen offenen Link. Was dazugehört, liegt in js/leitung.js */
+// Bis wohin die Pfeile angekommen sind, steht im Speicher. Ein anderer Tab kann inzwischen weiter sein. ids: die letzten Meldungen, keine zählt zweimal
+function merk(){const s=store.get('camlink',null);if(s?.room!==true)return;M.cid=s.cid;M.last=s.last||0;M.ids=Array.isArray(s.ids)?s.ids:[];M.buf={}}
 function leitung(){if(M.link)return;M.link=Leitung.haupt({msg:mainMsg,da:v=>{const war=M.peer;M.peer=v;if(v&&!war)hb(true);mainUi()},status:s=>{M.conn=s;mainUi()},
     // Ein neu gekoppeltes Kamera-Handy zählt seine Pfeile von vorn
-    neu:()=>{M.altWeg?.();M.altWeg=null;M.room=true;M.peer=false;M.neuQR=M.alteApp=false;M.cid=null;M.last=0;M.buf={};M.fix=M.fixJa=M.hand=M.gp=null;M.st=null;M.uhr=null;saveM();zeichneQR()},
-    voll:()=>{if(!M.vollT){M.vollT=true;toast('Der Speicher ist voll. Die Kopplung hält nur, bis du die App schließt.',7000)}},tab:v=>{M.tab=!v;mainUi()},altDa:v=>{if(v!==!!M.alteApp){M.alteApp=v;mainUi()}}})}
+    neu:()=>{M.altWeg?.();M.altWeg=null;M.room=true;M.peer=false;M.neuQR=M.alteApp=false;M.cid=null;M.last=0;M.ids=[];M.buf={};M.fix=M.fixJa=M.hand=M.gp=null;M.st=null;M.uhr=null;saveM();zeichneQR()},
+    voll:()=>{if(!M.vollT){M.vollT=true;toast('Der Speicher ist voll. Die Kopplung hält nur, bis du die App schließt.',7000)}},tab:v=>{M.tab=!v;if(v)merk();mainUi()},altDa:v=>{if(v!==!!M.alteApp){M.alteApp=v;mainUi()}}})}
 function mainOpen(){
-  leitung();M.room=true;M.auf=Date.now();const s=store.get('camlink',null);if(s?.room===true){M.cid=s.cid;M.last=s.last||0}saveM();
+  leitung();M.room=true;M.auf=Date.now();merk();saveM();
   // Eigene Kamera am Spielgerät abschalten, sonst zählen beide
   if(Cam.stream){Cam.stop();toast('Die Kamera dieses Handys ist aus. Jetzt zählt das Kamera-Handy.')}
   mainUi()}
-function mainClose(){M.room=null;M.peer=false;M.link?.trennen();M.st=null;M.img=null;M.cid=null;M.last=0;M.buf={};M.fix=M.fixJa=null;M.neuQR=M.alteApp=false;saveM();mainUi()}
+function mainClose(){M.room=null;M.peer=false;M.link?.trennen();M.st=null;M.img=null;M.cid=null;M.last=0;M.ids=[];M.buf={};M.fix=M.fixJa=null;M.neuQR=M.alteApp=false;saveM();mainUi()}
 // Das Kamera-Handy filmt noch mit der vorigen Fassung: einmal sagen, aber nie mitten im Spiel
 function neuGut(p){if(!p.up)M.upGesagt=false;else if(!M.upGesagt&&gateNow()!=='play'){M.upGesagt=true;toast('Am Kamera-Handy ist eine neue Fassung da. Bitte dort neu laden.',7000)}}
 // Darf die Kamera gerade zählen? Wie bei der eigenen Kamera: nur während ein Mensch am Zug ist
@@ -64,13 +66,13 @@ function mainMsg(p){
   if(!p||typeof p!=='object')return;
   if(p.k==='st'||p.k==='ev'){M.stT=Date.now();uhr(p.jz);if(p.k==='st')M.ruf=true}
   if(p.k==='ev'){M.peer=true;
-    if(p.cid!==M.cid){M.cid=p.cid;M.last=0;M.buf={};M.fix=M.fixJa=null;M.uhr=null;uhr(p.jz)}
+    if(p.cid!==M.cid){M.cid=p.cid;M.last=p.ab|0;M.buf={};M.fix=M.fixJa=null;M.uhr=null;uhr(p.jz)}
     if(p.seq<=M.last){M.link.send({k:'ack',cid:M.cid,seq:M.last});return}
-    M.buf[p.seq]=p.e;
-    while(M.buf[M.last+1]){const e=M.buf[M.last+1];delete M.buf[M.last+1];M.last++;saveM();apply(e,M.last);hb(false)}
+    M.buf[p.seq]=p;
+    while(M.buf[M.last+1]){const{e,u}=M.buf[M.last+1];delete M.buf[M.last+1];M.last++;const schon=u&&M.ids.includes(u);if(u&&!schon)M.ids=[...M.ids,u].slice(-80);saveM();if(!schon)apply(e,M.last);hb(false)}
     for(const k in M.buf)if(+k<=M.last)delete M.buf[k];
     M.link.send({k:'ack',cid:M.cid,seq:M.last});mainUi();return}
-  if(p.k==='st'){if(p.akku!=null)p.akku=Math.max(0,Math.min(100,Math.round(+p.akku)||0));if(p.w==='voll'&&M.st?.w!=='voll'&&!M.voll){M.voll=true;toast('Es stecken noch Pfeile. Zieh sie, dann geht es los.',5000)}if(p.w==='ready')M.voll=false;M.st=p;neuGut(p);Frei.pruef(p.w,null,!!p.frage);if(p.cid&&p.cid!==M.cid&&p.seq===0){M.cid=p.cid;M.last=0;M.buf={};M.fix=M.fixJa=null;saveM()}
+  if(p.k==='st'){if(p.akku!=null)p.akku=Math.max(0,Math.min(100,Math.round(+p.akku)||0));if(p.w==='voll'&&M.st?.w!=='voll'&&!M.voll){M.voll=true;toast('Es stecken noch Pfeile. Zieh sie, dann geht es los.',5000)}if(p.w==='ready')M.voll=false;M.st=p;neuGut(p);Frei.pruef(p.w,null,!!p.frage);if(p.cid&&p.cid!==M.cid&&p.seq===(p.ab|0)){M.cid=p.cid;M.last=p.seq;M.buf={};M.fix=M.fixJa=null;saveM()}
     if(M.cid===p.cid&&p.seq>M.last&&!M.buf[M.last+1])M.link.send({k:'ack',cid:M.cid,seq:M.last});mainUi();return}
   if(p.k==='brett'){window.Nah?.neu(p);return}
   if(p.k==='img'){if(!bildOk(p.d))return;M.img=p.d;const im=$('clImg');if(im){im.src=p.d;im.hidden=false}return}
@@ -108,7 +110,7 @@ function apply(e,seq){
 // Kamera steht: das Spielgerät sagt es deutlich und führt direkt zum Spiel
 const ready4=()=>!!(M.peer&&M.st&&M.st.armed&&!M.st.lost);let was4=false;
 const remoteOn=()=>!!(M.room&&M.peer&&M.st&&M.st.armed);
-function stText(){if(!M.room)return'';if(M.tab)return'Die App ist in einem anderen Tab offen';if(M.alteApp&&!M.peer)return'Bitte beide Geräte neu laden';if(M.conn!=='on')return'Keine Verbindung zum Server, versuche es weiter';if(!M.peer)return'Wartet auf das Kamera-Handy';
+function stText(){if(!M.room)return'';if(M.tab)return'180\'s ist in einem anderen Tab offen';if(M.alteApp&&!M.peer)return'Bitte beide Geräte neu laden';if(M.conn!=='on')return'Keine Verbindung zum Server, versuche es weiter';if(!M.peer)return'Wartet auf das Kamera-Handy';
   const s=M.st;if(!s)return'Verbunden';if(s.lost)return LBL.lost;if(!s.armed)return'Verbunden, Einrichtung läuft';return LBL[s.w==='init'&&gateNow()!=='play'?'ready':s.w]||'Verbunden'}
 function stCls(){if(!M.room||!M.peer)return'off';const s=M.st;if(!s||s.lost||!s.armed)return'wait';return s.w==='ready'||s.w==='init'&&gateNow()!=='play'?'on':'wait'}
 function mainUi(){
@@ -156,15 +158,19 @@ async function copy(){const link=M.link.link();try{await navigator.clipboard.wri
 /* ======================================================================
    KAMERA-HANDY
    ====================================================================== */
-const D={lage:'',link:null,cid:null,seq:0,acked:0,out:[],gate:'idle',wantImg:false,imgT:0,main:false,conn:'off',w:null,wst:'init',darts:[],locked:true,lockT:0,stT:0,sent:'',fixed:{}};
-function devSave(){ss.set('camlink.dev',{cid:D.cid,seq:D.seq,acked:D.acked,out:D.out.slice(-60)})}
+const D={ab:0,lage:'',link:null,cid:null,seq:0,acked:0,out:[],gate:'idle',wantImg:false,imgT:0,main:false,conn:'off',w:null,wst:'init',darts:[],locked:true,lockT:0,stT:0,sent:'',fixed:{}};
+function devSave(){ss.set('camlink.dev',{cid:D.cid,seq:D.seq,ab:D.ab,acked:D.acked,out:D.out.slice(-60),...(D.lage==='tab'?{tab:1}:{})})}
+// Ein anderer Tab hat inzwischen gezählt: neue Kennung, die Nummern laufen weiter. ab sagt dem Spielgerät, wo sie anfängt. Offenes geht noch einmal hin, doppelt zählt nichts
+function neueZahl(){D.cid=rid();D.ab=D.acked=D.out.length?D.out[0].seq-1:D.seq;D.fixed={};devSave()}
+const rueck=n=>{if(n>D.seq||n<D.acked){neueZahl();resend(true);status(true);return true}return false};
 function devInit(){
-  const s=ss.get('camlink.dev');if(s?.cid){D.cid=s.cid;D.seq=s.seq||0;D.acked=s.acked||0;D.out=s.out||[]}else{D.cid=rid();devSave()}
+  const s=ss.get('camlink.dev');if(s?.cid){D.cid=s.cid;D.seq=s.seq||0;D.ab=s.ab|0;D.acked=s.acked||0;D.out=s.out||[];if(s.tab)neueZahl()}else{D.cid=rid();devSave()}
   document.body.classList.add('cl-dev');
   D.link=Leitung.kamera(Leitung.nimmLink(),{msg:devMsg,da:v=>{const war=D.main;D.main=v;if(v&&!war){D.hbT=Date.now();D.link.send({k:'hello'});resend(true);status(true)}devUi()},status:s=>{D.conn=s;devUi()},
     // Neu gekoppelt: Was für das vorige Spielgerät noch offen war, geht das neue nichts an
-    neu:()=>{D.main=false;D.cid=rid();D.seq=D.acked=0;D.out=[];D.fixed={};D.handR=null;D.gpR=null;devSave()},
-    lage:l=>{const seite=x=>x==='ohne'||x==='getrennt';if(l==='getrennt')getrennt();const neu=seite(l)!==seite(D.lage);D.lage=l;if(neu&&view==='camlink')go('camlink');else devUi()},
+    neu:()=>{D.main=false;D.cid=rid();D.seq=D.ab=D.acked=0;D.out=[];D.fixed={};D.handR=null;D.gpR=null;devSave()},
+    tab:(v,war)=>{if(v&&(war||D.lage==='tab')){D.lage='';neueZahl()}},
+    lage:l=>{const seite=x=>x==='ohne'||x==='getrennt';if(l==='getrennt')getrennt();const neu=seite(l)!==seite(D.lage);D.lage=l;if(l==='tab')devSave();if(neu&&view==='camlink')go('camlink');else devUi()},
     voll:()=>{if(!D.vollT){D.vollT=true;toastDev('Der Speicher ist voll. Die Kopplung hält nur, bis du die App schließt.')}}});
   D.lage=D.link.lage;
   setInterval(()=>{resend(false);status(false);img()},500);
@@ -172,12 +178,12 @@ function devInit(){
 // Kopplung vorbei: Kamera aus, nichts wird mehr geteilt oder gezeigt
 function getrennt(){D.gate='idle';D.tu=null;D.out=[];devSave();if(Cam.stream)Cam.stop();window.Gegner?.amKam?.({a:'an',frei:false});window.Sammel?.link(null);if(D.di){D.di=false;window.Dienst?.set(null,0,true)}}
 function devMsg(p){
-  if(p.k==='ack'){if(p.cid===D.cid){if(p.seq>D.acked){D.acked=p.seq;D.out=D.out.filter(e=>e.seq>D.acked);devSave()}else if(p.seq<D.seq)resend(true,p.seq)}return}
+  if(p.k==='ack'){if(p.cid===D.cid&&!rueck(p.seq)){if(p.seq>D.acked){D.acked=p.seq;D.out=D.out.filter(e=>e.seq>D.acked);devSave()}else if(p.seq<D.seq)resend(true,p.seq)}return}
   if(p.k==='hb'){D.main=true;D.hbT=Date.now();const g=p.gate||'idle';if(g!==D.gate){if(g==='play'&&D.wst!=='shift')D.wstT=Date.now();   /* Bis eben sah sie nicht hin, die Zeit zählt neu. Verrutscht bleibt verrutscht, das sagt auch das Spielgerät */D.gate=g;devUi()}D.wantImg=!!p.img;if(Array.isArray(p.sh))D.sh=p.sh;devTu(p);if(p.soll?.length)window.CamLog?.soll(p.soll);window.Sammel?.link(p.sa,p.sw,p.sv);D.ew=!!p.ew;D.kt=p.kt|0;D.w?.geuebt(!!D.kt);D.hbDa?.();if(p.dienst){D.di=true;window.Dienst?.set(p.dienst.k,p.dienst.bis,true)}else if(D.di){D.di=false;window.Dienst?.set(null,0,true)}
     if(p.fix&&p.fix.cid===D.cid){for(const[k,l]of Object.entries(p.fix.l||{}))if(D.fixed[k]!==l){D.fixed[k]=l;window.CamLog?.markEv(+k,String(l));if(p.fix.ja&&k in p.fix.ja)window.CamFrage?.antwort(D.cid+':'+k,!!p.fix.ja[k])}D.link.send({k:'fixok',cid:D.cid,l:p.fix.l});devUi()}
     if(Array.isArray(p.hand)){for(const q of p.hand){if(D.handR?.[q.id]===q.r)continue;(D.handR=D.handR||{})[q.id]=q.r;try{window.Fehlt?.antwort(q);window.CamLog?.hand(q.id,q)}catch(e){console.warn(e)}}D.link.send({k:'handok',l:p.hand.map(q=>[q.id,q.r])})}
     if(Array.isArray(p.gp)){for(const q of p.gp){if((D.gpR=D.gpR||[]).includes(q.id))continue;D.gpR=[...D.gpR,q.id].slice(-40);if(q.cid===D.cid)try{window.CamLog?.geprueft(q)}catch(e){console.warn(e)}}D.link.send({k:'gpok',l:p.gp.map(q=>q.id)})}
-    if(p.ack&&p.ack.cid===D.cid&&p.ack.seq>D.acked){D.acked=p.ack.seq;D.out=D.out.filter(e=>e.seq>D.acked);devSave()}return}
+    if(p.ack&&p.ack.cid===D.cid&&!rueck(p.ack.seq)&&p.ack.seq>D.acked){D.acked=p.ack.seq;D.out=D.out.filter(e=>e.seq>D.acked);devSave()}return}
   if(p.k==='cmd'){if(p.c==='rearm')rearm(true);else if(p.c==='restart')restart(true);else if(p.c==='leer')leer()}}
 // Leer und dieselbe Aufnahme: zurückgenommen. Leer und schon die nächste: die alte bleibt stehen, bis die Pfeile gezogen sind
 // Sieht die Kamera selbst eine leere Scheibe, kommt kein Ziehen mehr: Dann bleibt auch nichts stehen (zurück, geändert, weiter)
@@ -185,11 +191,11 @@ const frei=()=>{const w=D.w;return!w||!w.darts&&!w.voll&&!w.alt&&!w.ad.length};
 function devTu(p){if('tu'in p)D.auf=p.tu?.g||null;if(!('tu'in p)||p.ew)D.tu=null;else if(p.tu?.l?.length)D.tu=p.tu.g===D.weg&&Date.now()-D.wegT<3000?null:p.tu;else if(D.tu&&(p.tu?.g===D.tu.g||frei()))D.tu=p.tu?{g:p.tu.g,l:[]}:null;
   D.mit='tu'in p&&!p.ew&&p.gate==='play';const k=devDarts().join()+(D.tu?.f?'!':'');if(k!==D.tk){D.tk=k;devUi()}}
 function devDarts(){return D.main&&D.tu?D.tu.l.map(String):D.main&&D.mit?[]:D.darts.slice().reverse()}
-function push(e){e.at=Date.now();D.seq++;const m={seq:D.seq,e,sent:0};D.out.push(m);devSave();send(m)}
-function send(m){if(D.link.send({k:'ev',cid:D.cid,seq:m.seq,e:m.e,jz:Date.now()}))m.sent=Date.now()}
+function push(e){e.at=Date.now();D.seq++;const m={seq:D.seq,u:rid(),e,sent:0};D.out.push(m);devSave();send(m)}
+function send(m){if(D.link.send({k:'ev',cid:D.cid,seq:m.seq,...(D.ab?{ab:D.ab}:{}),u:m.u,e:m.e,jz:Date.now()}))m.sent=Date.now()}
 // Unbestätigtes erneut senden; nach Wiederverbinden oder Lücken-Meldung sofort ab der gemeldeten Nummer
 function resend(now,from){if(D.link.state!=='on')return;const t=Date.now();for(const m of D.out){if(m.seq<=(from??D.acked))continue;if(now||t-m.sent>RESEND)send(m)}}
-function devState(){return{k:'st',cid:D.cid,seq:D.seq,...(neueFassung()?{up:1}:{}),armed:!!(Cam.on&&D.w),lost:!!Cam.lost,w:Cam.stream?(Cam.on&&D.w?D.wst:'setup'):'off',darts:D.darts.slice(0,3),sk:+!!(D.darts.length||D.w?.darts),...(D.w?.husch?{hu:D.w.husch}:{}),...(steht()?{steht:1}:{}),...(Cam.dunkel()!=null?{dunkel:+Cam.dunkel(),licht:Cam.licht()}:{}),...(D.frage&&D.w?.voll?{frage:1}:{}),...(D.akku!=null&&D.akku<=.2?{akku:Math.round(D.akku*20)*5}:{})}}
+function devState(){return{k:'st',cid:D.cid,seq:D.seq,...(D.ab?{ab:D.ab}:{}),...(neueFassung()?{up:1}:{}),armed:!!(Cam.on&&D.w),lost:!!Cam.lost,w:Cam.stream?(Cam.on&&D.w?D.wst:'setup'):'off',darts:D.darts.slice(0,3),sk:+!!(D.darts.length||D.w?.darts),...(D.w?.husch?{hu:D.w.husch}:{}),...(steht()?{steht:1}:{}),...(Cam.dunkel()!=null?{dunkel:+Cam.dunkel(),licht:Cam.licht()}:{}),...(D.frage&&D.w?.voll?{frage:1}:{}),...(D.akku!=null&&D.akku<=.2?{akku:Math.round(D.akku*20)*5}:{})}}
 // Bild eingefroren: Die Kamera liefert, aber es kommt seit 4 Sekunden kein neues Bild
 let vt=-1,vtT=0;function steht(){if(!Cam.stream||document.hidden){vt=-1;vtT=Date.now();return false}if(video.currentTime!==vt){vt=video.currentTime;vtT=Date.now()}return Date.now()-vtT>4000}
 if(DEV)navigator.getBattery?.().then(b=>{const f=()=>{D.akku=b.charging?null:b.level};f();b.onlevelchange=b.onchargingchange=f}).catch(()=>{})
@@ -241,14 +247,14 @@ function vLink(){const armed=Cam.on&&D.w;if(['ohne','getrennt'].includes(D.lage)
 // Das andere Gerät meldet sich alle 3 Sekunden. Schweigt es 9 Sekunden, ist die Verbindung weg, auch wenn die Leitung noch offen aussieht
 const netzDa=()=>D.conn==='on'&&D.main&&Date.now()-Math.max(D.hbT||0,D.wachT||0)<9000;
 let nzOk=0;const steckt=()=>!!(D.darts.length||D.w?.darts||D.tu?.l?.length);
-const devZ=()=>{const netz=netzDa();if(netz)nzOk=Date.now();return KamZ.handy({lost:Cam.lost,steht:video.readyState>1&&steht(),armed:!!(Cam.on&&D.w),netz,netzMs:nzOk?Date.now()-nzOk:1e9,ab:D.conn==='on'&&D.main,steckt:steckt(),w:D.wst,ms:Date.now()-(D.wstT||Date.now()),gate:D.gate,fertig:!!D.tu?.f,dunkelOk:D.kt===2,licht:Cam.licht()?.[0]})};
+const devZ=()=>{if(D.lage==='tab')return['achtung','tab'];const netz=netzDa();if(netz)nzOk=Date.now();return KamZ.handy({lost:Cam.lost,steht:video.readyState>1&&steht(),armed:!!(Cam.on&&D.w),netz,netzMs:nzOk?Date.now()-nzOk:1e9,ab:D.conn==='on'&&D.main,steckt:steckt(),w:D.wst,ms:Date.now()-(D.wstT||Date.now()),gate:D.gate,fertig:!!D.tu?.f,dunkelOk:D.kt===2,licht:Cam.licht()?.[0]})};
 // Wertet sie gerade nichts aus? Bei einer Hand vor der Scheibe bleibt das Schild, wie es ist, der Satz darunter darf aber nichts versprechen
 const stockt=()=>D.gate==='play'&&['move','blocked','shift'].includes(D.wst)&&Date.now()-(D.wstT||0)>=2000;
 let zWar='';if(DEV)setInterval(()=>{const zg=devZ(),k=[zg,neueFassung(),!!window.Dienst?.on,!!window.Sammel?.on,netzDa(),stockt(),Cam.licht()?.[0]>0].join('|');KamZ.merk(...zg);if(k!==zWar){zWar=k;devUi()}},400);
 function devUi(){if(!DEV)return;drawPill();
-  const cn=$('clDConn');if(cn)cn.textContent=D.lage==='tab'?'In einem anderen Tab offen':D.conn!=='on'?'Keine Verbindung, versuche es weiter':netzDa()?'Verbunden mit dem Spielgerät':D.main?'Das Spielgerät antwortet nicht':'Wartet auf das Spielgerät';
+  const cn=$('clDConn');if(cn)cn.textContent=D.lage==='tab'?'180\'s ist in einem anderen Tab offen':D.conn!=='on'?'Keine Verbindung, versuche es weiter':netzDa()?'Verbunden mit dem Spielgerät':D.main?'Das Spielgerät antwortet nicht':'Wartet auf das Spielgerät';
   if(view!=='camlink')return;
-  const stu=$('clDStumm');if(stu){const t=D.lage==='stumm'?'Das Spielgerät antwortet nicht. Ist die App dort offen? Sonst zeig dort einen neuen Code und scanne ihn. Hilft das nicht, lade beide Geräte neu.':D.lage==='tab'?'Die Kamera ist in einem anderen Tab offen. Schließ einen von beiden.':'';stu.hidden=!t;if(stu.textContent!==t)stu.textContent=t}
+  const stu=$('clDStumm');if(stu){const t=D.lage==='stumm'?'Das Spielgerät antwortet nicht. Ist die App dort offen? Sonst zeig dort einen neuen Code und scanne ihn. Hilft das nicht, lade beide Geräte neu.':D.lage==='tab'?'180\'s ist in einem anderen Tab offen. Es zählt immer der Tab, den du gerade siehst.':'';stu.hidden=!t;if(stu.textContent!==t)stu.textContent=t}
   // Was dieses Handy gerade weitergibt, steht immer da
   const te=$('clDTeil');if(te){const t=[window.Dienst?.on&&'Schickt Bilder an die Entwicklung',window.Sammel?.on&&'Spendet Würfe',neueFassung()&&'Neue Fassung da, bitte neu laden'].filter(Boolean).map(x=>`<b>${x}</b>`).join('');if(te.innerHTML!==t)te.innerHTML=t}
   const run=$('clRun');if(!run)return;
@@ -258,7 +264,7 @@ function devUi(){if(!DEV)return;drawPill();
   const[z,g]=devZ(),netz=netzDa();dot.dataset.s=netz?'on':'off';
   const sub=Cam.lost?'Halte das Schloss gedrückt und tippe auf „Kamera neu starten“. Am Spielgerät geht es auch.':!armed?'Tippe auf „Einrichtung“ und übernimm die leere Scheibe.'
     :g==='steht'?'Halte das Schloss gedrückt und tippe auf „Kamera neu starten“.'
-    :g==='netz'?D.conn!=='on'?'Prüfe hier das Internet.':D.lage==='stumm'?'Ist die App am Spielgerät offen? Sonst zeig dort einen neuen Code und scanne ihn.':'Ist die App am Spielgerät offen?'
+    :g==='tab'?'Es zählt immer der Tab, den du gerade siehst.':g==='netz'?D.conn!=='on'?'Prüfe hier das Internet.':D.lage==='stumm'?'Ist die App am Spielgerät offen? Sonst zeig dort einen neuen Code und scanne ihn.':'Ist die App am Spielgerät offen?'
     :z==='zieh'?D.frage?'Ist die Scheibe leer? Antworte am Spielgerät oder entsperre hier.':D.wst==='voll'&&!D.tu?.f?'Es stecken noch Pfeile. Zieh sie, dann geht es los.':'Danach geht es weiter.'
     :z==='sucht'||g==='init'?'Lass die Scheibe kurz frei.':g==='move'&&Cam.licht()?.[0]>0?'Mach mehr Licht an und stell das Handy fest hin.':z==='achtung'?'Steht jemand davor? Sonst schau nach, ob das Handy noch richtig steht.':z==='hilfe'?D.wst==='shift'?'Stell es fest hin und tippe auf „Einrichtung“.':D.wst==='blocked'?'Geh kurz aus dem Bild, dann geht es weiter.':'Stell das Handy fest hin.'
     :z==='dunkel'||z==='finster'?'Eine Lampe auf die Scheibe hilft.':stockt()?'Einen Moment, die Scheibe ist nicht ruhig zu sehen.':D.gate==='play'?'Deine Pfeile zählen.':D.gate==='bot'?'Der Gegner ist dran.':'Starte das Spiel am Spielgerät.';
@@ -295,8 +301,8 @@ Cam.loop=function(g){const r=_loop.apply(this,arguments);
   return r};
 const _pill=drawPill;
 drawPill=function(){_pill();const b=$('camPill');if(!b)return;
-  if(DEV){b.hidden=false;b.textContent=D.conn==='on'&&D.main?'Gekoppelt':'Nicht verbunden';b.className=D.conn==='on'&&D.main?'on':'wait';return}
-  if(M.room&&!Cam.stream){b.hidden=false;b.textContent='Handy: '+(M.peer?(M.st?.lost?'Kamera verloren':M.st?.armed?SHORT[M.st.w]||'verbunden':'Einrichtung'):'getrennt');b.className=stCls()==='off'?'':stCls()}};
+  if(DEV){b.hidden=false;b.textContent=D.conn==='on'&&D.main?'Gekoppelt':D.lage==='tab'?'Anderer Tab offen':'Nicht verbunden';b.className=D.conn==='on'&&D.main?'on':'wait';return}
+  if(M.room&&!Cam.stream){b.hidden=false;b.textContent='Handy: '+(M.peer?(M.st?.lost?'Kamera verloren':M.st?.armed?SHORT[M.st.w]||'verbunden':'Einrichtung'):M.tab?'anderer Tab':'getrennt');b.className=stCls()==='off'?'':stCls()}};
 const _upd=updPlay;
 updPlay=function(){_upd();if(!G||view!=='game'||Cam.on||!remoteOn())return;const over=G.over!==null,bot=!over&&cur().kind==='bot',h=$('hint');if(!h||over||bot||sel!==null)return;
   if(judge().done)h.innerHTML=h.innerHTML.replace('<span class="soft">Weiter drücken.</span>','<span class="soft">Pfeile ziehen, dann geht es weiter.</span>');
@@ -311,7 +317,7 @@ ACT.camBack=function(){if(DEV){if(!Cam.on)Cam.stop();go('camlink');return}return
 const _cam=ACT.camera;
 ACT.camera=function(){if(DEV){if(view==='camlink'&&!Cam.on)go('camera');return}if(M.room&&!Cam.stream){closeModal();pairModal();return}return _cam.apply(this,arguments)};
 Object.assign(ACT,{
-  clPair:()=>{closeModal();pairModal()},clGo:()=>{closeModal();if(ready4()&&view!=='einwerfen'&&view!=='game')go(G&&G.over===null?'game':'play')},clShare:()=>share(),clCopy:()=>copy(),
+  clPair:()=>{closeModal();pairModal()},clHol:()=>M.link?.hol(),clGo:()=>{closeModal();if(ready4()&&view!=='einwerfen'&&view!=='game')go(G&&G.over===null?'game':'play')},clShare:()=>share(),clCopy:()=>copy(),
   clEnd:()=>{mainClose();closeModal();toast('Kamera-Handy getrennt.')},
   // Gemerkte Kopplung, aber das zweite Handy ist nicht da: ohne Umweg zur eigenen Kamera
   clSolo:()=>{mainClose();closeModal();ACT.camera()},
