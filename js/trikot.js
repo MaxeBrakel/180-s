@@ -41,10 +41,10 @@ function lesen(s){
 const JUBELN='fist nod jump spin flex crowd slide fire ice snow crown tanz prost trikot mikro ritt pokal konfetti'.split(' ').map(x=>'cel_'+x);
 /* Für cleanAv: nur gültige Trikots kommen durch, immer neu zusammengesetzt */
 const rein=s=>{const o=lesen(s);return o?text(o):null};
-function putzen(av,o){const t=rein(av.tr);if(t)o.tr=t;if(Array.isArray(av.ts)){const l=av.ts.slice(0,3).map(x=>rein(x)||'');while(l.length&&!l.at(-1))l.pop();if(l.length)o.ts=l}if(typeof av.ju==='string'&&/^(\w{0,16},){4}\w{0,16}$/.test(av.ju)){const j=av.ju.split(',').map(x=>JUBELN.includes(x)?x:'').join();if(j!==',,,,')o.ju=j}return o}
-const ohne=(av,k=['tr','ts','ju'])=>{if(!av)return av;const o={...av};for(const x of k)delete o[x];return o};
+function putzen(av,o){const t=rein(av.tr);if(t)o.tr=t;if(Array.isArray(av.ts)){const l=av.ts.slice(0,3).map(x=>rein(x)||'');while(l.length&&!l.at(-1))l.pop();if(l.length)o.ts=l}if(typeof av.ju==='string'&&/^(\w{0,16},){4}\w{0,16}$/.test(av.ju)){const j=av.ju.split(',').map(x=>JUBELN.includes(x)?x:'').join();if(j!==',,,,')o.ju=j}if(av.ab===0)o.ab=0;return o}
+const ohne=(av,k=['tr','ts','ju','ab'])=>{if(!av)return av;const o={...av};for(const x of k)delete o[x];return o};
 /* Profil vom Server: kennt er die Trikots (noch) nicht oder ist hier etwas ungesendet, bleibt der Stand dieses Geräts */
-const zusammen=(alt,neu,offen)=>{if(!alt||!neu)return neu;let o=neu;if((alt.ts||alt.tr)&&(offen||!neu.ts)){o=ohne(neu,['tr','ts']);if(alt.tr)o.tr=alt.tr;if(alt.ts)o.ts=alt.ts}if(offen||alt.ju&&!neu.ju){o={...o};if(alt.ju)o.ju=alt.ju;else delete o.ju}return o};
+const zusammen=(alt,neu,offen)=>{if(!alt||!neu)return neu;let o=neu;if((alt.ts||alt.tr)&&(offen||!neu.ts)){o=ohne(neu,['tr','ts']);if(alt.tr)o.tr=alt.tr;if(alt.ts)o.ts=alt.ts}if(offen||alt.ju&&!neu.ju){o={...o};if(alt.ju)o.ju=alt.ju;else delete o.ju}if(offen||alt.ab===0&&!('ab'in neu)){o={...o};if(alt.ab===0)o.ab=0;else delete o.ab}return o};
 const paar=(i,n='',z=null)=>{const p=PAARE[i];return{c1:p[1],c2:p[2],c3:p[3],m:p[4],k:p[5],b:true,f:p[6],s:p[7],w1:p[8],w2:p[9],h:p[10],u:p[11],x:false,z,...LEER,n:name(n)}};
 const ein=l=>l[Math.random()*l.length|0];
 /* Zufallsentwurf: abgestimmte Dreiklänge, dazu Regeln, damit Wappen, Name und Muster immer lesbar bleiben */

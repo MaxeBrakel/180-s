@@ -105,7 +105,7 @@ window.OnBild={ich:myId,gid:()=>R()?.gid||null,hallo:()=>ON.conn==='on'&&hello()
   andere:()=>(R()?.seats||[]).filter(i=>i!==myId),mit:id=>id!==myId&&!!R()?.seats?.includes(id)&&seated()&&here(id)&&!isOut(id),zeigt:(id,v)=>v===undefined?!!ON.kam[id]:(ON.kam[id]=v),
   // Alle anderen, die im Raum gerade verbunden sind, auch Zuschauer. am: sitzt am Tisch und ist nicht ausgeschieden, auch wenn das Netz kurz weg ist
   raum:()=>[...new Set([...Object.keys(ON.pres),...(R()?.order||[]),...(R()?.seats||[])])].filter(i=>i!==myId&&here(i)),am:id=>!!R()?.seats?.includes(id)&&!isOut(id),
-  berichtigt:()=>prueft()&&!!ON.frage.b,live:()=>{if(live())sendLive()},
+  berichtigt:()=>prueft()&&!!ON.frage.b,live:()=>{if(live())sendLive()},fraglich:()=>prueft(),
   // Das Berichtigen hat Zeit gekostet: Danach bleiben zum Ziehen oder für die übrigen Pfeile noch 15 Sekunden
   frist:()=>{if(myTurn())luft()},
   senden:m=>send({...m,gid:R()?.gid}),dran:()=>myTurn(),wer:()=>curId(),name:id=>nameOf(id),stand:()=>ON.log.length,

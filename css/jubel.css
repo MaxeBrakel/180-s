@@ -17,3 +17,9 @@
 .ju-knopf button+button{background:var(--b-raise);color:#fff}.ju-knopf [aria-pressed=true]{background:var(--k-himmel)!important;color:var(--k-tinte)!important}
 .ju-fuer{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:4px 0 8px}.ju-fuer span{grid-column:1/-1;font:700 15px/1.2 var(--f-body)}
 .ju-fuer button{min-height:48px;padding:0;border:0;border-radius:14px;background:var(--b-raise);color:#fff;font:700 15px/1 var(--f-body)}.ju-fuer [aria-pressed=true]{background:var(--k-gelb);color:var(--k-tinte)}
+/* Abflug: ein Knopf unter den vier Anlässen, dahinter Schalter und Vorschau */
+.ab-tafel{display:block;width:100%;min-height:72px;margin:calc(10px - var(--s3)) 0 var(--s3);padding:12px 14px;border:0;border-radius:22px;text-align:left;background:var(--k-himmel);color:var(--k-tinte)}.ab-tafel b{display:block;font:800 27px/1 var(--f-disp)}.ab-tafel small{display:block;margin-top:4px;font:600 14px/1.2 var(--f-body);color:inherit}
+.ab-wahl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.ab-wahl button{display:flex;flex-direction:column;justify-content:center;min-height:76px;min-width:0;padding:10px 14px;border:0;border-radius:18px;text-align:left;background:var(--k-gelb);color:var(--k-tinte)}
+.ab-wahl b{font:800 21px/1.05 var(--f-disp);overflow-wrap:anywhere}.ab-wahl small{margin-top:4px;font:600 14px/1.2 var(--f-body);color:inherit}.ab-wahl button:nth-child(4n+2),.ab-wahl button:nth-child(4n+3){background:var(--k-himmel)}
+@media(min-width:760px){.ab-wahl{grid-template-columns:repeat(4,minmax(0,1fr))}}
