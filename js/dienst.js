@@ -2,7 +2,7 @@
    Eingeschaltet wird über einen Link mit geheimem Schlüssel (?dienst=…), er läuft nach zwei Tagen von selbst ab.
    Übertragung über einen Realtime-Kanal, jedes Stück ist mit dem Schlüssel verschlüsselt (AES-GCM). Auf dem Server bleibt nichts liegen.
    Bis zur Bestätigung liegt alles in IndexedDB: Hört gerade niemand zu, geht es später raus.
-   Mit zweitem Handy gibt das Spielhandy den Schlüssel weiter, denn die Bilder liegen auf dem Kamera-Handy. */
+   Mit zweitem Handy gibt das Spielgerät den Schlüssel weiter, denn die Bilder liegen auf dem Kamera-Handy. */
 (()=>{
 const URL_='https://asubokxviovyxrfuygil.supabase.co',KEY='sb_publishable_Rb2fb7kOATJi9rNjgiiWCA_uH3wh2-s';
 const PART=110000,MAXQ=350,DAUER=2*864e5,enc=new TextEncoder;
@@ -41,10 +41,12 @@ async function pump(){if(busy||!S.on||!S.peer||!ch)return;busy=true;
   }catch(e){console.warn('dienst',e)}busy=false}
 
 /* ---------- Ein und aus ---------- */
-function set(k,bis,still){const an=okKey(k)&&bis>Date.now();if(an===S.on&&(!an||k===S.k)){if(an&&bis!==S.bis){S.bis=bis;store.set('dienst',{k,bis})}return}
-  S.on=an;S.k=an?k:null;S.bis=an?bis:0;store.set('dienst',an?{k,bis}:null);if(an)open();else{zu();chain=chain.then(()=>tx('readwrite',s=>s.clear())).catch(()=>{});S.n=0}
+function set(k,bis,still){const an=okKey(k)&&bis>Date.now();if(an===S.on&&(!an||k===S.k)){if(an&&bis!==S.bis){S.bis=bis;store.set('dienst',{k,bis,f:2})}return}
+  S.on=an;S.k=an?k:null;S.bis=an?bis:0;store.set('dienst',an?{k,bis,f:2}:null);if(an)open();else{zu();chain=chain.then(()=>tx('readwrite',s=>s.clear())).catch(()=>{});S.n=0}
   if(!still)toast(an?'Du teilst jetzt deine Würfe. Die Kamerabilder gehen an die Entwicklung.':'Deine Würfe werden nicht mehr geteilt.')}
-const alt=store.get('dienst',null);if(alt&&okKey(alt.k)&&alt.bis>Date.now()){tx('readonly',s=>s.count()).then(n=>{S.n=n}).catch(()=>{});set(alt.k,alt.bis,true)}
+// Schlüssel aus früheren Fassungen (ohne f) gelten nicht mehr. Wer den Servicemodus noch braucht, bekommt einen neuen Link
+const alt=store.get('dienst',null);if(alt&&alt.f!==2){store.set('dienst',null);tx('readwrite',s=>s.clear()).catch(()=>{})}
+else if(alt&&okKey(alt.k)&&alt.bis>Date.now()){tx('readonly',s=>s.count()).then(n=>{S.n=n}).catch(()=>{});set(alt.k,alt.bis,true)}
 setInterval(()=>{if(S.on&&Date.now()>S.bis)set(null,0);else pump()},5000);
 addEventListener('online',()=>{if(S.on)open()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.on&&!S.peer)open()});
 

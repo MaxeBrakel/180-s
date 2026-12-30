@@ -1,12 +1,12 @@
 /* 180's – Sammelbox: Wer es einschaltet, spendet seine Kamera-Aufnahmen für das KI-Training.
    Nach jeder Aufnahme wartet die App kurz auf Korrekturen, schneidet die Bilder klein und legt sie im geschützten Speicher ab (supabase/sammelbox.sql).
-   Ohne Netz bleibt alles auf dem Gerät und geht später raus. Namen gehen nicht mit. Mit zweitem Handy lädt das Kamera-Handy hoch, das Spielhandy gibt ihm die Spendernummer weiter. */
+   Ohne Netz bleibt alles auf dem Gerät und geht später raus. Namen gehen nicht mit. Mit zweitem Handy lädt das Kamera-Handy hoch, das Spielgerät gibt ihm die Spendernummer weiter. */
 (()=>{
 // Fassung des Textes „Was genau?“. Was mit einer neuen Fassung dazukommt, geht nur bei denen mit, die mit diesem Text eingeschaltet haben. Alle anderen spenden weiter wie bisher
 const WORT=2;
 const WARTE=90000,UU=/^[0-9a-f-]{36}$/;
 let A=store.get('sammel',null),Q=store.get('sammelQ',{}),busy=false,naechst=0,pause=0;if(!A||!UU.test(A.token||''))A=null;
-// gast: Nummer kommt vom Spielhandy. Gilt nur, solange dieses Gerät dessen Kamera ist. Umgekehrt ruht die eigene Spende, solange man für andere filmt
+// gast: Nummer kommt vom Spielgerät. Gilt nur, solange dieses Gerät dessen Kamera ist. Umgekehrt ruht die eigene Spende, solange man für andere filmt
 const dev=()=>!!window.CamLink?.dev,S={get on(){return!!A?.an&&!!A.gast===dev()},voll:false};
 const sich=()=>{store.set('sammel',A);store.set('sammelQ',Q);balken()},offen=()=>Object.keys(Q).length;
 const rpc=async(f,a)=>{const sb=window.__sb;if(!sb)throw Error('kein Netz');const{data,error}=await sb.rpc(f,a);if(error)throw Error(error.message);return data};
@@ -44,22 +44,31 @@ async function takt(){
   busy=id;const stand=Q[id].t,nr=Q[id].k;naechst=Date.now()+(sp?12000:700);
   try{const p=await packe(id),r=p?await rpc('sammel_ein',{p_token:nr,p_key:String(id),p_d:p.d}):'leer';
     S.voll=r==='voll'||r==='morgen';if(!A)return;
-    if(r==='aus'){if(A.token===nr)A.an=false;raus(nr)}
+    // Unter der vorigen Nummer nimmt der Server nichts mehr an: nur diese Aufnahme wartet, die übrigen gehen weiter
+    if(r==='morgen'&&nr!==A?.token){S.voll=false;if(Q[id])Q[id].t=Date.now()+36e5}
+    else if(r==='aus'){if(A.token===nr)A.an=false;raus(nr)}
     else if(S.voll)pause=Date.now()+36e5;
     else{if(r==='ok'){A.n=(A.n||0)+(A.zu?.includes(id)?0:1);A.zu=[...(A.zu||[]).filter(x=>x!==id),id].slice(-300);if(p.basis)A.basis=p.basis}
       if(Q[id]?.t===stand)delete Q[id]}   // zwischendurch korrigiert: bleibt in der Reihe und wird ersetzt
     sich()}
   catch(e){pause=Date.now()+60000}finally{busy=false}}
+/* Einmal je Konto gibt es eine neue Spendernummer (sammel_neu). Wartende Bilder gehen unter ihr weiter. Klappt es nicht, bleibt es bei der bisherigen, und die App fragt später wieder */
+let neuT=0;
+async function nummer(){if(!A||A.gast||A.nr||dev()||busy||!navigator.onLine||!window.CL?.user||Date.now()<neuT)return;neuT=Date.now()+6e5;const war=A.token;
+  try{const t=await rpc('sammel_neu',{p_token:war});if(!A||A.gast||A.token!==war||busy){neuT=Date.now()+5000;return}if(!UU.test(t||''))return;
+    if(t!==war){um(war,t);A.vor=war;A.token=t}A.nr=1;sich()}catch{}}
+const um=(von,zu)=>{for(const k in Q)if(Q[k].k===von)Q[k].k=zu};
 const raus=nr=>{for(const k in Q)if(Q[k].k===nr)delete Q[k]};
-setInterval(takt,3000);addEventListener('online',()=>{pause=0;takt()});
+setInterval(()=>{nummer();takt()},3000);addEventListener('online',()=>{pause=0;takt()});
 
 const an=(token,gast,wort)=>{const eigen=gast?A?.gast?A.eigen:A:null;A={...(A?.token===token&&!!A.gast===!!gast?A:{}),token,an:true,wort:gast?wort|0:WORT,...(gast?{gast:1,eigen}:{weissLicht:1})};if(SET.testspiel===false){SET.testspiel=true;saveS()}// Was von heute noch auf dem Gerät liegt, geht gleich mit: Wer erst nach dem Spiel einschaltet, verliert nichts
   for(const x of CamLog.liste())if(x.n&&Date.now()-x.t<864e5&&!Q[x.id]&&!A.zu?.includes(x.id))Q[x.id]={t:Date.now()-WARTE,k:token,wort:A.wort};
   sich();if(!gast)toast(kam()?'Danke! Deine Würfe gehen ab jetzt in die Sammelbox.':'Danke! Sobald deine Kamera mitzählt, gehen deine Würfe in die Sammelbox.')};
 const aus=()=>{if(!A)return;raus(A.token);A=A.gast?A.eigen||null:{...A,an:false};sich()};
-window.Sammel={get was(){return WAS},get on(){return S.on},key:()=>S.on?A.token:null,wort:()=>S.on?A.wort|0:0,oben:id=>!!A?.zu?.includes(id)&&!Q[id],neu(id){if(S.on){Q[id]={t:Date.now(),k:A.token,wort:A.wort|0};store.set('sammelQ',Q)}},
-  // vom Spielhandy: k Nummer oder null. Fehlt die Angabe (ältere Version), bleibt alles, wie es ist
-  link(k,w){if(k===undefined)return;if(k&&UU.test(k)){if(!A?.an||!A.gast||A.token!==k)an(k,true,w);else if((A.wort|0)!==(w|0)){A.wort=w|0;sich()}}else if(k===null&&A?.gast)aus()},
+window.Sammel={get was(){return WAS},get on(){return S.on},key:()=>S.on?A.token:null,vor:()=>S.on&&A.vor||null,wort:()=>S.on?A.wort|0:0,oben:id=>!!A?.zu?.includes(id)&&!Q[id],neu(id){if(S.on){Q[id]={t:Date.now(),k:A.token,wort:A.wort|0};store.set('sammelQ',Q)}},
+  // vom Spielgerät: k Nummer oder null. Fehlt die Angabe (ältere Version), bleibt alles, wie es ist
+  link(k,w,v){if(k===undefined)return;if(UU.test(k||'')&&UU.test(v||'')&&!busy)um(v,k);   // v: die vorige Nummer desselben Spenders
+    if(k&&UU.test(k)){if(!A?.an||!A.gast||A.token!==k)an(k,true,w);else if((A.wort|0)!==(w|0)){A.wort=w|0;sich()}}else if(k===null&&A?.gast)aus()},
   stand:()=>({n:A?.n||0,offen:offen(),voll:S.voll}),packe,jetzt:async()=>{if(spielt())return toast('Das geht nach dem Spiel.');pause=naechst=0;for(const k in Q)if(k!==busy)Q[k].t=1;   // was gerade hochgeht, bleibt unberührt, sonst käme es zweimal
     // Fängt ein Spiel an, fällt das Netz weg oder ist nichts mehr dran, ist hier Schluss. Den Rest schickt takt von selbst, Berichtigtes nach dem Spiel
     while(A&&!S.voll&&!pause&&navigator.onLine&&!spielt()&&(busy||reif())){naechst=0;await takt();await new Promise(r=>setTimeout(r,50))}}};

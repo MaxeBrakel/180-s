@@ -1,7 +1,7 @@
-// Ende-zu-Ende-Test „Kamera-Gerät koppeln“ (js/camlink.js): zwei Browser, echtes Supabase Realtime.
-// Kamera-Gerät: künstliche Kamera wie in test/camgame.js (gerenderte Scheibe als Canvas-Stream), öffnet den Link ?cam=CODE ohne Profil.
-// Hauptgerät: Profil, Kopplungs-Dialog mit QR-Code, spielt ein ganzes 301-Leg nur über das Kamera-Gerät.
-// Geprüft: Koppeln per Link, Einrichtung auf dem Kamera-Gerät, Pfeile und Ziehen kommen an, Verbindungsabbruch mitten in der
+// Ende-zu-Ende-Test „Kamera-Handy koppeln“ (js/camlink.js): zwei Browser, echtes Supabase Realtime.
+// Kamera-Handy: künstliche Kamera wie in test/camgame.js (gerenderte Scheibe als Canvas-Stream), öffnet den Link ?cam=CODE ohne Profil.
+// Spielgerät: Profil, Kopplungs-Dialog mit QR-Code, spielt ein ganzes 301-Leg nur über das Kamera-Handy.
+// Geprüft: Koppeln per Link, Einrichtung auf dem Kamera-Handy, Pfeile und Ziehen kommen an, Verbindungsabbruch mitten in der
 // Aufnahme (auf beiden Seiten) ohne Doppelzählung, Wiederholung alter Nachrichten wird verworfen, Bildschirm-Sperre, Fernauslösen.
 // Aufruf: python3 -m http.server 8162 & node test/camlink.js [http://localhost:8162/] [Ordner für Screenshots]
 const fs=require('fs'),path=require('path'),{chromium}=require('playwright');
@@ -81,7 +81,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const until=async(p,f,ms=7000,arg)=>{const t0=Date.now();ms*=SLOW;while(Date.now()-t0<ms){if(await p.evaluate(f,arg))return true;await sleep(120)}return false};
   const shot=async(p,n)=>{if(SHOTS){fs.mkdirSync(SHOTS,{recursive:true});await p.screenshot({path:path.join(SHOTS,n+'.png')})}};
 
-  /* --- Hauptgerät --- */
+  /* --- Spielgerät --- */
   const m=await mk('Haupt',false);
   await m.goto(URL);await m.evaluate(()=>localStorage.clear());await m.reload();
   await m.waitForFunction(()=>document.getElementById('eName'),null,{timeout:60000});await m.evaluate(()=>{$('eName').value='Maxi';ACT.esave();SET.sfx=false;SET.voice=false});await sleep(300);
@@ -93,23 +93,23 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   ok(/^\d{6}#k=[\w-]{22}$/.test(code),'der Link trägt das Geheimnis hinter dem #');
   ok(await m.evaluate(()=>!!document.querySelector('#clModal .qr svg')),'QR-Code im Dialog');
   ok(await m.evaluate(()=>{closeModal();CamLink.pair();return!!document.querySelector('#clModal .qr svg')}),'Fenster zu und wieder auf: Der Code ist wieder da');
-  ok(await until(m,()=>CamLink.main.conn==='on',10000),'Hauptgerät mit dem Raum verbunden');
-  ok(await m.evaluate(()=>$('clStat').textContent.includes('Wartet auf das Kamera-Gerät')),'Status: wartet auf das Kamera-Gerät');
+  ok(await until(m,()=>CamLink.main.conn==='on',10000),'Spielgerät mit dem Raum verbunden');
+  ok(await m.evaluate(()=>$('clStat').textContent.includes('Wartet auf das Kamera-Handy')),'Status: wartet auf das Kamera-Handy');
   await m.evaluate(()=>{window.__shared=null;navigator.share=async d=>{window.__shared=d}});await m.click('[data-act=clShare]');await sleep(200);
   ok(await m.evaluate(c=>window.__shared&&window.__shared.url.endsWith('?cam='+c),code),'Link teilen: derselbe wie im QR-Code');
   await shot(m,'1-haupt-qr');
 
-  /* --- Kamera-Gerät öffnet den Link, ohne Profil --- */
+  /* --- Kamera-Handy öffnet den Link, ohne Profil --- */
   const c=await mk('Kamera',true);
   let board=[];const show=async d=>{board=d;await c.evaluate(k=>__cam.show(k),scene(board))};
   const add=async(n,mm,da)=>show([...board,at(n,mm,da)]);
   await c.goto(URL+'?cam='+code);await sleep(800);
-  ok(await c.evaluate(()=>view==='camlink'&&CamLink.dev&&!!document.querySelector('[data-act=clDStart]')),'Kamera-Gerät startet direkt im Kamera-Modus (ohne Profil)');
-  ok(await until(c,()=>CamLink.devState.main,10000),'Kamera-Gerät sieht das Hauptgerät');
-  ok(await until(m,()=>CamLink.main.peer,10000),'Hauptgerät sieht das Kamera-Gerät');
+  ok(await c.evaluate(()=>view==='camlink'&&CamLink.dev&&!!document.querySelector('[data-act=clDStart]')),'Kamera-Handy startet direkt im Kamera-Modus (ohne Profil)');
+  ok(await until(c,()=>CamLink.devState.main,10000),'Kamera-Handy sieht das Spielgerät');
+  ok(await until(m,()=>CamLink.main.peer,10000),'Spielgerät sieht das Kamera-Handy');
   await show([]);
   await c.click('[data-act=clDStart]');
-  ok(await until(c,()=>view==='camera'&&!!Cam.stream,5000),'Einrichtung läuft auf dem Kamera-Gerät');
+  ok(await until(c,()=>view==='camera'&&!!Cam.stream,5000),'Einrichtung läuft auf dem Kamera-Handy');
   // Automatisch finden (camauto) sollte die gerenderte Scheibe treffen; sonst die echten Punkte setzen
   const found=await until(c,()=>/erkannt/.test($('camMsg').textContent),6000);
   if(!found){console.log('     automatische Suche ohne Treffer, setze Punkte');await c.evaluate(t=>{Cam.pts=t;drawCam()},truth)}
@@ -118,23 +118,23 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await c.click('[data-act=camOk]');await sleep(500);
   ok(await c.evaluate(()=>view==='camlink'&&Cam.on&&!!CamLink.devState.w),'Leere Scheibe übernommen, ruhiger Modus');
   ok(await c.evaluate(()=>document.getElementById('clRun').classList.contains('locked')),'Bildschirm ist gesperrt');
-  ok(await until(m,()=>CamLink.main.st&&CamLink.main.st.armed,8000),'Hauptgerät: Kamera eingerichtet');
+  ok(await until(m,()=>CamLink.main.st&&CamLink.main.st.armed,8000),'Spielgerät: Kamera eingerichtet');
   ok(await m.evaluate(()=>$('clGo').textContent==='Los geht es'),'Spielhandy sagt: Los geht es');
   await shot(m,'2b-haupt-bereit');await m.click('#clGo');await sleep(300);ok(await m.evaluate(()=>view==='play'),'und führt zum Spielstart');
   await m.evaluate(()=>{window.__s=[];const f=sfx;sfx=k=>{__s.push(k);return f(k)}});
 
-  console.log('2) Ganzes 301-Leg nur über das Kamera-Gerät');
+  console.log('2) Ganzes 301-Leg nur über das Kamera-Handy');
   await m.evaluate(()=>startGame('x01',{start:301,out:2,legs:1},[{kind:'p',pid:me().id,name:me().name},{kind:'g',name:'Tom'}]));
   const st=()=>m.evaluate(()=>({cur:G.cur,turn:G.turn.map(d=>lab(d)+(d.src==='cam'?'*':'')),rem:G.ps.map(q=>q.rem),over:G.over,log:G.log.length}));
   const ready=()=>until(c,()=>CamLink.devState.wst==='ready'&&CamLink.devState.gate==='play',10000);
-  ok(await ready(),'Kamera-Gerät: bereit und zählt');
-  ok(await until(m,()=>['Kamera bereit','Kamera sieht zu'].includes($('camPill').textContent),5000),'Hauptgerät zeigt „Kamera bereit“');
+  ok(await ready(),'Kamera-Handy: bereit und zählt');
+  ok(await until(m,()=>['Kamera bereit','Kamera sieht zu'].includes($('camPill').textContent),5000),'Spielgerät zeigt „Kamera bereit“');
   await sleep(3500);await shot(c,'3-kamera-gesperrt');
-  // Geprüft wird die Übertragung: was das Kamera-Gerät erkannt hat, kommt genau einmal am Hauptgerät an.
+  // Geprüft wird die Übertragung: was das Kamera-Handy erkannt hat, kommt genau einmal am Spielgerät an.
   // Liest die Bilderkennung unter Last mal ein falsches Feld (kommt auch in test/camgame.js vor), wird es wie im echten Spiel
-  // am Hauptgerät korrigiert, damit das Leg weiterläuft.
+  // am Spielgerät korrigiert, damit das Leg weiterläuft.
   const camLast=()=>c.evaluate(()=>CamLink.devState.darts[0]);
-  const fix=async(i,n,mm,da,want,seen)=>{if(seen===want)return;console.log(`     Hinweis: Bilderkennung sah ${seen} statt ${want}, korrigiere am Hauptgerät`);vision++;
+  const fix=async(i,n,mm,da,want,seen)=>{if(seen===want)return;console.log(`     Hinweis: Bilderkennung sah ${seen} statt ${want}, korrigiere am Spielgerät`);vision++;
     await m.evaluate(([i,p])=>{ACT.sel({dataset:{i}});throwDart(hitAt(...p),'tap')},[i,at(n,mm,da)])};
   const dart=async(n,mm,da,want)=>{const before=(await st()).turn.length;await add(n,mm,da);const got=await until(m,`G.turn.length>${before}`);await sleep(1200);const s=await st(),seen=await camLast();
     ok(got&&s.turn.length===before+1&&s.turn[before]===seen+'*',`Kamera-Pfeil ${want}: kommt genau einmal an (${s.turn.join(' ')})`);await fix(before,n,mm,da,want,seen);return s};
@@ -142,20 +142,20 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const pull=async()=>{const lg=await m.evaluate(()=>G.log.length);await show([]);return until(m,`G.log.length>${lg}||G.over!==null`,10000)};
   await dart(20,3,-4,'T20');await shot(m,'4-haupt-spiel');
   await dart(20,3,0,'T20');await dart(20,3,4,'T20');
-  ok(await m.evaluate(()=>/Pfeile ziehen/.test($('hint').textContent)),'Hinweis am Hauptgerät: Pfeile ziehen');
+  ok(await m.evaluate(()=>/Pfeile ziehen/.test($('hint').textContent)),'Hinweis am Spielgerät: Pfeile ziehen');
   ok(await m.evaluate(()=>G.turn.filter(d=>d.src==='cam').every(d=>d.conf>0)),'Sicherheit der Kamera kommt mit an');
   ok(await pull(),'Ziehen schaltet weiter');ok(await m.evaluate(()=>__s.filter(k=>k==='frei').length===1),'zwei Töne am Spielhandy, sobald die Scheibe frei ist');
 let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.rem} cur ${s.cur})`);
   await ready();
 
-  console.log('3) Verbindungsabbruch am Kamera-Gerät mitten in der Aufnahme');
+  console.log('3) Verbindungsabbruch am Kamera-Handy mitten in der Aufnahme');
   await dart(19,1,2,'19');
   await c.evaluate(()=>CamLink.devState.link.drop(true));await sleep(300);
-  ok(await until(m,()=>!CamLink.main.peer,10000),'Hauptgerät merkt die Trennung');
+  ok(await until(m,()=>!CamLink.main.peer,10000),'Spielgerät merkt die Trennung');
   ok(await until(m,()=>$('camPill').dataset.z==='hilfe',5000),'Anzeige: Kamera braucht Hilfe');
   await add(5,1,0);await sleep(2500);
-  ok(await c.evaluate(()=>CamLink.devState.out.length===1),'Pfeil wartet auf dem Kamera-Gerät');
-  s=await st();ok(s.turn.length===1,'Hauptgerät hat ihn noch nicht ('+s.turn.join(' ')+')');
+  ok(await c.evaluate(()=>CamLink.devState.out.length===1),'Pfeil wartet auf dem Kamera-Handy');
+  s=await st();ok(s.turn.length===1,'Spielgerät hat ihn noch nicht ('+s.turn.join(' ')+')');
   await c.evaluate(()=>CamLink.devState.link.drop(false));
   ok(await until(m,()=>G.turn.length===2,10000),'nach Wiederverbinden nachgeliefert');await sleep(2500);
   s=await st();let seen=await camLast();ok(s.turn.length===2&&s.turn[1]===seen+'*',`genau einmal gezählt (${s.turn.join(' ')})`);await fix(1,5,1,0,'5',seen);
@@ -163,7 +163,7 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
   await c.evaluate(()=>{const D=CamLink.devState;D.link.send({k:'ev',cid:D.cid,seq:D.seq,e:{t:'dart',n:5,m:1,x:0,y:150,at:Date.now()}});D.link.send({k:'ev',cid:D.cid,seq:D.seq-1,e:{t:'dart',n:19,m:1,x:0,y:-150,at:Date.now()}})});
   await sleep(1500);s=await st();ok(labs(s)==='19 5',`wiederholte Nachrichten verworfen (${s.turn.join(' ')})`);
 
-  console.log('4) Verbindungsabbruch am Hauptgerät');
+  console.log('4) Verbindungsabbruch am Spielgerät');
   await m.evaluate(()=>CamLink.main.link.drop(true));await sleep(500);
   await add(1,1,0);await sleep(2500);
   s=await st();ok(s.turn.length===2,'während der Trennung nichts angekommen');
@@ -174,7 +174,7 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
   ok(await pull(),'Ziehen schaltet weiter');s=await st();ok(s.cur===0&&s.rem[1]===276,`Tom Rest 276 (${s.rem})`);
   await ready();
 
-  console.log('5) Korrektur am Hauptgerät, Checkout');
+  console.log('5) Korrektur am Spielgerät, Checkout');
   await dart(20,3,0,'T20');
   await m.evaluate(()=>ACT.sel({dataset:{i:0}}));
   await dart(17,3,0,'T17');
@@ -183,7 +183,7 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
   // Gemalte Bilder: Ist die KI bei einem Pfeil der Siegaufnahme unsicher, steht „Stimmt nicht?“ da, und gebucht wird erst drei Sekunden nach dem Jubel (test/siegfrage.js)
   await sleep(1500);{const[f,u]=await m.evaluate(()=>[!!document.querySelector('#sgJ,#sgN'),G.turn.some(unsure)]);ok(f===u,`Knopf „Stimmt nicht?“ nur bei einem unsicheren Pfeil (${u?'unsicher, Knopf da':'alle sicher, kein Knopf'})`)}
   ok(await pull(),'Ziehen nach dem Checkout');await until(m,()=>G.over!==null,15000);s=await st();ok(s.over===0,`Leg gewonnen (over=${s.over}, Rest ${s.rem})`);
-  ok(await until(c,()=>CamLink.devState.gate==='idle',5000),'Kamera-Gerät wartet nach Spielende');
+  ok(await until(c,()=>CamLink.devState.gate==='idle',5000),'Kamera-Handy wartet nach Spielende');
 
   console.log('6) Bildschirm-Sperre');
   const box=await c.evaluate(()=>{const r=document.querySelector('[data-act=clDLock]').getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]});
@@ -196,25 +196,25 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
   await c.click('[data-act=clDLock]');await sleep(200);
   ok(await c.evaluate(()=>$('clRun').classList.contains('locked')),'„Sperren“ sperrt wieder');
 
-  console.log('7) Fernauslösen vom Hauptgerät');
+  console.log('7) Fernauslösen vom Spielgerät');
   await m.evaluate(()=>{go('home');ACT.camera()});await sleep(300);
   ok(await m.evaluate(()=>!!$('clModal')&&!$('clRemote').hidden),'Pill öffnet den Kopplungs-Dialog mit Fernsteuerung');
-  ok(await until(m,()=>!$('clImg').hidden&&$('clImg').src.startsWith('data:image/jpeg'),12000),'kleines Standbild vom Kamera-Gerät');
+  ok(await until(m,()=>!$('clImg').hidden&&$('clImg').src.startsWith('data:image/jpeg'),12000),'kleines Standbild vom Kamera-Handy');
   const sz=await m.evaluate(()=>$('clImg').src.length);ok(sz<20000,'Standbild klein ('+sz+' Zeichen)');
   await c.evaluate(()=>{window.__w0=CamLink.devState.w;window.__s0=Cam.stream});
   await m.click('[data-act=clCmd][data-c=rearm]');
   ok(await until(c,()=>CamLink.devState.w&&CamLink.devState.w!==window.__w0&&Cam.on,6000),'„Leere Scheibe neu übernehmen“ ausgelöst');
   await m.click('[data-act=clCmd][data-c=restart]');
   ok(await until(c,()=>Cam.stream&&Cam.stream!==window.__s0&&Cam.on&&CamLink.devState.w,8000),'„Kamera neu starten“ ausgelöst');
-  ok(await until(m,()=>CamLink.main.st&&CamLink.main.st.armed,8000),'Hauptgerät: Kamera wieder eingerichtet');
+  ok(await until(m,()=>CamLink.main.st&&CamLink.main.st.armed,8000),'Spielgerät: Kamera wieder eingerichtet');
 
   console.log('7b) Leere Scheibe übernehmen, obwohl noch ein Pfeil steckt');
   await add(20,1,0);await sleep(900);await m.click('[data-act=clCmd][data-c=rearm]');
-  ok(await until(c,()=>CamLink.devState.voll===true,6000),'Kamera-Gerät bemerkt den Pfeil');
+  ok(await until(c,()=>CamLink.devState.voll===true,6000),'Kamera-Handy bemerkt den Pfeil');
   ok(await m.evaluate(()=>{const M=CamLink.main,f=M.fix,r=M.room;M.fix=null;startGame('x01',{start:301,out:1,legs:1},[{kind:'p',pid:me().id,name:me().name}]);CamLink.inject({t:'blind'});Leer.t=0;wurfT=0;CamLink.inject({t:'prall'});Prall.seit=0;ACT.prallJa();const n=JSON.stringify(M.fix),g=G.turn.length;M.fix=f;return g===1&&n==='null'}),'Abpraller „zählt 0“ beschriftet nicht den vorher unlesbaren Pfeil');
-  console.log('8) Zweites Leg nach Neuladen des Hauptgeräts: keine alten Pfeile');
+  console.log('8) Zweites Leg nach Neuladen des Spielgeräts: keine alten Pfeile');
   await m.evaluate(()=>{closeModal();startGame('x01',{start:301,out:1,legs:1},[{kind:'p',pid:me().id,name:me().name}])});
-  ok(await until(c,()=>CamLink.devState.wst==='voll',8000)&&await until(m,()=>$('camPill').textContent.includes('ziehen'),5000),'Pfeil steckt: nicht übernommen, Hauptgerät zeigt „ziehen“');
+  ok(await until(c,()=>CamLink.devState.wst==='voll',8000)&&await until(m,()=>$('camPill').textContent.includes('ziehen'),5000),'Pfeil steckt: nicht übernommen, Spielgerät zeigt „ziehen“');
   await show([]);ok(await ready(),'gezogen: von selbst übernommen');
   console.log('7c) Netz auf dem Kamera-Handy verzogen, Scheibe leer: Rückfrage auf dem Spielhandy');
   const schief=()=>c.evaluate(()=>{const w=CamLink.devState.w,k=w.cal;w.sure=false;w.cal=Vision.calibrate(Vision.ref.map(([x,y],i)=>{const q=Vision.map(k.H,x,y);return[q[0]+(i%2?5:-5),q[1]+(i<2?5:-5)]}),k.w,k.h);w.merk(false);w.reset()});
@@ -287,8 +287,8 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
 
   console.log('9) Trennen');
   await m.evaluate(()=>{ACT.clPair();ACT.clEnd()});
-  ok(await until(c,()=>CamLink.devState.lage==='getrennt'&&!Cam.stream&&/Kopplung ist beendet/i.test(document.body.innerText),6000),'Kamera-Gerät erfährt das Ende der Kopplung');
-  ok(await m.evaluate(()=>!CamLink.main.room&&!JSON.parse(localStorage.getItem('180.camlink'))&&!localStorage.getItem('180.kamPaar')),'Hauptgerät vergisst den Raum');
+  ok(await until(c,()=>CamLink.devState.lage==='getrennt'&&!Cam.stream&&/Kopplung ist beendet/i.test(document.body.innerText),6000),'Kamera-Handy erfährt das Ende der Kopplung');
+  ok(await m.evaluate(()=>!CamLink.main.room&&!JSON.parse(localStorage.getItem('180.camlink'))&&!localStorage.getItem('180.kamPaar')),'Spielgerät vergisst den Raum');
 
   ok(!errs.length,'keine Seitenfehler '+errs.join(' | '));
   if(vision)console.log(`     ${vision} Pfeil(e) von der Bilderkennung falsch gelesen und korrigiert (keine Übertragungsfehler)`);
