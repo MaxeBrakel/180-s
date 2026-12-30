@@ -1,8 +1,9 @@
 /* 180's: Wann kommt ein Abflug? Die Szenen selbst stehen in js/abflug-szenen.js, das Fenster dazu in js/cheer.js.
    Mitten im Spiel (kurz): 180 etwa jedes zweite Mal, ab 140 etwa jedes vierte, hohes Finish zum Leg etwa jedes zweite, Cricket ab sieben Treffern etwa jedes vierte.
    Höchstens zweimal je Spiel und nie zwei Aufnahmen hintereinander. Es fliegt, wer vorne liegt, und nicht zweimal derselbe, wenn noch jemand anders da ist.
-   Am Ende (lang): immer, wenn es eng war, und erst nach dem bestätigten Sieg. Die 170 behält ihre Angel-Szene.
-   Nichts davon ist gemerkt oder verschickt: Alles folgt aus den gebuchten Aufnahmen. So sehen beide Handys online dieselbe Szene, und was berichtigt oder zurückgenommen wird, zählt nicht mit. */
+   Am Ende (lang): immer, wenn es eng war und der Sieg sofort sicher ist. Die 170 behält ihre Angel-Szene.
+   Wer wann fliegt, folgt nur aus den gebuchten Aufnahmen und ist online auf beiden Handys gleich. Was berichtigt oder zurückgenommen wird, zählt nicht mit.
+   Welche Szene es ist, hängt auch davon ab, was dieses Gerät zuletzt gezeigt hat. Das kann online verschieden sein. */
 (function(){
 const R=window.RAUSWURF;if(!R)return;
 const MAX=2,FLIEGER=3,HOCH=170,store_='abflug';
@@ -46,34 +47,31 @@ function ende(g,sieger){
 const geht=()=>SET.cheer&&SET.abflug!==false&&!!window.A3D_H?.rund&&!!window.A3D,spiel=g=>!!g&&g.ps.length>1&&(g.mode==='x01'||g.mode==='cricket');
 const alsAufnahme=(g,j)=>({p:g.cur,sum:j.sum,marks:j.marks,bust:!!j.bust,co:j.win&&g.mode==='x01'?j.sum:0});
 const matchSieg=(g,j)=>j.win&&(g.mode==='cricket'||canWinMatch(g,g.ps[g.cur]));
-/* Was kommt nach dieser fertigen Aufnahme? null: der gewohnte Jubel */
-function plan(j){
-  if(!geht()||!spiel(G)||G.over!==null||!j.done)return null;
-  if(matchSieg(G,j))return G.mode==='x01'&&j.sum===HOCH?null:ende(G,G.cur);
-  return verlauf(G,alsAufnahme(G,j)).raus.find(r=>r.i===G.visits.length)||null}
-/* Ist der Sieg noch fraglich („Stimmt nicht?“), wartet die Szene, bis er bestätigt oder gebucht ist */
-let wartet=null;
+/* Eine Szene darf das Spiel nie aufhalten: Geht hier etwas schief, gibt es keine Szene, sondern den gewohnten Jubel, und gebucht wird immer */
+const sicher=f=>{try{return f()}catch(x){console.warn('Abflug',x);return null}};
+/* Unsicher erkannter Sieg („Stimmt nicht?“): sofort der gewohnte Jubel und kein Abflug, auch nicht nachträglich */
 const fraglich=()=>!!(window.SiegFrage?.eigen()||window.OnBild?.fraglich?.());
-function halten(los){if(!fraglich()){wartet=null;return false}wartet={g:G,k:Leer.key(),los};return true}
-const _upd=updPlay;updPlay=function(){const r=_upd.apply(this,arguments),w=wartet;
-  if(w&&G?.over===null&&!window.__still){const j=G===w.g&&Leer.key()===w.k?judge():null;if(!j)wartet=null;else if(sel===null&&!fraglich()){wartet=null;if(j.win)jubelFuer(j)}}return r};
+/* Was kommt nach dieser fertigen Aufnahme? null: der gewohnte Jubel. gezeigt: die Szene am Ende dieses Spiels */
+let gezeigt=null;
+const plan=j=>{gezeigt=null;return sicher(()=>{
+  if(!j||!geht()||!spiel(G)||G.over!==null||!j.done||j.win&&fraglich())return null;
+  if(!matchSieg(G,j))return verlauf(G,alsAufnahme(G,j)).raus.find(r=>r.i===G.visits.length)||null;
+  const p=G.mode==='x01'&&j.sum===HOCH?null:ende(G,G.cur);if(p)gezeigt={g:G,p};return p})};
 /* Cricket hat sonst keinen Jubel, daher kommt hier alles selbst: sieben Treffer, enger Sieg, auch der nach der letzten Runde */
 const buehne=(g,p,wer,cap,sub)=>window.cheer(g.ps[wer],cap,sub,!p.kurz,undefined,{rw:p,spiel:g},3);
-let uhr=0;function cricket(j){const p=j.done&&plan(j);if(!p)return;const g=G,k=Leer.key(),wer=g.cur;
+let uhr=0;const cricket=j=>sicher(()=>{const p=j?.done&&plan(j);if(!p)return;const g=G,k=Leer.key(),wer=g.cur;
   if(!p.kurz)return jubelGleich(()=>buehne(g,p,wer,'Sieg',g.ps[wer].name));
-  clearTimeout(uhr);uhr=setTimeout(()=>{if(G===g&&Leer.key()===k)buehne(g,p,wer,String(j.marks),'Treffer')},150)}
-/* Gebucht: jetzt steht der Sieg fest. Erst merken, dann eine wartende Szene zeigen */
+  clearTimeout(uhr);uhr=setTimeout(()=>{if(G===g&&Leer.key()===k)buehne(g,p,wer,String(j.marks),'Treffer')},150)});
+/* Gebucht: jetzt steht der Sieg fest und wird gemerkt. Vor dem Buchen wird nur geschaut, ob das Cricket nach der letzten Runde endet */
 const fertig=new WeakSet();
 const _next=next;next=function(){
-  const g=G,vor=spiel(g)&&g.over===null,j=vor?judge():null,w=wartet,p=j&&matchSieg(g,j)&&!(g.mode==='x01'&&j.sum===HOCH)?ende(g,g.cur):null;
-  const r=_next.apply(this,arguments);
-  if(vor&&G===g&&g.over!==null&&!fertig.has(g)){fertig.add(g);wartet=null;
-    try{const limit=!j.win&&g.mode==='cricket',e=limit?ende(g,g.over):p;notiere(g,e);
-      if(w?.g===g)w.los();else if(limit&&e&&geht())buehne(g,e,g.over,'Sieg',g.ps[g.over].name)}catch(x){console.warn('Abflug',x)}}
+  const g=G,vor=!!g&&g.over===null,limit=vor&&sicher(()=>spiel(g)&&g.mode==='cricket'&&!judge().win),r=_next.apply(this,arguments);
+  if(vor&&G===g&&g.over!==null&&!fertig.has(g))sicher(()=>{if(!spiel(g))return;fertig.add(g);
+    const e=limit?ende(g,g.over):gezeigt?.g===g?gezeigt.p:null;notiere(g,e);if(limit&&e&&geht())buehne(g,e,g.over,'Sieg',g.ps[g.over].name)});
   return r};
 /* Ein Pfeil wird berichtigt: Die Szene gehört nicht mehr dazu */
 const _throw=throwDart;throwDart=function(){const neu=sel!==null,r=_throw.apply(this,arguments);if(neu&&sel===null&&document.querySelector('#cheer.rw'))jubelAus();return r};
-window.Abflug={plan,halten,cricket,verlauf,ende,dabei};
+window.Abflug={plan,cricket,verlauf,ende,dabei};
 /* ---------- Einstellungen und Vorschau ---------- */
 const TOM={kind:'g',name:'Tom',bild:{av:{skin:2,hair:'locken',hc:2,beard:'ohne',eyes:'ohne'},eq:{shirt:'sh_red'}}};
 const zeile=(act,an,n,d)=>`<button class="li ${an?'on':''}" role="switch" aria-checked="${an}" data-act="${act}"><div class="grow"><b>${n}</b><small>${d}</small></div><span class="chip fa-sw ${an?'acc':''}">${an?'An':'Aus'}</span></button>`;

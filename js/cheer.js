@@ -215,7 +215,7 @@ window.cheer=function(pt,cap,sub,big,force,sz,anlass){
   if(Date.now()<busy&&!force)return;document.querySelectorAll('.flash').forEach(e=>e.remove());   // die Figur bringt die Zahl selbst mit
   const a=anlass??(cap==='180'?1:big?2:4);
   // Abflug: Die anderen fliegen aus dem Bild. Klappt das nicht, kommt der gewohnte Jubel
-  if(sz?.rw){const q=sz.rw;if(RUND&&window.RAUSWURF&&window.A3D&&rauswurf(pt,q.andere.map(i=>typeof i==='number'?sz.spiel.ps[i]:i),cap,sub,q.art,q.kurz&&(big?2.5:2.2),a))return;sz=sz.sonst}
+  if(sz?.rw){const q=sz.rw;try{if(RUND&&window.RAUSWURF&&window.A3D&&rauswurf(pt,q.andere.map(i=>typeof i==='number'?sz.spiel.ps[i]:i),cap,sub,q.art,q.kurz&&(big?2.5:2.2),a))return}catch(e){console.warn('Abflug',e)}sz=sz.sonst}
   if(sz&&RUND&&window.ZAHLEN&&window.A3D&&szene(pt,cap,sub,sz,a))return;
   const L=playerLook(pt,a),id=force||L.cel,st=STYLE[id]||STYLE.cel_fist,J=RUND?A3D_H.JUBEL[id]:null,T=big?J?.T||3.2:2.2,still=still_(),d3=!!window.A3D,voll=d3&&RUND;busy=Date.now()+T*1000;
   const w=fenster(big?'big':'short',`--T:${T}s;--TG:${T}s;--path:${st.path};--move:${st.move};--beat:${st.beat};--c:${st.col}`,`<div class="dim"></div><div class="kegel"></div>${fx(st.fx,T,big?0:.1,big?1:1.25)}${titel(cap,sub)}
@@ -243,11 +243,9 @@ throwDart=function(d,src){
 // Auch nach einer Korrektur aufrufbar (js/nah.js)
 window.jubelFuer=function(j){
   if(!j.done)return;const pt=cur(),last=G.turn[j.used-1]||{},g=G,A=j.bust?null:window.Abflug?.plan(j)||null,rw=sonst=>A?{rw:A,spiel:g,sonst}:sonst;
-  if(j.win){const bull=last.n===25&&last.m===2,co=j.sum,o=G.o,p=pt,match=G.ps.length>1&&p.legs+1>=(o.legs||1)&&(!o.sets||(p.sets||0)+1>=o.sets),a=match?3:2;let los=null;
-    if(co>=81||bull)los=()=>cheer(pt,co===170?'Big Fish':co+'',match?'Match gewonnen':bull?'Bull-Finish':'Checkout',true,undefined,rw(co>=100?{art:co===170&&window.FISCH?'sz_fisch':'sz_fin',zahl:co}:undefined),a);
-    else if(match&&pt.kind!=='bot')los=()=>cheer(pt,'Sieg',pt.name,true,undefined,rw(),3);
-    // Der Abflug am Spielende wartet, bis der Sieg bestätigt ist
-    if(los&&!(A&&!A.kurz&&Abflug.halten(los)))gleich(los);return}
+  if(j.win){const bull=last.n===25&&last.m===2,co=j.sum,o=G.o,p=pt,match=G.ps.length>1&&p.legs+1>=(o.legs||1)&&(!o.sets||(p.sets||0)+1>=o.sets),a=match?3:2;
+    if(co>=81||bull)gleich(()=>cheer(pt,co===170?'Big Fish':co+'',match?'Match gewonnen':bull?'Bull-Finish':'Checkout',true,undefined,rw(co>=100?{art:co===170&&window.FISCH?'sz_fisch':'sz_fin',zahl:co}:undefined),a));
+    else if(match&&pt.kind!=='bot')gleich(()=>cheer(pt,'Sieg',pt.name,true,undefined,rw(),3));return}
   if(j.bust)return;
   if(j.sum===180)setTimeout(()=>cheer(pt,'180',pt.name,true,undefined,rw({art:'sz_180'})),150);
   else if(j.sum>=100)setTimeout(()=>cheer(pt,String(j.sum),pt.name,false,undefined,rw()),150);
