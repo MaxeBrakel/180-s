@@ -44,6 +44,6 @@
 .nav-p{position:absolute;top:8px;left:calc(50% + 7px);width:11px;height:11px;border-radius:50%;background:var(--b-red);box-shadow:0 0 0 2px #1a2862}.nav-p span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (min-width:1200px) and (min-height:560px){.nav-p{left:auto;right:18px;top:calc(50% - 6px)}}
 #muenz{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 9px;border:0;border-radius:99px;background:var(--b-surface);color:var(--b-sisal);flex:none;letter-spacing:0;text-transform:none}#muenz[hidden]{display:none}#muenz b{font:800 19px/1 var(--f-disp);font-variant-numeric:tabular-nums;white-space:nowrap}#muenz .icn{flex:none}#muenz .icn:first-child{color:var(--b-brass)}
-#me{flex:none}@media (max-width:430px){#top{gap:8px}#top>.grow{margin-left:-8px}}
-@media (max-width:374px){#muenz{padding:0 7px;gap:3px}#muenz b{font-size:17px}.cp-lang{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+#me{flex:none;justify-content:center;min-width:44px;margin:0 -4px}@media (max-width:430px){#top{gap:8px}#top>.grow{margin-left:-8px}}
+@media (max-width:374px){#muenz{padding:0 7px;gap:3px}#muenz b{font-size:17px}.cp-lang{font-size:0}}
 @media (max-width:380px){#muenz{padding:0 7px}}@media (max-width:340px){#muenz{padding:0 5px;gap:2px}#zurueck:not([hidden])~#muenz .icn+b+.icn{display:none}}
