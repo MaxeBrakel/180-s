@@ -1,0 +1,153 @@
+-- Prüft Freunde mit mehreren Konten: ganzer Ablauf, Fremde, Blockierte, Beendete, gelöschte Konten, Grenzen, Bilanz, Rückweg. NUR im lokalen Nachbau ausführen, nie am echten Server.
+\set ON_ERROR_STOP on
+\t on
+\o /dev/null
+create function pg_temp.ok(gut boolean, t text) returns void language plpgsql as $$ begin if gut is not true then raise exception 'FEHLER %', t; end if; raise notice 'ok   %', t; end $$;
+create function pg_temp.verboten(q text, t text) returns void language plpgsql as $$ declare n int; begin
+  begin execute q; get diagnostics n = row_count; exception when insufficient_privilege or check_violation or raise_exception then raise notice 'ok   % (abgelehnt)', t; return; end;
+  if n > 0 then raise exception 'FEHLER %: % Zeilen', t, n; end if; raise notice 'ok   % (0 Zeilen)', t; end $$;
+create function pg_temp.k(n text) returns uuid language sql immutable as $$ select ('00000000-0000-4000-8000-' || lpad(to_hex(ascii(n)), 12, '0'))::uuid $$;
+create function pg_temp.bin(n text) returns void language sql as $$ select set_config('request.jwt.claim.sub', pg_temp.k(n)::text, false) $$;
+-- Als dieses Konto rufen, mit den Rechten der App
+create function pg_temp.l(n text) returns jsonb language plpgsql as $$ begin perform pg_temp.bin(n); return public.freunde_liste(); end $$;
+create function pg_temp.frag(n text, wen text) returns jsonb language plpgsql as $$ begin perform pg_temp.bin(n); return public.freund_frage(wen); end $$;
+create function pg_temp.sagt(n text, art text, i int default 0) returns jsonb language plpgsql as $$ declare q uuid := (pg_temp.l(n)->'ein'->i->>'id')::uuid; begin return public.freund_antwort(q, art); end $$;
+create function pg_temp.namen(j jsonb) returns text language sql immutable as $$ select coalesce(string_agg(e->>'name', ',' order by e->>'name'),'') from jsonb_array_elements(j) e $$;
+insert into auth.users(id,aud,role,email) select pg_temp.k(n),'authenticated','authenticated',lower(n)||'@spieler.invalid' from unnest(array['L','T','F','B','G','X']) n;
+do $$ declare r record; begin for r in select * from (values ('L','Lena'),('T','Tom'),('F','Fremd'),('B','Bodo'),('G','Gerda'),('X','Xaver')) v(k,n) loop
+  perform pg_temp.bin(r.k); perform public.create_profile(r.n, '{"skin":1,"hair":"kurz","ts":["geheim"],"foto":"data:x","boese":{"a":1}}', '4711', 'sh_black'); end loop; end $$;
+set role authenticated;
+
+-- Direkt ist nichts zu holen
+select pg_temp.bin('F');
+select pg_temp.verboten('select 1 from public.'||t, 'Tabelle '||t||' ist direkt nicht lesbar') from unnest(array['freunde','freund_anfragen','freund_block','freund_links','freund_zaehler']) t;
+select pg_temp.verboten(format('insert into public.freunde(a,b) values(%L,%L)', pg_temp.k('F'), pg_temp.k('L')), 'Niemand trägt sich selbst als Freund ein');
+select pg_temp.verboten(format('select public._freund_werte(array[%L]::uuid[])', pg_temp.k('L')), 'Innere Funktion: Werte');
+select pg_temp.verboten(format('select public._freund_kopf(%L)', pg_temp.k('L')), 'Innere Funktion: Name und Figur');
+select pg_temp.verboten(format('select public._freund_neu(%L,%L)', pg_temp.k('F'), pg_temp.k('L')), 'Innere Funktion: Verbinden');
+select pg_temp.verboten(format('select public.player_stats(%L)', pg_temp.k('L')), 'player_stats bleibt zu');
+select pg_temp.ok((select string_agg(username,',') from public.profiles) = 'Fremd', 'Direkt liest man nur das eigene Profil');
+
+-- Anfrage: gleiche Antwort, ob es den Namen gibt oder nicht
+select pg_temp.ok(pg_temp.frag('L','tom') = pg_temp.frag('L','Niemand') and pg_temp.frag('L','Niemand') = '{"ok":true}', 'Antwort verrät nicht, ob es den Namen gibt');
+select pg_temp.ok(pg_temp.namen(pg_temp.l('L')->'aus') = 'Niemand,tom' and (select bool_and((select count(*) from jsonb_object_keys(e)) = 2) from jsonb_array_elements(pg_temp.l('L')->'aus') e), 'Beide warten gleich, so wie getippt');
+select pg_temp.ok(pg_temp.frag('L','LENA') ? 'error' and pg_temp.frag('L','x') ? 'error' and pg_temp.frag('L',null) ? 'error', 'Sich selbst, zu kurz und leer geht nicht');
+select pg_temp.ok(jsonb_array_length(pg_temp.l('L')->'freunde') = 0 and jsonb_array_length(pg_temp.l('T')->'freunde') = 0, 'Vor dem Ja sieht keiner Zahlen');
+select pg_temp.ok((select e ? 'm' or e ? 'bil' from jsonb_array_elements(pg_temp.l('T')->'ein') e) = false and pg_temp.namen(pg_temp.l('T')->'ein') = 'Lena', 'Die Anfrage zeigt Name und Figur, keine Zahlen');
+select pg_temp.ok((pg_temp.l('T')->'ein'->0->'av') = '{"skin":1,"hair":"kurz"}' and (pg_temp.l('T')->'ein'->0->'eq') ? 'shirt', 'Die Figur ist gefiltert');
+-- Fremde können die Anfrage nicht beantworten
+reset role; create temp table merk(k text primary key, id uuid); insert into merk select 'an', id from public.freund_anfragen where name = 'tom'; grant all on merk to authenticated; set role authenticated;
+select pg_temp.bin('F'); select pg_temp.ok(public.freund_antwort((select id from merk where k='an'),'ja') ? 'error', 'Ein Fremder nimmt nicht für Tom an');
+select pg_temp.bin('L'); select pg_temp.ok(public.freund_antwort((select id from merk where k='an'),'ja') ? 'error', 'Lena nimmt nicht für Tom an');
+-- Ablehnen merkt der andere nicht, und nochmal fragen kommt nicht durch
+select pg_temp.ok(pg_temp.sagt('T','nein') = '{"ok":true}' and jsonb_array_length(pg_temp.l('T')->'ein') = 0, 'Tom lehnt ab');
+select pg_temp.ok(pg_temp.namen(pg_temp.l('L')->'aus') = 'Niemand,tom', 'Lena sieht davon nichts');
+select pg_temp.bin('L'); select public.freund_zurueck((select id from merk where k='an'));
+select pg_temp.ok(pg_temp.namen(pg_temp.l('L')->'aus') = 'Niemand' and pg_temp.frag('L','Tom') = '{"ok":true}' and pg_temp.namen(pg_temp.l('L')->'aus') = 'Niemand,Tom' and jsonb_array_length(pg_temp.l('T')->'ein') = 0, 'Zurückgezogen und neu gefragt: Tom wird nicht wieder gestört');
+-- Will Tom doch, reicht seine Anfrage nicht allein. Lena muss zustimmen, weil Toms Nein ihre alte Anfrage beendet hat
+select pg_temp.ok(pg_temp.frag('T','Lena') = '{"ok":true}' and pg_temp.namen(pg_temp.l('L')->'ein') = 'Tom', 'Tom fragt später selbst');
+select pg_temp.ok(pg_temp.sagt('L','ja') = '{"ok":true}' and pg_temp.namen(pg_temp.l('L')->'freunde') = 'Tom' and pg_temp.namen(pg_temp.l('T')->'freunde') = 'Lena', 'Lena sagt Ja, beide sind Freunde');
+select pg_temp.ok(pg_temp.namen(pg_temp.l('L')->'aus') = 'Niemand' and pg_temp.frag('L','Tom') ? 'error', 'Alte Anfragen sind weg, nochmal fragen geht nicht');
+select pg_temp.ok(jsonb_array_length(pg_temp.l('F')->'freunde') = 0 and jsonb_array_length(pg_temp.l('F')->'ein') = 0, 'Der Fremde sieht nichts');
+
+-- Zahlen: X01 gegen Mensch, gegen Bot, Training, alter Stand, heute
+create function pg_temp.spiel(cid text, wer text, art text, pts int, xd int, won boolean, gegen jsonb, gid text default null, multi boolean default true) returns void language plpgsql as $$
+begin perform pg_temp.bin(wer); perform public.submit_match(jsonb_build_object('client_id',cid,'mode',art,'multi',multi,'opts',jsonb_build_object('gid',gid),'players',jsonb_build_array(
+  jsonb_build_object('player',pg_temp.k(wer),'name',wer,'kind','p','won',won,'summary',jsonb_build_object('thrown',xd,'xd',case when art='x01' then xd else 0 end,'pts',pts,'marks',case when art='cricket' then 9 else 0 end,'coa',10,'coh',3,'v180',1,'hico',100,'multi',multi,'legs',1),
+    'visits',(select jsonb_agg('{"darts":[{"n":20,"m":3,"src":"tap"},{"n":20,"m":3,"src":"tap"},{"n":20,"m":3,"src":"tap"}]}'::jsonb) from generate_series(1,xd/3)))) || coalesce(gegen,'[]'::jsonb))); end $$;
+select pg_temp.spiel('probe-spiel-0'||i,'T','x01',501,30,i<3,'[{"name":"Gast","kind":"g","visits":[]}]') from generate_series(1,5) i;
+select pg_temp.spiel('probe-bot-001','T','x01',501,30,true,'[{"name":"Bot","kind":"bot","bot":3,"visits":[]}]');
+select pg_temp.spiel('probe-train-01','T','dfocus',0,30,false,null,null,false);
+select pg_temp.ok((pg_temp.l('L')->'freunde'->0->'m'->>'x')::int = 0, 'Spiele von heute sind noch nicht zu sehen');
+reset role; update public.matches set ended_at = now() - interval '1 day' where client_id like 'probe-%'; update public.matches set ended_at = now() - interval '40 days' where client_id = 'probe-spiel-05';
+select pg_temp.bin('T'); set role authenticated; select public.import_local('{"coins":0,"xp":0,"summary":{"thrown":900,"xd":900,"pts":9000,"legs":40,"coa":50,"coh":10,"v180":2,"hico":141}}'); reset role; update public.matches set ended_at = now() - interval '1 day' where mode = 'import'; set role authenticated;
+select pg_temp.ok(pg_temp.l('L')->'freunde'->0->'t' = '{"x":5,"p":2505,"d":150,"da":50,"dh":15,"v":5,"h":100,"s":4,"g":2}', '30 Tage: ohne altes Spiel, ohne Übernahme, Bot zählt nicht zu den Siegen, Training gar nicht');
+select pg_temp.ok(pg_temp.l('L')->'freunde'->0->'m' = '{"x":46,"p":12006,"d":1080,"da":110,"dh":28,"v":8,"h":141,"s":5,"g":2}', 'Gesamt: mit allem');
+select pg_temp.ok(pg_temp.l('T')->'ich'->'m' = pg_temp.l('L')->'freunde'->0->'m', 'Tom sieht für sich dieselben Zahlen wie Lena für ihn');
+select pg_temp.ok((select array_agg(k order by k) from jsonb_object_keys(pg_temp.l('L')->'freunde'->0) k) = array['av','bil','eq','id','m','name','t'], 'Mehr steht nicht drin');
+select pg_temp.ok(pg_temp.l('L')::text not like '%'||pg_temp.k('T')||'%' and pg_temp.l('L')::text not like '%Gast%' and pg_temp.l('L')::text !~ 'mail|coins|geheim|foto|pin', 'Keine Kontonummer, Mail, Münzen, Gastnamen oder Entwürfe');
+
+-- Direkte Bilanz
+select pg_temp.spiel('online-lena-1','L','x01',501,30,true,'[{"name":"Tom","kind":"g","won":false,"visits":[]}]','raumspiel-0001');
+select pg_temp.ok(pg_temp.l('L')->'freunde'->0->'bil' = '[0,0]', 'Online: Meldet nur einer, zählt es nicht');
+select pg_temp.spiel('online-tom-01','T','x01',400,30,false,'[{"name":"Lena","kind":"g","won":true,"visits":[]}]','raumspiel-0001');
+select pg_temp.ok(pg_temp.l('L')->'freunde'->0->'bil' = '[1,0]' and pg_temp.l('T')->'freunde'->0->'bil' = '[0,1]', 'Online: Beide gemeldet, zählt sofort und auf beiden Seiten gleich');
+select pg_temp.spiel('online-lena-2','L','cricket',0,30,true,'[{"name":"Tom","kind":"g","visits":[]}]','raumspiel-0002'), pg_temp.spiel('online-tom-02','T','cricket',0,30,true,'[{"name":"Lena","kind":"g","visits":[]}]','raumspiel-0002');
+select pg_temp.ok(pg_temp.l('L')->'freunde'->0->'bil' = '[1,0]', 'Online: Wollen beide gewonnen haben, zählt es nicht');
+select pg_temp.spiel('online-tom-1b','T','x01',400,30,false,'[{"name":"Lena","kind":"g","visits":[]}]','raumspiel-0001');
+select pg_temp.ok(pg_temp.l('L')->'freunde'->0->'bil' = '[1,0]', 'Online: Doppelt gemeldet zählt einmal');
+select pg_temp.spiel('online-tom-03','T','x01',501,30,true,'[{"name":"Lena","kind":"g","visits":[]}]','raumspiel-0003');
+select pg_temp.ok(pg_temp.l('T')->'freunde'->0->'bil' = '[0,1]', 'Einen Sieg allein erfinden geht nicht');
+-- Ein Dritter aus dem Raum kennt die Nummer und will sich Toms Niederlage als Sieg holen
+select pg_temp.spiel('online-lena-4','L','x01',501,30,true,'[{"name":"Tom","kind":"g","visits":[]}]','raumspiel-0004'), pg_temp.spiel('online-tom-04','T','x01',400,30,false,'[{"name":"Lena","kind":"g","visits":[]}]','raumspiel-0004');
+select pg_temp.ok(pg_temp.l('L')->'freunde'->0->'bil' = '[2,0]', 'Noch ein Online-Spiel zählt');
+select pg_temp.frag('X','Tom'), pg_temp.sagt('T','ja'), pg_temp.spiel('online-xav-04','X','x01',501,30,true,'[{"name":"Tom","kind":"g","visits":[]}]','raumspiel-0004');
+select pg_temp.ok(pg_temp.l('X')->'freunde'->0->'bil' = '[0,0]' and (select bool_and(e->'bil' = '[0,1]') from jsonb_array_elements(pg_temp.l('T')->'freunde') e where e->>'name' = 'Lena'), 'Ein Dritter erschleicht mit der Nummer keinen Sieg');
+select public.freund_ende((select (e->>'id')::uuid from jsonb_array_elements(pg_temp.l('X')->'freunde') e));
+reset role;
+do $$ declare m uuid; begin insert into public.matches(client_id,created_by,mode) values('station-0001',pg_temp.k('L'),'x01') returning id into m;
+  insert into public.match_players(match,idx,player,name,kind,won,summary) values(m,0,pg_temp.k('L'),'Lena','p',false,'{"pts":400,"multi":true}'),(m,1,pg_temp.k('T'),'Tom','p',true,'{"pts":501,"multi":true}');
+  insert into public.matches(client_id,created_by,mode) values('station-0002',pg_temp.k('L'),'x01') returning id into m;
+  insert into public.match_players(match,idx,player,name,kind,won,summary) values(m,0,pg_temp.k('L'),'Lena','p',false,'{"pts":0,"multi":true}'),(m,1,pg_temp.k('T'),'Tom','p',true,'{"pts":501,"multi":true}');
+  insert into public.matches(client_id,created_by,mode) values('station-0003',pg_temp.k('L'),'x01') returning id into m;
+  insert into public.match_players(match,idx,player,name,kind,won,summary) values(m,0,pg_temp.k('L'),'Lena','p',false,'{"pts":9,"multi":true}'),(m,1,pg_temp.k('T'),'Tom','p',true,'{"pts":501,"multi":true}'),(m,2,null,'Gast','g',false,'{"pts":9,"multi":true}'); end $$;
+set role authenticated;
+select pg_temp.ok(pg_temp.l('L')->'freunde'->0->'bil' = '[1,1]', 'An einem Gerät: zu zweit zählt, ohne Treffer oder zu dritt nicht');
+
+-- Beenden
+reset role; insert into merk select 'fr', id from public.freunde; set role authenticated;
+select pg_temp.bin('F'); select public.freund_ende((select id from merk where k='fr'), true);
+select pg_temp.ok(jsonb_array_length(pg_temp.l('L')->'freunde') = 1 and jsonb_array_length(pg_temp.l('F')->'block') = 0, 'Ein Fremder beendet nichts und blockiert so niemanden');
+create temp table lk(k text primary key, c text);
+select pg_temp.bin('L'); insert into lk select 'alt', public.freund_link()->>'code';
+select pg_temp.bin('L'); select public.freund_ende((select id from merk where k='fr'));
+select pg_temp.ok(jsonb_array_length(pg_temp.l('L')->'freunde') = 0 and jsonb_array_length(pg_temp.l('T')->'freunde') = 0, 'Beendet: sofort ist für beide nichts mehr zu sehen');
+select pg_temp.bin('T'); select pg_temp.ok(public.freund_ende((select id from merk where k='fr'), true) ? 'error' and public.freund_ende((select id from merk where k='fr')) = '{"ok":true}' and jsonb_array_length(pg_temp.l('T')->'block') = 0, 'Schon beendet: Blockieren sagt ehrlich, dass niemand blockiert ist');
+select pg_temp.bin('T'); select pg_temp.ok(public.freund_link_ja((select c from lk where k='alt')) ? 'error', 'Mit einem alten Link kommt Tom nicht wieder herein');
+
+-- Link
+select pg_temp.bin('L'); insert into lk select 'neu', public.freund_link()->>'code';
+select pg_temp.ok((select length(c) from lk where k='neu') = 64 and public.freund_link_zeig((select c from lk where k='neu')) ? 'error', 'Der eigene Link geht nicht');
+select pg_temp.bin('T'); select pg_temp.ok((select array_agg(k order by k) from jsonb_object_keys(public.freund_link_zeig((select c from lk where k='neu'))) k) = array['av','eq','name'] and jsonb_array_length(pg_temp.l('T')->'freunde') = 0, 'Ansehen zeigt nur Name und Figur und verbindet nicht');
+select pg_temp.ok(public.freund_link_ja((select c from lk where k='neu')) = '{"ok":true}' and pg_temp.namen(pg_temp.l('L')->'freunde') = 'Tom', 'Zugestimmt: sofort Freunde');
+select pg_temp.bin('F'); select pg_temp.ok(public.freund_link_ja((select c from lk where k='neu')) ? 'error' and public.freund_link_zeig('quatsch') ? 'error' and public.freund_link_ja(null) ? 'error', 'Ein Link gilt für eine Person, Quatsch gilt nie');
+select pg_temp.bin('L'); insert into lk select 'spaet', public.freund_link()->>'code'; reset role; select pg_temp.ok((select count(*) from public.freund_links where encode(code,'hex') in (select c from lk)) = 0, 'Der Code selbst ist nicht gespeichert');
+update public.freund_links set bis = now() - interval '1 second'; set role authenticated;
+select pg_temp.bin('F'); select pg_temp.ok(public.freund_link_ja((select c from lk where k='spaet')) ? 'error', 'Nach 7 Tagen gilt er nicht mehr');
+
+-- Blockieren
+select pg_temp.bin('L'); insert into lk select 'block', public.freund_link()->>'code';
+select pg_temp.ok(public.freund_ende((pg_temp.l('L')->'freunde'->0->>'id')::uuid, true) = '{"ok":true}' and jsonb_array_length(pg_temp.l('T')->'freunde') = 0 and pg_temp.namen(pg_temp.l('L')->'block') = 'Tom', 'Lena blockiert Tom');
+select pg_temp.ok(pg_temp.frag('T','Lena') = '{"ok":true}' and pg_temp.namen(pg_temp.l('T')->'aus') = 'Lena' and jsonb_array_length(pg_temp.l('T')->'block') = 0 and jsonb_array_length(pg_temp.l('L')->'ein') = 0, 'Tom merkt nichts, seine Anfrage kommt nicht an');
+select pg_temp.bin('T'); select pg_temp.ok(public.freund_link_ja((select c from lk where k='block')) ? 'error', 'Auch über einen Link nicht');
+insert into lk select 'tom', public.freund_link()->>'code'; select pg_temp.bin('L'); select pg_temp.ok(public.freund_link_zeig((select c from lk where k='tom'))->>'error' like '%blockiert%' and pg_temp.frag('L','Tom')->>'error' like '%blockiert%', 'Lena erfährt, dass sie ihn selbst blockiert hat');
+select pg_temp.bin('T'); select public.freund_frei((pg_temp.l('L')->'block'->0->>'id')::uuid) from (select pg_temp.bin('T')) q where false;
+reset role; insert into merk select 'bl', id from public.freund_block; set role authenticated;
+select pg_temp.bin('T'); select public.freund_frei((select id from merk where k='bl')); select pg_temp.ok(jsonb_array_length(pg_temp.l('L')->'block') = 1, 'Tom hebt die Sperre nicht selbst auf');
+select pg_temp.bin('L'); select public.freund_frei((select id from merk where k='bl')); select pg_temp.ok(jsonb_array_length(pg_temp.l('L')->'block') = 0 and jsonb_array_length(pg_temp.l('L')->'ein') = 0, 'Lena hebt sie auf');
+-- Wer eine Anfrage bekommt, kann gleich blockieren
+select pg_temp.frag('B','Gerda'); select pg_temp.ok(pg_temp.sagt('G','block') = '{"ok":true}' and pg_temp.namen(pg_temp.l('G')->'block') = 'Bodo' and pg_temp.namen(pg_temp.l('B')->'aus') = 'Gerda', 'Aus der Anfrage heraus blockieren, der andere sieht nichts davon');
+
+-- Beide fragen sich gegenseitig
+select pg_temp.frag('X','Bodo'); select pg_temp.ok(pg_temp.frag('B','Xaver') = '{"ok":true,"freund":true}' and pg_temp.namen(pg_temp.l('X')->'freunde') = 'Bodo', 'Wollen es beide, sind sie gleich Freunde');
+-- Gelöschtes Konto
+select pg_temp.frag('F','Bodo'); reset role; delete from auth.users where id = pg_temp.k('B'); set role authenticated;
+select pg_temp.ok(jsonb_array_length(pg_temp.l('X')->'freunde') = 0 and jsonb_array_length(pg_temp.l('G')->'block') = 0, 'Konto gelöscht: bei Freunden und Blockierten verschwunden');
+select pg_temp.ok(pg_temp.namen(pg_temp.l('F')->'aus') = 'Bodo', 'Wer noch wartet, merkt am Warten nicht, dass es das Konto nicht mehr gibt');
+select pg_temp.bin('B'); select pg_temp.verboten('select public.freunde_liste()', 'Das gelöschte Konto selbst kommt nicht mehr herein');
+
+-- Grenzen am Tag
+do $$ declare r jsonb; i int; begin for i in 1..12 loop r := pg_temp.frag('G','Name'||i); if (i <= 10) <> (r = '{"ok":true}'::jsonb) then raise exception 'FEHLER Tagesgrenze bei %: %', i, r; end if; end loop; raise notice 'ok   Zehn Anfragen am Tag, dann ist Schluss'; end $$;
+select pg_temp.bin('G'); select pg_temp.ok(public.freund_link() ? 'error', 'Links zählen mit');
+reset role; update public.freund_zaehler set tag = tag - 1; set role authenticated; select pg_temp.ok(pg_temp.frag('G','Morgen') = '{"ok":true}', 'Am nächsten Tag geht es weiter');
+do $$ declare i int; r jsonb; begin for i in 1..9 loop perform pg_temp.frag('G','Mehr'||i); end loop; end $$;
+reset role; update public.freund_zaehler set tag = tag - 1; set role authenticated; select pg_temp.ok(pg_temp.frag('G','Zuviel')->>'error' like '%20%', 'Mehr als 20 offene Anfragen gehen nicht');
+-- Ohne Anmeldung
+reset role; set role anon; select set_config('request.jwt.claim.sub','',false);
+select pg_temp.verboten('select public.'||f, 'Ohne Anmeldung: '||f) from unnest(array['freunde_liste()','freund_frage(''Lena'')','freund_link()','freund_link_zeig(''x'')']) f;
+reset role;
+-- Rückweg
+\ir freunde_zurueck.sql
+alter policy "profiles lesen" on public.profiles using (true); alter policy "inventar lesen" on public.inventory using (true); alter policy "erfolge lesen" on public.player_achievements using (true);
+select pg_temp.ok((select count(*) from pg_class where relnamespace='public'::regnamespace and relname like 'freund%') = 0 and (select count(*) from pg_proc where pronamespace='public'::regnamespace and proname ~ '^_?freund') = 0, 'Rückweg räumt alles weg');
+select pg_temp.ok((select count(*) from public.matches) > 0 and (select count(*) from public.profiles) = 5, 'Spiele und Konten bleiben');
