@@ -93,7 +93,7 @@ const P={
 const ALIAS={train:'training',cam:'camera',play_tab:'board',tour:'tournament',tournaments:'tournament',minus:'remove',plus:'add',trash:'delete',x:'close',ok:'check',mic:'voice',streak:'flame','sound':'sound-on',mute:'sound-off'};
 window.ICONS=P;
 /* Kurzform für die Tab-Schlüssel der App (play = Spielen-Tab = Scheibe). Wird u. a. vom Komponentenblatt genutzt. */
-const TAB={play:'board',train:'training',cam:'camera'};
+const TAB={play:'board',freunde:'users',train:'training',cam:'camera'};
 window.Icons={svg:(k,size)=>window.ICON(TAB[k]||k,size),names:()=>Object.keys(P)};
 window.ICON_GROUPS=[
   ['Navigation',['home','board','training','stats','profile','shop','tournament','settings']],

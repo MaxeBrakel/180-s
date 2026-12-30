@@ -75,8 +75,6 @@ button.li:hover{background:var(--panel2)}
 #camPill::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--dim);flex:none}
 #camPill.on::before{background:var(--ok)}#camPill.wait::before{background:var(--gold)}
 #me{display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;min-height:44px}
-#me .coins{font:800 20px var(--disp);color:var(--gold);display:flex;align-items:center;gap:5px}
-#me .coins::before{content:'';width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe29a,var(--gold) 55%,#b57d12);box-shadow:inset 0 0 0 1.5px #b57d12}
 #me svg{width:36px;height:36px;border-radius:50%;background:var(--panel3)}
 #nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:space-around;background:rgba(10,11,15,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:var(--safe-b);height:calc(var(--nav) + var(--safe-b))}
 #nav button{flex:1;background:none;border:0;border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 11px var(--body);letter-spacing:.04em;color:var(--dim);min-height:var(--nav);position:relative}

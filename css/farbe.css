@@ -162,7 +162,7 @@ table.ms td.best{color:var(--b-gruen-t)}.shop-head h1{text-transform:uppercase!i
 #zurueck{width:44px;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;margin-left:-6px;margin-right:-6px}
 #zurueck[hidden]{display:none}#zurueck svg{transform:rotate(180deg)}
 #modal .mo-x{position:sticky;top:0;float:right;z-index:3;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;margin:-8px -6px 0 8px;border-radius:50%;font:400 28px/1 var(--f-text,system-ui);display:grid;place-items:center}
-@media(max-width:380px){#zurueck:not([hidden])~#me{display:none}}
+@media(max-width:413px){#zurueck:not([hidden])~#me{display:none}}   /* die Münzen bleiben, sie sind auf dem Handy der Weg in den Shop */
 
 /* Tablet quer, drei und mehr Spieler: Die Zeilen teilen sich die Höhe, wer wirft, bekommt das Doppelte. Nichts wird abgeschnitten oder zusammengedrückt */
 @media (min-width:700px) and (min-height:560px) and (orientation:landscape){
