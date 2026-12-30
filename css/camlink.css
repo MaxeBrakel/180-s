@@ -42,7 +42,12 @@ body.cl-dev #me{display:none}
 .cl-ctl{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
 .cl-ctl .btn-acc{grid-column:1/-1}
 .cl-ctl svg{vertical-align:-3px;margin-right:6px}
-.cl-run.locked .cl-ctl{visibility:hidden}
+.cl-run.locked .cl-ctl{visibility:hidden;height:96px;overflow:hidden;flex:none}.cl-ctl .btn-ghost{grid-column:1/-1}
+/* Niedrige Bildschirme: enger, entsperrt lässt sich alles erreichen, gesperrt steht „Pfeil fehlt?“ neben dem Schloss */
+.cl-run:not(.locked){overflow-y:auto}.cl-run>*{flex-shrink:0}
+@media (max-height:640px){#clRun{gap:var(--s2)}}
+@media (max-height:480px){.cl-ctl{grid-template-columns:repeat(4,1fr)}#clRun #fehltK.dev{min-height:48px;font-size:24px;min-width:130px}#clRun.locked #fehltK.dev{min-width:130px;position:absolute;right:var(--s3);bottom:calc(var(--s3) + env(safe-area-inset-bottom))}#clRun .cl-darts span{padding-block:var(--s2)}}
+@media (max-height:360px){#clRun .cl-darts span{padding-block:0;font-size:32px}#clDSub{display:none}#clRun.locked .cl-ctl{height:88px}#clRun #fehltK.dev{font-size:20px}#clRun #clDConn{flex:1 1 0;min-width:0}#clDTeil b{font-size:12px;padding:4px 7px}#clRun .cl-top .grow{display:none}}
 .cl-lock{display:none}
 .cl-run.locked .cl-lock{display:flex;position:absolute;inset:0;z-index:2;flex-direction:column;justify-content:flex-end;align-items:center;gap:var(--s2);
   padding-bottom:calc(var(--s5) + env(safe-area-inset-bottom));touch-action:none;color:var(--b-sisal-3);font-size:var(--t-small)}

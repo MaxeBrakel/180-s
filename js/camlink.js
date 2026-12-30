@@ -127,7 +127,7 @@ function cardHtml(){return`<section class="card cl-card" id="clCard"><div class=
 // Einen Code braucht es nur, solange kein Kamera-Handy verbunden ist oder ein anderes gekoppelt werden soll
 const braucht=()=>!M.peer||!!M.neuQR;let qrW='';
 function zeichneQR(){const e=$('clQr');if(!e||!M.room)return;const da=braucht();e.hidden=!da;$('clModal').classList.toggle('neu',!!M.neuQR);if(!da){M.link.schau(false);qrW='';return}
-  const link=M.link.link();if(link!==qrW){qrW=link;try{const r=qrcode(0,'M');r.addData(link);r.make();e.querySelector('.qr').innerHTML=r.createSvgTag({cellSize:6,margin:2,scalable:true})}catch(x){console.warn('qr')}}M.link.schau(true)}
+  const link=M.link.link();if(link!==qrW||!e.querySelector('.qr svg')){qrW=link;try{const r=qrcode(0,'M');r.addData(link);r.make();e.querySelector('.qr').innerHTML=r.createSvgTag({cellSize:6,margin:2,scalable:true})}catch(x){console.warn('qr')}}M.link.schau(true)}
 // Solange das Fenster offen ist, steht dort immer ein Code, der noch mindestens zwei Minuten gilt
 setInterval(()=>{if(DEV||!M.link)return;if($('clModal'))zeichneQR();else if(qrW){qrW='';M.neuQR=false;M.link.schau(false)}
   // Der Link ist abgelaufen und niemand hat sich gemeldet: Dann ist auch nichts gekoppelt
@@ -146,7 +146,7 @@ function pairModal(){
       <button class="btn-sm" data-act="clNeu">Neuen Code zeigen</button></div>
     <button id="clSolo" data-act="clSolo" ${M.peer?'hidden':''}>Nur dieses Gerät nutzen</button>
     <div class="row mo-fuss" style="gap:8px"><button class="btn-ghost grow" data-act="clEnd">Trennen</button><button class="grow${ready4()?' btn-acc':''}" id="clGo" data-act="clGo">${ready4()?'Los geht es':'Fertig'}</button></div></div>`);
-  zeichneQR();hb(true)}
+  zeichneQR();mainUi();hb(true)}
 async function share(){const link=M.link.link();
   if(navigator.share){try{await navigator.share({title:"180's Kamera",text:"Öffne den Link auf dem Handy vor der Scheibe. Er gilt zehn Minuten.",url:link});return}catch(e){if(e&&e.name==='AbortError')return}}
   copy()}

@@ -145,7 +145,7 @@ const SLOW=+(process.env.SLOW||2.5);
   await E(()=>go('home'));await nap(300);
 
   console.log('9) Zweites Handy als Kamera (Hauptgerät)');
-  await E(()=>{Cam.stop();window.__sent=[];CamLink.open();const M=CamLink.main;Object.assign(M,{conn:'on',peer:true});M.link.send=p=>{__sent.push(p);return true};window.__rx=q=>CamLink.vomKam({cid:'c1',...q})});await nap(300);
+  await E(()=>{Cam.stop();window.__sent=[];CamLink.link();const M=CamLink.main;Object.assign(M,{conn:'on',peer:true});M.link.send=p=>{__sent.push(p);return true};window.__rx=q=>CamLink.vomKam({cid:'c1',...q})});await nap(300);
   await E(()=>__rx({k:'st',seq:0,armed:false,w:'setup'}));await E(()=>__rx({k:'st',seq:0,armed:true,w:'ready'}));
   await setup();await start();ok(await E(()=>view==='einwerfen'),'Einwerfen auch mit dem Kamera-Handy');await nap(500);ok(await E(()=>__sent.some(q=>q.k==='hb'&&q.gate==='play')),'Kamera-Handy wird scharf geschaltet');
   const ev=(seq,e)=>E(([seq,e])=>__rx({k:'ev',seq,e:{at:Date.now(),...e}}),[seq,e]);
@@ -156,7 +156,7 @@ const SLOW=+(process.env.SLOW||2.5);
 
   console.log('10) Dauerhaft abschalten');
   await E(()=>ACT.ewAgain());await p.click('[data-act=ewOff]');await nap(200);ok(await E(()=>view==='game'&&store.get('settings').warm===false),'aus und direkt ins Spiel');
-  await E(()=>{CamLink.open()});await nap(300);await E(()=>{__rx({k:'st',seq:0,armed:true,w:'ready'})});await setup();await start();ok(await E(()=>view==='game'),'wird nicht mehr angeboten');
+  await E(()=>{CamLink.link()});await nap(300);await E(()=>{__rx({k:'st',seq:0,armed:true,w:'ready'})});await setup();await start();ok(await E(()=>view==='game'),'wird nicht mehr angeboten');
   await E(()=>settingsModal());ok(await E(()=>!!document.querySelector('#modal [data-k=warm]')),'Schalter in den Einstellungen');
   ok(!errs.length,'keine Seitenfehler',errs);
   console.log(fails?`${fails} Prüfungen fehlgeschlagen`:'alles grün');await b.close();process.exit(fails?1:0);

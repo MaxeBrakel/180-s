@@ -92,6 +92,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const code=await m.evaluate(()=>CamLink.link().split('?cam=')[1]);
   ok(/^\d{6}#k=[\w-]{22}$/.test(code),'der Link trägt das Geheimnis hinter dem #');
   ok(await m.evaluate(()=>!!document.querySelector('#clModal .qr svg')),'QR-Code im Dialog');
+  ok(await m.evaluate(()=>{closeModal();CamLink.pair();return!!document.querySelector('#clModal .qr svg')}),'Fenster zu und wieder auf: Der Code ist wieder da');
   ok(await until(m,()=>CamLink.main.conn==='on',10000),'Hauptgerät mit dem Raum verbunden');
   ok(await m.evaluate(()=>$('clStat').textContent.includes('Wartet auf das Kamera-Gerät')),'Status: wartet auf das Kamera-Gerät');
   await m.evaluate(()=>{window.__shared=null;navigator.share=async d=>{window.__shared=d}});await m.click('[data-act=clShare]');await sleep(200);

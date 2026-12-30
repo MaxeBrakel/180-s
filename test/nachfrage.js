@@ -45,7 +45,7 @@ const kanal=require('./kanal-nachbildung.js')();const URL0=process.argv[2]||'htt
   for(const l of[[null],[5,'x'],Array(9).fill({i:'a',n:'x',ok:false})])ok(await E(l=>{store.set('camFrage',{z:{pfeile:'x'},l});G.turn=[];try{wurf(0,103,.4)}catch{}return G.turn.length===1&&unsure(G.turn[0])&&Number.isFinite(CamFrage.grenze())&&Number.isFinite(CamFrage.d.z.pfeile)},l),'beschädigte Liste '+JSON.stringify(l).slice(0,30));
 
   console.log('3) Zweites Handy');
-  await E(()=>{Cam.on=false;Cam.stream=null;Cam.w=null;store.set('camFrage',null);CamLink.open()});await spiel();const c=await neu('Kamera',URL0+'?cam='+await E(()=>CamLink.link().split('?cam=')[1]));await kamera(c);await nap(1200);
+  await E(()=>{Cam.on=false;Cam.stream=null;Cam.w=null;store.set('camFrage',null);CamLink.link()});await spiel();const c=await neu('Kamera',URL0+'?cam='+await E(()=>CamLink.link().split('?cam=')[1]));await kamera(c);await nap(1200);
   const cw=(x,y,nah)=>c.evaluate(([x,y,nah])=>CamLink.devState.w.cb.dart({x,y,nah,conf:.99,img:[480,270],plen:150}),[x,y,nah]);
   const bis=async(p,f)=>{for(let i=0;i<80;i++){if(await p.evaluate(f))return true;await nap(100)}return false};
   await cw(0,103,null);await cw(0,103,.4);await cw(3,103,.5);ok(await bis(m,()=>G.turn.length===3),'drei Pfeile kommen an');t=await zug();ok(t.join()==='T20,T20?,T20?','Fragezeichen auf dem Spielhandy',t);
