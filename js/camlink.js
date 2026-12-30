@@ -54,7 +54,7 @@ function geprueft(o){if(!M.room)return;const ev=l=>l.map(r=>recOf.get(r)).filter
 const gpL=()=>{const l=[];for(const[id,e]of Object.entries(M.gp)){const w=Date.now()-e.t;if(w>120000)delete M.gp[id];else{const{t,...q}=e;l.push({...q,alter:e.alter+w})}}return l};
 function hb(force){if(!M.room||!M.link)return;const g=gateNow(),want=!!($('clModal')||view==='camera'),tu=tuNow(),tk=(tu?tu.g+tu.l.join()+(tu.f||''):'')+(window.KiTraining?.on()?'|kt'+KiTraining.dunkel():'');
   if(!force&&g===M.gate&&tk===M.tk&&Date.now()-M.hbT<HB)return;M.gate=g;M.tk=tk;M.hbT=Date.now();
-  M.link.send({k:'hb',gate:g,tu,sh:window.CamLearn?.s||[0,0],ew:!!window.Einwerfen?.on(),...(window.KiTraining?.on()?{kt:KiTraining.dunkel()?2:1}:{}),img:want,ack:M.cid?{cid:M.cid,seq:M.last}:null,...(M.fix&&Object.keys(M.fix).length?{fix:{cid:M.cid,l:M.fix,ja:M.fixJa}}:{}),...(M.hand&&Object.keys(M.hand).length?{hand:handL()}:{}),...(M.gp&&Object.keys(M.gp).length?{gp:gpL()}:{}),dienst:window.Dienst?.key()||null,sa:window.Sammel?.key()||null,sv:window.Sammel?.vor()||null,sw:window.Sammel?.wort()||0,soll:window.CamLog?.hin()||[]})}
+  M.link.send({k:'hb',gate:g,tu,sh:window.CamLearn?.s||[0,0],ew:!!window.Einwerfen?.on(),...(window.KiTraining?.on()?{kt:KiTraining.dunkel()?2:1}:{}),img:want,ack:M.cid?{cid:M.cid,seq:M.last}:null,u:M.ids[M.ids.length-1]||null,...(M.fix&&Object.keys(M.fix).length?{fix:{cid:M.cid,l:M.fix,ja:M.fixJa}}:{}),...(M.hand&&Object.keys(M.hand).length?{hand:handL()}:{}),...(M.gp&&Object.keys(M.gp).length?{gp:gpL()}:{}),dienst:window.Dienst?.key()||null,sa:window.Sammel?.key()||null,sv:window.Sammel?.vor()||null,sw:window.Sammel?.wort()||0,soll:window.CamLog?.hin()||[]})}
 // Was vom anderen Gerät kommt: nur echte Bilder und echte Felder annehmen
 const bildOk=d=>typeof d==='string'&&d.length<3e6&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d);
 const feldOk=(n,m)=>Number.isInteger(n)&&Number.isInteger(m)&&(m===0||m>=1&&m<=3&&(n>=1&&n<=20||n===25&&m<3));
@@ -64,6 +64,7 @@ const hier=t=>Number.isFinite(t)&&M.uhr?.length?t+Math.min(...M.uhr):null;
 const zeit=z=>{if(!z||typeof z!=='object')return null;const p=hier(z.p),on=hier(z.on);return p==null?null:{p,on,of:(Array.isArray(z.of)?z.of:[]).slice(0,9),r:hier(z.r),dick:!!z.dick,weg:Array.isArray(z.weg)&&hier(z.weg[1])!=null?[hier(z.weg[0]),hier(z.weg[1])]:null,vor:!!z.vor,wie:typeof z.wie==='string'?z.wie:null}};
 function mainMsg(p){
   if(!p||typeof p!=='object')return;
+  if(p.k==='gg')return window.Gegner?.vomKam?.(p);   // Scheibe live zeigen (js/gegner.js)
   if(p.k==='st'||p.k==='ev'){M.stT=Date.now();uhr(p.jz);if(p.k==='st')M.ruf=true}
   if(p.k==='ev'){M.peer=true;
     if(p.cid!==M.cid){M.cid=p.cid;M.last=p.ab|0;M.buf={};M.fix=M.fixJa=null;M.uhr=null;uhr(p.jz)}
@@ -168,8 +169,8 @@ function devInit(){
   document.body.classList.add('cl-dev');
   D.link=Leitung.kamera(Leitung.nimmLink(),{msg:devMsg,da:v=>{const war=D.main;D.main=v;if(v&&!war){D.hbT=Date.now();D.link.send({k:'hello'});resend(true);status(true)}devUi()},status:s=>{D.conn=s;devUi()},
     // Neu gekoppelt: Was für das vorige Spielgerät noch offen war, geht das neue nichts an
-    neu:()=>{D.main=false;D.cid=rid();D.seq=D.ab=D.acked=0;D.out=[];D.fixed={};D.handR=null;D.gpR=null;devSave()},
-    tab:(v,war)=>{if(v&&(war||D.lage==='tab')){D.lage='';neueZahl()}},
+    neu:()=>{window.Gegner?.amKam?.({a:'an',frei:false});D.main=false;D.cid=rid();D.seq=D.ab=D.acked=0;D.out=[];D.fixed={};D.handR=null;D.gpR=null;devSave()},
+    tab:(v,war)=>{if(!v){window.Gegner?.amKam?.({a:'an',frei:false});if(Cam.stream){Cam.lostStream();if(view==='camera')go('camlink')}return}if(war||D.lage==='tab'){D.lage='';neueZahl();wieder()}},
     lage:l=>{const seite=x=>x==='ohne'||x==='getrennt';if(l==='getrennt')getrennt();const neu=seite(l)!==seite(D.lage);D.lage=l;if(l==='tab')devSave();if(neu&&view==='camlink')go('camlink');else devUi()},
     voll:()=>{if(!D.vollT){D.vollT=true;toastDev('Der Speicher ist voll. Die Kopplung hält nur, bis du die App schließt.')}}});
   D.lage=D.link.lage;
@@ -178,8 +179,9 @@ function devInit(){
 // Kopplung vorbei: Kamera aus, nichts wird mehr geteilt oder gezeigt
 function getrennt(){D.gate='idle';D.tu=null;D.out=[];devSave();if(Cam.stream)Cam.stop();window.Gegner?.amKam?.({a:'an',frei:false});window.Sammel?.link(null);if(D.di){D.di=false;window.Dienst?.set(null,0,true)}}
 function devMsg(p){
+  if(p.k==='gg')return window.Gegner?.amKam?.(p);
   if(p.k==='ack'){if(p.cid===D.cid&&!rueck(p.seq)){if(p.seq>D.acked){D.acked=p.seq;D.out=D.out.filter(e=>e.seq>D.acked);devSave()}else if(p.seq<D.seq)resend(true,p.seq)}return}
-  if(p.k==='hb'){D.main=true;D.hbT=Date.now();const g=p.gate||'idle';if(g!==D.gate){if(g==='play'&&D.wst!=='shift')D.wstT=Date.now();   /* Bis eben sah sie nicht hin, die Zeit zählt neu. Verrutscht bleibt verrutscht, das sagt auch das Spielgerät */D.gate=g;devUi()}D.wantImg=!!p.img;if(Array.isArray(p.sh))D.sh=p.sh;devTu(p);if(p.soll?.length)window.CamLog?.soll(p.soll);window.Sammel?.link(p.sa,p.sw,p.sv);D.ew=!!p.ew;D.kt=p.kt|0;D.w?.geuebt(!!D.kt);D.hbDa?.();if(p.dienst){D.di=true;window.Dienst?.set(p.dienst.k,p.dienst.bis,true)}else if(D.di){D.di=false;window.Dienst?.set(null,0,true)}
+  if(p.k==='hb'){D.main=true;D.dort=p.u||null;D.hbT=Date.now();const g=p.gate||'idle';if(g!==D.gate){if(g==='play'&&D.wst!=='shift')D.wstT=Date.now();   /* Bis eben sah sie nicht hin, die Zeit zählt neu. Verrutscht bleibt verrutscht, das sagt auch das Spielgerät */D.gate=g;devUi()}D.wantImg=!!p.img;if(Array.isArray(p.sh))D.sh=p.sh;devTu(p);if(p.soll?.length)window.CamLog?.soll(p.soll);window.Sammel?.link(p.sa,p.sw,p.sv);D.ew=!!p.ew;D.kt=p.kt|0;D.w?.geuebt(!!D.kt);D.hbDa?.();if(p.dienst){D.di=true;window.Dienst?.set(p.dienst.k,p.dienst.bis,true)}else if(D.di){D.di=false;window.Dienst?.set(null,0,true)}
     if(p.fix&&p.fix.cid===D.cid){for(const[k,l]of Object.entries(p.fix.l||{}))if(D.fixed[k]!==l){D.fixed[k]=l;window.CamLog?.markEv(+k,String(l));if(p.fix.ja&&k in p.fix.ja)window.CamFrage?.antwort(D.cid+':'+k,!!p.fix.ja[k])}D.link.send({k:'fixok',cid:D.cid,l:p.fix.l});devUi()}
     if(Array.isArray(p.hand)){for(const q of p.hand){if(D.handR?.[q.id]===q.r)continue;(D.handR=D.handR||{})[q.id]=q.r;try{window.Fehlt?.antwort(q);window.CamLog?.hand(q.id,q)}catch(e){console.warn(e)}}D.link.send({k:'handok',l:p.hand.map(q=>[q.id,q.r])})}
     if(Array.isArray(p.gp)){for(const q of p.gp){if((D.gpR=D.gpR||[]).includes(q.id))continue;D.gpR=[...D.gpR,q.id].slice(-40);if(q.cid===D.cid)try{window.CamLog?.geprueft(q)}catch(e){console.warn(e)}}D.link.send({k:'gpok',l:p.gp.map(q=>q.id)})}
@@ -191,7 +193,7 @@ const frei=()=>{const w=D.w;return!w||!w.darts&&!w.voll&&!w.alt&&!w.ad.length};
 function devTu(p){if('tu'in p)D.auf=p.tu?.g||null;if(!('tu'in p)||p.ew)D.tu=null;else if(p.tu?.l?.length)D.tu=p.tu.g===D.weg&&Date.now()-D.wegT<3000?null:p.tu;else if(D.tu&&(p.tu?.g===D.tu.g||frei()))D.tu=p.tu?{g:p.tu.g,l:[]}:null;
   D.mit='tu'in p&&!p.ew&&p.gate==='play';const k=devDarts().join()+(D.tu?.f?'!':'');if(k!==D.tk){D.tk=k;devUi()}}
 function devDarts(){return D.main&&D.tu?D.tu.l.map(String):D.main&&D.mit?[]:D.darts.slice().reverse()}
-function push(e){e.at=Date.now();D.seq++;const m={seq:D.seq,u:rid(),e,sent:0};D.out.push(m);devSave();send(m)}
+function push(e){e.at=Date.now();D.seq++;const m={seq:D.seq,u:D.letzte=rid(),e,sent:0};D.out.push(m);devSave();send(m)}
 function send(m){if(D.link.send({k:'ev',cid:D.cid,seq:m.seq,...(D.ab?{ab:D.ab}:{}),u:m.u,e:m.e,jz:Date.now()}))m.sent=Date.now()}
 // Unbestätigtes erneut senden; nach Wiederverbinden oder Lücken-Meldung sofort ab der gemeldeten Nummer
 function resend(now,from){if(D.link.state!=='on')return;const t=Date.now();for(const m of D.out){if(m.seq<=(from??D.acked))continue;if(now||t-m.sent>RESEND)send(m)}}
@@ -221,6 +223,11 @@ function rearm(remote){if(!Cam.stream||!Cam.pts)return;Cam.sure=!!(D.voll||D.w?.
 // Vorher beim Spielgerät nachfragen, welche Aufnahme gerade läuft: Der letzte Stand kann vom vorigen Spieler sein. Ohne Antwort geht es nach einer Sekunde weiter
 const frisch=()=>new Promise(r=>{const t=setTimeout(r,1000);D.hbDa=()=>{clearTimeout(t);D.hbDa=null;r()};if(!D.link?.send({k:'hello'}))D.hbDa()});
 const fort=()=>{if(D.w)D.w=Cam.fort(D.w,D.alt,D.auf,D.tu&&D.tu.g===D.auf?D.tu.l.length:0)};
+// Zurück aus einem anderen Tab: Er hat inzwischen vielleicht weitergezählt. Erst hören, was am Spielgerät steht, dann die Kamera starten.
+// Hat seither ein anderer Tab etwas gemeldet (letzte Meldung dort ist nicht die eigene) stimmt die Zahl der Pfeile nicht oder schweigt das Spielgerät, wartet der alte Wächter,
+// bis die Scheibe leer ist. So zählt keiner doppelt
+let holt=false;async function wieder(){if(holt||!Cam.lost||Cam.stream)return;holt=true;try{const da=await new Promise(r=>{const fertig=v=>{clearTimeout(t);D.hbDa=null;r(v)},t=setTimeout(()=>fertig(false),8000);D.hbDa=()=>fertig(true)});if(D.lage==='tab'||!await Cam.revive())return;
+    const n=D.tu&&D.tu.g===D.auf?D.tu.l.length:0,a=D.alt,gleich=da&&!!a&&a.k===D.auf&&a.w.darts===n&&D.dort===(D.letzte||null);if(D.w)D.w=Cam.fort(D.w,a&&{...a,k:gleich?a.k:NaN},D.auf,gleich?n:0)}finally{holt=false;devUi()}}
 async function restart(remote){const pts=Cam.pts,aus=Cam.lost||steht();try{Cam.stop();const f=aus&&frisch();await Cam.start();await f;if(pts&&pts.length)Cam.pts=pts;Cam.arm();if(aus)fort();if(remote)toastDev('Kamera neu gestartet.')}catch{toastDev('Kamera ließ sich nicht starten.')}devUi()}
 // „Ja, sie ist leer“, hier oder am Spielgerät getippt
 function leer(){if(!D.w?.voll)return;D.w.leer();if(!D.w.einmal)Cam.sure=true;if(Frei.offen())closeModal()}
@@ -327,10 +334,10 @@ Object.assign(ACT,{
   clDEnd:()=>openModal('<h2>Kopplung beenden?</h2><p class="soft" style="margin:6px 0 14px">Dieses Handy ist dann keine Kamera mehr, bis du wieder einen Code scannst.</p><div class="row" style="gap:8px"><button class="btn-ghost grow" data-act="closeM">Abbrechen</button><button class="btn-acc grow" data-act="clDEndJa">Beenden</button></div>'),
   clDEndJa:()=>{closeModal();D.link.trennen()}});
 // Kamera-Handy: Bild nach Rückkehr in den Vordergrund wieder anstoßen, verlorene Kamera neu starten, Verbindung prüfen
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(DEV){D.wachT=Date.now();D.link?.wake();if(Cam.lost&&!Cam.stream)Promise.all([Cam.revive(),frisch()]).then(([ok])=>{if(ok)fort();devUi()});wake()}else M.link?.wake()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(DEV){D.wachT=Date.now();D.link?.wake();if(Cam.lost&&!Cam.stream&&D.lage!=='tab'&&!holt)Promise.all([Cam.revive(),frisch()]).then(([ok])=>{if(ok)fort();devUi()});wake()}else M.link?.wake()});
 setInterval(()=>{if(!DEV&&M.link)hb(false)},300);
 
-CL.zeichne=devUi;CL.empfange=devMsg;CL.vomKam=mainMsg;CL.handSchick=handSchick;CL.tipp=e=>push({t:'tipp',g:D.auf,...e});CL.fixBlind=fixBlind;CL.blindDa=blindDa;CL.geprueft=geprueft;CL.fixRec=(id,l)=>fixBack(recOf.get(id),l);CL.inject=e=>apply(e,0);CL.main=M;CL.devState=D;CL.open=()=>mainOpen();CL.link=()=>{if(!M.room)mainOpen();return M.link.link()};CL.close=mainClose;CL.pair=pairModal;
+CL.zeichne=devUi;CL.empfange=devMsg;CL.vomKam=mainMsg;CL.handSchick=handSchick;CL.tipp=e=>push({t:'tipp',g:D.auf,...e});CL.fixBlind=fixBlind;CL.blindDa=blindDa;CL.zumKam=p=>M.link?.send(p);CL.zumHaupt=p=>D.link?.send(p);CL.geprueft=geprueft;CL.fixRec=(id,l)=>fixBack(recOf.get(id),l);CL.inject=e=>apply(e,0);CL.main=M;CL.devState=D;CL.open=()=>mainOpen();CL.link=()=>{if(!M.room)mainOpen();return M.link.link()};CL.close=mainClose;CL.pair=pairModal;
 if(DEV)devInit();
 else{leitung();const s=store.get('camlink',null);if(M.link.offen)mainOpen();else if(s?.room===true)saveM();
   // Von einer früheren Fassung gekoppelt: beim Öffnen daran erinnern, bis neu gekoppelt ist, höchstens fünfmal

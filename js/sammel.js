@@ -70,7 +70,7 @@ window.Sammel={get was(){return WAS},get on(){return S.on},key:()=>S.on?A.token:
   // vom Spielgerät: k Nummer oder null. Fehlt die Angabe (ältere Version), bleibt alles, wie es ist
   link(k,w,v){if(k===undefined)return;if(UU.test(k||'')&&UU.test(v||'')&&!busy)um(v,k);   // v: die vorige Nummer desselben Spenders
     if(k&&UU.test(k)){if(!A?.an||!A.gast||A.token!==k)an(k,true,w);else if((A.wort|0)!==(w|0)){A.wort=w|0;sich()}}else if(k===null&&A?.gast)aus()},
-  stand:()=>({n:A?.n||0,offen:offen(),voll:S.voll}),packe,jetzt:async()=>{if(spielt())return toast('Das geht nach dem Spiel.');pause=naechst=0;for(const k in Q)if(k!==busy)Q[k].t=1;   // was gerade hochgeht, bleibt unberührt, sonst käme es zweimal
+  stand:()=>({n:A?.n||0,offen:offen(),voll:S.voll}),packe,jetzt:async()=>{if(spielt())return toast('Das geht nach dem Spiel.');S.voll=false;pause=naechst=0;for(const k in Q)if(k!==busy)Q[k].t=1;   // was gerade hochgeht, bleibt unberührt, sonst käme es zweimal
     // Fängt ein Spiel an, fällt das Netz weg oder ist nichts mehr dran, ist hier Schluss. Den Rest schickt takt von selbst, Berichtigtes nach dem Spiel
     while(A&&!S.voll&&!pause&&navigator.onLine&&!spielt()&&(busy||reif())){naechst=0;await takt();await new Promise(r=>setTimeout(r,50))}}};
 

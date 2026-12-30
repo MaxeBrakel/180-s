@@ -1,12 +1,12 @@
-ausloeser | 2 | b731b9bdf315d16ceaa9a86944c8a0e2
-bedingung | 73 | 10d44e19f3b7a919edbe646c5e35c1a3
-funktion | 62 | 9434f229ce6cd76966da1a8b887cead0
-index | 45 | 9285a611b6270a5ef5bbc77db4633042
+ausloeser | 3 | adb176b03d926a030828023d3ae185d7
+bedingung | 78 | 2f2480505d6f2344082e1d771a2310dd
+funktion | 71 | 37f99ee3a804c9d2b0e3af9a4e08d18b
+index | 47 | 40af41ae46d4ca5dafdb4b53eb731908
 katalog artikel | 112 | b4f9fc6f09fb4ff7ff9680147e261243
 katalog aufgaben | 22 | 5a2637fd4acb49a573a68ed809844767
 katalog erfolge | 49 | 36883e55539171d5298771e2fc45ebe0
-recht funktion | 124 | e628a640f10f0d23b9fbebda02368b12
-recht tabelle | 156 | bae013e72b09514c91aaebd989c6a12b
+recht funktion | 142 | 4e1a46afcc3bf3bc2bd7ac1ac0b235db
+recht tabelle | 168 | c00424d0c490be259423a9553658bb4d
 regel | 15 | e9fac4f94311b3569e22130d6a56e864
-schutz | 26 | eb52eaa4e2a9c818faa6bb319b1f87e7
-spalte | 155 | b11f4349dfb59bb571b23475015c2e50
+schutz | 28 | 1a70205423bf127ea129e4ebe3bcf0f3
+spalte | 160 | 536bca6446d8d22b32c82daea6b7aa21
