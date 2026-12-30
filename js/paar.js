@@ -97,7 +97,7 @@ async function zeig(d){const box=document.querySelector('#app .fr-vs .fr-duell')
   L=X;X.io=new IntersectionObserver(l=>{if(L!==X)return;X.sicht=l.at(-1).isIntersecting;sicht()});einhaengen(box);sicht()}
 /* Antippen: Die Figur freut sich einmal, die andere schaut herüber. Das Versprechen ist fertig, wenn man den Hüpfer gesehen hat, ohne 3D sofort.
    So kann danach das Profil aufgehen */
-const tipp=i=>{const X=L;if(!X?.da||!X.an||X.fig[i].g==='huch')return Promise.resolve();spiele(X.fig[i],'huch',X.t);X.plan=X.plan.map(p=>[Math.max(p[0],X.t+1.5),p[1],p[2]]);if(!X.fig[1-i].g)X.plan.unshift([X.t+.25,1-i,'laecheln']);X.naechste=Math.max(X.naechste,X.t+6);clearTimeout(X.uhr);X.lauf=false;cancelAnimationFrame(X.raf);weiter();return warte(420)};
+const tipp=i=>{const X=L;if(!X?.da||!X.an||X.fig[i].g==='huch')return Promise.resolve();spiele(X.fig[i],'huch',X.t);X.plan=X.plan.map(p=>[Math.max(p[0],X.t+1.5),p[1],p[2]]);if(!X.fig[1-i].g)X.plan.unshift([X.t+.25,1-i,'laecheln']);X.naechste=Math.max(X.naechste,X.t+6);clearTimeout(X.uhr);X.lauf=false;cancelAnimationFrame(X.raf);weiter();return new Promise(f=>setTimeout(f,420))};
 // Nur die eigene Figur. Beim Freund öffnet der Tipp sein Profil (js/freunde.js), vorher kann tipp(1) laufen
 document.addEventListener('click',e=>{const i=e.target.closest?.('.fr-vs .fr-duell i');if(i&&L?.kreis[0]===i)tipp(0)});
 document.addEventListener('visibilitychange',sicht);ruhig.addEventListener?.('change',()=>{if(ruhig.matches)ende()});
