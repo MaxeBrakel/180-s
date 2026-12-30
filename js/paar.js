@@ -70,7 +70,7 @@ function takt(jetzt){const X=L;if(!X)return;if(!X.cv.isConnected)return ende();i
   if(X.zeit.length<14){X.zeit.push(performance.now()-a);if(X.zeit.length===14&&X.zeit.slice(4).sort((a,b)=>a-b)[5]>P.grenze){lahm=true;return ende()}}
   if(!X.da){X.da=true;X.box.classList.add('lebt')}}
 // In Bewegung 30 Bilder je Sekunde, in Ruhe 12. Unsichtbar steht die Uhr
-function weiter(){const X=L;if(!X||!X.an||X.lauf)return;X.lauf=true;const los=()=>{X.lauf=false;if(L!==X||!X.an)return;takt(performance.now());weiter()},wach=X.t<.4||X.plan[0]&&X.plan[0][0]-X.t<.1||X.fig.some(f=>f.g||f.alt);
+function weiter(){const X=L;if(!X||!X.an||X.lauf)return;X.lauf=true;const los=()=>{X.lauf=false;if(L!==X||!X.an)return;try{takt(performance.now())}catch(e){console.warn('Vergleich',e);lahm=true;return ende()}weiter()},wach=X.t<.4||X.plan[0]&&X.plan[0][0]-X.t<.1||X.fig.some(f=>f.g||f.alt);
   X.uhr=setTimeout(()=>{X.raf=requestAnimationFrame(los)},wach?22:74)}
 function sicht(){const X=L;if(!X)return;if(!X.cv.isConnected)return ende();const an=X.sicht&&!document.hidden;if(an===X.an)return;X.an=an;X.vor=null;if(an)weiter();else{clearTimeout(X.uhr);cancelAnimationFrame(X.raf);X.lauf=false}}
 /* Die Fläche reicht vom linken bis zum rechten Kreis, zu sehen ist sie nur in den Kreisen */
@@ -79,7 +79,7 @@ function masse(){const X=L,[a,b]=X.kreis;const q0=X.box.getBoundingClientRect(),
 function einhaengen(box){L.box=box;L.kreis=[...box.querySelectorAll('i')];L.k='';box.append(L.cv);if(L.da)box.classList.add('lebt');L.io.disconnect();L.io.observe(box)}
 
 function ende(){const X=L;if(!X)return;L=null;X.an=false;clearTimeout(X.uhr);cancelAnimationFrame(X.raf);X.io?.disconnect();X.box?.classList.remove('lebt');for(const f of X.fig||[]){X.s.remove(f.rig.root);B.dispose(f.rig.root)}
-  if(X.r){X.r.setScissorTest(false);X.r.autoClear=true;X.cv.remove();B.zurueck(X.cv,X.r)}}
+  if(X.r){X.cv.remove();B.zurueck(X.cv,X.r)}}
 /* Nach jedem Zeichnen der Seite: d={a,b,st}, a links, b rechts, st 'ich' (links führt), 'er', 'gleich' oder 'neu' */
 async function zeig(d){const box=document.querySelector('#app .fr-vs .fr-duell'),wer=d&&JSON.stringify([d.a.av,d.a.eq,d.b.av,d.b.eq]),nr=++an;
   if(!box||!d||!geht())return ende();if(L?.wer===wer){L.st=d.st;einhaengen(box);return sicht()}ende();
@@ -100,6 +100,8 @@ async function zeig(d){const box=document.querySelector('#app .fr-vs .fr-duell')
 const tipp=i=>{const X=L;if(!X?.da||!X.an||X.fig[i].g==='huch')return Promise.resolve();spiele(X.fig[i],'huch',X.t);X.plan=X.plan.map(p=>[Math.max(p[0],X.t+1.5),p[1],p[2]]);if(!X.fig[1-i].g)X.plan.unshift([X.t+.25,1-i,'laecheln']);X.naechste=Math.max(X.naechste,X.t+6);clearTimeout(X.uhr);X.lauf=false;cancelAnimationFrame(X.raf);weiter();return new Promise(f=>setTimeout(f,420))};
 // Nur die eigene Figur. Beim Freund öffnet der Tipp sein Profil (js/freunde.js), vorher kann tipp(1) laufen
 document.addEventListener('click',e=>{const i=e.target.closest?.('.fr-vs .fr-duell i');if(i&&L?.kreis[0]===i)tipp(0)});
+// Seite verlassen: aufräumen, auch wenn die Figuren gerade weggescrollt sind und die Schleife steht
+const _go=go;go=function(){const r=_go.apply(this,arguments);if(L)setTimeout(()=>{if(L&&!L.cv.isConnected)ende()},0);return r};
 document.addEventListener('visibilitychange',sicht);ruhig.addEventListener?.('change',()=>{if(ruhig.matches)ende()});
 const P=window.Paar={zeig,tipp,ende,grenze:24,ohneKarte:r=>B.ohneKarte(r),get lebt(){return L},takt,stelle,GE};
 })();
