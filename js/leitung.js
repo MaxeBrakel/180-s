@@ -153,7 +153,7 @@ function kamera(link,on){const F='kamGeraet',N=new Map;let A,akt=null,V=null,fue
     if(!C){setL('ohne');return}if(A.d)akt=sitz(A.d);for(const s of A.n)N.set(s,sitz(s,true));if(A.l)versuch();setL(A.d||A.n.length||A.l?'':'ohne');status()}
   A=gut(lade(F));const T=fuehrung(F,()=>{fuehrt=true;starte()},()=>{fuehrt=false;zuAlle();on.da(false);setL('tab')});
   setInterval(()=>{if(!fuehrt||akt?.da||letztS!=='on'||lage==='ohne'||lage==='getrennt')return;if(V?.fertig&&Date.now()-V.t0>HAENGT)versuch();if(Date.now()-seit>STUMM)setL('stumm')},1000);
-  return{get da(){return!!akt?.da},get state(){return letztS},get lage(){return lage},get gekoppelt(){return!!A.d},hol:()=>T.hol(),send:p=>!!akt?.send(p),wake(){seit=Date.now();for(const x of[akt,...N.values(),V])x?.wake()},
+  return{get da(){return!!akt?.da},get state(){return letztS},get lage(){return lage},get gekoppelt(){return!!A.d},hol:()=>T.hol(),send:p=>!!akt?.send(p),fertig:()=>akt?akt.fertig():Promise.resolve(),wake(){seit=Date.now();for(const x of[akt,...N.values(),V])x?.wake()},
     drop(v){for(const x of[akt,...N.values()])x?.drop(v)},trennen(){const v=akt;if(v)v.send({k:'los'});(v?v.fertig():Promise.resolve()).then(()=>setTimeout(()=>weg('getrennt'),200))},
     get test(){return{akt,N,V,get A(){return A}}}}}
 
