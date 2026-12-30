@@ -7,13 +7,10 @@ Die Datenbank läuft bei Supabase. Hier liegt ihr kompletter Bauplan, ohne Spiel
 | `migrations/` | Alle Schritte in der Reihenfolge, in der sie eingespielt wurden: Tabellen, Funktionen, Zugriffsrechte, Shop, Erfolge, Aufgaben |
 | `nachbau.sh` | Baut alles in einem leeren, lokalen Postgres neu auf und vergleicht das Ergebnis mit `abdruck.txt` |
 | `fingerabdruck.sql` | Die Abfrage für den Vergleich. Sie liest nur |
-| `abdruck.txt` | Abdruck des Live-Servers vom 29.12.2026. Enthält schon `freunde`, das **noch nicht eingespielt** ist |
+| `abdruck.txt` | Abdruck des Live-Servers vom 29.12.2026 |
 | `bonus.sql` | Fertig, aber **noch nicht eingespielt** |
 | `haertung.sql` | Eingespielt, bis auf Block 5. Block 13 ist durch `spiele_sperre.sql` ersetzt. Die Datei erklärt jeden Block und wie man ihn zurücknimmt |
 | `spiele_sperre_test.sql` | Prüft im Nachbau, dass ein fremdes Konto keine Spiele liest: `supabase/nachbau.sh spiele_sperre_test.sql` |
-| `freunde_test.sql` | Prüft im Nachbau den ganzen Ablauf der Freunde, dazu Fremde, Blockierte, Beendete und gelöschte Konten: `supabase/nachbau.sh freunde_test.sql` |
-| `freunde_zurueck.sql` | Rückweg für `20261230120000_freunde.sql` |
-| `migrations/20261229231127_summen_nur_intern.sql` | Eingespielt am 29.12.2026: `player_stats` und `get_profile` rufen nur noch andere Serverfunktionen auf |
 | `vor_haertung.sql` | Alte Fassungen der Funktionen, zum Zurücknehmen |
 | `seed.sql`, `wardrobe.sql`, `jubel_neu.sql`, `sammelbox.sql`, `checkin_auskunft.sql`, `karneval.sql`, `spiele_sperre.sql` | Einzelne Teile, alle auch in `migrations/` enthalten |
 | `proposals/` | Alte Vorschläge, nicht einspielen |
