@@ -22,14 +22,14 @@ function alts(d,k=4){
    callback({n,m,how}) mit how 'ok' (stimmt), 'alt' (Vorschlag) oder 'other' (Zahl und Ring gewählt).
    opt.spiel: im Spiel über den Restzahlen, die Scheibe darunter bleibt zum Antippen frei.
    opt.touch(auf): Zahlenauswahl geöffnet oder wieder zu. opt.board: Knopf zur Eingabe auf der Scheibe. opt.quiet: keine Bestätigung nötig, nur ändern. */
-function fixSheet(el,d,cb,opt={}){
+function fixSheet(el,d,cb,opt={}){const zahl=()=>window.Feldwahl?.art()==='zahl';
   let num=d?null:0;  // null: Vorschläge, 0: Zahl wählen, sonst Ring zur Zahl wählen
   const btn=(k,t,cls='',x='')=>`<button class="${cls}" data-fx="${k}" ${x}>${t}</button>`;
   const field=(q,how,t=name(q),x='',cls='')=>btn('take',t,cls,`data-n="${q.n}" data-m="${q.m}" data-how="${how}" ${x}`);
   const draw=()=>{el.innerHTML=opt.spiel
-    ?`<b class="fx-t">Was war es?</b><div class="fx-row fx-gross">${alts(d).map(q=>field(q,'alt',name(q),'data-act="altDart"','fx-f')).join('')}</div>
-      <div class="fx-row">${field(d,'ok',`${name(d)} stimmt`,'data-act="okDart"','btn-acc fx-ok')}${d.m&&!alts(d).some(q=>!q.m)?field({n:0,m:0},'other','Daneben'):''}${opt.weg?btn('weg','Kein Pfeil'):''}</div>
-      <p>Oder tippe das Feld auf der Scheibe an.</p>`
+    ?`<b class="fx-t">Was war es?</b><div class="fx-row fx-gross">${(zahl()?alts(d,5).filter(q=>q.m).slice(0,4):alts(d)).map(q=>field(q,'alt',name(q),'data-act="altDart"','fx-f')).join('')}</div>
+      <div class="fx-row">${field(d,'ok',`${name(d)} stimmt`,'data-act="okDart"','btn-acc fx-ok')}${!zahl()&&d.m&&!alts(d).some(q=>!q.m)?field({n:0,m:0},'other','Daneben'):''}${opt.weg?btn('weg','Kein Pfeil'):''}${window.Feldwahl?zahl()?btn('board','Scheibe','','data-act="fwArt"'):'<button data-act="fwArt">Zahlen</button>':''}</div>
+      <p>${zahl()?'Oder wähle das Feld mit den Tasten.':'Oder tippe das Feld auf der Scheibe an.'}</p>`
     :num===null
     ?(opt.quiet?'':field(d,'ok',`${name(d)} stimmt`,'data-act="okDart"','btn-acc fx-ok'))
       +`<span class="label">${opt.quiet?'Falsch gelesen? Tippe das richtige Feld':'Oder war es'}</span><div class="fx-row">${alts(d).map(q=>field(q,'alt',name(q),'data-act="altDart"','fx-f')).join('')}</div>`
@@ -50,12 +50,12 @@ window.fixSheet=fixSheet;
 /* Im Spiel: Pfeil angetippt. Die Vorschläge liegen über den Restzahlen, die Scheibe bleibt frei. So ist jedes Feld nach dem Pfeil nur einen Tipp entfernt */
 function gameSheet(){
   const R=$('pRight'),S=$('scores'),W=$('turn');if(!R||!S||!W||view!=='game')return;
-  const d=sel!==null&&human()?G.turn[sel]:null,k=d?[G.t0,G.log.length,sel,d.n,d.m,d.x,d.y].join('|'):'';
+  const d=sel!==null&&human()?G.turn[sel]:null,k=d?[G.t0,G.log.length,sel,d.n,d.m,d.x,d.y,window.Feldwahl?.art()].join('|'):'';
   const auf=!!k&&!$('pad');let el=$('fixSheet');$('play').classList.toggle('fx-wahl',auf);
   if(!auf){el?.remove();return}
   const h=$('hint');if(h.querySelector('[data-act=okDart]')){h.querySelectorAll('button,.soft').forEach(x=>x.remove())}
   if(!el||el.dataset.k!==k){el?.remove();el=document.createElement('div');el.id='fixSheet';el.dataset.k=k;S.parentNode.append(el);
-    fixSheet(el,d,r=>{if(r.how==='ok')return ACT.okDart();throwDart({n:r.n,m:r.m,...(r.how==='alt'&&d.x!=null?{x:d.x,y:d.y}:{})},'tap')},{spiel:true,weg:G.online?null:()=>{snap();G.turn.splice(sel,1);sel=null;saveG();updPlay()}})}
+    fixSheet(el,d,r=>{if(r.how==='ok')return ACT.okDart();throwDart({n:r.n,m:r.m,...(r.how==='alt'&&d.x!=null?{x:d.x,y:d.y}:{})},'tap')},{spiel:true,board:()=>ACT.fwArt(),weg:G.online?null:()=>{snap();G.turn.splice(sel,1);sel=null;saveG();updPlay()}})}
   legeSheet()}
 function legeSheet(){const el=$('fixSheet'),S=$('scores'),W=$('turn');if(!el||!S||!W)return;const o=el.offsetParent?.getBoundingClientRect(),s=S.getBoundingClientRect(),w=W.getBoundingClientRect();if(!o)return;
   el.style.left=s.left-o.left+'px';el.style.width=s.width+'px';el.style.top=s.top-o.top+'px';el.style.height=Math.max(150,w.top-s.top-8)+'px'}

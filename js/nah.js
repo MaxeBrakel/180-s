@@ -102,9 +102,11 @@ const stand=()=>{if(!G||G.over!==null)return null;const j=judge();return{sum:j.b
 // Ring an die Stelle im richtigen Feld, die der Kamera am nächsten liegt, der Finger tippt ja nur ungefähr
 function ort(a,b){if(!a||!b.m||!Number.isFinite(a.x)||!Number.isFinite(a.y))return;let k=null;
   for(let x=-30;x<=30;x++)for(let y=-30;y<=30;y++){const e=Math.hypot(x,y);if(e>30||k&&e>=k.e)continue;const h=hitAt(a.x+x,a.y+y);if(h.n===b.n&&h.m===b.m)k={e,x:a.x+x,y:a.y+y}}
+  // Ohne Tipp auf die Scheibe (js/feldwahl.js) kann das richtige Feld weiter weg liegen: dann die nächste Stelle darin
+  if(!k&&b.x==null)for(let x=-168;x<=168;x+=3)for(let y=-168;y<=168;y+=3){const e=Math.hypot(x-a.x,y-a.y);if(k&&e>=k.e)continue;const h=hitAt(x,y);if(h.n===b.n&&h.m===b.m)k={e,x,y}}
   if(k){b.x=k.x;b.y=k.y}}
 function nach(v){
-  if(!v||!G||G.over!==null)return;const j=judge();if(!j.done)return;
+  if(!v||!G||G.over!==null)return;sperr=0;const j=judge();if(!j.done)return;   // sperr: Der Jubel gehört zur Korrektur, nicht zum Rückgängig davor
   if(j.bust){if(!v.bust)say('Überworfen');return}
   const sieg=j.win&&!v.win;if(!sieg&&j.sum===v.sum)return;
   say(sieg?`Game shot! ${cur().name}`:j.sum===180?'Hundert-achtzig!':j.sum?String(j.sum):'No score');

@@ -1,0 +1,14 @@
+/* 180's – Feld wählen ohne Scheibe (js/feldwahl.js). Tippflächen mindestens 44 px, auch auf dem kleinsten Handy */
+.fw{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(44px,1fr);gap:4px;touch-action:manipulation}
+#app #play .fw button,#fehltF .fw button{min-width:0;min-height:44px;height:auto;padding:0;border:1px solid var(--b-wire);border-radius:10px;background:var(--b-raise);color:var(--b-sisal);font:400 clamp(20px,6.4vmin,46px)/1 var(--f-disp);letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
+#app #play .fw .fw-r,#fehltF .fw .fw-r{grid-column:span 2;font-size:clamp(20px,5.8vmin,40px)}
+#app #play .fw .fw-0,#fehltF .fw .fw-0{grid-column:span 2;font-size:clamp(18px,4.8vmin,34px)}
+#app #play .fw .fw-r[aria-pressed=true],#fehltF .fw .fw-r[aria-pressed=true]{background:var(--k-gelb);border-color:var(--k-gelb);color:var(--k-tinte)}
+/* Doppel und Triple: Die Zahlen zeigen, was gleich eingetragen wird */
+#app #play .fw .r2:not(.fw-r),#app #play .fw .r3:not(.fw-r),#fehltF .fw .r2:not(.fw-r),#fehltF .fw .r3:not(.fw-r){border-color:var(--k-gelb);font-size:clamp(18px,5.4vmin,42px)}
+.fw button:disabled{opacity:.35}
+#play.fw-an #pRight{position:relative}
+#play.fw-an #pRight>:not(#feldwahl){visibility:hidden}
+#play #feldwahl{position:absolute;inset:0;z-index:7;box-sizing:border-box;min-height:236px;margin:auto 0;max-height:640px}
+#fehltF .fw{grid-auto-rows:clamp(46px,8.4svh,72px);margin:var(--s2) 0 var(--s3)}
+@media (max-height:600px) and (orientation:portrait){#play #feldwahl{gap:2px;inset:-6px 0}}
