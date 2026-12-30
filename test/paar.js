@@ -1,9 +1,9 @@
 // Vergleich lebt (js/paar.js): Die zwei Figuren begrüßen sich und reagieren aufeinander, ohne dass sich etwas verschiebt.
 // Aufruf: node test/paar.js http://localhost:8099/ [Ordner für Bilder]
 const{chromium}=require('playwright');const U=process.argv[2]||'http://localhost:8099/',O=process.argv[3];let g=0,f=0;const ok=(c,t,x)=>{c?g++:f++;console.log((c?'  ok   ':'  FEHLER ')+t+(c||x===undefined?'':' '+JSON.stringify(x)))};
-const L='aaaaaaaa-0000-4000-8000-000000000001',W={m:{x:64,p:93312,d:5760,da:310,dh:87,v:3,h:116,s:52,g:29}};W.t=W.m;let bil=[3,1];
+const L='aaaaaaaa-0000-4000-8000-000000000001',W={m:{x:64,p:93312,d:5760,da:310,dh:87,v:3,h:116,s:52,g:29}};W.t=W.m;let bil=[3,1],mitProfil=false;
 const AV={skin:'#efb488',hair:'zopf',hc:'#8a3f1c',g:'f',w:.45,h:.5},F={id:'f1',name:'Mika',av:{skin:'#f1c7a0',hair:'afro',hc:'#5b3a1e',g:'m',w:1,h:.3,glasses:'brille'},eq:{shirt:'sh_konfetti'}};
-const srv=n=>({data:n==='freunde_liste'?{ich:W,freunde:[{...F,...W,bil}],ein:[],aus:[],block:[]}:n==='get_me'?{id:L,username:'Juna',avatar:AV,xp:500,coins:300,ledger:[],has_pin:true}:{error:'nein'},error:null,status:200});
+const srv=n=>({data:n==='freund_profil'?{level:7,eq:{},ach:['first'],own:[]}:n==='freunde_liste'?{...(mitProfil?{zeig:true}:{}),ich:W,freunde:[{...F,...W,bil,...(mitProfil?{zeigt:true,du:null}:{})}],ein:[],aus:[],block:[]}:n==='get_me'?{id:L,username:'Juna',avatar:AV,xp:500,coins:300,ledger:[],has_pin:true}:{error:'nein'},error:null,status:200});
 const STUB=`(()=>{const q=()=>{const o=new Proxy(function(){},{get:(_,k)=>k==='then'?(a,b)=>Promise.resolve({data:[],error:null}).then(a,b):()=>o});return o};
 window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{user:{id:'${L}',email:'x@spieler.invalid'}}}}),onAuthStateChange(){},signOut:async()=>{}},rpc:n=>window.__srv(n),from:q,channel:()=>({on(){return this},subscribe(){return this},unsubscribe(){},track(){},send(){}}),removeChannel(){}})}})()`;
 (async()=>{const b=await chromium.launch(),err=[];
@@ -74,4 +74,12 @@ await auf(p);await lebt(p);await p.evaluate(()=>{document.querySelector('.fr-due
 {const q=await p.evaluate(async()=>{const X=Paar.lebt,steht=!!X&&!X.an;go('home');await new Promise(r=>setTimeout(r,300));return[steht,!Paar.lebt,X&&!X.cv.isConnected]});ok(q.every(Boolean),'weggescrollt und dann weg: auch aufgeräumt',q)}
 // Abbruch mitten im Bauen: Der Renderer geht so zurück, wie ihn der nächste Jubel braucht
 {const q=await p.evaluate(async()=>{Paar.ende();const K=A3D.teile,alt=K.leinwand;let r=null;K.leinwand=function(){return r=alt.apply(this,arguments)};ACT.frWer({dataset:{id:'f1'}});for(let i=0;i<500&&!r;i++)await new Promise(f=>setTimeout(f,10));const mitten=!Paar.lebt;go('home');await new Promise(f=>setTimeout(f,2500));K.leinwand=alt;return[!!r&&mitten,r?.autoClear===true,r?.getScissorTest()===false,!Paar.lebt]});ok(q.every(Boolean),'Abbruch beim Bauen gibt die Fläche sauber zurück',q)}
+// Mit Profil: Der Freund steckt in einem Knopf, die Fläche liegt weiter genau auf den Kreisen
+{mitProfil=true;await p.evaluate(()=>Freunde.holen(true));await auf(p);ok(await lebt(p)&&await p.locator('.fr-duell .fr-prof').count()===1,'mit Profil leben die beiden auch');
+ const r=await p.evaluate(()=>{const q=e=>e.getBoundingClientRect(),[a,b]=[...document.querySelectorAll('.fr-duell i')].map(q),c=q(document.querySelector('.fr-lebt'));return[c.left-a.left,c.right-b.right,c.top-a.top,c.top-b.top].map(v=>Math.abs(Math.round(v*10)/10))});ok(r.every(v=>v<=.6),'die Fläche sitzt auf beiden Kreisen',r);
+ if(O)await p.locator('.fr-duell').screenshot({path:`${O}/profil-knopf.png`});
+ await p.locator('.fr-duell i').first().click();ok(await p.evaluate(()=>Paar.lebt.fig[0].g==='huch'&&view==='freund'),'Tipp auf die eigene Figur: sie freut sich, die Seite bleibt');
+ await p.waitForTimeout(1800);await p.locator('.fr-prof').click();const h=await p.evaluate(()=>[Paar.lebt?.fig[1].g,view]);ok(h[0]==='huch'&&h[1]==='freund','Tipp auf den Freund: erst reagiert er',h);
+ ok(await p.waitForFunction(()=>view==='freundprofil'&&/Level 7/.test($('app').innerText),null,{timeout:15000}).then(()=>true,()=>false),'dann geht sein Profil auf');await p.waitForTimeout(900);ok(await p.evaluate(()=>!Paar.lebt),'die Fläche vom Vergleich ist aufgeräumt');
+ await p.locator('.fr-zur').click();ok(await lebt(p),'zurück im Vergleich leben sie wieder')}
 ok(!err.length,'keine Fehler auf der Seite',err);await b.close();console.log(`${g} gut, ${f} schlecht`);process.exit(f?1:0)})();

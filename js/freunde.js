@@ -2,9 +2,11 @@
    (supabase/migrations/20261230112738_freunde.sql). Kennt der Server die Funktionen noch nicht, zeigt die App davon nichts.
    D: Antwort des Servers {ich, freunde, ein (wartet auf mich), aus (von mir verschickt), block}, nur im Speicher. Werte je Zeitraum (m alles, t letzte 30 Tage):
    x X01-Spiele, p Punkte, d Pfeile, da und dh Doppel versucht und getroffen, v 180er, h höchstes Finish, s Spiele gegen Menschen, g gewonnen. bil: [ich, er] im direkten Vergleich.
+   du: Werte nur aus gemeinsamen Spielen {n Spiele, c davon Cricket, ich, er mit denselben Kürzeln, l Legs}. zeig: ob ich Level, Erfolge und Skins zeige (null: nie gefragt), zeigt: ob der Freund es tut.
+   Kennt der Server das noch nicht (neu ist falsch), fehlen Profil, Duelle und die Frage danach. Level, Erfolge und Skins kommen erst beim Öffnen und nur, wenn der Freund es erlaubt (freund_profil).
    Auf dem Gerät gemerkt werden nur die Namen der Freunde, damit js/bilanz.js auch ohne Netz weiß, bei wem die Zahl vom Server gilt. */
 (function(){
-let D=null,DU=null,sort='avg',zeit='m',wer=null,laeuft=null,zuletzt=0,netz=true;   // DU: Konto, zu dem D gehört
+let D=null,DU=null,sort='avg',zeit='m',wer=null,duelle=false,laeuft=null,zuletzt=0,netz=true;   // DU: Konto, zu dem D gehört
 const konto=()=>window.CL?.me&&CL.user?.id||null,frei=()=>!['game','camera','kitraining','einwerfen','bull'].includes(view);   // Im Spiel gehört die Rechenzeit der Erkennung
 /* ---------- Server ---------- */
 async function rpc(f,a){const sb=window.__sb;if(!sb)throw Object.assign(new Error('Keine Verbindung zum Server.'),{netz:true});let t;
@@ -15,16 +17,17 @@ async function rpc(f,a){const sb=window.__sb;if(!sb)throw Object.assign(new Erro
 const zahl=v=>Number.isFinite(+v)&&+v>0?+v:0,liste=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object'):[],werte=w=>{const o={};for(const k of['x','p','d','da','dh','v','h','s','g'])o[k]=zahl(w?.[k]);return o};
 const kopf=f=>{const eq={shirt:'sh_black'};for(const k of['shirt','pants','shoes','head','acc'])if(typeof f.eq?.[k]==='string'&&item(f.eq[k])?.t===k)eq[k]=f.eq[k];
   return{id:String(f.id??'').replace(/[^\w-]/g,'').slice(0,40),name:String(f.name??'').slice(0,16)||'Spieler',av:cleanAv(f.av)||{skin:1,hair:'kurz',hc:0,beard:'ohne',eyes:'ohne'},eq}};
-const rein=d=>({ich:{m:werte(d.ich?.m),t:werte(d.ich?.t)},freunde:liste(d.freunde).map(f=>({...kopf(f),m:werte(f.m),t:werte(f.t),bil:[zahl(f.bil?.[0]),zahl(f.bil?.[1])]})),ein:liste(d.ein).map(kopf),aus:liste(d.aus).map(kopf),block:liste(d.block).map(kopf)});
+const zu2=w=>({...werte(w),l:Number.isInteger(w?.l)&&w.l>=0?w.l:null});
+const rein=d=>({neu:'zeig'in d,zeig:typeof d.zeig==='boolean'?d.zeig:null,ich:{m:werte(d.ich?.m),t:werte(d.ich?.t)},freunde:liste(d.freunde).map(f=>({...kopf(f),m:werte(f.m),t:werte(f.t),bil:[zahl(f.bil?.[0]),zahl(f.bil?.[1])],zeigt:f.zeigt===true,du:zahl(f.du?.n)?{n:zahl(f.du.n),c:zahl(f.du.c),ich:zu2(f.du.ich),er:zu2(f.du.er)}:null})),ein:liste(d.ein).map(kopf),aus:liste(d.aus).map(kopf),block:liste(d.block).map(kopf)});
 async function lies(u){try{const d=rein(await rpc('freunde_liste'));if(konto()!==u)return;netz=true;D=d;DU=u;store.set('freunde',{u,l:d.freunde.map(f=>f.name)});const a=alt();if(a)store.set('frAlt',{u,a:Object.fromEntries(Object.entries(a).filter(([n])=>d.freunde.some(f=>klein(f.name)===n)))})}
   catch(e){if(konto()!==u)return;netz=!e.netz;if(e.fehlt){D=null;store.set('freunde',null)}else console.warn('Freunde',e.message)}
   if(konto()===u){zeigen();punkt()}}
-function holen(gleich){const u=konto();if(DU&&DU!==u){D=null;DU=null;wer=null;laeuft=null;zuletzt=0}
+function holen(gleich){const u=konto();if(DU&&DU!==u){D=null;PR.clear();DU=null;wer=null;laeuft=null;zuletzt=0}
   if(!u||!frei()||!gleich&&Date.now()-zuletzt<6e4)return laeuft||Promise.resolve();if(laeuft&&!gleich)return laeuft;
   zuletzt=Date.now();const vor=gleich&&laeuft||Promise.resolve(),l=laeuft=vor.then(()=>lies(u)).finally(()=>{if(laeuft===l)laeuft=null});return l}
 // Neu zeichnen, ohne dass Platz, Auswahl oder eine halb getippte Eingabe verloren gehen
 let bild='';
-function zeigen(){if(view==='summary')return window.Bilanz?.auffrischen?.();if(!['home','profile','freunde','freund'].includes(view)||document.activeElement?.matches('#app input,#app textarea'))return;
+function zeigen(){if(view==='summary')return window.Bilanz?.auffrischen?.();if(!['home','profile','freunde','freund','freundprofil'].includes(view)||document.activeElement?.matches('#app input,#app textarea'))return;
   const n=JSON.stringify([D,netz,konto()]);if(n===bild)return;if(view==='home'&&!D?.ein.length&&!document.querySelector('.fr-karte')){bild=n;return}neuMalen()}
 function neuMalen(){bild=JSON.stringify([D,netz,konto()]);const y=scrollY,s=document.querySelector('.fr-sort')?.scrollLeft||0,a=document.activeElement?.closest?.('#app [data-act]'),q=a&&`#app [data-act="${a.dataset.act}"]${a.dataset.v?`[data-v="${a.dataset.v}"]`:''}${a.dataset.id?`[data-id="${a.dataset.id}"]`:''}`;
   go(view);scrollTo(0,y);const t=document.querySelector('.fr-sort');if(t)t.scrollLeft=s;if(q)document.querySelector(q)?.focus({preventScroll:true})}
@@ -40,24 +43,63 @@ const anfrage=f=>`<section class="fr-an"><i>${fig(f)}</i><div><b>${esc(f.name)}<
 function rang(an){const W=WERT[sort],L=[ich(),...D.freunde].map(f=>({f,v:W.f(f[zeit])})).sort((a,b)=>(b.v??-1)-(a.v??-1)||a.f.name.localeCompare(b.f.name));let pl=0,alt=null;
   return`<section class="fr-rang"><div class="fr-kopf"><h2>Rangliste</h2>${seg()}</div><div class="fr-sort" role="group" aria-label="Sortieren nach">${Object.entries(WERT).map(([k,w])=>`<button data-act="frSort" data-v="${k}" aria-pressed="${sort===k}">${w.n}</button>`).join('')}</div>
   <ol>${L.map(({f,v},i)=>{if(v!=null&&v!==alt){pl=i+1;alt=v}const du=f.id==='ich',t=`<em>${v==null?'–':pl}</em><i>${fig(f)}</i><b>${du?'Du':esc(f.name)}</b>${v==null?`<small>${wenig}</small>`:`<strong>${W.z(v)}</strong>`}`;
-    return`<li class="${du?'du':''}${v!=null&&pl===1?' eins':''}${an===f.id?' an':''}">${du?`<div>${t}<s></s></div>`:`<button data-act="frWer" data-id="${esc(f.id)}">${t}${ICON('chevron-right',20)}</button>`}</li>`}).join('')}</ol></section>`}
+    return`<li class="${du?'du':''}${v!=null&&pl===1?' eins':''}${an===f.id?' an':''}">${du?`<div>${t}<s></s></div>`:`<button data-act="frWer" data-id="${esc(f.id)}">${t}${ICON('chevron-right',20)}</button>${D.neu?`<button class="fr-fig" data-act="frProf" data-id="${esc(f.id)}" aria-label="Profil von ${esc(f.name)}"></button>`:''}`}</li>`}).join('')}</ol></section>`}
 // Ältere Spiele auf diesem Gerät unter demselben Namen: Ob es dieser Freund war, weiß nur der Spieler. Einmal gefragt, jederzeit änderbar. 180.frAlt: {u Konto, a {name: {j Ja, t wann}}}, nur auf diesem Gerät
 const klein=n=>String(n||'').trim().toLowerCase(),alt=()=>{const o=store.get('frAlt',null);return o&&o.u===konto()&&o.a&&typeof o.a==='object'?o.a:null},antwort=n=>alt()?.[klein(n)]||null;
 const spaeter=f=>{const{da,offen}=window.Bilanz?.vorher(me(),f.name)||{},w=antwort(f.name),id=esc(f.id),t=da?`Vorher auf diesem Gerät: ${da.w} zu ${da.l}`:offen&&w?'Ältere Spiele auf diesem Gerät zählen nicht.':'';
   return(t?`<p class="soft fr-mit">${t}${offen&&w?` <button class="fr-still" data-act="frAlt" data-id="${id}">Ändern</button>`:''}</p>`:'')
     +(offen&&!w?`<button class="fr-alt" data-act="frAlt" data-id="${id}"><span><b>${mz(offen.w+offen.l,'älteres Spiel','ältere Spiele')} gefunden</b><small>Gegen ${esc(f.name)} oder jemand anderen?</small></span>${ICON('chevron-right',20)}</button>`:'')};
-const duell=(f,w,l)=>`<div class="fr-duell"><i>${fig(ich())}</i><div class="fr-bil"><strong aria-label="${w} zu ${l}" style="--n:${`${w}${l}`.length}">${w}<u>:</u>${l}</strong></div><i>${fig(f)}</i><div class="fr-namen"><b>Du</b><b>${esc(f.name)}</b></div></div>`;
-function vergleich(f){const a=ich()[zeit],b=f[zeit],[w,l]=f.bil||[0,0];
+const duell=(f,w,l,tippen)=>`<div class="fr-duell"><i>${fig(ich())}</i><div class="fr-bil"><strong aria-label="${w} zu ${l}" style="--n:${`${w}${l}`.length}">${w}<u>:</u>${l}</strong></div>${tippen?`<button class="fr-prof" data-act="frProf" data-id="${esc(f.id)}" aria-label="Profil von ${esc(f.name)}"><i>${fig(f)}</i><u>${ICON('chevron-right',16)}</u></button>`:`<i>${fig(f)}</i>`}<div class="fr-namen"><b>Du</b><b>${esc(f.name)}</b></div></div>`;
+// Nur die Spiele gegeneinander. Keine Mindestzahl, dafür steht die Anzahl dabei. Cricket hat keinen Schnitt und zählt nur bei Legs und Siegen
+function duellWerte(f,zeile){const u=f.du;if(!u)return'<p class="fr-mit fr-noch">Spielt eine Runde, dann stehen hier die Werte aus euren Duellen.</p>';
+  const a=u.ich,b=u.er,S=w=>w.x&&w.d?w.p/w.d*3:null,Q=w=>w.da?w.dh/w.da*100:null,X=w=>w.x?w.v:null,von=w=>w.da?`${w.dh} von ${w.da}`:'';
+  return(u.n>u.c?zeile('Schnitt',S(a),S(b),v=>dec(v))+zeile('Doppelquote',Q(a),Q(b),WERT.dq.z).replace(/<\/div>$/,()=>`<small>${von(a)}</small><small>${von(b)}</small></div>`)+zeile('180er',X(a),X(b),v=>v)+zeile('Höchstes Finish',a.h||null,b.h||null,v=>v):'')
+    +(a.l!=null&&b.l!=null?zeile('Legs',a.l,b.l,v=>v):'')+zeile('Siege',f.bil[0],f.bil[1],v=>v)
+    +`<p class="soft fr-mit">Aus ${mz(u.n,'Spiel','Spielen')} gegeneinander.${u.c?u.c===u.n?' Alles Cricket, darum ohne Schnitt.':` Davon ${u.c}\u00a0Cricket, das zählt nicht bei Schnitt, Doppelquote, 180ern und Finish.`:''}</p>`}
+/* ---------- Profil eines Freundes. PR: Antworten vom Server, nur im Speicher ---------- */
+const PR=new Map();let aus='freunde',alleE=false,alleS=false,holt=null;
+const profilRein=d=>d.zu?{zu:true}:{level:Math.max(1,Math.min(999,Math.floor(zahl(d.level)))),eq:Object.fromEntries(['flight','board','cel','title'].map(k=>[k,typeof d.eq?.[k]==='string'&&item(d.eq[k])?.t===k?d.eq[k]:null]).filter(x=>x[1])),
+  ach:[...new Set((Array.isArray(d.ach)?d.ach:[]).map(a=>Object.hasOwn(ACH_SRV,a)?ACH_SRV[a]:a))].map(a=>ACH.find(q=>q.id===a)).filter(Boolean).sort((a,b)=>b.c-a.c),
+  own:[...new Set(Array.isArray(d.own)?d.own:[])].map(i=>typeof i==='string'&&item(i)).filter(i=>i&&i.t!=='title'&&i.p!==0).sort((a,b)=>b.r-a.r||(b.p||0)-(a.p||0))};
+// Ein Tipp, eine Frage. Sagt der Server etwas anderes als die Liste (gerade abgeschaltet oder beendet), gilt der Server, und die Liste kommt neu. Nur ohne Netz bleibt der letzte Stand stehen
+async function profilHolen(f){if(holt===f.id)return;holt=f.id;const u=konto(),id=f.id;let e,alt=false;try{e=profilRein(await rpc('freund_profil',{p_id:id}))}catch(x){if(x.netz&&PR.get(id)?.level)alt=true;else e={fehler:x.message,netz:!!x.netz}}
+  if(holt===id)holt=null;if(konto()!==u||alt)return;
+  if(e.zu){PR.delete(id);const q=D?.freunde.find(q=>q.id===id);if(q)q.zeigt=false}else PR.set(id,{...e,t:Date.now()});
+  if(view==='freundprofil'&&wer===id)neuMalen();if(e.zu||e.fehler&&!e.netz)holen(true)}
+const mehrK=(act,n,auf)=>n?`<button class="btn-sm fp-alle" data-act="${act}" aria-expanded="${auf}">${auf?'Weniger zeigen':`Alle ${n} zeigen`}</button>`:'';
+function profil(){const f=D&&DU===konto()&&D.freunde.find(q=>q.id===wer);if(!f||!D.neu)return html();setTimeout(()=>holen(false),0);
+  const q=f.zeigt?PR.get(f.id):{zu:true},[w,l]=f.bil,id=esc(f.id),n=esc(f.name),g=f.m;if(f.zeigt&&(!q||Date.now()-q.t>6e4&&!q.fehler))setTimeout(()=>profilHolen(f),0);
+  const hat=!!q?.level,eq={...f.eq,...q?.eq},st=w+l?w===l?`Ihr steht ${w} zu ${l}`:w>l?`Du führst ${w} zu ${l}`:`${n} führt ${l} zu ${w}`:'Noch kein Spiel gegeneinander',ti=hat&&eq.title&&item(eq.title)?.n;
+  const held=`<section class="fp-held"><i id="fpFig">${window.avatarFull?avatarFull(f.av,eq):fig(f)}</i><div><h2 style="--n:${[...f.name].length}">${n}</h2>${ti?`<p>${esc(ti)}</p>`:''}${hat?`<span class="fp-lv">Level ${q.level}</span>`:''}<p class="fp-st">${st}</p></div></section>`;
+  const wert=k=>{const v=WERT[k].f(g);return`<div><b>${v==null?'<span role="img" aria-label="noch zu wenig Spiele">–</span>':WERT[k].z(v)}</b><small>${{avg:'Schnitt',dq:'Doppel',v:'180er',h:'Finish'}[k]}</small></div>`};
+  const zahlen=`<section><div class="fp-k"><h2>Werte</h2><span>Gesamt</span></div><div class="fp-w">${['avg','dq','v','h'].map(wert).join('')}</div></section>`,los=`<button class="btn-acc" data-act="frSpiel" data-id="${id}">Online herausfordern</button>`;
+  let rest;if(!f.zeigt)rest=`<section class="fp-zu"><b>${n} zeigt noch nicht mehr</b><p>Level, Erfolge und Skins siehst du hier, sobald ${n} das einschaltet.</p></section>`;
+  else if(q?.fehler)rest=`<section class="fp-zu"><b>Gerade nicht erreichbar</b><p>${esc(q.fehler)}</p><button class="btn-sm" data-act="frProfNeu">Nochmal versuchen</button></section>`;
+  else if(!hat)rest='<p class="soft" role="status">Erfolge und Skins werden geladen</p>';
+  else{const E=alleE?q.ach:q.ach.slice(0,4),I=alleS?q.own:q.own.slice(0,6),mein=new Set(me().own||[]),v={av:f.av,eq};
+    rest=`<section><div class="fp-k"><h2>Erfolge</h2><span>${q.ach.length} geschafft</span></div>${E.length?`<div class="fp-e">${E.map(a=>`<div><i>${ICON('medal',26)}</i><span><b>${a.n}</b><small>${a.d}</small></span></div>`).join('')}</div>${mehrK('frAlleE',q.ach.length>4&&q.ach.length,alleE)}`:'<p class="soft">Noch keine. Der erste kommt oft schon nach einem Spiel.</p>'}</section>
+    <section><div class="fp-k"><h2>Skins</h2><span>${mz(q.own.length,'Stück','Stück')}</span></div>${I.length?`<div class="fp-s">${I.map(i=>{const da=mein.has(i.id),im=!da&&i.p!=null&&collOpen(i.c),k=im?`button data-act="item" data-id="${i.id}"`:'div';return`<${k} class="fp-t"><span class="pv">${itemPreview(i,v)}</span><b>${esc(i.n)}</b><small${im?' class="im"':''}>${da?'Hast du auch':im?'Im Shop':i.p==null?'Nur über einen Erfolg':'Gerade nicht im Shop'}</small></${im?'button':'div'}>`}).join('')}</div>${mehrK('frAlleS',q.own.length>6&&q.own.length,alleS)}`:'<p class="soft">Bisher nur die Grundausstattung.</p>'}</section>
+    <p class="soft fr-mit">${n} zeigt Freunden Level, Erfolge und Skins.</p>`}
+  if(hat)setTimeout(()=>lebt(f,eq),60);
+  return`<div class="wrap fr fp">${kopfzeile('Profil','frProfZu')}<div class="fp-2"><div>${held}${zahlen}${los}</div><div>${rest}</div></div></div>`}
+// Die Figur bewegt sich wie die eigene. Ohne 3D oder bei weniger Bewegung bleibt das Bild stehen
+function lebt(f,eq){const b=$('fpFig');if(!b||b.dataset.on||view!=='freundprofil'||!window.A3D||matchMedia('(prefers-reduced-motion:reduce)').matches)return;b.dataset.on=1;
+  const c=document.createElement('canvas');c.setAttribute('aria-hidden','true');c.style.opacity=0;b.append(c);try{A3D.mount(c,{av:f.av,eq,anim:'idle',orbit:true,mode:'full'});setTimeout(()=>{const k=b.querySelector('canvas');if(!k)return;k.style.opacity=1;b.classList.add('an')},350)}catch(e){console.warn(e);c.remove()}}
+// Einmal gefragt, sobald es den ersten Freund gibt, danach ein Schalter unter der Rangliste. Gilt für alle Freunde zusammen. Bis zum eigenen Ja ist es aus
+const zeigFrage=()=>D.neu&&D.zeig===null?`<section class="fp-frage"><h2>Auch Level, Erfolge und Skins zeigen?</h2><p>Deine Freunde sehen dann dein Level, deine geschafften Erfolge und was du besitzt. Münzen und Käufe sieht niemand.</p><div><button data-act="frZeigen" data-v="0">Nein</button><button class="btn-acc" data-act="frZeigen" data-v="1">Zeigen</button></div></section>`:'';
+const zeigSchalter=()=>D.neu&&D.zeig!==null?`<button class="fp-an" data-act="frZeigen" data-v="${D.zeig?0:1}" role="switch" aria-checked="${D.zeig}"><span><b>Level, Erfolge und Skins</b><small>${D.zeig?'Deine Freunde sehen sie':'Deine Freunde sehen sie nicht'}</small></span><em>${D.zeig?'An':'Aus'}</em></button>`:'';
+function vergleich(f){const nurD=duelle&&D.neu,a=ich()[zeit],b=f[zeit],[w,l]=f.bil||[0,0];
   // Ohne Wert steht ein Strich, der Balken zeigt dann nur die Seite, die einen hat
   const zeile=(n,x,y,z)=>{const s=(x||0)+(y||0),p=s?Math.max(8,Math.min(92,x/s*100)):50,t=(v,vorn)=>v==null?'<b role="img" aria-label="noch zu wenig Spiele">–</b>':`<b class="${vorn?'vorn':''}">${z(v)}</b>`,beide=x!=null&&y!=null;
     return`<div class="fr-z">${t(x,beide&&x>y)}<span>${n}</span>${t(y,beide&&y>x)}<i class="${beide?s?'':'leer':x?'links':y?'rechts':'leer'}" style="--p:${p}%"></i></div>`};
   const st=w+l?w===l?'Ihr steht gleichauf':w>l?'Du führst':`${esc(f.name)} führt`:'Noch kein Spiel gegeneinander';
   const W=['avg','dq','v','h'].map(k=>[WERT[k].l||WERT[k].n,WERT[k].f(a),WERT[k].f(b),WERT[k].z]),fehlt=W.some(z=>z[1]==null||z[2]==null);
-  return`<section class="fr-vs">${duell(f,w,l)}
-    <p class="soft fr-mit"><b>${st}</b>Zählt Spiele, bei denen ihr beide angemeldet wart.</p>${seg()}
-    ${W.map(z=>zeile(...z)).join('')}${zeile('Spiele',a.s,b.s,v=>v)}${zeile('Siege',a.g,b.g,v=>v)}
-    ${fehlt?`<p class="soft fr-mit">Den Schnitt gibt es ab fünf X01-Spielen, die Doppelquote ab ${MIND} Versuchen.</p>`:''}${spaeter(f)}<button class="btn-acc fr-los" data-act="frSpiel" data-id="${esc(f.id)}">Online herausfordern</button>
-    <p class="soft">Spiele und Siege zählen nur gegen Menschen, Training nie. Alle Zahlen gehen bis gestern, nur eure Bilanz ist sofort da.</p>
+  const wahl=`<div class="fr-zeit" role="group" aria-label="Welche Spiele">${[['m','Gesamt'],['t','30 Tage'],...(D.neu?[['d','Duelle']]:[])].map(([k,n])=>`<button data-act="frVs" data-v="${k}" aria-pressed="${nurD?k==='d':zeit===k}">${n}</button>`).join('')}</div>`;
+  return`<section class="fr-vs">${duell(f,w,l,D.neu)}
+    <p class="soft fr-mit"><b>${st}</b>Zählt Spiele, bei denen ihr beide angemeldet wart.</p>${wahl}
+    ${nurD?duellWerte(f,zeile):W.map(z=>zeile(...z)).join('')+zeile('Spiele',a.s,b.s,v=>v)+zeile('Siege',a.g,b.g,v=>v)}
+    ${!nurD&&fehlt?`<p class="soft fr-mit">Den Schnitt gibt es ab fünf X01-Spielen, die Doppelquote ab ${MIND} Versuchen.</p>`:''}${spaeter(f)}<button class="btn-acc fr-los" data-act="frSpiel" data-id="${esc(f.id)}">Online herausfordern</button>
+    ${nurD?'':`<p class="soft">Spiele und Siege zählen nur gegen Menschen, Training nie. Alle Zahlen gehen bis gestern, nur eure ${D.neu?'Duelle sind':'Bilanz ist'} sofort da.</p>`}
     <div class="fr-ende"><button class="fr-still" data-act="frEnde" data-id="${esc(f.id)}">Freundschaft beenden</button><button class="fr-still" data-act="frBlock" data-id="${esc(f.id)}">Blockieren</button></div></section>`}
 const kopfzeile=(t,z,plus)=>`<header class="fr-titel">${z?`<button class="fr-zur" data-act="${z}" aria-label="Zurück">${ICON('chevron-left',24)}</button>`:''}<h1>${t}</h1>${plus?'<button class="fr-plus btn-acc" data-act="frNeu">Hinzufügen</button>':''}</header>`;
 const ruhig=(t,p,k)=>`<div class="wrap fr">${kopfzeile('Freunde')}<section class="fr-leer"><div class="fr-paar">${me()?`<i>${fig(me())}</i>`:''}<i class="q">?</i></div><h2>${t}</h2><p>${p}</p>${k}</section></div>`;
@@ -72,7 +114,7 @@ function html(mitVergleich){setTimeout(()=>holen(false),0);
   const st=f&&(f.bil||[0,0]);queueMicrotask(()=>window.Paar?.zeig(f&&{a:ich(),b:f,st:st[0]+st[1]?st[0]===st[1]?'gleich':st[0]>st[1]?'ich':'er':'neu'}));   // Nach dem Einsetzen der Seite leben die beiden
   const alt=netz?'':'<p class="soft" role="status">Kein Netz. Das ist der letzte Stand.</p>';
   if(!D.freunde.length)return`<div class="wrap fr">${kopfzeile('Freunde')}${alt}${ein}<section class="fr-leer"><div class="fr-paar"><i>${fig(ich())}</i><i class="q">?</i></div><h2>Wer ist besser?</h2><p>Hol deine Freunde dazu und vergleicht euren Schnitt, eure Finishes und wer öfter gewinnt.</p><button class="btn-acc" data-act="frNeu">Freund hinzufügen</button></section>${aus}</div>`;
-  return`<div class="wrap fr${f?' mit':''}"><div class="fr-li">${kopfzeile('Freunde','',true)}${alt}${ein}${rang(f?.id)}${aus}</div>${f?`<div class="fr-re">${kopfzeile('Vergleich','frAuf').replace('fr-titel','fr-titel fr-nur')}${vergleich(f)}</div>`:''}</div>`}
+  return`<div class="wrap fr${f?' mit':''}"><div class="fr-li">${kopfzeile('Freunde','',true)}${alt}${ein}${zeigFrage()}${rang(f?.id)}${zeigSchalter()}${aus}</div>${f?`<div class="fr-re">${kopfzeile('Vergleich','frAuf').replace('fr-titel','fr-titel fr-nur')}${vergleich(f)}</div>`:''}</div>`}
 const neu=()=>openModal(`<h2>Freund hinzufügen</h2><form data-form="frNeu" class="fr-form"><label for="frName">Genauer Spielername</label><input id="frName" maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false" required><p id="frMsg" class="hot" role="alert"></p><button class="btn-acc">Anfrage senden</button></form><p class="soft">Der andere sieht dann deinen Namen und deine Figur.</p>
   <div class="fr-oder"><span>oder</span></div><button class="fr-link" data-act="frLink">${ICON('share',22)}<span><b>Link verschicken</b><small>Gilt 7 Tage und für eine Person</small></span></button>
   <p class="soft">Erst wenn ihr beide zustimmt, seht ihr voneinander: ${SIEHT}. Nie zu sehen sind E-Mail, Training, Coach, Münzen, Bilder, Uhrzeiten und deine Spiele gegen andere.</p>`);
@@ -82,8 +124,12 @@ const karte=()=>D?.ein.length?`<button class="fr-karte" data-act="frAuf"><i>${fi
 async function tun(el,f,a,danach){const b=el?.closest?.('button');if(b)b.disabled=true;try{const r=await rpc(f,a);await holen(true);danach?.(r)}catch(e){toast(esc(e.message),4500);if(!e.netz){closeModal();holen(true)}}finally{if(b)b.disabled=false}}
 const frage=(t,p,act,id,ja)=>openModal(`<h2>${t}</h2><p class="soft fr-fr">${p}</p><div class="grid2"><button data-act="closeM">Abbrechen</button><button class="btn-acc" data-act="${act}" data-id="${esc(id)}">${ja}</button></div>`);
 const merke=(el,j)=>{const f=von('freunde',el);if(f)store.set('frAlt',{u:konto(),a:{...alt(),[klein(f.name)]:{j,t:Date.now()}}});closeModal();if(view==='freund')neuMalen()};
-const von=(l,el)=>D?.[l].find(f=>f.id===el.dataset.id),weg=id=>{if(view==='freund'&&wer===id){wer=null;go('freunde')}};
-Object.assign(ACT,{frAuf:()=>{wer=null;go('freunde')},frWer:el=>{wer=el.dataset.id;go('freund')},frZeit:el=>{zeit=el.dataset.v;neuMalen()},frSort:el=>{sort=el.dataset.v;neuMalen()},frNeu:()=>neu(),
+const von=(l,el)=>D?.[l].find(f=>f.id===el.dataset.id),weg=id=>{PR.delete(id);if(['freund','freundprofil'].includes(view)&&wer===id){wer=null;go('freunde')}};
+Object.assign(ACT,{frAuf:()=>{wer=null;go('freunde')},frWer:el=>{wer=el.dataset.id;duelle=!!von('freunde',el)?.du;go('freund')},frVs:el=>{const v=el.dataset.v;duelle=v==='d';if(!duelle)zeit=v;neuMalen()},
+  frProf:async el=>{const id=el.dataset.id,k=view;if(k==='freund')await window.Paar?.tipp?.(1);if(view!==k)return;aus=k==='freund'?'freund':'freunde';wer=id;alleE=alleS=false;const da=PR.get(id);if(da?.fehler)PR.delete(id);else if(da)da.t=0;go('freundprofil')},
+  frProfZu:()=>{if(aus!=='freund')wer=null;go(aus)},frProfNeu:()=>{PR.delete(wer);neuMalen()},frAlleE:()=>{alleE=!alleE;neuMalen()},frAlleS:()=>{alleS=!alleS;neuMalen()},
+  frZeigen:el=>{const an=el.dataset.v==='1';tun(el,'freund_zeigen',{p_an:an},()=>toast(an?'Deine Freunde sehen jetzt Level, Erfolge und Skins.':'Level, Erfolge und Skins bleiben für dich.'))},
+  frZeit:el=>{zeit=el.dataset.v;neuMalen()},frSort:el=>{sort=el.dataset.v;neuMalen()},frNeu:()=>neu(),
   frAlt:el=>{const f=von('freunde',el),o=f&&window.Bilanz?.vorher(me(),f.name).offen;if(!o)return;const n=o.w+o.l;
     openModal(`<h2>${n>1?'Waren das Spiele':'War das ein Spiel'} gegen ${esc(f.name)}?</h2>${duell(f,o.w,o.l)}
       <p class="fr-fr">Auf diesem Gerät ${n>1?`liegen ${n} ältere Spiele`:'liegt ein älteres Spiel'} gegen jemanden, der auch ${esc(f.name)} heißt. ${n>1?'Das letzte war':'Es war'} am ${new Date(o.t).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'})}.</p>
@@ -129,8 +175,8 @@ const _go=go;go=function(v){const r=_go.apply(this,arguments);punkt();if(store.g
 const _vh=vHome;vHome=function(){const h=_vh.apply(this,arguments);setTimeout(()=>holen(false),0);return D&&DU===konto()&&me()?.self?h.replace('</header>',()=>'</header>'+karte()):h};
 const _vp=vProfile;vProfile=function(){const h=_vp.apply(this,arguments);setTimeout(()=>holen(false),0);const p=me();
   return p?h.replace('</section>',()=>`</section><button class="shop-ein" data-act="tab" data-v="shop">${ICON('shop',34)}<span><b>Shop</b><small>${tsd(p.coins)} ${p.coins===1?'Münze':'Münzen'} zum Ausgeben</small></span>${ICON('chevron-right',22)}</button>`):h};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&['home','profile','freunde','freund'].includes(view))holen(false)});
-addEventListener('online',()=>{if(['home','profile','freunde','freund'].includes(view))holen(true)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&['home','profile','freunde','freund','freundprofil'].includes(view))holen(false)});
+addEventListener('online',()=>{if(['home','profile','freunde','freund','freundprofil'].includes(view))holen(true)});
 /* ---------- Eine Zahl: Für js/bilanz.js. null: kein Freund, dann zählt das Gerät ---------- */
 let gezaehlt=null;
 function bilanz(p,name){const s=store.get('freunde',null);if(!p?.self||!p.cloud||s?.u!==p.cloud||!Array.isArray(s.l)||!s.l.some(n=>klein(n)===klein(name)))return null;
@@ -139,6 +185,6 @@ function bilanz(p,name){const s=store.get('freunde',null);if(!p?.self||!p.cloud|
   if(view==='summary'&&G?.cid&&G.over!==null&&gezaehlt!==G.cid+'!'){const c=G.cid,r=CL.res[c];if(!r||r.pending||CL.queue.some(j=>j.client_id===c))return{warte:'Zählt, sobald das Spiel übertragen ist'};
     if(gezaehlt!==c){gezaehlt=c;const nach=()=>holen(true).then(()=>{if(gezaehlt===c)gezaehlt=c+'!';if(view==='summary')Bilanz.auffrischen()});if(G.online)setTimeout(nach,5000);else nach()}return{warte:'Wird gezählt'}}
   return f?{w:f.bil[0],l:f.bil[1]}:{warte:netz?'Zahl kommt gleich':'Kommt, sobald du Netz hast'}}
-window.Freunde={html,holen,bilanz,antwort,zeig:n=>{const f=D?.freunde.find(q=>klein(q.name)===klein(n));wer=f?.id||null;closeModal();go(f?'freund':'freunde')}};
+window.Freunde={html,profil,holen,bilanz,antwort,zeig:n=>{const f=D?.freunde.find(q=>klein(q.name)===klein(n));wer=f?.id||null;duelle=!!f?.du;closeModal();go(f?'freund':'freunde')}};
 if(['home','profile'].includes(view))holen(false);if(store.get('frLink',null))setTimeout(pruefLink,800);
 })();
