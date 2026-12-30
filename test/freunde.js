@@ -4,7 +4,7 @@ const{chromium}=require('playwright');const U=process.argv[2]||'http://localhost
 const L='aaaaaaaa-0000-4000-8000-000000000001',T='bbbbbbbb-0000-4000-8000-000000000002',N={[L]:'Lena',[T]:'Tom'};
 const S={netz:true,da:true,fr:[],anf:[],block:[],links:{},spiele:[],rufe:[],nr:0,bil:[2,1],kaputt:false};
 const W=(x,avg,h,s,w)=>({x,p:avg*30*x,d:90*x,da:x*4,dh:x,v:x>9?3:0,h,s,g:w}),nul=W(0,0,0,0,0);
-const kopf=u=>({name:N[u],av:{skin:1,hair:'kurz',hc:u===L?2:0,beard:'ohne',eyes:'ohne'},eq:{shirt:'sh_black'}}),werte=u=>u===L?{m:W(64,48.6,116,52,29),t:W(3,51.2,96,12,8)}:{m:W(88,54.1,121,70,41),t:W(2,60,40,2,1)};
+const kopf=u=>({name:u===T&&S.werte?.name||N[u],av:{skin:1,hair:'kurz',hc:u===L?2:0,beard:'ohne',eyes:'ohne'},eq:{shirt:'sh_black'}}),werte=u=>S.werte?{m:S.werte[u],t:S.werte[u]}:u===L?{m:W(64,48.6,116,52,29),t:W(3,51.2,96,12,8)}:{m:W(88,54.1,121,70,41),t:W(2,60,40,2,1)};
 const F={
   freunde_liste:u=>S.kaputt?{ich:null,freunde:[{id:'<b>',name:'<img src=x onerror=alert(1)>',av:{skin:'x"'},eq:{shirt:'gibtsnicht'},m:{p:'NaN',d:-4},t:7,bil:'x'},null],ein:7,aus:{},block:null}:{ich:werte(u),freunde:S.fr.filter(r=>r.p.includes(u)).map(r=>{const o=r.p.find(x=>x!==u);return{id:r.id,...kopf(o),...werte(o),bil:u===L?S.bil:[S.bil[1],S.bil[0]]}}),
     ein:S.anf.filter(a=>a.an===u&&!a.nein).map(a=>({id:a.id,...kopf(a.von)})),aus:S.anf.filter(a=>a.von===u).map(a=>({id:a.id,name:a.name})),block:S.block.filter(b=>b.von===u).map(b=>({id:b.id,name:N[b.wen]}))},
@@ -46,10 +46,24 @@ const reihen=()=>l.evaluate(()=>[...document.querySelectorAll('.fr-rang li')].ma
 ok(/^1 Tom 54,1/.test((await reihen())[0])&&/^2 Du 48,6/.test((await reihen())[1]),'nach Schnitt',await reihen());
 await tipp(l,'[data-act=frSort][data-v=dq]');ok((await reihen()).every(r=>/^1 .*25 %/.test(r)),'gleiche Doppelquote teilt den Platz',await reihen());
 await tipp(l,'[data-act=frSort][data-v=avg]');await tipp(l,'[data-act=frZeit][data-v=t]');ok((await reihen()).every(r=>/^[–-] .*noch zu wenig Spiele/.test(r)),'30 Tage: zu wenig Spiele statt einer Zahl',await reihen());await tipp(l,'[data-act=frZeit][data-v=m]');
-await tipp(l,'[data-act=frWer]');let x=await txt(l);ok(/2 ?: ?1 Du führst/.test(x)&&/Zählt Spiele, bei denen ihr beide angemeldet wart/.test(x)&&/48,6 Schnitt 54,1/.test(x)&&/116 Höchstes Finish 121/.test(x),'Vergleich nebeneinander',x);await bild(l,'vergleich');
+await tipp(l,'[data-act=frWer]');let x=await txt(l);ok(/2 ?: ?1/.test(x)&&/Du führst/.test(x)&&/Zählt Spiele, bei denen ihr beide angemeldet wart/.test(x)&&/48,6 Schnitt 54,1/.test(x)&&/116 Höchstes Finish 121/.test(x),'Vergleich nebeneinander',x);await bild(l,'vergleich');
 await l.evaluate(()=>history.back());await l.waitForTimeout(500);ok(await l.evaluate(()=>view)==='freunde','Zurück führt vom Vergleich zur Liste');
 {const p=await start(L,{vp:{width:1180,height:820}});await auf(p);await tipp(p,'[data-act=frWer]');const r=await p.evaluate(()=>{const s=document.querySelector('.fr-sort').getBoundingClientRect(),v=document.querySelector('.fr-vs').getBoundingClientRect();return{l:!!document.querySelector('.fr-li')?.offsetWidth,ab:[...document.querySelectorAll('.fr-sort button')].filter(b=>b.getBoundingClientRect().right>s.right+1).length,neben:v.left>=s.right,breit:document.documentElement.scrollWidth<=innerWidth}});
  ok(r.l&&!r.ab&&r.neben&&r.breit,'iPad: Liste und Vergleich nebeneinander, die Auswahl bricht um',r);await bild(p,'ipad');await p.context().close()}
+
+console.log('Vergleich auf jeder Größe');
+{const p=await start(L),leer={x:0,p:0,d:0,da:0,dh:0,v:0,h:0,s:0,g:0},voll={x:64,p:93312,d:5760,da:310,dh:87,v:3,h:116,s:52,g:29},wenig={x:2,p:2800,d:180,da:4,dh:1,v:0,h:0,s:2,g:1},lang='Wolfgang87654321';let nr=0;
+ for(const[w,h]of[[320,568],[360,640],[375,667],[390,664],[393,697],[430,932],[667,375],[820,1180],[1180,820]]){await p.setViewportSize({width:w,height:h});
+  for(const[art,a,b,bil,name]of[['leer',leer,leer,[0,0],'Lotte26'],['einseitig',voll,wenig,[0,0],'Lotte26'],['andere Seite',wenig,voll,[0,3],lang],['voll',voll,voll,[27,34],lang]]){
+   S.werte={[L]:a,[T]:b,name};S.bil=bil;await neu(p);await p.evaluate(()=>ACT.frAuf());await p.evaluate(()=>document.querySelector('.fr-rang [data-act=frWer]').click());await p.waitForTimeout(60);
+   const r=await p.evaluate(()=>{const q=e=>e.getBoundingClientRect(),K=q(document.querySelector('.fr-vs')),n=q($('nav')),f=[...document.querySelectorAll('.fr-duell>i')].map(q),N=[...document.querySelectorAll('.fr-namen b')],B=q(document.querySelector('.fr-bil strong')),m=K.left+K.width/2,Z=[...document.querySelectorAll('.fr-z')];
+    return{breit:document.documentElement.scrollWidth-innerWidth,raus:[...document.querySelectorAll('.fr-vs *')].filter(e=>!e.closest('svg')&&(q(e).right>K.right-8||q(e).left<K.left+8)).length,hoch:Math.abs(f[0].top-f[1].top),klemmt:f[0].right>B.left||B.right>f[1].left||q(N[0]).right>q(N[1]).left,umbruch:N.filter(e=>q(e).height>30).length,mitte:Math.max(...Z.map(z=>{const t=q(z.children[1]);return Math.abs(t.left+t.width/2-m)})),zeilen:Math.max(...Z.map(z=>q(z).height))-Math.min(...Z.map(z=>q(z).height)),
+     sicht:Z.filter(z=>q(z).bottom<=n.top).length,balken:Z.map(z=>z.children[3].className||'zwei').join(),strich:(document.querySelector('.fr-vs').innerText.match(/ab fünf X01-Spielen/g)||[]).length}});
+   ok(r.breit<=0&&!r.raus&&!r.klemmt,`${w}x${h} ${art}: nichts ragt aus der Karte`,r);ok(r.hoch<.5&&!r.umbruch,`${w}x${h} ${art}: Figuren gleich hoch, Namen einzeilig`,r);ok(r.mitte<1&&r.zeilen<1,`${w}x${h} ${art}: Bezeichnung in der Mitte, Zeilen gleich hoch`,r);
+   if(h>=660)ok(r.sicht>=3,`${w}x${h} ${art}: Schnitt, Doppelquote und 180er ohne Schieben`,r);
+   ok(r.balken==={leer:'leer,leer,leer,leer,leer,leer',einseitig:'links,links,zwei,links,zwei,zwei','andere Seite':'rechts,rechts,zwei,rechts,zwei,zwei',voll:'zwei,zwei,zwei,zwei,zwei,zwei'}[art],`${w}x${h} ${art}: Balken nur für die Seite mit einem Wert`,r.balken);ok(r.strich===(art==='voll'?0:1),`${w}x${h} ${art}: zu wenig Spiele steht einmal da`,r.strich);
+   if([320,393,1180].includes(w))await bild(p,`vs-${w}-${++nr%4||4}`)}}
+ await p.setViewportSize({width:390,height:664});await p.evaluate(()=>scrollTo(0,99999));ok(await p.evaluate(()=>document.querySelector('.fr-ende').getBoundingClientRect().bottom<=$('nav').getBoundingClientRect().top),'bis ganz unten erreichbar');S.werte=null;S.bil=[2,1];await p.context().close()}
 
 console.log('Eine Zahl: Bilanz vom Server');
 // 301 mit 180 und 121, der andere wirft einmal 60. gid: als wäre es ein Online-Spiel
