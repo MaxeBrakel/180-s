@@ -44,7 +44,7 @@ const NETZ=`(()=>{__netzNeu();const f=()=>({createClient:()=>({auth:{getSession:
     await until(k,()=>view==='camera'&&!!Cam.stream&&!!Cam.pts);await sleep(1500);if(await k.evaluate(()=>!Cam.on))await k.click('[data-act=camOk]');
     await until(k,()=>Cam.on)};
   await p.goto(URL);await p.waitForFunction(()=>document.getElementById('eName'),null,{timeout:60000});await p.fill('#eName','Maxi');await p.click('[data-act=esave]');await p.waitForFunction(()=>typeof me==='function'&&me());
-  if(ZWEI){const code=await p.evaluate(()=>{CamLink.open();return CamLink.main.room});await k.goto(URL+'?cam='+code)}
+  if(ZWEI){const code=await p.evaluate(()=>{return CamLink.link().split('?cam=')[1]});await k.goto(URL+'?cam='+code)}
   await zeig([]);await einrichten();
   /* ---------- Modell ---------- */
   const run=(rem,ds)=>{let r=rem;for(let i=0;i<ds.length;i++){r-=val(ds[i]);if(!r&&ds[i].m===2)return{win:1,u:i+1,rem:0,done:1};if(r<2)return{u:i+1,rem,done:1,bust:1}}return{rem:r,u:ds.length,done:ds.length>2}};

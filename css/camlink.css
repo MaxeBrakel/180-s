@@ -11,7 +11,6 @@
 #modal .mo-x:has(+.cl-pair){margin-bottom:-36px}.cl-pair h2{margin-right:52px}
 .cl-pair h2{margin-bottom:0;align-self:flex-start}
 .cl-pair .qr{width:min(220px,60vw);background:var(--b-chalk);border-radius:var(--b-r);padding:var(--s2)}
-.cl-code{font:800 44px/1 var(--f-disp);font-variant-numeric:tabular-nums;text-align:center;color:var(--b-sisal);letter-spacing:.04em}
 .cl-live{display:flex;align-items:center;gap:var(--s3);background:var(--b-raise);border-radius:var(--b-r);padding:var(--s2) var(--s3);min-height:64px}
 .cl-live img{width:64px;height:64px;object-fit:cover;border-radius:var(--b-r);flex:none;background:var(--b-night)}
 .cl-live b{display:block;font:800 22px/1.1 var(--f-disp)}
@@ -56,6 +55,10 @@ body.cl-dev #me{display:none}
 /* Kamera steht: Koppeln ist erledigt, nur noch das Wichtige zeigen */
 .cl-pair .cl-ok{display:none;font-size:18px}
 .cl-pair.steht .cl-ok{display:block}
-.cl-pair.steht>.soft,.cl-pair.steht .qr,.cl-pair.steht .cl-code,.cl-pair.steht .cl-teil{display:none}
+.cl-pair.steht.neu .cl-ok{display:none}
 /* Fenster (Kamera-Datei) müssen über dem Kamerabild liegen, sonst wirkt der Knopf tot */
 body:has(.cl-run) #modal{z-index:80}
+#clQr{display:flex;flex-direction:column;gap:var(--s3)}#clQr[hidden]{display:none}#clQr .qr{align-self:center}#clQr p{margin:0}#clQr .cl-gilt{font-size:var(--t-small);text-align:center}
+.cl-alt{margin:0;padding:var(--s2) var(--s3);border-radius:var(--b-r);background:var(--k-gelb);color:var(--k-tinte)}.cl-alt[hidden]{display:none}.cl-alt b{display:block}
+/* Was das Kamera-Handy weitergibt */
+#clRun .cl-top{flex-wrap:wrap}#clDTeil{display:contents}#clDTeil b{flex:none;padding:4px 10px;border-radius:99px;background:var(--b-surface);color:#fff;font:700 14px/1.1 var(--f-body);white-space:nowrap}

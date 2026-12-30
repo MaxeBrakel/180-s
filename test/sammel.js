@@ -42,7 +42,7 @@ let bad=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FAIL ')+t);if(!c)bad++},s
  await a.reload();await a.waitForFunction(()=>window.Sammel&&window.__sb);await falsch(a);await a.evaluate(()=>{CL.user={id:'u1'};return Sammel.jetzt()});ok((await ein(a)).length===1&&await a.evaluate(()=>Sammel.stand().offen)===0,'geht nach dem Neustart raus');
  await a.evaluate(()=>{__antwort='voll'});await wurf(a,5,5);await until(()=>a.evaluate(()=>Sammel.stand().offen===1));await a.evaluate(()=>Sammel.jetzt());ok(await a.evaluate(()=>Sammel.stand().offen===1&&Sammel.stand().voll),'voller Speicher: nichts geht verloren');
  // zweites Handy
- await a.evaluate(()=>CamLink.pair());const code=await a.evaluate(()=>CamLink.main.room),c=await mk('?cam='+code);
+ await a.evaluate(()=>CamLink.pair());const code=await a.evaluate(()=>CamLink.link().split('?cam=')[1]),c=await mk('?cam='+code);
  ok(await until(()=>c.evaluate(()=>Sammel.on)),'Kamera-Handy spendet für das Spielhandy');ok(await until(()=>c.evaluate(()=>Sammel.wort()===2)),'und weiß, mit welchem Text dort eingeschaltet wurde');await wurf(c,7,1);await until(()=>c.evaluate(()=>Sammel.stand().offen===1));await c.evaluate(()=>Sammel.jetzt());ok((await ein(c))[0]?.tok===T,'lädt unter der Nummer des Spielhandys hoch');
  await mittendrin(c,'zwei Geräte',()=>{window.__cs=Cam.stream;Cam.stream={getTracks:()=>[]};Object.defineProperty(CamLink.devState,'gate',{configurable:true,get:()=>'play',set(){}})},()=>{Object.defineProperty(CamLink.devState,'gate',{configurable:true,writable:true,value:'idle'});Cam.stream=__cs});
  // Im laufenden Spiel warten korrigierte Aufnahmen, leichte gehen raus

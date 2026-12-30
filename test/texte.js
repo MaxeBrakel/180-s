@@ -188,7 +188,7 @@ const CAM=()=>{const c=document.createElement('canvas'),x=c.getContext('2d');
       await szene(p,'Kamera verrutscht',()=>{Cam.st='shift';camDiag()});await szene(p,'Kamera wartet',()=>{Cam.st='init';camDiag()});
       await szene(p,'Kamera Warnbalken',()=>{closeModal();const e=document.createElement('div');e.id='camAlarm';e.className='rot';e.innerHTML='<div><b>Kamera sieht die Scheibe nicht</b><span>Steht jemand im Bild? Mach die Sicht frei, dann zählt sie weiter.</span></div><button>Neu einrichten</button>';CamLicht.platz(e)});await p.E(()=>document.getElementById('camAlarm')?.remove());
       await szene(p,'Einwerfen',()=>{Cam.arm();SETUP={...defSetup(),parts:[{kind:'p',pid:me().id,name:me().name}]};go('einwerfen')},null,200);await p.ctx.close();
-      const c=await auf(w,h,{cam:1,q:'?cam=123456'});await c.schau('Kamera-Handy',900);await c.ctx.close()}
+      const c=await auf(w,h,{cam:1,q:'?cam=123456#k=AAAAAAAAAAAAAAAAAAAAAA'});await c.schau('Kamera-Handy',900);await c.ctx.close()}
 
     if(TEILE.includes('online')){const netz=require('./online-nachbildung.js')(),a=await auf(w,h,{netz}),b=await auf(390,844,{netz});await a.los();await b.los(GAST[1]);
       try{await szene(a,'Online Start',()=>go('online'));await a.E(()=>ACT.onCreate());await a.pg.waitForFunction(()=>Online.state().conn==='on');const code=await a.E(()=>Online.state().code);await a.schau('Warteraum allein',150);

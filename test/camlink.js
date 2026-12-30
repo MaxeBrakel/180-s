@@ -89,13 +89,13 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await m.evaluate(()=>{camFrom='home';go('camera')});await sleep(300);
   ok(await m.evaluate(()=>!!$('clCard')&&/Zweites Handy/.test($('clCard').textContent)),'Kamera-Ansicht zeigt „Zweites Handy als Kamera“');
   await m.click('#clCard [data-act=clPair]');await sleep(400);
-  const code=await m.evaluate(()=>CamLink.main.room);
-  ok(/^\d{6}$/.test(code),'6-stelliger Code '+code);
+  const code=await m.evaluate(()=>CamLink.link().split('?cam=')[1]);
+  ok(/^\d{6}#k=[\w-]{22}$/.test(code),'der Link trägt das Geheimnis hinter dem #');
   ok(await m.evaluate(()=>!!document.querySelector('#clModal .qr svg')),'QR-Code im Dialog');
   ok(await until(m,()=>CamLink.main.conn==='on',10000),'Hauptgerät mit dem Raum verbunden');
   ok(await m.evaluate(()=>$('clStat').textContent.includes('Wartet auf das Kamera-Gerät')),'Status: wartet auf das Kamera-Gerät');
   await m.evaluate(()=>{window.__shared=null;navigator.share=async d=>{window.__shared=d}});await m.click('[data-act=clShare]');await sleep(200);
-  ok(await m.evaluate(c=>window.__shared&&window.__shared.url.endsWith('?cam='+c),code),'Link teilen: ?cam='+code);
+  ok(await m.evaluate(c=>window.__shared&&window.__shared.url.endsWith('?cam='+c),code),'Link teilen: derselbe wie im QR-Code');
   await shot(m,'1-haupt-qr');
 
   /* --- Kamera-Gerät öffnet den Link, ohne Profil --- */
@@ -286,8 +286,8 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
 
   console.log('9) Trennen');
   await m.evaluate(()=>{ACT.clPair();ACT.clEnd()});
-  ok(await until(c,()=>CamLink.devState.bye,6000),'Kamera-Gerät erfährt das Ende der Kopplung');
-  ok(await m.evaluate(()=>!CamLink.main.room&&!JSON.parse(localStorage.getItem('180.camlink'))),'Hauptgerät vergisst den Raum');
+  ok(await until(c,()=>CamLink.devState.lage==='getrennt'&&!Cam.stream&&/Kopplung ist beendet/i.test(document.body.innerText),6000),'Kamera-Gerät erfährt das Ende der Kopplung');
+  ok(await m.evaluate(()=>!CamLink.main.room&&!JSON.parse(localStorage.getItem('180.camlink'))&&!localStorage.getItem('180.kamPaar')),'Hauptgerät vergisst den Raum');
 
   ok(!errs.length,'keine Seitenfehler '+errs.join(' | '));
   if(vision)console.log(`     ${vision} Pfeil(e) von der Bilderkennung falsch gelesen und korrigiert (keine Übertragungsfehler)`);

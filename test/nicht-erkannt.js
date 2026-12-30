@@ -43,7 +43,7 @@ const P=(n,m,a=1,da=0)=>[...at(n,m,da),a];
     const zieh=async()=>{const n=await p.evaluate(()=>G.log.length);await zeig([]);const g=await until(p,n=>G.log.length>n,9000,n);await sleep(500);await bereit();return g};
     const spiel=async()=>{await p.evaluate(()=>{closeModal();startGame('x01',{start:501,out:2,legs:1},[{kind:'p',pid:me().id,name:me().name},{kind:'g',name:'Tom'}])});await sleep(400);await zeig([]);ok(await bereit(),'Kamera ist bereit');await sleep(3500)};
     await p.goto(URL);await p.waitForFunction(()=>document.getElementById('eName'),null,{timeout:60000});await p.fill('#eName','Maxi');await p.click('[data-act=esave]');await p.waitForFunction(()=>me());
-    if(ZWEI){const code=await p.evaluate(()=>{CamLink.open();return CamLink.main.room});await k.goto(URL+'?cam='+code)}
+    if(ZWEI){const code=await p.evaluate(()=>{return CamLink.link().split('?cam=')[1]});await k.goto(URL+'?cam='+code)}
     await zeig([]);if(ZWEI){await k.waitForSelector('[data-act=clDStart],[data-act=clDSetup]',{state:'attached'});if(await k.locator('[data-act=clDStart]').count())await k.click('[data-act=clDStart]');else await k.evaluate(()=>ACT.clDSetup())}
     else{await p.evaluate(()=>{camFrom='home';go('camera')});if(await p.locator('#cOn').isVisible())await p.click('#cOn')}
     await until(k,()=>view==='camera'&&!!Cam.stream&&!!Cam.pts);await sleep(1500);if(await k.evaluate(()=>!Cam.on))await k.click('[data-act=camOk]');await until(k,()=>Cam.on);
