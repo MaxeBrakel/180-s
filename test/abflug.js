@@ -57,10 +57,10 @@ await E(()=>{los('cricket',{rounds:1},['Maxi','Tom']);G.ps.forEach(q=>CR.forEach
 ok(await E(()=>G.over===0&&L.length===1&&L[0].cap==='Sieg'&&L[0].rw?.wer[0]==='Tom'),'Sieg nach der letzten Runde: Szene nach dem Buchen',await E(()=>[G.over,L]));
 
 console.log('4) Sieg, Siegfrage, Berichtigen, Fehler');
-await warte(1200);await E(()=>{los('x01',{},['Maxi','Tom']);rest(40,32);wurf([20,2])});await warte(900);eq(await E(()=>L.map(x=>[x.cap,x.rw?.wer.join(),x.rw?.kurz])),[['Sieg','Tom',false]],'Sicherer Sieg: Szene statt Jubel, nur einmal');
+await warte(1200);await E(()=>{los('x01',{},['Maxi','Tom']);rest(40,32);wurf([20,2])});await bis(()=>L.length>0);await warte(900);eq(await E(()=>L.map(x=>[x.cap,x.rw?.wer.join(),x.rw?.kurz])),[['Sieg','Tom',false]],'Sicherer Sieg: Szene statt Jubel, nur einmal');
 await E(()=>next());await warte(200);eq(await E(()=>L.length),1,'Buchen startet sie nicht noch einmal');ok(await E(()=>JSON.stringify(store.get('abflug',{})).includes(P.find(q=>q.name==='Tom').id)),'Gemerkt für die Revanche');
 const nur=()=>E(()=>L.map(x=>[x.cap,!!x.rw]));
-await warte(1200);await E(()=>{localStorage.removeItem('180.abflug');los('x01',{},['Maxi','Tom']);rest(40,32);wurf([20,2,.5])});await warte(1100);eq([await nur(),await E(()=>[SiegFrage.eigen(),G.over])],[[['Sieg',false]],[true,null]],'Unsicherer Sieg: sofort der gewohnte Jubel, kein Abflug');
+await warte(1200);await E(()=>{localStorage.removeItem('180.abflug');los('x01',{},['Maxi','Tom']);rest(40,32);wurf([20,2,.5])});await bis(()=>L.length>0);await warte(900);eq([await nur(),await E(()=>[SiegFrage.eigen(),G.over])],[[['Sieg',false]],[true,null]],'Unsicherer Sieg: sofort der gewohnte Jubel, kein Abflug');
 await E(()=>next());ok(await bis(()=>G.over===0,12000),'Ohne Widerspruch wird gebucht');await warte(900);eq([await nur(),await E(()=>JSON.stringify(store.get('abflug',{})).includes('"a"'))],[[['Sieg',false]],false],'Danach kommt keine Szene nach und keine ist gemerkt');
 await warte(1200);await E(()=>{los('x01',{},['Maxi','Tom']);rest(40,32);wurf([20,2,.5]);sel=0;updPlay();ACT.okDart()});await warte(1100);eq([(await nur()).filter(x=>x[1]).length,await E(()=>G.over)],[0,null],'„Stimmt“ angetippt: auch dann kein Abflug');
 await warte(1200);await E(()=>{localStorage.removeItem('180.abflug');los('x01',{},['Maxi','Tom']);rest(40,32);wurf([20,2,.5])});await warte(600);await E(()=>{sel=0;updPlay();throwDart({n:20,m:1},'tap')});await warte(1100);eq([(await nur()).filter(x=>x[1]).length,await E(()=>[G.over,G.turn.length,store.get('abflug',null)])],[0,[null,1,null]],'Verlesen und berichtigt: keine Szene, nichts gemerkt');
@@ -114,5 +114,14 @@ await E(()=>{closeModal();shopCat='cel';go('shop')});ok(await p.locator('.ab-taf
 console.log('9) Langsames Gerät und weniger Bewegung');
 const wenig=await E(async()=>{los('x01',{},['Maxi','Tom','Lea','Kim']);const s=[],m=A3D.mount;A3D.mount=(c,o)=>{s.push([o.szene.andere?.length??o.andere.length,!!o.szene.ruhig]);return{stop(){}}};for(const g of[3,2,1,0]){RAUSWURF.grenze=g;rauswurf(G.ps[0],G.ps.slice(1),'Sieg','Maxi','tritt',0,3);jubelAus()}A3D.mount=m;RAUSWURF.grenze=3;return s});
 eq(wenig,[[3,false],[2,false],[1,false],[1,true]],'Ruckelt es: weniger Figuren, zuletzt ein ruhiges Bild');
-await p.emulateMedia({reducedMotion:'reduce'});await E(()=>{los('x01',{},['Maxi','Tom']);rauswurf(G.ps[0],[G.ps[1]],'Sieg','Maxi',RAUSWURF.ARTEN[0],0,3)});await warte(700);const b1=await p.screenshot(),b2=(await warte(400),await p.screenshot());ok(b1.equals(b2)&&await E(()=>!!document.querySelector('#cheer .cap')),'Ruhiges Bild, nichts bewegt sich');await bild('ruhig');
+// Zwei Bilder derselben Szene müssen gleich sein. Verglichen wird unter der Kopfzeile, dort lädt das Spiel dahinter noch nach. Endet die Szene vor dem zweiten Bild, gilt das Paar nicht
+const steht=async()=>{for(let k=0;k<6;k++){await E(()=>{los('x01',{},['Maxi','Tom']);rauswurf(G.ps[0],[G.ps[1]],'Sieg','Maxi',RAUSWURF.ARTEN[0],0,3);window.__s=document.querySelector('#cheer')});await warte(500);
+  const clip={x:0,y:160,width:393,height:692},b1=await p.screenshot({clip}),b2=(await warte(300),await p.screenshot({clip}));if(await E(()=>!!__s&&__s===document.querySelector('#cheer')&&(!!__s.querySelector('.cap')||!matchMedia('(prefers-reduced-motion: reduce)').matches)))return b1.equals(b2)}return null};
+// Erst muss altes Konfetti von vorher weg sein. Neues darf bei weniger Bewegung nicht kommen und fiele hier auf
+await p.emulateMedia({reducedMotion:'reduce'});await E(()=>jubelAus());const leer=await bis(()=>{const c=$('fx');return!c.width||!c.height||!c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(Boolean)});
+eq([leer,await steht()],[true,true],'Weniger Bewegung: Das Bild steht still');await bild('ruhig');await p.emulateMedia({reducedMotion:'no-preference'});await E(()=>jubelAus());eq(await steht(),false,'Sonst bewegt sich die Szene');await E(()=>jubelAus());
+// Sehr langsames Gerät: Der Sieg wird immer gefeiert, genau einmal, und lässt sich buchen
+const lahm=[];await cdp.send('Emulation.setCPUThrottlingRate',{rate:16});
+for(const[conf,szene]of[[0,true],[.5,false]]){await warte(1200);await E(conf=>{localStorage.removeItem('180.abflug');los('x01',{},['Maxi','Tom']);rest(40,32);wurf([20,2,conf])},conf);await bis(()=>L.length>0);await warte(1500);const l=await nur();await E(()=>next());lahm.push(JSON.stringify(l)===JSON.stringify([['Sieg',szene]])&&await bis(()=>G.over===0))}
+await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});eq(lahm,[true,true],'Sechzehnmal langsamer: jeder Sieg wird genau einmal gefeiert und gebucht');
 eq(err,[],'Keine Fehler');await br.close();console.log(`\n${n} ok, ${f} Fehler`);process.exit(f?1:0)})();
