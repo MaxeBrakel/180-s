@@ -2,7 +2,7 @@
    Wird nach klein.css geladen. Farben nur aus brand.css. */
 
 /* ---------- App-Kopf im Spiel: nur der Kamera-Status zählt ---------- */
-body.playing:has(#play) #me{display:none}
+body.playing:has(#play) :is(#me,#muenz){display:none}
 
 /* ---------- Zwei Spieler oder allein: Felder statt Zeilen ---------- */
 #play #scores[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2);background:none;border-radius:0}

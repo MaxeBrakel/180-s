@@ -17,7 +17,7 @@
 .cl-pair button svg{vertical-align:-3px}
 
 /* Kamera-Handy */
-body.cl-dev #me{display:none}
+body.cl-dev :is(#me,#muenz){display:none}
 .cl-dev-start{max-width:620px;gap:var(--s3)}
 .cl-dev-start h1{border-bottom:var(--oche);padding-bottom:var(--s2);align-self:flex-start}
 .cl-dev-start .btn-acc svg{vertical-align:-4px;margin-right:6px}
