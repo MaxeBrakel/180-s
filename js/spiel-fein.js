@@ -45,7 +45,9 @@ function pfeile(){
 let NACH=null,ZUL={},FRISCH=null;   // ZUL: gezeigte Aufnahmen, FRISCH: der Pfeil, der sich darin gerade geändert hat
 const aufn=()=>G?[G.t0,G.leg,G.log.length].join('|'):'';
 ACT.zulPf=el=>{const i=+el.dataset.i;if(!G||G.online)return;undo();if(!G||G.over!==null||!G.turn[i])return;NACH=aufn();sel=i;updPlay()};
-function nachher(){if(!NACH||sel!==null)return;const k=NACH;NACH=null;if(k!==aufn()||judge().win)return;setTimeout(()=>{if(G&&aufn()===k&&sel===null&&G.over===null&&G.turn.length&&!judge().win&&!window.Fehlt?.wahl)next()},650)}
+// Kurz Zeit für den nächsten falschen Pfeil: Wer ihn antippt, hält das Weiterschalten an, danach läuft die Zeit neu
+let nachT=0;function nachher(){if(!NACH)return;if(sel!==null){clearTimeout(nachT);nachT=0;return}if(nachT)return;if(NACH!==aufn()||judge().win){NACH=null;return}
+  const k=NACH;nachT=setTimeout(()=>{nachT=0;NACH=null;if(G&&aufn()===k&&sel===null&&G.over===null&&G.turn.length&&!judge().win&&!window.Fehlt?.wahl)next()},2000)}
 const _upd=updPlay;
 updPlay=function(){const r=_upd.apply(this,arguments),p=$('play'),sc=$('scores');if(!G||view!=='game'||!p||!sc)return r;
   kamera(p);karten(p,sc);pfeile();

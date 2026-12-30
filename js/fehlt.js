@@ -35,11 +35,11 @@ const waechter=()=>DEV?D()?.w:Cam.w;
 
 /* ---------- Die Scheibe im Spiel hervorheben ---------- */
 let wahl=false;
-const knoepfe='<button data-act="fehltDaneben">Daneben</button><button data-act="fehltPrall">Abgeprallt</button>';
+const knoepfe='<button data-act="fehltDaneben">Daneben</button><button data-act="fehltPrall">Abgeprallt</button>',art=t=>`<button data-act="fehltArt">${t}</button>`;
 function ende(){window.Nachtrag?.ab();if(!wahl)return;wahl=false;for(const i of['fehltS','fehltR','fehltT'])$(i)?.remove()}
 function waehle(w){wahl=true;const h=(id,x='')=>{const e=document.createElement('div');e.id=id;e.innerHTML=x;document.body.append(e);return e};
   h('fehltS').onclick=e=>{e.stopPropagation();ende()};h('fehltR');
-  const t=h('fehltT',`<button class="fe-x" data-act="fehltZu" aria-label="Schließen">×</button><b>${w||'Wo steckt er?'}</b><p>Tippe das Feld an.</p><div class="fe-k">${knoepfe}</div>`);t.setAttribute('role','status');lege()}
+  const t=h('fehltT',`<button class="fe-x" data-act="fehltZu" aria-label="Schließen">×</button><b>${w||'Wo steckt er?'}</b><p>Tippe das Feld an.</p><div class="fe-k">${knoepfe}${art('Zahlen')}</div>`);t.setAttribute('role','status');lege()}
 function lege(){const k=brett(),s=$('fehltS'),r=$('fehltR'),t=$('fehltT');if(!k||!s)return ende();const R=k.width/2,x=k.left+R,y=k.top+R;
   s.style.clipPath=`path(evenodd,"M0 0H${innerWidth}V${innerHeight}H0ZM${x-R} ${y}a${R} ${R} 0 1 0 ${2*R} 0a${R} ${R} 0 1 0 ${-2*R} 0Z")`;
   r.style.cssText=`left:${k.left}px;top:${k.top}px;width:${k.width}px;height:${k.height}px`;
@@ -49,20 +49,23 @@ function lege(){const k=brett(),s=$('fehltS'),r=$('fehltR'),t=$('fehltT');if(!k|
 /* ---------- Fenster mit Scheibe: beim Zahlenfeld und am Kamera-Handy ---------- */
 const offen=()=>!!$('fehltF');
 // w: Frage beim Nachtragen für den vorigen Spieler (js/nachtrag.js), nr: der wievielte Pfeil es ist
-function zeig(w,nr){if(!w&&!darf())return;ruft=0;if(wahl){ende();if(!w)return}auf=w?0:Date.now();if(brett())return waehle(w);const l=DEV?D().tu?.l||[]:G.turn;
-  openModal(`<div id="fehltF"><h2>${w||'Wo steckt er?'}</h2><p class="soft">Tippe das Feld an. Pfeil ${nr||Math.min(3,l.length+1)} zählt dann sofort.</p>
-    <svg id="fehltB" viewBox="-226 -226 452 452" role="img" aria-label="Dartscheibe, tippe das Feld an">${boardSvg(boardTheme())}</svg><div class="fe-k">${knoepfe}</div></div>`);
+function zeig(w,nr){if(!w&&!darf())return;ruft=0;if(wahl){ende();if(!w)return}auf=w?0:Date.now();zuletzt=[w,nr];const zahl=SET.feld==='zahl';if(!zahl&&brett())return waehle(w);const l=DEV?D().tu?.l||[]:G.turn;
+  openModal(`<div id="fehltF"><h2>${w||'Wo steckt er?'}</h2><p class="soft">${zahl?'Wähle das Feld.':'Tippe das Feld an.'} Pfeil ${nr||Math.min(3,l.length+1)} zählt dann sofort.</p>
+    ${zahl?`<div id="fehltZ"></div><div class="fe-k"><button data-act="fehltPrall">Abgeprallt</button>${art('Scheibe')}</div></div>`:`<svg id="fehltB" viewBox="-226 -226 452 452" role="img" aria-label="Dartscheibe, tippe das Feld an">${boardSvg(boardTheme())}</svg><div class="fe-k">${knoepfe}${art('Zahlen')}</div></div>`}`);
+  if(zahl)return void Feldwahl.baue($('fehltZ'),d=>nimm(Feldwahl.mitte(d)));
   $('fehltB').addEventListener('click',e=>{const r=e.currentTarget.getBoundingClientRect();nimm(hitAt((e.clientX-r.left)/r.width*452-226,226-(e.clientY-r.top)/r.height*452))})}
 function sag(d,prall){const l=lab(d),t=prall?'Abgeprallt, der Pfeil zählt 0.':d.m?`<b>${l}</b> zählt.`:'Daneben ist eingetragen.';toast(t+(!prall&&window.Sammel?.on?' Das Bild hilft beim Training.':''),2600)}
 const wart=new Map;function antwort(q){const w=wart.get(q.id);if(!w||!('ok'in q))return;wart.delete(q.id);clearTimeout(w.t);if(q.ok)sag(w.d,w.prall);else toast('Nicht gezählt, die Aufnahme ist schon vorbei.',4000)}
-let ausKnopf=false,auf=0;
+let ausKnopf=false,auf=0,zuletzt=[];
+// Zwischen Scheibe und Zahlen wechseln, die Frage und ihre Zeit bleiben dieselben
+function wechsel(){const nt=!!window.Nachtrag?.wartet(),t=auf,z=zuletzt;Feldwahl.merk(SET.feld==='zahl'?'scheibe':'zahl');ende();if(offen())closeModal();if(nt)ACT.ntRein();else{zeig(...z);auf=t}}
 function nimm(d,prall){if(window.Nachtrag?.wartet()){if(offen())closeModal();return Nachtrag.trage(d)}const ok=darf();ende();if(offen())closeModal();if(!ok)return;
-  if(DEV){const id=uid();if(!prall)CamLog.hand(id,{l:lab(d),mit:D().tu?.l||[]});CamLink.tipp({id,z:auf,n:d.n,m:d.m,x:d.x,y:d.y,...(prall?{prall:1}:{})});
+  if(DEV){const id=uid();if(!prall)CamLog.hand(id,{l:lab(d),mit:D().tu?.l||[]});CamLink.tipp({id,z:auf,n:d.n,m:d.m,x:d.x,y:d.y,...(d.f?{f:1}:{}),...(prall?{prall:1}:{})});
     // Erst wenn das Spielgerät geantwortet hat, steht fest, ob er zählt
     wart.set(id,{d,prall,t:setTimeout(()=>toast('Das Spielgerät antwortet gerade nicht. Der Pfeil wird nachgereicht.',4000),4000)});return}
   abpr=!!prall;ausKnopf=true;tippT=auf;try{throwDart(d,'tap')}finally{abpr=ausKnopf=false;tippT=0}sag(d,prall);
   if(prall&&human()&&judge().done&&G.turn.every(q=>!q.m&&q.src!=='cam'&&!q.hb))weiter()}
-Object.assign(ACT,{fehlt:()=>zeig(),fehltZu:()=>ende(),fehltDaneben:()=>nimm({n:0,m:0}),fehltPrall:()=>nimm({n:0,m:0},true)});
+Object.assign(ACT,{fehltArt:()=>wechsel(),fehlt:()=>zeig(),fehltZu:()=>ende(),fehltDaneben:()=>nimm({n:0,m:0}),fehltPrall:()=>nimm({n:0,m:0},true)});
 
 /* ---------- Jeder von Hand eingetragene Pfeil bekommt sein Bild ----------
    hb am Pfeil ist die Nummer des Bilds. Wird der Pfeil geändert oder zurückgenommen, geht die Beschriftung mit (abgleich) */
@@ -125,7 +128,7 @@ function gelesen(f,read){if(!zul)return;f(lab(zul));Kd.set(zul.hb,l=>f(l??read))
 function vomKameraHandy(e){const id=/^\w{4,40}$/.test(e.id||'')?e.id:null,ok=Number.isInteger(e.n)&&Number.isInteger(e.m)&&(e.m===0||e.m>0&&e.m<4&&(e.n>0&&e.n<21||e.n===25&&e.m<3));
   const g=G?G.t0+'|'+G.leg+'|'+G.log.length:'';if(!id||!ok||!human()||fremd()||ew()||e.g!==g||judge().done){if(id)CamLink.handSchick(id,{weg:1,ok:0});return}
   const s=sel;sel=null;vonFern=id;tippT=Number.isFinite(e.z)?e.z:Date.now();abpr=!!e.prall;const xy=Number.isFinite(e.x)&&Number.isFinite(e.y);
-  try{throwDart({n:e.m?e.n:0,m:e.m,...(xy?{x:e.x,y:e.y}:{})},'tap')}finally{vonFern=null;abpr=false;tippT=0}
+  try{throwDart({n:e.m?e.n:0,m:e.m,...(xy?{x:e.x,y:e.y,...(e.f?{f:1}:{})}:{})},'tap')}finally{vonFern=null;abpr=false;tippT=0}
   CamLink.handSchick(id,e.prall?{weg:1,ok:1}:{l:lab({n:e.m?e.n:0,m:e.m}),g,ok:1});
   if(s!==null&&G?.turn[s]){sel=s;updPlay()}}
 
@@ -142,5 +145,5 @@ setInterval(()=>{husch();knopf()},400);
 window.Fehlt={darf,knopf,zeig,vomKameraHandy,selbst,frage:zeig,ende,
   // Nachgetragen für eine Aufnahme, die schon gebucht ist (k): Das Bild von damals kommt trotzdem mit
   bild:(id,d,k,mit)=>{if(!kamera())return;const o={l:lab(d),mit};aktiv.set(id,{k,l:o.l});if(Cam.stream)setTimeout(()=>CamLog.hand(id,{...o,g:k,alter:0}),40);else CamLink.handSchick(id,{...o,g:k.split('|').slice(0,3).join('|')})},
-  antwort,sucht:()=>wahl||offen(),get wahl(){return wahl},gelesen};
+  antwort,sucht:()=>wahl||offen()||!!window.Feldwahl?.eben(),get wahl(){return wahl},gelesen};
 })();
