@@ -4,27 +4,31 @@
    3. Die letzte Aufnahme bleibt an festem Platz stehen, mit „Stimmt nicht“. */
 (()=>{
 const ruhig=matchMedia('(prefers-reduced-motion:reduce)'),
-  platz=matchMedia('(min-width:700px) and (min-height:560px), (orientation:portrait) and (min-height:601px)'),DAUER=280;
+  platz=matchMedia('(min-width:700px) and (min-height:560px), (orientation:portrait) and (min-height:601px)'),DAUER=280,UM=480;
 let W=null,FRAGE=false;   // FRAGE: über „Stimmt nicht“ zurückgeholt, die Zeile sagt, wie es weitergeht
 function karten(p,sc){
   const n=G.ps.length,k=String(G.online?.gid||G.t0),viele=n>2&&G.mode==='x01'&&platz.matches&&!$('pad');
   p.classList.toggle('fein',G.mode==='x01'||G.mode==='cricket'&&n>1);p.classList.toggle('fein3',viele);p.classList.toggle('fein-viele',n>2);p.classList.toggle('feintab',G.mode==='cricket'&&n>1&&!(n>2&&quer.matches));
-  sc.classList.toggle('w0',n===2&&G.cur===0);sc.classList.toggle('w1',n===2&&G.cur===1);
+  const start=Reihe.start(),vorn=(G.cur-start+n)%n;sc.classList.toggle('w0',n===2&&vorn===0);sc.classList.toggle('w1',n===2&&vorn===1);
   const F=[...sc.querySelectorAll('.ps')],jetzt=performance.now();
-  F.forEach((e,i)=>e.style.setProperty('--folge',(i-G.cur+n)%n));   // Wurfreihenfolge ab dem Werfer, genutzt in css/klein.css
-  if(W?.k===k&&W.viele===viele&&W.cur!==G.cur)W={...W,cur:G.cur,t:jetzt,alt:W.neu,war:W.cur};
-  else if(W?.k!==k||W.viele!==viele)W={k,viele,cur:G.cur,t:-1e9,alt:[],war:-1};
+  F.forEach((e,i)=>e.style.order=(i-start+n)%n);   // Wurfreihenfolge des Legs, siehe js/reihe.js
+  if(n>1){const w=F[start]?.querySelector('.who');w?.classList.add('beginnt');w?.setAttribute('role','group');w?.setAttribute('aria-label',G.ps[start].name+' beginnt');if(G.mode==='cricket')document.querySelectorAll('#extra .crk .who')[start]?.classList.add('beginnt')}
+  // Neues Leg, jemand anderes beginnt: Alle Kacheln gleiten einmal an ihren neuen Platz, sonst nichts
+  if(W?.k===k&&W.viele===viele&&W.start!==start)W={...W,start,cur:G.cur,t:-1e9,um:jetzt,von:W.lage||[]};
+  else if(W?.k===k&&W.viele===viele&&W.cur!==G.cur)W={...W,cur:G.cur,t:jetzt,alt:W.neu,war:W.cur};
+  else if(W?.k!==k||W.viele!==viele)W={k,viele,start,um:-1e9,von:[],cur:G.cur,t:-1e9,alt:[],war:-1};
   const vor=jetzt-W.t;
   // Der Wechsel ab drei Spielern: neuer Werfer und getauschte Zeile blenden um, verschobene Zeilen gleiten nach
   gleiten(F,vor);
-  if(viele)W.neu=F.map(e=>e.offsetTop);
+  if(viele)W.neu=F.map(e=>e.offsetTop);if(n>1)W.lage=F.map(e=>[e.offsetLeft,e.offsetTop,e.offsetWidth]);
+  const seit=jetzt-W.um;if(seit<UM&&!ruhig.matches)F.forEach((e,i)=>{const v=W.von[i],z=W.lage[i];if(!v?.[2]||!z[2])return;const x=v[0]-z[0],y=v[1]-z[1];if(x||y)e.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],{duration:UM,easing:'cubic-bezier(.4,0,.2,1)'}).currentTime=seit});
   if(viele&&vor<DAUER&&!ruhig.matches)F.forEach((e,i)=>{const d=(W.alt[i]??0)-W.neu[i],tausch=i===W.cur||i===W.war;if(!tausch&&!d)return;
     // Die Flächen bleiben stehen, nur Name und Zahl blenden um. So flackert das Rot nicht
     const o={duration:DAUER,easing:'ease-out'};if(tausch)e.querySelectorAll('.pl,.sc,.strip,.lg').forEach(x=>{x.animate([{opacity:0},{opacity:1}],o).currentTime=vor});
     else e.animate([{transform:`translateY(${d}px)`},{transform:'none'}],o).currentTime=vor})}
 // Zu zweit gleitet das Rot: aus der alten Karte hinaus, auf derselben Seite in die neue hinein (Idee Ida)
 function gleiten(F,vor){if(F.length!==2||!(vor<DAUER)||ruhig.matches||W.war<0||G.over!==null)return;
-  const s=W.cur>W.war?1:-1;F.forEach((e,i)=>{const d=document.createElement('div'),neu=i===W.cur;d.className='glut '+(neu?'weg':'rot');d.setAttribute('aria-hidden','true');e.prepend(d);
+  const s=(W.cur>W.war)===(W.start===0)?1:-1;F.forEach((e,i)=>{const d=document.createElement('div'),neu=i===W.cur;d.className='glut '+(neu?'weg':'rot');d.setAttribute('aria-hidden','true');e.prepend(d);
     d.animate([{transform:'none'},{transform:`translateX(${s*101}%)`}],{duration:DAUER/2,delay:neu?DAUER/2:0,easing:neu?'ease-out':'ease-in',fill:'both'}).currentTime=vor;setTimeout(()=>d.remove(),DAUER-vor+60)})}
 // Farbe des getroffenen Felds auf der Scheibe (Idee Ida)
 const feld=d=>{if(!d?.m)return'';if(d.n===25)return d.m===2?'rot':'gruen';const k=ORDER.indexOf(d.n)%2===0;return d.m===1?(k?'schwarz':'hell'):k?'rot':'gruen'};
