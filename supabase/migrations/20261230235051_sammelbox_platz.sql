@@ -1,4 +1,4 @@
--- Sammelbox: je Spieler 380 statt 300 MB, so viel wie insgesamt. Alles andere bleibt, auch 150 MB am Tag.
+-- Sammelbox: je Spieler 380 statt 300 MB, so viel wie insgesamt. Alles andere bleibt, auch 150 MB am Tag. Eingespielt am 30.12.2026 (UTC).
 -- PRÜFEN  supabase/nachbau.sh sammelbox_platz_test.sql      ZURÜCK  sammelbox_platz_zurueck.sql
 create or replace function public.sammel_ein(p_token uuid,p_key text,p_d jsonb) returns text language plpgsql security definer set search_path to '' as $$
 declare g int:=octet_length(p_d::text); alt int; m int; s bigint; h bigint;
