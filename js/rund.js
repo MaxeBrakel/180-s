@@ -222,8 +222,8 @@ function build(av,eq,ctx){
     tufts.forEach(({t,m})=>{const zo=t[5],u=f.up,A=V(...t[0]),D=V(...t[3]),b=V(...t[1]).lerp(A.clone().lerp(D,.55),u),c=V(...t[2]).lerp(D,u);if(deckel&&style.lo){A.y=Math.min(A.y,.12);b.y=Math.min(b.y,.10)}for(const v of[A,b,c])v.y=v.y*f.hs+(f.hs-1)*.3;
       bend(m.geometry,new T.CatmullRomCurve3([A.clone().multiplyScalar(.62),A,b,c]),0,1,s=>zo?t[4]*(.42+.58*sst(.12,.55,s))*Math.pow(Math.max(0,1-Math.max(0,s-.6)/.4),.55):t[4]*(s<.35?.75+.25*sst(0,.35,s):Math.pow(Math.max(0,1-(s-.35)/.65),.5)))});
     const hoch=v=>{v.y=v.y*f.hs+(f.hs-1)*.3;return v};balls.forEach(({b,m})=>{m.position.copy(hoch(V(b[0],b[1],b[2]).multiplyScalar(1+.16*f.up)));m.scale.setScalar(b[3])});if(gummi)gummi.position.copy(hoch(V(...style.r)));
-    // Bart: Mund bleibt frei, auch weit offen
-    if(voll){fill(voll,d=>H(d,mix(-.06,.09+.16*sst(-.35,-1,d.y)+.025*Math.sin(d.x*19+d.z*9),bz(d)*(1-loch(d)))));smooth(voll,72,56)}
+    // Bart: Mund bleibt frei, auch weit offen. Über und hinter dem Bart liegt die Hülle tief im Kopf, sonst schwingt sie bei jedem Jubel durch Stirn und Nacken
+    if(voll){fill(voll,d=>H(d,mix(-.06-.34*Math.max(sst(0,.35,d.y),sst(.35,.6,-d.z)),.09+.16*sst(-.35,-1,d.y)+.025*Math.sin(d.x*19+d.z*9),bz(d)*(1-loch(d)))));smooth(voll,72,56)}
     const my=-.245+.05*f.mo*f.mt;schn.forEach(({s,m})=>bend(m.geometry,new T.CatmullRomCurve3([[.0,my+.02],[.20,my],[.40,my-.07],[.56,my+.06]].map(([x,y])=>at(x*s,y,.045))),0,1,t=>.115*round(t,.1)*(1-.80*sst(.35,1,t)),.7));
     huf.forEach(({s,m})=>bend(m.geometry,new T.CatmullRomCurve3([[.40,my-.03],[.50,-.42],[.44,-.72]].map(([x,y])=>at(x*s,y,.04))),0,1,t=>.10*round(t,.2),.7));
     kinn.forEach(({x,m})=>{const A=at(x*1.5,-.80,-.02),B=A.clone().add(V(x*.3,-.18,.10)),C=A.clone().add(V(-x*.6,x?-.36:-.50,.12));bend(m.geometry,new T.CatmullRomCurve3([A,B,C]),0,1,t=>.17*Math.pow(1-t*.97,.55))});
