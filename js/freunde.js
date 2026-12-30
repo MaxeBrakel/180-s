@@ -1,5 +1,5 @@
 /* 180's Freunde: hinzufügen, annehmen, vergleichen, Rangliste. Der Server gibt nur fertige Summen heraus, und nur wenn beide zugestimmt haben
-   (supabase/migrations/20261230120000_freunde.sql). Kennt der Server die Funktionen noch nicht, zeigt die App davon nichts.
+   (supabase/migrations/20261230112738_freunde.sql). Kennt der Server die Funktionen noch nicht, zeigt die App davon nichts.
    D: Antwort des Servers {ich, freunde, ein (wartet auf mich), aus (von mir verschickt), block}, nur im Speicher. Werte je Zeitraum (m alles, t letzte 30 Tage):
    x X01-Spiele, p Punkte, d Pfeile, da und dh Doppel versucht und getroffen, v 180er, h höchstes Finish, s Spiele gegen Menschen, g gewonnen. bil: [ich, er] im direkten Vergleich.
    Auf dem Gerät gemerkt werden nur die Namen der Freunde, damit js/bilanz.js auch ohne Netz weiß, bei wem die Zahl vom Server gilt. */
