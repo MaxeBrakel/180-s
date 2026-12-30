@@ -57,7 +57,7 @@ let neuT=0;
 async function nummer(){if(!A||A.gast||A.nr||dev()||busy||!navigator.onLine||!window.CL?.user||Date.now()<neuT)return;neuT=Date.now()+6e5;const war=A.token;
   try{const t=await rpc('sammel_neu',{p_token:war});if(!A||A.gast||A.token!==war||busy){neuT=Date.now()+5000;return}if(!UU.test(t||''))return;
     if(t!==war){um(war,t);A.vor=war;A.token=t}A.nr=1;sich()}catch{}}
-const um=(von,zu)=>{for(const k in Q)if(Q[k].k===von)Q[k].k=zu};
+const um=(von,zu)=>{for(const k in Q)if(Q[k].k===von){Q[k].k=zu;if(Q[k].t>Date.now())Q[k].t=1;pause=0}};   // was warten sollte, darf jetzt gleich wieder
 const raus=nr=>{for(const k in Q)if(Q[k].k===nr)delete Q[k]};
 setInterval(()=>{nummer();takt()},3000);addEventListener('online',()=>{pause=0;takt()});
 
