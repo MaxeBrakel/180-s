@@ -41,6 +41,9 @@ let bad=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FAIL ')+t);if(!c)bad++},s
  await a.evaluate(()=>{__antwort='netz'});await wurf(a,4,4);await until(()=>a.evaluate(()=>Sammel.stand().offen===1));await a.evaluate(()=>Sammel.jetzt());ok(await a.evaluate(()=>Sammel.stand().offen)===1,'ohne Netz bleibt sie liegen');
  await a.reload();await a.waitForFunction(()=>window.Sammel&&window.__sb);await falsch(a);await a.evaluate(()=>{CL.user={id:'u1'};return Sammel.jetzt()});ok((await ein(a)).length===1&&await a.evaluate(()=>Sammel.stand().offen)===0,'geht nach dem Neustart raus');
  await a.evaluate(()=>{__antwort='voll'});await wurf(a,5,5);await until(()=>a.evaluate(()=>Sammel.stand().offen===1));await a.evaluate(()=>Sammel.jetzt());ok(await a.evaluate(()=>Sammel.stand().offen===1&&Sammel.stand().voll),'voller Speicher: nichts geht verloren');
+ // Wieder Platz: Der Knopf versucht es sofort noch einmal, nicht erst die Uhr
+ ok(await a.evaluate(async()=>{const t=__up.length;__antwort='ok';await Sammel.jetzt();const r=__up.length>t&&!Sammel.stand().offen&&!Sammel.stand().voll;__antwort='voll';return r}),'wieder Platz: „Jetzt alles hochladen“ geht sofort');
+ await wurf(a,5,6);await until(()=>a.evaluate(()=>Sammel.stand().offen===1));await a.evaluate(()=>Sammel.jetzt());
  // zweites Handy
  await a.evaluate(()=>CamLink.pair());const code=await a.evaluate(()=>CamLink.link().split('?cam=')[1]),c=await mk('?cam='+code);
  ok(await until(()=>c.evaluate(()=>Sammel.on)),'Kamera-Handy spendet für das Spielhandy');ok(await until(()=>c.evaluate(()=>Sammel.wort()===2)),'und weiß, mit welchem Text dort eingeschaltet wurde');await wurf(c,7,1);await until(()=>c.evaluate(()=>Sammel.stand().offen===1));await c.evaluate(()=>Sammel.jetzt());ok((await ein(c))[0]?.tok===T,'lädt unter der Nummer des Spielhandys hoch');

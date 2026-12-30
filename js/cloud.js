@@ -291,8 +291,20 @@ function authModal(note){
 // Danach ist das Netz bekannt langsam: Ab dann wird 45 Sekunden gewartet, sonst käme man bei dauerhaft trägem Netz nie hinein
 let geduld=15e3;
 const frist=(v,mind=0)=>{let t;const ms=Math.max(geduld,mind);return Promise.race([v,new Promise((_,n)=>{t=setTimeout(()=>{geduld=45e3;n(Object.assign(new Error('Der Server antwortet nicht. Prüf dein Netz und versuch es nochmal.'),{stumm:true}))},ms)})]).finally(()=>clearTimeout(t))};
+// Was sich ohne Server sagen lässt, wie _name_fehler in der Datenbank. Die Liste gesperrter Namen kennt nur der Server
+const NEIN='Dieser Name geht nicht. Nimm bitte einen anderen.';
+const nameFehler=n=>{n=[...String(n??'').trim()];const z=n.filter(c=>/[\p{L}\p{N}]/u.test(c)).map(c=>c.toLowerCase());
+  return n.length<3?'Der Name braucht mindestens 3 Zeichen.':n.filter(c=>/\p{L}/u.test(c)).length<2||z.every(c=>c===z[0])?NEIN:''};
+const pruefName=n=>{const f=nameFehler(n);if(f)throw new Error(f)};
+// Einen unpassenden Namen auf dem Trikot leert der Server. gesendet: Figur von hier, cp: Antwort, p: Spieler auf diesem Gerät
+function trikotName(gesendet,cp,p){const neu=cp?.avatar,n=t=>Trikot.lesen(t)?.n,leer=new Map();if(!gesendet||!neu)return;
+  for(const[a,b]of[[gesendet.tr,neu.tr],...(gesendet.ts||[]).map((t,i)=>[t,neu.ts?.[i]])])if(n(a)&&n(b)==='')leer.set(a,b);
+  if(!leer.size)return;
+  if(p?.av){const g=t=>leer.get(t)??t;p.av={...p.av,...(p.av.tr&&{tr:g(p.av.tr)}),...(p.av.ts&&{ts:p.av.ts.map(g)})};saveP();if($('modal').hidden&&!['game','camera','onboard'].includes(view))go(view)}
+  toast('Der Name auf deinem Trikot geht nicht. Er ist jetzt leer, der Rest ist gespeichert.',5000)}
 /* Konto anlegen (auch mit zweitem Client an der Station) */
 async function createAccount(client,{name,pw,pin,email,av,shirt}){
+  pruefName(name);
   if(pin&&!/^\d{4}$/.test(pin))throw new Error('Die PIN braucht genau 4 Ziffern.');
   const{data:r,error}=await frist(sb.rpc('register_account',{p_username:name,p_password:pw,p_email:email||null}));if(error)throw new Error(error.message);
   // Kam beim ersten Versuch nur die Antwort nicht an, gibt es das Konto schon. Mit derselben E-Mail und demselben Passwort geht es dort weiter
@@ -300,7 +312,7 @@ async function createAccount(client,{name,pw,pin,email,av,shirt}){
   const si=await frist(client.auth.signInWithPassword({email:da?email.toLowerCase():r.email,password:pw}));if(si.error)throw new Error(da&&/Invalid login/i.test(si.error.message)?r.error:si.error.message);
   const profil=async()=>{const{data,error:e}=await frist(client.rpc('get_me'));if(e)throw new Error(e.message);return data};
   if(da){const alt=await profil();if(alt)return{...alt,altes:true}}
-  const{data:me_,error:e2}=await frist(client.rpc('create_profile',{p_username:name,p_avatar:av||{},p_pin:pin||null,p_shirt:shirt||'sh_black'}));if(e2)throw new Error(e2.message);
+  const{data:me_,error:e2}=await frist(client.rpc('create_profile',{p_username:name,p_avatar:av||{},p_pin:pin||null,p_shirt:shirt||'sh_black'}));if(e2)throw new Error(e2.message);trikotName(av,me_);
   return me_;
 }
 async function loginEmail(v){v=v.trim();if(v.includes('@'))return v;const{data,error}=await sb.rpc('login_email',{p_username:v});if(error)throw new Error(error.message);
@@ -411,9 +423,9 @@ document.addEventListener('submit',async e=>{
       stationModal('pin');go(view==='game'?'game':view);
     }
     if(k==='cprof'){
-      const name=$('cName').value.trim(),pin=$('cPin')?.value.trim()||'';if(pin&&!/^\d{4}$/.test(pin))throw new Error('Die PIN braucht genau 4 Ziffern.');
+      const name=$('cName').value.trim(),pin=$('cPin')?.value.trim()||'';pruefName(name);if(pin&&!/^\d{4}$/.test(pin))throw new Error('Die PIN braucht genau 4 Ziffern.');
       const imp=gewaehlt('cImp');planen(CL.user?.email,imp,CL.user?.id);
-      CL.me=await frist(rpc('create_profile',{p_username:name,p_avatar:imp?.av||{},p_pin:pin||null,p_shirt:imp?.eq?.shirt||'sh_black'}));
+      CL.me=await frist(rpc('create_profile',{p_username:name,p_avatar:imp?.av||{},p_pin:pin||null,p_shirt:imp?.eq?.shirt||'sh_black'}));trikotName(imp?.av,CL.me);
       if(imp)await uebernehmen(imp);
       CL.fehlt=false;const mp=mirror(CL.me,true);eigen(mp);saveP();if(tor)return Start.figur(mp);accountModal('Profil angelegt.');go(view==='game'?'game':view);
     }
@@ -470,14 +482,17 @@ ACT.buy=async el=>{const p=me();if(!p?.cloud)return _buy(el);
   catch(e){toast(esc(msg(e)))}};
 const _equip=ACT.equip;
 ACT.equip=async el=>{const p=me();_equip(el);if(isOwn(p)){const i=item(el.dataset.id);if(i?.nurHier)return;try{await rpc('set_loadout',{p:{[i.t]:p.eq[i.t]}})}catch(e){console.warn(e)}}};
-window.figurSenden=async p=>{if(!isOwn(p))return false;CL.me=await rpc('create_profile',{p_username:p.name,p_avatar:p.av,p_pin:null,p_shirt:p.eq.shirt});return true};
+window.figurSenden=async p=>{if(!isOwn(p))return false;const av=p.av,j=JSON.stringify(av);CL.me=await rpc('create_profile',{p_username:p.name,p_avatar:av,p_pin:null,p_shirt:p.eq.shirt});if(JSON.stringify(p.av)===j)p.trOffen=false;trikotName(av,CL.me,p);return true};
 const _save=saveEditor;
-saveEditor=function(){const e=EDIT,r=_save.apply(this,arguments);if(EDIT&&EDIT===e)return r;   // Fenster noch offen: nichts gespeichert, also auch nichts senden
-  const p=me();if(isOwn(p))rpc('create_profile',{p_username:p.name,p_avatar:p.av,p_pin:null,p_shirt:p.eq.shirt}).then(x=>{CL.me=x}).catch(async er=>{
-    // Name bei einem anderen Konto vergeben: alten Namen behalten, die Figur trotzdem speichern
-    const alt=CL.me?.username;if(!/Name vergeben/.test(String(er?.message))||!alt||alt===p.name)return toast(esc(msg(er)));
-    const neu=p.name;p.name=alt;saveP();toast(`<b>${esc(neu)}</b> gehört schon einem anderen Konto. Du heißt weiter ${esc(alt)}.`,5000);if(!['game','camera'].includes(view))go(view);
-    try{CL.me=await rpc('create_profile',{p_username:alt,p_avatar:p.av,p_pin:null,p_shirt:p.eq.shirt})}catch(e2){toast(esc(msg(e2)))}});
+saveEditor=function(){const e=EDIT,ich=e?.id&&prof(e.id),neuN=($('eName')?.value||'').trim();
+  // Nur ein neuer Name wird geprüft, ein alter bleibt gültig
+  if(neuN&&ich&&isOwn(ich)&&neuN!==ich.name){const f=nameFehler(neuN);if(f){$('eMsg').textContent=f;$('eName')?.focus();return}}
+  const r=_save.apply(this,arguments);if(EDIT&&EDIT===e)return r;   // Fenster noch offen: nichts gespeichert, also auch nichts senden
+  const p=me(),av=p?.av;if(isOwn(p))rpc('create_profile',{p_username:p.name,p_avatar:av,p_pin:null,p_shirt:p.eq.shirt}).then(x=>{CL.me=x;trikotName(av,x,p)}).catch(async er=>{
+    // Name vergeben oder gesperrt: alten Namen behalten, die Figur trotzdem speichern
+    const alt=CL.me?.username,weg=/Name vergeben/.test(String(er?.message));if(!weg&&!/Der Name |Dieser Name /.test(String(er?.message))||!alt||alt===p.name)return toast(esc(msg(er)));
+    const neu=p.name;p.name=alt;saveP();toast(`${weg?`<b>${esc(neu)}</b> gehört schon einem anderen Konto.`:esc(msg(er))} Du heißt weiter ${esc(alt)}.`,5000);if(!['game','camera'].includes(view))go(view);
+    try{CL.me=await rpc('create_profile',{p_username:alt,p_avatar:av,p_pin:null,p_shirt:p.eq.shirt});trikotName(av,CL.me,p)}catch(e2){toast(esc(msg(e2)))}});
   return r};
 
 /* ---------- Einbau in Profil, Spielen, Einstellungen ---------- */
