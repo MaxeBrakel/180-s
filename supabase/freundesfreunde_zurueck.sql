@@ -13,5 +13,5 @@ begin
     'aus', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'name', name) order by am desc) from public.freund_anfragen where von = uid and not weg and am > now() - interval '30 days'),'[]'::jsonb),
     'block', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'name', public._freund_kopf(wen)->>'name') order by id) from public.freund_block where von = uid),'[]'::jsonb));
 end $$;
-drop function public.freunde_kreis(), public.freund_liste(uuid), public.freund_kreis_zeigen(boolean), public._freund_sicht(uuid,uuid), public._freund_karte(uuid);
+drop function public.freunde_kreis(), public.freund_liste(uuid), public.freund_kreis_zeigen(boolean), public._freund_sicht(uuid,uuid), public._freund_karte(uuid,uuid);
 drop table public.freund_kreis;

@@ -93,17 +93,17 @@ const zeigSchalter=()=>D.neu&&D.zeig!==null?`<button class="fp-an" data-act="frZ
 const LI=new Map(),LL=new Set();let teil='m';
 const mensch=p=>({...kopf(p),level:zahl(p.level)?Math.min(999,Math.floor(zahl(p.level))):0,ueber:(Array.isArray(p.ueber)?p.ueber:[]).filter(n=>typeof n==='string').map(n=>n.slice(0,16)).slice(0,100)});
 // Ein Öffnen, eine Frage. Jede Antwort, auch ein Fehler, wird gemerkt, darum fragt das Zeichnen nie ein zweites Mal. Ohne Netz bleibt der letzte Stand
-async function listeHolen(k){if(LL.has(k))return;LL.add(k);const u=konto();let e;try{const d=await rpc(...(k==='kreis'?['freunde_kreis']:['freund_liste',{p_id:k}]));e=d.zu?{zu:true}:{l:liste(d.l).map(mensch)}}catch(x){const da=LI.get(k);e=x.netz&&da&&!da.fehler?da:{fehler:x.message,netz:!!x.netz}}
-  LL.delete(k);if(konto()!==u)return;LI.set(k,{...e,t:Date.now()});if(k==='kreis'?view==='freunde'&&teil==='k':['freundprofil','freundliste'].includes(view)&&wer===k)neuMalen();if(k!=='kreis'&&e.fehler&&!e.netz)holen(true)}
+async function listeHolen(k){const u=konto(),lk=u+k;if(LL.has(lk))return;LL.add(lk);let e;try{const d=await rpc(...(k==='kreis'?['freunde_kreis']:['freund_liste',{p_id:k}]));e=d.zu?{zu:true}:{l:liste(d.l).map(mensch)}}catch(x){const da=LI.get(k);e=x.netz&&da&&!da.fehler?da:{fehler:x.message,netz:!!x.netz}}
+  LL.delete(lk);if(konto()!==u)return;LI.set(k,{...e,t:Date.now()});if(k==='kreis'?view==='freunde'&&teil==='k':['freundprofil','freundliste'].includes(view)&&wer===k)neuMalen();if(k!=='kreis'&&e.fehler&&!e.netz)holen(true)}
 const frisch=k=>{const e=LI.get(k);if(!e||e.fehler||Date.now()-e.t>15e3)listeHolen(k)};
 const istF=n=>D.freunde.some(f=>klein(f.name)===klein(n)),gefragt=n=>D.aus.some(f=>klein(f.name)===klein(n));
 const und=a=>a.length<4?a.join(', ').replace(/, ([^,]*)$/,' und $1'):`${a.slice(0,2).join(', ')} und ${a.length-2} weitere`;
 const leute=L=>`<ul class="ff">${L.map(p=>{const g=istF(p.name),t=[p.level?'Level '+p.level:'',p.ueber.length?'über '+esc(und(p.ueber)):''].filter(Boolean).join(', ');
   return`<li><i>${fig(p)}</i><span><b>${esc(p.name)}</b>${t?`<small>${t}</small>`:''}</span>${g?'<em class="ge">Gemeinsam</em>':gefragt(p.name)?'<em>Angefragt</em>':`<button data-act="frFrag" data-n="${esc(p.name)}" aria-label="${esc(p.name)} anfragen">Anfragen</button>`}</li>`}).join('')}</ul>`;
 const hinweis=(t,p='',k='')=>`<section class="fp-zu"><b>${t}</b>${p?`<p>${p}</p>`:''}${k}</section>`,laedt='<p class="soft" role="status">Freunde werden geladen</p>';
-const inhalt=(k,L,leer)=>{const e=LI.get(k);if(!e){setTimeout(()=>{if(!LI.has(k))listeHolen(k)},0);return laedt}
+const inhalt=(k,L,leer)=>{const e=LI.get(k);if(!e||Date.now()-e.t>3e5)setTimeout(()=>{if(LI.get(k)===e)listeHolen(k)},0);if(!e)return laedt;
   return e.fehler?hinweis('Gerade nicht erreichbar',esc(e.fehler),`<button class="btn-sm" data-act="frListeNeu" data-id="${k}">Nochmal versuchen</button>`):L.length?leute(L):leer};
-const kreisFrage=()=>D.kreis===null?`<section class="fp-frage"><h2>Zeigen, mit wem du befreundet bist?</h2><p>Deine Freunde sehen dann deine Liste. Und du stehst mit Name und Figur in ihren Listen, auch bei Leuten, die du nicht kennst.</p><p class="kl">Dein Level steht nur dabei, wenn du es schon zeigst. Jederzeit änderbar.</p><div><button data-act="frKreis" data-v="0">Nein</button><button class="btn-acc" data-act="frKreis" data-v="1">Zeigen</button></div></section>`:'';
+const kreisFrage=()=>D.kreis===null?`<section class="fp-frage"><h2>Zeigen, mit wem du befreundet bist?</h2><p>Deine Freunde sehen dann deine Liste. Und du stehst mit Name und Figur in ihren Listen, auch bei Leuten, die du nicht kennst.</p><p class="kl">Jederzeit änderbar.</p><div><button data-act="frKreis" data-v="0">Nein</button><button class="btn-acc" data-act="frKreis" data-v="1">Zeigen</button></div></section>`:'';
 const kreisSchalter=()=>D.kreis!==null?`<button class="fp-an" data-act="frKreis" data-v="${D.kreis?0:1}" role="switch" aria-checked="${D.kreis}"><span><b>Mit wem du befreundet bist</b><small>${D.kreis?'Deine Freunde sehen es, und du stehst in ihren Listen':'Niemand sieht es, und du stehst in keiner Liste'}</small></span><em>${D.kreis?'An':'Aus'}</em></button>`:'';
 const teiler=()=>D.kann?`<div class="fr-zeit fr-teil" role="group" aria-label="Welche Freunde">${[['m','Meine Freunde'],['k','Freunde von Freunden']].map(([k,n])=>`<button data-act="frTeil" data-v="${k}" aria-pressed="${teil===k}">${n}</button>`).join('')}</div>`:'';
 const kreis=()=>`${kreisFrage()}${inhalt('kreis',(LI.get('kreis')?.l||[]).filter(p=>!istF(p.name)),hinweis('Hier ist gerade niemand zu sehen','Hier stehen Freunde deiner Freunde, sobald beide das zeigen.'))}${kreisSchalter()}`;
@@ -137,7 +137,7 @@ function html(mitVergleich){setTimeout(()=>holen(false),0);
   const st=f&&(f.bil||[0,0]);queueMicrotask(()=>window.Paar?.zeig(f&&{a:ich(),b:f,st:st[0]+st[1]?st[0]===st[1]?'gleich':st[0]>st[1]?'ich':'er':'neu'}));   // Nach dem Einsetzen der Seite leben die beiden
   const alt=netz?'':'<p class="soft" role="status">Kein Netz. Das ist der letzte Stand.</p>';
   if(!D.freunde.length)return`<div class="wrap fr">${kopfzeile('Freunde')}${alt}${ein}<section class="fr-leer"><div class="fr-paar"><i>${fig(ich())}</i><i class="q">?</i></div><h2>Wer ist besser?</h2><p>Hol deine Freunde dazu und vergleicht euren Schnitt, eure Finishes und wer öfter gewinnt.</p><button class="btn-acc" data-act="frNeu">Freund hinzufügen</button></section>${aus}</div>`;
-  if(teil==='k'&&!f&&D.kann)return`<div class="wrap fr fr-kr">${kopfzeile('Freunde','',true)}${teiler()}${alt}${kreis()}</div>`;
+  if(teil==='k'&&!f&&D.kann)return`<div class="wrap fr fr-kr">${kopfzeile('Freunde','',true)}${teiler()}${alt}${ein}${kreis()}</div>`;
   return`<div class="wrap fr${f?' mit':''}"><div class="fr-li">${kopfzeile('Freunde','',true)}${teiler()}${alt}${ein}${zeigFrage()}${rang(f?.id)}${zeigSchalter()}${aus}</div>${f?`<div class="fr-re">${kopfzeile('Vergleich','frAuf').replace('fr-titel','fr-titel fr-nur')}${vergleich(f)}</div>`:''}</div>`}
 const neu=()=>openModal(`<h2>Freund hinzufügen</h2><form data-form="frNeu" class="fr-form"><label for="frName">Genauer Spielername</label><input id="frName" maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false" required><p id="frMsg" class="hot" role="alert"></p><button class="btn-acc">Anfrage senden</button></form><p class="soft">Der andere sieht dann deinen Namen und deine Figur.</p>
   <div class="fr-oder"><span>oder</span></div><button class="fr-link" data-act="frLink">${ICON('share',22)}<span><b>Link verschicken</b><small>Gilt 7 Tage und für eine Person</small></span></button>
@@ -213,6 +213,8 @@ function bilanz(p,name){const s=store.get('freunde',null);if(!p?.self||!p.cloud|
   if(view==='summary'&&G?.cid&&G.over!==null&&gezaehlt!==G.cid+'!'){const c=G.cid,r=CL.res[c];if(!r||r.pending||CL.queue.some(j=>j.client_id===c))return{warte:'Zählt, sobald das Spiel übertragen ist'};
     if(gezaehlt!==c){gezaehlt=c;const nach=()=>holen(true).then(()=>{if(gezaehlt===c)gezaehlt=c+'!';if(view==='summary')Bilanz.auffrischen()});if(G.online)setTimeout(nach,5000);else nach()}return{warte:'Wird gezählt'}}
   return f?{w:f.bil[0],l:f.bil[1]}:{warte:netz?'Zahl kommt gleich':'Kommt, sobald du Netz hast'}}
-window.Freunde={html,profil,seine,holen,bilanz,antwort,zeig:n=>{const f=D?.freunde.find(q=>klein(q.name)===klein(n));wer=f?.id||null;duelle=!!f?.du;closeModal();go(f?'freund':'freunde')}};
+// Ein Tipp auf den Reiter beginnt bei den eigenen Freunden, dort stehen auch neue Anfragen
+const reiter=ACT.tab;ACT.tab=el=>{if(el.dataset.v==='freunde')teil='m';reiter(el)};
+window.Freunde={html,profil,seine,holen,bilanz,antwort,zeig:n=>{const f=D?.freunde.find(q=>klein(q.name)===klein(n));wer=f?.id||null;teil='m';duelle=!!f?.du;closeModal();go(f?'freund':'freunde')}};
 if(['home','profile'].includes(view))holen(false);if(store.get('frLink',null))setTimeout(pruefLink,800);
 })();

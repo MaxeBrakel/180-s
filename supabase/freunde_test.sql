@@ -142,9 +142,12 @@ select pg_temp.kreis('X', true); select pg_temp.ok(pg_temp.wen('L') = 'Bodo/Tom'
 select pg_temp.kreis('L', true); select pg_temp.ok(pg_temp.wen('B') = 'Lena/Tom,Gerda/Tom' or pg_temp.wen('B') = 'Gerda/Tom,Lena/Tom', 'Kreis: nach Lenas Ja sieht Bodo sie'); select pg_temp.ok(public.freund_liste((pg_temp.l('L')->'freunde'->0->>'id')::uuid)::text !~ '"Lena"', 'Kreis: sich selbst sieht man nie');
 reset role; insert into public.freunde(a, b) values (least(pg_temp.k('G'),pg_temp.k('B')), greatest(pg_temp.k('G'),pg_temp.k('B'))),(least(pg_temp.k('T'),pg_temp.k('F')), greatest(pg_temp.k('T'),pg_temp.k('F'))); set role authenticated; select pg_temp.kreis('F', true);
 select pg_temp.ok(pg_temp.wen('L') = 'Bodo/Gerda+Tom,Fremd/Tom', 'Kreis: jeder einmal, mehr Verbindungen zuerst');
--- Level nur, wenn derjenige es zeigt
-select pg_temp.bin('B'); select public.freund_zeigen(true); select pg_temp.bin('L'); select pg_temp.ok((select jsonb_object_agg(e->>'name', e ? 'level') from jsonb_array_elements(public.freunde_kreis()->'l') e) = '{"Bodo":true,"Fremd":false}', 'Kreis: Level nur bei dem, der es Freunden zeigt'); select pg_temp.bin('B'); select public.freund_zeigen(false);
-select pg_temp.bin('L'); select pg_temp.ok(public.freunde_kreis()::text !~ 'level', 'Kreis: Level wieder aus, sofort weg');
+-- Level nur bei Leuten, die auch meine Freunde sind und es zeigen. Bodo und Gerda zeigen es, mit Bodo ist Lena nicht befreundet
+create function pg_temp.lv(wo jsonb) returns text language sql as $$ select string_agg((e->>'name') || case when e ? 'level' then '+' else '-' end, ',' order by e->>'name') from jsonb_array_elements(wo) e $$;
+select pg_temp.bin('B'); select public.freund_zeigen(true); select pg_temp.bin('G'); select public.freund_zeigen(true);
+select pg_temp.bin('L'); select pg_temp.ok(jsonb_array_length(public.freunde_kreis()->'l') = 2 and public.freunde_kreis()::text !~ 'level', 'Kreis: bei Freunden von Freunden nie ein Level, auch wenn sie es Freunden zeigen');
+select pg_temp.ok(pg_temp.lv(pg_temp.fl('L','Tom')->'l') = 'Bodo-,Fremd-,Gerda+', 'Liste: Level nur bei der gemeinsamen Freundin, beim Fremden nicht');
+select pg_temp.bin('B'); select public.freund_zeigen(false); select pg_temp.bin('G'); select public.freund_zeigen(false); select pg_temp.ok(pg_temp.fl('L','Tom')::text !~ 'level', 'Liste: Level wieder aus, sofort weg');
 -- Blockiert, egal von wem: beide sehen sich nicht mehr, die anderen schon
 reset role; insert into public.freund_block(von, wen) values (pg_temp.k('F'), pg_temp.k('L')); set role authenticated;
 select pg_temp.ok(pg_temp.wen('L') = 'Bodo/Gerda+Tom' and pg_temp.fl('L','Tom')::text !~ 'Fremd' and pg_temp.wen('F') !~ 'Lena' and pg_temp.fl('F','Tom')::text !~ 'Lena' and pg_temp.wen('G') ~ 'Fremd', 'Kreis: Blockierte sehen sich gegenseitig nicht, andere schon');
@@ -154,7 +157,7 @@ select pg_temp.bin('L'); select pg_temp.ok(public.freund_liste((select id from m
 select pg_temp.bin('B'); select public.freund_ende((select id from merk where k='k1')); select pg_temp.ok(public.freund_liste((select id from merk where k='k1')) ? 'error' and pg_temp.wen('L') = 'Bodo/Gerda', 'Kreis: nach dem Ende sofort zu, auch die Verbindung über Tom');
 select pg_temp.kreis('B', false); select pg_temp.ok(pg_temp.wen('L') = '' and pg_temp.fl('L','Gerda')::text !~ 'Bodo', 'Kreis: abgeschaltet gilt sofort');
 select pg_temp.bin('L'); select pg_temp.ok(public.freund_kreis_zeigen(null) ? 'error' and pg_temp.l('L')->'kreis' = 'true', 'Kreis: leere Antwort ändert nichts');
-select pg_temp.verboten(format('select * from public._freund_sicht(%L,%L)', pg_temp.k('L'), pg_temp.k('T')), 'Innere Funktion: wer sichtbar ist'); select pg_temp.verboten(format('select public._freund_karte(%L)', pg_temp.k('T')), 'Innere Funktion: Karte');
+select pg_temp.verboten(format('select * from public._freund_sicht(%L,%L)', pg_temp.k('L'), pg_temp.k('T')), 'Innere Funktion: wer sichtbar ist'); select pg_temp.verboten(format('select public._freund_karte(%L,%L)', pg_temp.k('L'), pg_temp.k('T')), 'Innere Funktion: Karte');
 -- Höchstens 50
 reset role; insert into auth.users(id,aud,role,email) select ('00000000-0000-4000-8000-0000000a'||lpad(i::text,4,'0'))::uuid,'authenticated','authenticated','v'||i||'@spieler.invalid' from generate_series(1,60) i;
 do $$ declare i int; u uuid; begin for i in 1..60 loop u := ('00000000-0000-4000-8000-0000000a'||lpad(i::text,4,'0'))::uuid; perform set_config('request.jwt.claim.sub', u::text, false); perform public.create_profile('Viele'||i, '{"skin":1}', '4711', 'sh_black'); insert into public.freunde(a,b) values (least(u,pg_temp.k('G')), greatest(u,pg_temp.k('G'))); insert into public.freund_kreis values (u, true); end loop; end $$;

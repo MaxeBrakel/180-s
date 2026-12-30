@@ -1,7 +1,7 @@
 -- 180's: Freunde von Freunden. NOCH NICHT eingespielt.
 -- WAS     freund_liste() zeigt die Freunde eines Freundes, freunde_kreis() alle Freunde von Freunden gesammelt. freunde_liste() sagt dazu die eigene Antwort (kreis).
 -- ZUGRIFF Eine Verbindung ist nur zu sehen, wenn beide Seiten es selbst eingeschaltet haben (freund_kreis_zeigen). Ohne Eintrag gilt Nein. Das ist getrennt von freund_zeigen.
--- LEVEL   Steht nur dabei, wenn derjenige Freunden auch Level, Erfolge und Skins zeigt.
+-- LEVEL   Nur in freund_liste und nur bei Leuten, die auch meine Freunde sind und es Freunden zeigen.
 -- NICHT   Keine Konto-Nummern, keine Zahl der ausgeblendeten Leute. Wer blockiert hat oder blockiert ist, fehlt für den anderen.
 -- APP     Läuft mit und ohne diese Datei (js/freunde.js). Anfragen gehen weiter über freund_frage mit den Grenzen dort.
 -- PRÜFEN  supabase/nachbau.sh freunde_test.sql
@@ -16,9 +16,9 @@ revoke all on public.freund_kreis from public, anon, authenticated;
 create function public._freund_sicht(uid uuid, p uuid) returns setof uuid language sql stable security definer set search_path to '' as $$
   select x.k from (select case when a = p then b else a end k from public.freunde where p in (a, b)) x join public.freund_kreis z on z.konto = x.k and z.an
   where x.k <> uid and exists(select 1 from public.freund_kreis where konto = p and an) and not public._freund_dicht(uid, x.k) $$;
--- Name und Figur, dazu das Level von gestern, wenn derjenige es Freunden zeigt
-create function public._freund_karte(p uuid) returns jsonb language sql stable security definer set search_path to '' as $$
-  select public._freund_kopf(p) || case when exists(select 1 from public.freund_zeigen where konto = p and an) then
+-- Name und Figur, dazu das Level von gestern, wenn p mit uid befreundet ist und es Freunden zeigt
+create function public._freund_karte(uid uuid, p uuid) returns jsonb language sql stable security definer set search_path to '' as $$
+  select public._freund_kopf(p) || case when exists(select 1 from public.freund_zeigen where konto = p and an) and exists(select 1 from public.freunde where a = least(uid, p) and b = greatest(uid, p)) then
     (select jsonb_build_object('level', public.level_of(greatest(0, xp - coalesce((select sum(mp.xp) from public.match_players mp join public.matches ma on ma.id = mp.match
       where mp.player = p and ma.ended_at >= public._today()::timestamp at time zone 'Europe/Berlin'),0)::int))) from public.profiles where id = p) else '{}'::jsonb end $$;
 
@@ -53,20 +53,20 @@ begin
   select case when a = uid then b else a end into wer from public.freunde where id = p_id and uid in (a, b);
   if wer is null then return '{"error":"Ihr seid keine Freunde mehr."}'::jsonb; end if;
   if not exists(select 1 from public.freund_kreis where konto = wer and an) then return '{"zu":true}'::jsonb; end if;
-  return jsonb_build_object('l', coalesce((select jsonb_agg(k order by lower(k->>'name')) from (select public._freund_karte(s) k from public._freund_sicht(uid, wer) s) q),'[]'::jsonb));
+  return jsonb_build_object('l', coalesce((select jsonb_agg(k order by lower(k->>'name')) from (select public._freund_karte(uid, s) k from public._freund_sicht(uid, wer) s) q),'[]'::jsonb));
 end $$;
 -- Alle Freunde von Freunden, die ich noch nicht habe: jeder einmal, die mit den meisten Verbindungen zuerst, höchstens 50. ueber: Namen meiner Freunde, über die ich sie sehe
 create function public.freunde_kreis() returns jsonb language plpgsql stable security definer set search_path to '' as $$
 declare uid uuid := public._freund_ich();
 begin
-  return jsonb_build_object('l', coalesce((select jsonb_agg(public._freund_karte(q.k) || jsonb_build_object('ueber', q.u) order by q.n desc, q.name) from (
+  return jsonb_build_object('l', coalesce((select jsonb_agg(public._freund_kopf(q.k) || jsonb_build_object('ueber', q.u) order by q.n desc, q.name) from (
     select s.k, count(*) n, jsonb_agg(public._freund_kopf(m.f)->>'name' order by m.f) u, lower(min(p.username)) name
     from (select case when a = uid then b else a end f from public.freunde where uid in (a, b)) m cross join lateral public._freund_sicht(uid, m.f) s(k) join public.profiles p on p.id = s.k
     where not exists(select 1 from public.freunde where a = least(uid, s.k) and b = greatest(uid, s.k))
     group by s.k order by n desc, name limit 50) q),'[]'::jsonb));
 end $$;
 do $$ declare f regprocedure; begin
-  foreach f in array array['public._freund_sicht(uuid,uuid)','public._freund_karte(uuid)','public.freund_kreis_zeigen(boolean)','public.freund_liste(uuid)','public.freunde_kreis()']::regprocedure[] loop
+  foreach f in array array['public._freund_sicht(uuid,uuid)','public._freund_karte(uuid,uuid)','public.freund_kreis_zeigen(boolean)','public.freund_liste(uuid)','public.freunde_kreis()']::regprocedure[] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     if f::text !~ '(^|\.)_' then execute format('grant execute on function %s to authenticated', f); end if;
   end loop; end $$;

@@ -1,7 +1,7 @@
 -- 180's: Freunde. Eingespielt am 30.12.2026.
 -- WAS     Anfrage über den genauen Spielernamen oder über einen Link. Erst wenn beide zugestimmt haben, liefert freunde_liste() fertige Summen.
 -- ZUGRIFF Auf die Tabellen kommt niemand direkt, nur über die Funktionen unten. Kontonummern, Mail, Münzen, Training und einzelne Spiele gibt keine davon heraus.
--- NAMEN   Eine Anfrage bekommt immer dieselbe Antwort: ob es den Namen gibt, ob abgelehnt wurde oder ob jemand blockiert hat, bleibt verborgen. Höchstens 10 Anfragen und Links am Tag.
+-- NAMEN   Die Antwort auf eine Anfrage ist immer dieselbe, egal was danach daraus wird. Wer blockiert, ist für den anderen nirgends mehr zu sehen. Höchstens 10 Anfragen und Links am Tag.
 -- ZEITEN  Summen gehen bis heute 0 Uhr deutscher Zeit, damit ständiges Abrufen nicht verrät, wann jemand spielt. Nur die eigene Bilanz gegeneinander ist sofort da.
 -- BILANZ  Zählt ein Spiel zu zweit, wenn beide Konten darin stehen, oder online, wenn beide dasselbe Spiel (opts.gid) mit passendem Ergebnis gemeldet haben.
 -- APP     Läuft mit und ohne diese Datei (js/freunde.js).
@@ -81,7 +81,7 @@ begin
   delete from public.freund_anfragen where (von = p and an = q) or (von = q and an = p);
   return true;
 end $$;
--- p blockiert q: nichts bleibt sichtbar, und q merkt davon nichts
+-- p blockiert q: beide sehen nichts mehr voneinander, q bekommt keine Nachricht
 create function public._freund_zu(p uuid, q uuid) returns void language plpgsql volatile security definer set search_path to '' as $$
 begin
   insert into public.freund_block(von, wen) values (p, q) on conflict do nothing;
