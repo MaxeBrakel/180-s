@@ -324,11 +324,11 @@ const Vision={
       const f=(Math.atan2(X,Y)*180/Math.PI+369)%360,o=j*N+i,q=(y*cal.w+x)*4,h=r>173?r>223?-1:4:r<19||f%18<1.5||f%18>16.5?-1:(r<96||r>110&&r<159?0:r>100&&r<106||r>163&&r<169?2:-9)+Math.floor(f/18)%2;
       if(m[(y-y0)*W+x-x0]===2){on[o]=1;if(h>=0)P.push([o,q,h])}else if(h>=0)S[h].push([cur[q],cur[q+1],cur[q+2]])}
     const md=S.map(l=>l.length<40?null:[0,1,2].map(c=>l.map(v=>v[c]).sort((a,b)=>a-b)[l.length>>1]));
-    let dazu=0;for(const[o,q,h]of P){if(!md[h])continue;const e=I=>Math.max(...md[h].map((v,c)=>Math.abs(I[q+c]-v))),a=e(ref),b=e(cur);z[o]=a>25&&b<a*.4?1:b>25&&a<b*.4?2:3;if(z[o]===2)dazu+=h>0&&h<4?7:1}
-    if(dazu>13)return false;
-    // Außen zählt nur eine geschlossene freie Fläche: Ein dunkler Pfeil vor den weißen Zahlen verdeckt dünne Striche, und das sieht auch wie frei geworden aus
-    const kern=o=>{const x=o%N,y=o/N|0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){let n=0;for(let d=-1;d<2;d++)for(let c=-1;c<2;c++)n+=z[(y+b+d)*N+x+a+c]===1;if(n===9)return true}return false};
-    let ja=false;for(let k=0;k<on.length;k++)if(on[k]===1){let n=0,w=0,u=0;const q=[k];on[k]=2;while(q.length){const o=q.pop(),x=o%N,y=o/N|0;n++;if(z[o]===1&&(Math.hypot(x-c0,y-c0)*G<=173||kern(o)))w++;if(z[o])u++;for(let b=-2;b<3;b++)for(let a=-2;a<3;a++){const X=x+a,Y=y+b,i=Y*N+X;if(X>=0&&Y>=0&&X<N&&Y<N&&on[i]===1){on[i]=2;q.push(i)}}}
+    for(const[o,q,h]of P){if(!md[h])continue;const e=I=>Math.max(...md[h].map((v,c)=>Math.abs(I[q+c]-v))),a=e(ref),b=e(cur);z[o]=a>25&&b<a*.4?1:b>25&&a<b*.4?2:3}
+    // Außen zählt nur eine geschlossene Fläche: Ein dunkler Pfeil vor den weißen Zahlen verdeckt dünne Striche, das sieht aus wie frei geworden, und wird er gezogen, wie etwas Neues
+    const kern=(o,h)=>{const x=o%N,y=o/N|0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){let n=0;for(let d=-1;d<2;d++)for(let c=-1;c<2;c++)n+=z[(y+b+d)*N+x+a+c]===h;if(n===9)return true}return false};
+    let dazu=0;for(const[o,,h]of P)if(z[o]===2&&(h<4||kern(o,2)))dazu+=h%4?7:1;if(dazu>13)return false;
+    let ja=false;for(let k=0;k<on.length;k++)if(on[k]===1){let n=0,w=0,u=0;const q=[k];on[k]=2;while(q.length){const o=q.pop(),x=o%N,y=o/N|0;n++;if(z[o]===1&&(Math.hypot(x-c0,y-c0)*G<=173||kern(o,1)))w++;if(z[o])u++;for(let b=-2;b<3;b++)for(let a=-2;a<3;a++){const X=x+a,Y=y+b,i=Y*N+X;if(X>=0&&Y>=0&&X<N&&Y<N&&on[i]===1){on[i]=2;q.push(i)}}}
       if(n<12)continue;if(w<4||w<u*.5)return false;ja=true}
     return ja},
   // Gehört alles Geänderte zu dem Fleck bei x, y? Ein zweiter Fleck, auch weit außen, kann der Flight eines Pfeils sein, der im selben Moment einschlug
