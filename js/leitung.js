@@ -96,8 +96,8 @@ function fuehrung(name,an,ab){if(!navigator.locks?.request){an(false);return{hol
     if(document.hidden){will=false;ab();return}
     navigator.locks.request(N,{steal:true},()=>halt(true)).catch(aus)}).catch(aus)};
   // Es führt der Tab, den man gerade sieht. Sind zwei Fenster nebeneinander offen, der zuletzt angetippte
-  const da=e=>{if(document.hidden)return;if(e.type!=='focus')sichtT=Date.now();hol()};
-  hol();document.addEventListener('visibilitychange',da);addEventListener('pageshow',da);addEventListener('focus',da);return{hol,get hab(){return hab}}}
+  const da=e=>{if(document.hidden)return;if(e.type==='visibilitychange'||e.type==='pageshow')sichtT=Date.now();hol()};
+  hol();document.addEventListener('visibilitychange',da);addEventListener('pageshow',da);addEventListener('focus',da);addEventListener('pointerdown',da,true);return{hol,get hab(){return hab}}}
 
 /* ======================================================================
    SPIELGERÄT. on: {msg, da, status, neu, voll, tab, altDa}

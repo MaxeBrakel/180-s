@@ -52,4 +52,9 @@ const until=async(f,ms=15000)=>{const t=Date.now();let r;while(Date.now()-t<ms){
   await sicht(g.a,false);const a2=await auf(g.A,U);await tipp(a2,'main');await g.a.evaluate(()=>{});await sicht(a2,false);await sicht(g.a,true);ok(await tipp(g.a,'main'),'ein im Hintergrund geöffneter Tab nimmt nichts weg');
   const a3=await g.A.newPage();await a3.addInitScript(()=>__sicht(false));await a3.goto(U);await a3.waitForFunction(()=>window.CamLink);await nap(2000);ok(await g.a.evaluate(()=>CamLink.main.peer)&&await a3.evaluate(()=>!CamLink.main.peer),'im Hintergrund geöffnet: Der sichtbare Tab führt weiter');
   await sicht(g.a,false);await sicht(a3,true);ok(await tipp(a3,'main'),'angesehen: jetzt führt er');await g.zu()}
+ // Hat ein Tab das Zurückkommen verpasst, reicht ein Tipp irgendwohin, am Kamera-Handy auch auf den gesperrten Bildschirm
+ console.log('4) Still geblieben: ein Tipp genügt');
+ for(const w of['main','dev']){const g=await paar(),C=w==='main'?g.A:g.B,p=w==='main'?g.a:g.k,q=await auf(C,w==='main'?U:g.k.url());await tipp(q,w);
+  ok(await until(()=>p.evaluate(w=>w==='main'?!!CamLink.main.tab:CamLink.devState.lage==='tab',w)),(w==='main'?'Spielgerät':'Kamera-Handy')+': beide Tabs sichtbar, der erste ist still');
+  await nap(2000);await p.mouse.click(196,800);ok(await tipp(p,w),'angetippt: er führt wieder');const l=await wirf(w==='main'?g.k:p,2);await until(async()=>(await X(g.a)).endsWith(l.join()),9000);ok((await X(g.a)).endsWith(l.join()),'und die Pfeile kommen an',await X(g.a));await g.zu()}
  ok(!err.length,'keine Skriptfehler',err);await b.close();console.log(bad?bad+' Fehler':'alles ok');process.exit(bad?1:0)})().catch(e=>{console.error('FEHLER',e);process.exit(2)});
