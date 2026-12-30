@@ -9,10 +9,13 @@ let fails=0;const ok=(c,m,x)=>{console.log((c?'  ok   ':'  FAIL ')+m+(c||x===und
 const nap=ms=>new Promise(r=>setTimeout(r,ms)),SLOW=+(process.env.SLOW||2.5),T='11111111-2222-3333-4444-555555555555';
 // Nur diese Speicher darf das Training anfassen: Bilder, Einrichten der Kamera, Zähler der Kopplung, Spende, Verlauf der Seiten. Alles andere muss Zeichen für Zeichen gleich bleiben, auch was die Kamera aus dem Spiel gelernt hat (rec, camShift, camFrage)
 const DARF=['kamMeld','camIdx','camVerlauf','sammel','sammelQ','nav','ewSetup','cal','calBy','netz','camFrame','camFrameBox','camlink'];
+const MITTAG=new Date().setHours(12,0,0,0)-Date.now();
 (async()=>{
   const b=await pw.chromium.launch(),errs=[];
   const neu=async(q='',opt={})=>{const c=await b.newContext({viewport:{width:393,height:852},deviceScaleFactor:SHOTS?2:1,hasTouch:true,isMobile:true,...opt});
     await c.route('**/__f/*',r=>r.fulfill({status:200,body:scenes[decodeURIComponent(r.request().url().split('/__f/')[1])],contentType:'application/octet-stream'}));await c.route(/googleapis|gstatic/,r=>r.abort());await c.addInitScript(MOCK);
+    // Die Uhr der Seite beginnt immer mittags: Um Mitternacht schreibt der Coach den Plan für den neuen Tag ins Profil, auch ohne Training, und der Vergleich der Spielstände wäre rot
+    await c.addInitScript(o=>{const R=Date;window.Date=class extends R{constructor(...a){a.length?super(...a):super(R.now()+o)}static now(){return R.now()+o}}},MITTAG);
     await c.addInitScript(()=>{if(localStorage.getItem('180.tips'))return;localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,shop:1,train:1,pad:1,prof:1,pfeil:1,zahlen:1,vorgabe:1}));localStorage.setItem('180.settings',JSON.stringify({voice:false,sfx:false,mini:false,cheer:false,intro:false}))});
     const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());await p.goto(URL+q);await p.waitForFunction(()=>window.Sammel&&window.CamLog&&window.__sb&&(window.KiTraining||CamLink.dev),null,{timeout:60000});return p};
   const box=p=>p.evaluate(T=>{window.__up=window.__up||[];window.__antwort='ok';const o=__sb.rpc.bind(__sb);__sb.rpc=(f,a)=>{if(!f.startsWith('sammel_'))return o(f,a);if(__antwort==='netz')return Promise.resolve({error:{message:'weg'}});if(f==='sammel_ein')__up.push(a);return Promise.resolve({data:f==='sammel_an'?T:f==='sammel_ein'?__antwort:0})}},T);
