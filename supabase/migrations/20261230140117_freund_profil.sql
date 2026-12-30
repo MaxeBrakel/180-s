@@ -1,4 +1,4 @@
--- 180's: Freunde, Profil und Duelle. NOCH NICHT eingespielt.
+-- 180's: Freunde, Profil und Duelle. Eingespielt am 30.12.2026.
 -- WAS     freund_profil() zeigt Level, Erfolge und Skins eines Freundes, freunde_liste() dazu die Werte aus den gemeinsamen Spielen (du).
 -- ZUGRIFF Level, Erfolge und Skins gibt es nur von Freunden, die es selbst eingeschaltet haben (freund_zeigen). Ohne Eintrag gilt Nein.
 -- ZEITEN  Erfolge ohne Datum. Neue Erfolge und Käufe stehen erst morgen in der Liste. Was gerade angelegt ist, sieht man sofort. Münzen, Preise und Käufe gibt keine Funktion heraus.

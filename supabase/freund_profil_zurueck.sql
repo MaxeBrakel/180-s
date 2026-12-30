@@ -1,4 +1,4 @@
--- Rückweg zu migrations/20261230130000_freund_profil.sql. Löscht, wer Level, Erfolge und Skins zeigt. Freundschaften und Spiele bleiben.
+-- Rückweg zu migrations/20261230140117_freund_profil.sql. Löscht, wer Level, Erfolge und Skins zeigt. Freundschaften und Spiele bleiben.
 -- Direkte Bilanz von p gegen jeden aus ids: X01 und Cricket zu zweit, beide mit mindestens einem Treffer
 create function public._freund_bilanz(p uuid, ids uuid[]) returns table(konto uuid, w int, l int) language sql stable security definer set search_path to '' as $$
   with r as (

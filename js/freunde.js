@@ -97,9 +97,9 @@ function vergleich(f){const nurD=duelle&&D.neu,a=ich()[zeit],b=f[zeit],[w,l]=f.b
   const wahl=`<div class="fr-zeit" role="group" aria-label="Welche Spiele">${[['m','Gesamt'],['t','30 Tage'],...(D.neu?[['d','Duelle']]:[])].map(([k,n])=>`<button data-act="frVs" data-v="${k}" aria-pressed="${nurD?k==='d':zeit===k}">${n}</button>`).join('')}</div>`;
   return`<section class="fr-vs">${duell(f,w,l,D.neu)}
     <p class="soft fr-mit"><b>${st}</b>Zählt Spiele, bei denen ihr beide angemeldet wart.</p>${wahl}
-    ${nurD?duellWerte(f,zeile):W.map(z=>zeile(...z)).join('')+zeile('Spiele',a.s,b.s,v=>v)+zeile('Siege',a.g,b.g,v=>v)}
+    ${nurD?duellWerte(f,zeile):W.map(z=>zeile(...z)).join('')+zeile('Spiele gegen Mitspieler',a.s,b.s,v=>v)+zeile('Siege',a.g,b.g,v=>v)}
     ${!nurD&&fehlt?`<p class="soft fr-mit">Den Schnitt gibt es ab fünf X01-Spielen, die Doppelquote ab ${MIND} Versuchen.</p>`:''}${spaeter(f)}<button class="btn-acc fr-los" data-act="frSpiel" data-id="${esc(f.id)}">Online herausfordern</button>
-    ${nurD?'':`<p class="soft">Spiele und Siege zählen nur gegen Menschen, Training nie. Alle Zahlen gehen bis gestern, nur eure ${D.neu?'Duelle sind':'Bilanz ist'} sofort da.</p>`}
+    ${nurD?'':`<p class="soft">Spiele gegen Mitspieler und Siege zählen nur gegen Menschen, Bots und Training nie. Alle Zahlen gehen bis gestern, nur eure ${D.neu?'Duelle sind':'Bilanz ist'} sofort da.</p>`}
     <div class="fr-ende"><button class="fr-still" data-act="frEnde" data-id="${esc(f.id)}">Freundschaft beenden</button><button class="fr-still" data-act="frBlock" data-id="${esc(f.id)}">Blockieren</button></div></section>`}
 const kopfzeile=(t,z,plus)=>`<header class="fr-titel">${z?`<button class="fr-zur" data-act="${z}" aria-label="Zurück">${ICON('chevron-left',24)}</button>`:''}<h1>${t}</h1>${plus?'<button class="fr-plus btn-acc" data-act="frNeu">Hinzufügen</button>':''}</header>`;
 const ruhig=(t,p,k)=>`<div class="wrap fr">${kopfzeile('Freunde')}<section class="fr-leer"><div class="fr-paar">${me()?`<i>${fig(me())}</i>`:''}<i class="q">?</i></div><h2>${t}</h2><p>${p}</p>${k}</section></div>`;

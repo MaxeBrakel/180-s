@@ -1,4 +1,4 @@
--- 180's: Unpassende und zu kurze Spielernamen. NOCH NICHT eingespielt.
+-- 180's: Unpassende und zu kurze Spielernamen. Eingespielt am 30.12.2026.
 -- WAS     Neue Namen brauchen 3 bis 16 Zeichen, davon 2 Buchstaben, und nicht nur dasselbe Zeichen. Dazu kommt eine Liste gesperrter Namen.
 -- LISTE   Steht nur in der Tabelle namen_sperre, NIE im Repo, auch nicht in Tests. Ohne Einträge gelten nur die Regeln zur Form. Eintragen direkt am Server, nicht als Migration.
 -- TRIKOT  Der Name auf dem Trikot (Figur-Feld tr und ts) läuft bei jeder Änderung durch dieselbe Liste, auf allen Wegen. Passt er nicht, wird nur er geleert. Schon gespeicherte Trikots bleiben, bis sie geändert werden.
