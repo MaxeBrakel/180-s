@@ -91,6 +91,8 @@ for(const[w,h,pad,K]of[[320,568,false,[5,8]],[320,568,true,[4,8]],[360,640,true,
 console.log('Namen am PC und auf dem Tablet quer');
 for(const[w,h]of[[1440,900],[1280,720],[1920,1080],[1180,820]]){const p=await neu(w,h);for(const ps of[['Kim','Maximilian Lautenschläger'],['Maximilian Lautenschläger','Kim'],['Kim','Alexandra Berg']])for(const cur of[0,1]){
   await p.evaluate(([ps,cur])=>{startGame('x01',{start:501,out:2,legs:3},ps.map(g));if(cur)zug([[20,1],[20,1],[20,1]])},[ps,cur]);await p.waitForTimeout(700);
+  // Die Karte des Werfers wird mit einer Bewegung breiter, erst danach steht der Name fest. Auf einem langsamen Rechner dauert das länger
+  await p.waitForFunction(()=>!$('scores').getAnimations().length);await p.waitForTimeout(150);
   const m=await p.evaluate(()=>[...document.querySelectorAll('#scores .ps')].map(e=>{const q=s=>e.querySelector(s).getBoundingClientRect(),R=document.createRange();R.selectNodeContents(e.querySelector('.who b'));const t=R.getBoundingClientRect(),l=q('.lg');return{mitte:Math.round((t.top+t.bottom)/2),px:parseFloat(getComputedStyle(e.querySelector('.who b')).fontSize),luft:Math.round(l.left-t.right),name:e.querySelector('.who b').textContent}}));
   ok(Math.abs(m[0].mitte-m[1].mitte)<=3&&Math.min(m[0].px,m[1].px)>=.6*Math.max(m[0].px,m[1].px)&&m.every(x=>x.luft>=4),`${w}x${h} ${ps.join(' gegen ')}, Spieler ${cur+1} wirft: gleiche Höhe, ähnlich groß, frei von „Legs“`,m);if(ps[1][0]==='M')await shot(p,`namen-${w}-${cur}`)}await zu(p)}
 

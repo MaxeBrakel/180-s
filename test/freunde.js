@@ -2,11 +2,11 @@
 // Ob der echte Server dichthält, prüft supabase/freunde_test.sql. Aufruf: node test/freunde.js http://localhost:8099/
 const{chromium}=require('playwright');const U=process.argv[2]||'http://localhost:8099/',O=process.argv[3];let g=0,f=0;const ok=(c,t,x)=>{c?g++:f++;console.log((c?'  ok   ':'  FEHLER ')+t+(c||x===undefined?'':' '+JSON.stringify(x)))};
 const L='aaaaaaaa-0000-4000-8000-000000000001',T='bbbbbbbb-0000-4000-8000-000000000002',N={[L]:'Lena',[T]:'Tom'};
-const S={netz:true,da:true,fr:[],anf:[],block:[],links:{},spiele:[],rufe:[],nr:0,bil:[2,1],kaputt:false};
+const S={netz:true,da:true,fr:[],anf:[],block:[],links:{},spiele:[],rufe:[],nr:0,bil:[2,1],kaputt:false,neu:false,zeig:{},du:null,prof:null};
 const W=(x,avg,h,s,w)=>({x,p:avg*30*x,d:90*x,da:x*4,dh:x,v:x>9?3:0,h,s,g:w}),nul=W(0,0,0,0,0);
 const kopf=u=>({name:u===T&&S.werte?.name||N[u],av:{skin:1,hair:'kurz',hc:u===L?2:0,beard:'ohne',eyes:'ohne'},eq:{shirt:'sh_black'}}),werte=u=>S.werte?{m:S.werte[u],t:S.werte[u]}:u===L?{m:W(64,48.6,116,52,29),t:W(3,51.2,96,12,8)}:{m:W(88,54.1,121,70,41),t:W(2,60,40,2,1)};
 const F={
-  freunde_liste:u=>S.kaputt?{ich:null,freunde:[{id:'<b>',name:'<img src=x onerror=alert(1)>',av:{skin:'x"'},eq:{shirt:'gibtsnicht'},m:{p:'NaN',d:-4},t:7,bil:'x'},null],ein:7,aus:{},block:null}:{ich:werte(u),freunde:S.fr.filter(r=>r.p.includes(u)).map(r=>{const o=r.p.find(x=>x!==u);return{id:r.id,...kopf(o),...werte(o),bil:u===L?S.bil:[S.bil[1],S.bil[0]]}}),
+  freunde_liste:u=>S.kaputt?{ich:null,freunde:[{id:'<b>',name:'<img src=x onerror=alert(1)>',av:{skin:'x"'},eq:{shirt:'gibtsnicht'},m:{p:'NaN',d:-4},t:7,bil:'x'},null],ein:7,aus:{},block:null}:{ich:werte(u),freunde:S.fr.filter(r=>r.p.includes(u)).map(r=>{const o=r.p.find(x=>x!==u);return{id:r.id,...kopf(o),...werte(o),bil:u===L?S.bil:[S.bil[1],S.bil[0]],...(S.neu?{zeigt:S.zeig[o]===true,du:S.du&&(u===L?S.du:{...S.du,ich:S.du.er,er:S.du.ich})}:{})}}),...(S.neu?{zeig:S.zeig[u]??null}:{}),
     ein:S.anf.filter(a=>a.an===u&&!a.nein).map(a=>({id:a.id,...kopf(a.von)})),aus:S.anf.filter(a=>a.von===u).map(a=>({id:a.id,name:a.name})),block:S.block.filter(b=>b.von===u).map(b=>({id:b.id,name:N[b.wen]}))},
   freund_frage:(u,a)=>{if(a.p_name==='voll')return{error:'Für heute sind es genug Anfragen. Morgen geht es weiter.'};const an=Object.keys(N).find(k=>N[k].toLowerCase()===a.p_name.toLowerCase());S.anf.push({id:'q'+ ++S.nr,von:u,an,name:a.p_name,nein:S.block.some(b=>b.von===an&&b.wen===u)});return{ok:true}},
   freund_antwort:(u,a)=>{const q=S.anf.find(x=>x.id===a.p_id&&x.an===u);if(!q)return{error:'Die Anfrage gibt es nicht mehr.'};if(a.p_art==='ja'){S.anf=S.anf.filter(x=>x!==q);S.fr.push({id:'f'+ ++S.nr,p:[u,q.von]})}else q.nein=true;if(a.p_art==='block')S.block.push({id:'b'+ ++S.nr,von:u,wen:q.von});return{ok:true}},
@@ -14,6 +14,7 @@ const F={
   freund_ende:(u,a)=>{const r=S.fr.find(x=>x.id===a.p_id);if(!r)return a.p_block?{error:'Die Freundschaft ist schon beendet. Blockiert ist niemand.'}:{ok:true};S.fr=S.fr.filter(x=>x!==r);if(a.p_block)S.block.push({id:'b'+ ++S.nr,von:u,wen:r.p.find(x=>x!==u)});return{ok:true}},
   freund_link:u=>{const c=(++S.nr+'').padStart(64,'a');S.links[c]=u;return{code:c}},freund_link_zeig:(u,a)=>S.links[a.p_code]?kopf(S.links[a.p_code]):{error:'Der Link gilt nicht mehr. Lass dir einen neuen schicken.'},
   freund_link_ja:(u,a)=>{const v=S.links[a.p_code];if(!v)return{error:'Der Link gilt nicht mehr. Lass dir einen neuen schicken.'};delete S.links[a.p_code];S.fr.push({id:'f'+ ++S.nr,p:[u,v]});return{ok:true}},
+  freund_zeigen:(u,a)=>{S.zeig[u]=a.p_an;return{ok:true}},freund_profil:(u,a)=>{const r=S.fr.find(z=>z.id===a.p_id&&z.p.includes(u));if(!r)return{error:'Die Freundschaft gibt es nicht mehr.'};return S.zeig[r.p.find(z=>z!==u)]===true?S.prof:{zu:true}},
   get_me:u=>({id:u,username:N[u],...{avatar:kopf(u).av},xp:500,coins:300,ledger:[],has_pin:true}),submit_match:(u,a)=>{S.spiele.push(a.p);return{match:'m',players:[]}},claim_bonus:()=>({error:'erst spielen'})};
 const srv=(u,n,a)=>{S.rufe.push(n);if(!S.netz)return{data:null,error:{message:'TypeError: Load failed'},status:0};if(!S.da&&/^freund/.test(n))return{data:null,error:{code:'PGRST202',message:'Could not find the function'},status:404};return{data:F[n]?F[n](u,a||{}):null,error:null,status:200}};
 const STUB=`(()=>{const q=()=>{const o=new Proxy(function(){},{get:(_,k)=>k==='then'?(a,b)=>Promise.resolve({data:[],error:null}).then(a,b):()=>o});return o};
@@ -21,7 +22,7 @@ window.supabase={createClient:()=>({auth:{getSession:async()=>{const u=await win
 (async()=>{const b=await chromium.launch(),err=[];
 const start=async(u,o={})=>{const w={u},c=await b.newContext({viewport:o.vp||{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});await c.route(/supabase\.co\//,r=>r.abort());await c.route(/vendor\/supabase\.js/,r=>r.fulfill({contentType:'text/javascript',body:STUB}));await c.route(/three\.min\.js/,r=>r.abort());
   await c.addInitScript(()=>{localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,shop:1,train:1,pad:1,prof:1}));localStorage.setItem('180.settings',JSON.stringify({voice:false,sfx:false,mini:false,cheer:false,intro:false}))});
-  await c.exposeFunction('__srv',async(n,a)=>srv(w.u,n,a));await c.exposeFunction('__wer',async()=>w.u);const p=await c.newPage();p.wer=w;p.on('pageerror',e=>err.push(e.message));await p.goto(U+(o.q||''));await p.waitForFunction(()=>window.CL?.ready&&!CL.busy,null,{timeout:20000});await p.waitForTimeout(500);return p};
+  await c.exposeFunction('__srv',async(n,a)=>srv(w.u,n,a));await c.exposeFunction('__wer',async()=>w.u);const p=await c.newPage();p.wer=w;p.on('pageerror',e=>err.push(e.message));await p.goto(U+(o.q||''),{timeout:90000});await p.waitForFunction(()=>window.CL?.ready&&!CL.busy,null,{timeout:20000});await p.waitForTimeout(500);return p};
 const txt=p=>p.evaluate(()=>$('app').innerText.replace(/\s+/g,' ')),mod=p=>p.evaluate(()=>$('modal').hidden?'':$('modal').innerText.replace(/\s+/g,' ')),neu=p=>p.evaluate(()=>Freunde.holen(true)),bild=async(p,n)=>{if(O){await p.waitForTimeout(900);await p.screenshot({path:`${O}/${n}.png`})}};
 const tipp=async(p,s)=>{await p.locator(s).first().click();await p.waitForTimeout(250)},auf=p=>p.evaluate(()=>{closeModal();go('home')}).then(()=>tipp(p,'#nav [data-v=freunde]')),toasts=p=>p.evaluate(()=>$('toast')?.innerText||'');
 
@@ -135,4 +136,61 @@ S.kaputt=true;await neu(l);await l.evaluate(()=>ACT.frAuf());ok(await l.locator(
 {const n=S.rufe.filter(r=>r==='freunde_liste').length;await l.evaluate(()=>{startGame('scoring',{},[{kind:'p',pid:me().id,name:me().name}]);return Freunde.holen(true)});ok(S.rufe.filter(r=>r==='freunde_liste').length===n,'während eines Spiels wird nichts geholt');await l.evaluate(()=>{G=null;go('home')})}
 await l.evaluate(T=>{CL.user={id:T};CL.me={id:T,username:'Tom'};go('freunde')},T);ok(!/54,1|48,6/.test(await txt(l)),'nach einem Kontowechsel ist vom alten nichts zu sehen',await txt(l));
 await l.evaluate(()=>{CL.user=null;CL.me=null;localStorage.removeItem('180.auth');go('freunde')});ok(/Melde dich an/i.test(await txt(l))&&await l.locator('.fr-leer [data-act=cloud]').count()===1,'abgemeldet: freundlicher Satz und Knopf');await bild(l,'abgemeldet');
+
+console.log('Profil und Duelle');
+{S.neu=true;S.fr=[];S.anf=[{id:'n1',von:L,an:T,name:'Tom'}];S.block=[];S.bil=[7,4];S.zeig={};S.werte=null;S.du=null;S.netz=true;S.kaputt=false;S.da=true;
+ const d=(x,p,d,da,dh,v,h,l)=>({x,p,d,da,dh,v,h,l}),t=await start(T),l=await start(L);
+ await auf(t);ok(!/Level/.test(await txt(t))&&!await t.locator('.fp-frage').count(),'vor dem ersten Freund: keine Frage, und beim Annehmen steht nichts von Level',await txt(t));
+ await tipp(t,'[data-act=frJa]');await t.waitForTimeout(300);ok(!(T in S.zeig)&&!S.rufe.includes('freund_zeigen'),'Annehmen schaltet nichts mit ein');
+ ok(await t.locator('.fp-frage').count()===1&&await t.locator('.fp-an').count()===0,'mit dem ersten Freund kommt die Frage');await bild(t,'pf-frage');await neu(l);await auf(l);ok(await l.locator('.fp-frage').count()===1&&!(L in S.zeig),'auch wer gefragt hat, wird erst gefragt');
+ await t.evaluate(()=>ACT.frNeu());ok(!/auch Level/.test(await mod(t)),'beim Hinzufügen stimmt niemand nebenbei zu');await t.evaluate(()=>closeModal());
+ const oeffne=async p=>{await neu(p);await auf(p);await tipp(p,'.fr-rang .fr-fig');await p.waitForTimeout(350)};
+ S.prof={level:12,eq:{cel:'cel_fist'},ach:['first'],own:[]};await oeffne(l);let x=await txt(l);const nie=x;
+ ok(/Tom zeigt noch nicht mehr/.test(x)&&/sobald Tom das einschaltet/.test(x)&&!/Level 12/.test(x)&&!S.rufe.includes('freund_profil'),'ohne Ja: neutral, die App fragt gar nicht erst',x);await bild(l,'pf-zu');
+ await tipp(t,'[data-act=frZeigen][data-v="0"]');await oeffne(l);ok(await txt(l)===nie&&S.zeig[T]===false,'abgelehnt sieht genauso aus wie nie gefragt',await txt(l));
+ ok(!await t.locator('.fp-frage').count()&&/bleiben für dich/.test(await toasts(t))&&/sehen sie nicht Aus/.test(await txt(t)),'danach steht ein Schalter da, die Frage kommt nicht wieder',await txt(t));
+ await tipp(t,'.fp-an');ok(S.zeig[T]===true&&await t.locator('.fp-an[aria-checked=true]').count()===1,'später eingeschaltet');
+ const I=await l.evaluate(()=>{const f=ITEMS.filter(i=>i.p>0&&i.t!=='title'&&!me().own.includes(i.id));return{auf:f.filter(i=>collOpen(i.c)).map(i=>i.id),zu:f.filter(i=>!collOpen(i.c)).map(i=>i.id),ach:ACH.map(a=>a.id),schwer:[...ACH].sort((a,b)=>b.c-a.c).map(a=>a.n)}});
+ const meins=I.auf[0];await l.evaluate(i=>{me().own.push(i)},meins);
+ S.prof={level:12,eq:{cel:'cel_fist',board:'gibtsnicht'},ach:[...I.ach,'<img>'],own:[meins,...I.auf.slice(1,8),...I.zu.slice(0,1),'<b>x</b>']};await oeffne(l);x=await txt(l);
+ ok(/Level 12/.test(x)&&/Du führst 7 zu 4/.test(x)&&/Tom zeigt Freunden Level, Erfolge und Skins/.test(x)&&!/<img>|<b>x/.test(x),'nach dem Ja: Level, Erfolge, Skins',x);await bild(l,'pf-voll');
+ const E=await l.evaluate(()=>[...document.querySelectorAll('.fp-e b')].map(b=>b.textContent));ok(E.length===4&&E.join()===I.schwer.slice(0,4).join(),'die schwersten Erfolge zuerst',E);
+ await tipp(l,'[data-act=frAlleE]');ok(await l.locator('.fp-e>div').count()===I.ach.length,'alle Erfolge auf Wunsch');
+ if(await l.locator('[data-act=frAlleS]').count())await tipp(l,'[data-act=frAlleS]');
+ ok(/Hast du auch/.test(await l.locator('.fp-s').innerText())&&/Im Shop/.test(await l.locator('.fp-s').innerText())&&(!I.zu.length||/Gerade nicht im Shop/.test(await l.locator('.fp-s').innerText())),'Skins: eigene, im Shop, gerade nicht im Shop');
+ await tipp(l,'.fp-s button.fp-t');ok(!!await mod(l),'ein Skin aus dem Shop öffnet ihn dort');await l.evaluate(()=>closeModal());
+ ok(await l.locator('.fp-s button.fp-t').evaluateAll(a=>a.length>0)&&!/Münzen/.test(await l.locator('.fp').innerText()),'von Toms Münzen steht nichts da');
+ await tipp(l,'.fr-zur');ok(await l.evaluate(()=>view)==='freunde','zurück zur Rangliste, wenn man von dort kam');
+ S.zeig[T]=false;await oeffne(l);ok(await txt(l)===nie,'abgeschaltet: beim nächsten Blick ist alles wieder zu',await txt(l));S.zeig[T]=true;
+
+ // Der Freund ändert etwas, während die eigene Liste noch alt ist
+ const zahl=()=>S.rufe.filter(r=>r==='freund_profil').length,alteListe=async p=>{await neu(p);await auf(p)};
+ await alteListe(l);S.zeig[T]=false;{const n=zahl();await tipp(l,'.fr-rang .fr-fig');await l.waitForTimeout(2000);ok(zahl()-n===1&&await txt(l)===nie,'gerade abgeschaltet, Liste noch alt: eine Frage an den Server, dann ist alles zu',zahl()-n)}S.zeig[T]=true;
+ for(const[art,tut,auch]of[['beendet',()=>{const r=S.fr;S.fr=[];return()=>{S.fr=r}},'Wer ist besser'],['Störung am Server',()=>{const r=F.freund_profil;F.freund_profil=()=>({error:'Das geht gerade nicht.'});return()=>{F.freund_profil=r}},'Gerade nicht erreichbar']]){
+  await oeffne(l);ok(/Level 12/.test(await txt(l)),art+': vorher war das Profil offen');await tipp(l,'.fr-zur');const n=zahl(),zurueck=tut();await l.evaluate(()=>document.querySelector('.fr-rang .fr-fig').click());await l.waitForTimeout(2000);const y=await txt(l);
+  ok(!/Level 12|geschafft/.test(y)&&new RegExp(auch,'i').test(y)&&zahl()-n===1,art+': vom alten Profil bleibt nichts stehen',[zahl()-n,y]);zurueck()}
+ await oeffne(l);await tipp(l,'.fr-zur');S.netz=false;await l.evaluate(()=>document.querySelector('.fr-rang .fr-fig').click());await l.waitForTimeout(1200);ok(/Level 12/.test(await txt(l)),'nur das Netz ist weg: der letzte Stand bleibt');S.netz=true;
+
+ await neu(l);await auf(l);await tipp(l,'[data-act=frWer]');x=await txt(l);ok(await l.locator('[data-act=frVs][aria-pressed=true]').getAttribute('data-v')==='m','ohne gemeinsame Werte beginnt der Vergleich mit Gesamt');
+ await tipp(l,'[data-act=frVs][data-v=d]');ok(/Spielt eine Runde/.test(await txt(l))&&/Online herausfordern/i.test(await txt(l)),'Duelle leer: ein freundlicher Satz und der Knopf');
+ S.du={n:11,c:2,ich:d(9,15000,900,42,11,2,96,18),er:d(9,16000,900,30,12,0,0,14)};await neu(l);await auf(l);await tipp(l,'[data-act=frWer]');x=await txt(l);
+ ok(/50,0 Schnitt 53,3/.test(x)&&/11 von 42 12 von 30/.test(x)&&/18 Legs 14/.test(x)&&/7 Siege 4/.test(x)&&/Aus 11 Spielen gegeneinander/.test(x)&&/Davon 2 Cricket/.test(x)&&/2 180er 0/.test(x),'Duelle ist die erste Ansicht, mit Anzahl und Cricket',x);await bild(l,'pf-duelle');
+ S.du={n:1,c:0,ich:d(1,301,18,0,0,0,0,null),er:d(1,200,18,0,0,0,0,null)};await neu(l);x=await txt(l);ok(!/Legs/.test(x)&&/Aus 1 Spiel gegeneinander/.test(x)&&!/ab fünf X01/.test(x),'ein altes Spiel: Schnitt ja, Legs ohne Zahlen gar nicht',x);
+ S.du={n:2,c:2,ich:d(0,0,0,0,0,0,0,4),er:d(0,0,0,0,0,0,0,2)};await neu(l);x=await txt(l);ok(!/Doppelquote \d|180er/.test(x)&&/4 Legs 2/.test(x)&&/Alles Cricket, darum ohne Schnitt/.test(x),'nur Cricket: Legs und Siege',x);
+ ok(await l.evaluate(()=>document.querySelectorAll('.fr-vs .fr-duell i>img,.fr-vs .fr-duell i>svg').length)===2,'genau zwei Figuren in der Karte');
+ await tipp(l,'.fr-prof');await l.waitForTimeout(500);ok(await l.evaluate(()=>view)==='freundprofil','Tipp auf Toms Figur im Vergleich öffnet sein Profil');await tipp(l,'.fr-zur');ok(await l.evaluate(()=>view)==='freund'&&await l.locator('.fr-vs').count()===1,'und zurück führt zum Vergleich');
+
+ S.netz=false;await l.evaluate(()=>{ACT.frAuf()});await l.waitForTimeout(200);await l.evaluate(()=>document.querySelector('.fr-rang .fr-fig')?.click());await l.waitForTimeout(400);ok(!!await txt(l),'ohne Netz bleibt das Profil ruhig');S.netz=true;
+
+ console.log('Profil und Duelle auf jeder Größe');
+ const lang='Wolfgang87654321',leer=d(0,0,0,0,0,0,0,null),voll=d(99,500000,30000,1240,387,103,170,297);
+ for(const[w,h]of[[320,568],[375,667],[390,664],[430,932],[667,375],[820,1180],[1180,820]]){await l.setViewportSize({width:w,height:h});
+  for(const[art,prof,du,bil,W_]of[['leer',{level:1,eq:{},ach:[],own:[]},null,[0,0],W(0,0,0,0,0)],['einseitig',{level:3,eq:{},ach:['first'],own:[]},{n:1,c:0,ich:d(1,301,18,3,1,1,96,3),er:leer},[1,0],W(2,40,0,2,1)],['voll',{level:105,eq:{},ach:I.ach,own:[...I.auf,...I.zu]},{n:208,c:20,ich:voll,er:voll},[100,108],W(140,88.8,170,208,108)]]){
+   S.werte={[L]:W_,[T]:W_,name:lang};S.prof=prof;S.du=du;S.bil=bil;await neu(l);await l.evaluate(()=>{me().coins=98765;ACT.frAuf()});await l.evaluate(()=>document.querySelector('.fr-rang [data-act=frWer]').click());
+   if(await l.locator('[data-act=frVs][data-v=d][aria-pressed=false]').count())await l.evaluate(()=>document.querySelector('[data-act=frVs][data-v=d]').click());
+   const mess=(k)=>l.evaluate(k=>{const q=e=>e.getBoundingClientRect(),K=q(document.querySelector(k));return{breit:document.documentElement.scrollWidth-innerWidth,raus:[...document.querySelectorAll(k+' *')].filter(e=>!e.closest('svg')&&!e.closest('.fp-held>i')&&q(e).width&&(q(e).right>K.right+1||q(e).left<K.left-1)).map(e=>e.className||e.tagName).slice(0,4),zeit:[...document.querySelectorAll('.fr-zeit button')].filter(b=>b.scrollWidth>b.clientWidth+1||q(b).height>60).length,klein:[...document.querySelectorAll(k+' *')].filter(e=>e.childNodes.length&&[...e.childNodes].some(n=>n.nodeType===3&&n.data.trim())&&parseFloat(getComputedStyle(e).fontSize)<14&&!e.closest('svg')).length,abge:[...document.querySelectorAll('.fp-w b,.fp-lv,.fr-z b')].filter(e=>e.scrollWidth>e.clientWidth+1).length}},k);
+   let r=await mess('.fr-vs');ok(r.breit<=0&&!r.raus.length&&!r.zeit&&!r.klein&&!r.abge,`${w}x${h} ${art}: Duelle passt`,r);if([320,390,1180].includes(w))await bild(l,`du-${w}-${art}`);
+   await l.evaluate(()=>{ACT.frAuf();document.querySelector('.fr-rang .fr-fig').click()});await l.waitForFunction(v=>document.querySelector('.fp-lv')?.textContent==='Level '+v,prof.level,{timeout:4000}).catch(()=>{});ok(await l.evaluate(()=>document.querySelector('.fp-lv')?.textContent)==='Level '+prof.level,`${w}x${h} ${art}: frische Antwort`);await l.evaluate(()=>{const b=document.querySelector('[data-act=frAlleS]');b?.click()});await l.waitForTimeout(100);
+   r=await mess('.fp');ok(r.breit<=0&&!r.raus.length&&!r.klein&&!r.abge,`${w}x${h} ${art}: Profil passt`,r);if([320,390,1180].includes(w))await bild(l,`pr-${w}-${art}`)}}
+ S.werte=null;S.neu=false;await l.context().close();await t.context().close()}
 ok(!err.length,'keine Fehler auf der Seite',err);await b.close();console.log(`${g} gut, ${f} schlecht`);process.exit(f?1:0)})();

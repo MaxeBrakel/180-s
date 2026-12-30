@@ -285,6 +285,27 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
   ok(await until(m,()=>!!document.querySelector('#prallFrage'),5000),'Frage erscheint auf dem Spielhandy');ok(await m.evaluate(v=>G.turn.length===v,vor),'nichts eingetragen');
   await m.waitForTimeout(450);await m.click('[data-act=prallJa]');ok(await m.evaluate(v=>G.turn.length===v+1&&G.turn[v].m===0,vor),'Ja: ein Pfeil zählt 0');
 
+  console.log('8d) Zwei Kamera-Tabs eingerichtet, mitten in der Aufnahme gewechselt: kein Pfeil doppelt');
+  await show([]);await m.evaluate(()=>{document.querySelector('#prallFrage')?.remove();startGame('x01',{start:501,out:1,legs:1},[{kind:'p',pid:me().id,name:me().name}])});ok(await ready(),'erster Tab zählt');
+  const c2=await c.context().newPage();c2.on('pageerror',e=>errs.push('Kamera 2: '+e.message));await c2.goto(c.url());await c2.waitForFunction(()=>window.CamLink);
+  const zeig2=async d=>{board=d;for(const p of[c,c2])await p.evaluate(k=>__cam.show(k),scene(board))},wechsel=async p=>{await p.evaluate(()=>dispatchEvent(new Event('pointerdown')));return until(p,()=>CamLink.devState.main&&Cam.on&&!!CamLink.devState.w&&!CamLink.devState.lage,9000)};
+  const zahl=()=>m.evaluate(()=>G.turn.length),steht=async(n,t,ms=3500)=>{await sleep(ms);const z=await zahl();ok(z===n,t+' ('+z+')')},kommt=async(n,t)=>{const da=await until(m,`G.turn.length>=${n}`,9000);await sleep(1200);const z=await zahl();ok(da&&z===n,t+' ('+z+')')};
+  await zeig2([]);ok(await until(c2,()=>CamLink.devState.main,9000)&&await until(c,()=>!Cam.stream&&CamLink.devState.lage==='tab',5000),'zweiter Tab führt, der erste gibt die Kamera frei');
+  await c2.evaluate(()=>ACT.clDStart());await until(c2,()=>view==='camera'&&!!Cam.stream,6000);await sleep(1500);await c2.evaluate(t=>{Cam.pts=t;drawCam();ACT.camOk()},truth);ok(await until(c2,()=>CamLink.devState.wst==='ready',9000),'und ist eingerichtet');
+  ok(await wechsel(c)&&await ready(),'zurück: Der erste startet die Kamera von selbst und zählt');
+  await zeig2([at(20,3)]);await kommt(1,'erster Pfeil zählt');
+  ok(await wechsel(c2),'hin');await steht(1,'der zweite Tab zählt den steckenden Pfeil nicht noch einmal');ok(await c2.evaluate(()=>CamLink.devState.wst==='voll'),'er wartet, bis die Scheibe leer ist');
+  ok(await wechsel(c),'her');await sleep(1500);await zeig2([at(20,3),at(19,3)]);await kommt(2,'der erste kennt den Pfeil noch, der nächste zählt sofort');
+  ok(await wechsel(c2),'wieder hin');await zeig2([]);ok(await until(c2,()=>CamLink.devState.wst==='ready',9000),'leer: der zweite ist bereit');await zeig2([at(18,3)]);await kommt(3,'und zählt den dritten');
+  await m.evaluate(()=>{if(G.turn.length)undo()});await steht(2,'einer zurückgenommen',800);
+  ok(await wechsel(c),'wieder her');await steht(2,'andere Pfeile als der erste kennt: nichts doppelt');
+  await zeig2([]);await sleep(1500);await m.evaluate(()=>next());ok(await ready(),'leer: es geht normal weiter');await zeig2([at(20,1)]);await kommt(1,'der nächste Pfeil zählt');
+  // Das Spielgerät schweigt länger als das Warten: Der alte Stand sagt dann nichts, der Pfeil des anderen Tabs darf nicht noch einmal zählen
+  ok(await wechsel(c2),'hin');await zeig2([]);await until(c2,()=>CamLink.devState.wst==='ready',9000);await zeig2([at(5,1)]);await kommt(2,'der zweite zählt weiter');
+  await m.evaluate(()=>{const l=CamLink.main.link;l.__s=l.send;l.send=()=>{}});await c.evaluate(()=>dispatchEvent(new Event('pointerdown')));ok(await until(c,()=>Cam.on&&!!CamLink.devState.w,20000),'Spielgerät schweigt: Der erste startet nach einer Weile trotzdem');
+  await m.evaluate(()=>{const l=CamLink.main.link;l.send=l.__s});await until(c,()=>CamLink.devState.main,9000);await steht(2,'es meldet sich wieder: nichts doppelt',5000);
+  await c2.close();await show([]);await sleep(1500);await m.evaluate(()=>next());ok(await ready(),'leer: es geht normal weiter');await show([at(20,1)]);await kommt(1,'der nächste Pfeil zählt');
+
   console.log('9) Trennen');
   await m.evaluate(()=>{ACT.clPair();ACT.clEnd()});
   ok(await until(c,()=>CamLink.devState.lage==='getrennt'&&!Cam.stream&&/Kopplung ist beendet/i.test(document.body.innerText),6000),'Kamera-Handy erfährt das Ende der Kopplung');
