@@ -361,7 +361,7 @@ function diskPut(key,url){if(!idb)return;try{disk.set(key,url);const st=idb.tran
 let zeit=0,zeitT=0,nachT=0;
 const satt=()=>{if(!zeitT)zeitT=setTimeout(()=>{zeitT=0;zeit=0},0);return zeit>25};
 function nachher(){if(!nachT)nachT=setTimeout(()=>requestAnimationFrame(()=>{nachT=0;swapPend()}),20)}
-const schluessel=(av,eq,mode,pose)=>(window.FIGUR==='rund'?'rund ':'')+JSON.stringify([av?.ju||av?.ts?Trikot.ohne(av,['ts','ju']):av,eq,mode,pose]);
+const schluessel=(av,eq,mode,pose)=>(window.FIGUR==='rund'?'rund ':'')+JSON.stringify([av?.ju||av?.ts||av?.ab===0?Trikot.ohne(av,['ts','ju','ab']):av,eq,mode,pose]);
 const merken=(key,url,fest)=>{cache.set(key,url);if(fest)diskPut(key,url);if(cache.size>300)cache.delete(cache.keys().next().value)};
 // Eine Figur auf die gemeinsame Leinwand zeichnen. null: Teile fehlen noch
 function malen(av,eq,mode='bust',pose='idle',gr=0){
@@ -395,7 +395,7 @@ function weiter(){if(!hf)return;if(hf.warte){hf.warte=false;clearTimeout(dranT)}
   let w=null,rest=null;for(const im of bilder()){const a=auftr.get(pendImg.get(+im.dataset.a3p)?.key);if(!a)continue;const y=im.getBoundingClientRect();if(y.width&&y.top>-200&&y.top<innerHeight+100){w=a;break}rest=rest||a}
   w=w||rest;if(!w){const j=performance.now();for(const a of auftr.values()){if(a.fertig||j-a.t<1500){w=a;break}auftr.delete(a.key)}}if(!w)return;
   auftr.delete(w.key);dran=w;dranT=setTimeout(()=>ohneHelfer('hängt'),60000);
-  let av=w.av||{};if(window.avNorm)av=avNorm(av);av=Trikot.ohne(av,['ts','ju']);
+  let av=w.av||{};if(window.avNorm)av=avNorm(av);av=Trikot.ohne(av,['ts','ju','ab']);
   try{hf.postMessage({key:w.key,av,eq:w.eq,mode:w.mode,pose:w.pose,gr:w.gr,d:Object.values(w.eq||{}).map(itemOf).filter(Boolean)})}catch{dran=null;clearTimeout(dranT);if(w.fertig)w.fertig(null);else{selbst.add(w.key);nachher()}weiter()}}
 // Große Figur: Kopf für den Spielbericht (js/bericht.js), mit mode und pose auch ganze Figuren in einer Haltung. Nur über den Helfer, nie in der App selbst, damit nichts stockt. null: geht hier nicht
 function gross(av,eq,gr=640,mode='bust',pose='idle'){return new Promise(ja=>{const key=schluessel(av,eq,mode,pose)+' '+gr;if(cache.has(key))return ja(cache.get(key));if(!helfer(key))return ja(null);
@@ -426,7 +426,9 @@ function mount(canvas,o){
   const r=liveR(canvas,w,h,o.buehne),s=scene(),lahm=ohneKarte(r);if(lahm)r.setPixelRatio(1);canvas=r.domElement;s.environment=envFor(r);const cam=new T.PerspectiveCamera(26,w/h,.1,100);let rig=build(o.av,o.eq);s.add(rig.root);frame(cam,o.mode||'full',w/h,rig);
   // Szene mit Zahl (js/zahlen.js): füllt den Bildschirm, daher etwas gröber gerechnet. Die Uhr läuft erst nach dem ersten fertigen Bild
   // o.buehne: Farbe der Bühne. Boden, Lichter und Kamerafahrt kommen aus js/jubel.js, o.eng nutzt die ganze Fläche (Vorschau)
-  const sz=o.szene&&rig.rund&&window.ZAHLEN?ZAHLEN.start(rig,s,cam,o.szene):null,bu=o.buehne&&rig.rund&&A3D_H.buehne?A3D_H.buehne(s,o.buehne):null;const grob=sz||bu&&!o.eng;if(grob)r.setPixelRatio(lahm?1:Math.min(1.5,devicePixelRatio||1));
+  // o.andere: weitere Figuren in derselben Szene (js/abflug-szenen.js)
+  const andere=rig.rund&&o.szene?(o.andere||[]).map(l=>build(l.av,l.eq)):[];for(const q of andere)s.add(q.root);
+  const sz=o.szene&&rig.rund&&window.ZAHLEN?ZAHLEN.start(rig,s,cam,andere.length?{...o.szene,andere}:o.szene):null,bu=o.buehne&&rig.rund&&A3D_H.buehne?A3D_H.buehne(s,o.buehne):null;const grob=sz||bu&&!o.eng;if(grob)r.setPixelRatio(lahm?1:Math.min(1.5,devicePixelRatio||1));
   const st={rig,anim:o.anim||'idle',rot:o.rot||0,drag:null,t0:performance.now(),on:true,o,tempo:o.tempo||1,ab:o.ab||0,schwung:0};
   const zeit_=()=>st.ab+(st.los?(performance.now()-st.t0)/1000*st.tempo:0);
   const stelle=(W,H,t)=>{if(bu)A3D_H.kamera(cam,st.anim,t,W,H,{eng:o.eng,ruhig:o.ruhig,k:st.drag||st.gedreht?.4:1});else if(st.nah&&rig.rund)blick(cam,W/H);else frame(cam,o.mode||'full',W/H,st.rig)};
@@ -439,13 +441,13 @@ function mount(canvas,o){
     st.last=now;
     const t=zeit_();
     if(sz){const W=canvas.clientWidth,H=canvas.clientHeight,z=st.los?t:0;if(z>sz.T){o.szene.ende_?.();stop();return}if(W&&H&&(W!==st.w||H!==st.h)){st.w=W;st.h=H;r.setSize(W,H,false)}
-      reset(st.rig);sz.vor(z);life(st.rig,z,'');st.rig.sync();sz.nach(z);sz.bild(st.w||w,st.h||h,z);r.render(s,cam);if(!st.los){st.los=1;st.t0=performance.now()}if(!o.szene.ruhig)requestAnimationFrame(loop);return}
+      reset(st.rig);for(const q of andere)reset(q);sz.vor(z);life(st.rig,z,'');st.rig.sync();andere.forEach((q,i)=>{if(!q.root.visible)return;life(q,z+1.9*(i+1),'');q.sync()});if(bu&&o.takt)bu.takt(z);sz.nach(z);sz.bild(st.w||w,st.h||h,z);r.render(s,cam);if(!st.los){st.los=1;st.t0=performance.now()}if(!o.szene.ruhig)requestAnimationFrame(loop);return}
     if(bu)bu.takt(t);if(!st.drag&&Math.abs(st.schwung)>.0005){st.rot+=st.schwung;st.schwung*=.90}
     reset(st.rig);if(o.ruhig&&bu)A3D_H.werk.ruheStand(st.rig);else(POSE[st.anim]||POSE.idle)(st.rig,t);life(st.rig,t,st.anim);st.rig.sync&&st.rig.sync();st.rig.root.rotation.y+=st.rot;
     const W=canvas.clientWidth,H=canvas.clientHeight;if(W&&H&&(W!==st.w||H!==st.h)){st.w=W;st.h=H;r.setSize(W,H,false);if(!bu&&!st.nah)frame(cam,o.mode||'full',W/H,st.rig)}
     if(bu||st.nah)stelle(st.w||w,st.h||h,t);o.vorBild?.(st);r.render(s,cam);if(!st.los){st.los=1;st.t0=performance.now()}requestAnimationFrame(loop)};
   const ev=[];
-  const stop=()=>{if(st.zu)return;st.zu=true;st.on=false;if(grob&&st.los)r.__bu=true;window.removeEventListener('a3d-ready',onReady);for(const[k,f]of ev)canvas.removeEventListener(k,f);bu?.ende();cam.clearViewOffset();if(sz)sz.ende();if(grob||lahm){r.setPixelRatio(Math.min(2,devicePixelRatio||1))}s.remove(st.rig.root);dispose(st.rig.root);live.delete(st);
+  const stop=()=>{if(st.zu)return;st.zu=true;st.on=false;if(grob&&st.los)r.__bu=true;window.removeEventListener('a3d-ready',onReady);for(const[k,f]of ev)canvas.removeEventListener(k,f);bu?.ende();cam.clearViewOffset();if(sz)sz.ende();if(grob||lahm){r.setPixelRatio(Math.min(2,devicePixelRatio||1))}s.remove(st.rig.root);dispose(st.rig.root);for(const q of andere){s.remove(q.root);dispose(q.root)}live.delete(st);
     if(!canvas.isConnected&&pool.length<2&&!r.getContext().isContextLost()){r.setSize(1,1,false);pool.push(r)}else{r.dispose();try{r.forceContextLoss()}catch{}}};
   // Was liegt unter dem Finger? Teil der Figur, beim Rumpf dazu die Richtung vom Bauch aus (x links, y hoch, z vorn)
   st.treffer=(cx,cy)=>{const b=canvas.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((cx-b.left)/b.width*2-1,1-(cy-b.top)/b.height*2),cam);const l=[];st.rig.root.traverse(m=>{if(!m.isMesh||!m.visible||m.material.transparent)return;m.geometry.boundingSphere=null;l.push(m)});

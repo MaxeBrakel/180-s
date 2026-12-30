@@ -64,6 +64,10 @@ console.log('Vergleich auf jeder Größe');
    if(h>=660)ok(r.sicht>=3,`${w}x${h} ${art}: Schnitt, Doppelquote und 180er ohne Schieben`,r);
    ok(r.balken==={leer:'leer,leer,leer,leer,leer,leer',einseitig:'links,links,zwei,links,zwei,zwei','andere Seite':'rechts,rechts,zwei,rechts,zwei,zwei',voll:'zwei,zwei,zwei,zwei,zwei,zwei',hundert:'zwei,zwei,zwei,zwei,zwei,zwei'}[art],`${w}x${h} ${art}: Balken nur für die Seite mit einem Wert`,r.balken);ok(r.strich===(['voll','hundert'].includes(art)?0:1),`${w}x${h} ${art}: zu wenig Spiele steht einmal da`,r.strich);
    if([320,393,1180].includes(w))await bild(p,`vs-${w}-${art.replace(' ','')}`)}}
+ // Nur gegen Bots gespielt: Der Schnitt steht da, die Spiele sind 0. Darum sagt die Zeile, welche Spiele sie zählt
+ {const bots={x:12,p:18000,d:1080,da:60,dh:12,v:0,h:80,s:0,g:0},viel={...voll,s:1234,g:1100};S.werte={[L]:bots,[T]:viel,name:lang};S.bil=[0,0];await p.setViewportSize({width:320,height:568});await neu(p);await p.evaluate(()=>{ACT.frAuf();document.querySelector('.fr-rang [data-act=frWer]').click();document.querySelector('[data-act=frVs][data-v=m]')?.click()});
+  const t=await txt(p),z=await p.evaluate(()=>[...document.querySelectorAll('.fr-z>span')].filter(e=>/Mitspieler/.test(e.textContent)).map(e=>{const r=document.createRange();r.selectNodeContents(e);return[r.getClientRects().length,document.documentElement.scrollWidth-innerWidth]}));
+  ok(/0 Spiele gegen Mitspieler 1234/.test(t)&&/50,0 Schnitt/.test(t)&&/Bots und Training nie/.test(t),'nur gegen Bots gespielt: die Zeile sagt, welche Spiele zählen',t);ok(z.length===1&&z[0][0]===1&&z[0][1]<=0,'320: „Spiele gegen Mitspieler“ steht in einer Zeile, auch bei vier Stellen',z);await bild(p,'mitspieler')}
  await p.setViewportSize({width:390,height:664});await p.evaluate(()=>scrollTo(0,99999));ok(await p.evaluate(()=>document.querySelector('.fr-ende').getBoundingClientRect().bottom<=$('nav').getBoundingClientRect().top),'bis ganz unten erreichbar');S.werte=null;S.bil=[2,1];await p.context().close()}
 
 console.log('Eine Zahl: Bilanz vom Server');

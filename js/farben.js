@@ -126,7 +126,7 @@ addEventListener('resize',()=>{if(LV.el)lkSetz(steiger())});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&LV.el)lkWeg()});
 
 /* ---------- Einstellungen in Klappen ---------- */
-const GR=[['Ton und Ansage',['tonTest','voice','callerPick','voicePick','volPick','sfx','tonLaut']],['Kamera',['mini','nah','onBild','ggSehenAn','camLog','testspiel','sammel']],['Im Spiel',['padtogS','wegeArt','cheer','intro','warm','clock','tipreset']],['App und Daten',['navHow','backup','restore','dienstAus','delprof']]];
+const GR=[['Ton und Ansage',['tonTest','voice','callerPick','voicePick','volPick','sfx','tonLaut']],['Kamera',['mini','nah','onBild','ggSehenAn','camLog','testspiel','sammel']],['Im Spiel',['padtogS','wegeArt','cheer','abflug','intro','warm','clock','tipreset']],['App und Daten',['navHow','backup','restore','dienstAus','delprof']]];
 // Vier Klappen, Ton und Kamera zuerst. Rechts steht, was gerade gilt. Offen bleibt offen, bis die App neu geladen wird (AUF merkt es sich)
 const GS=(t,da)=>({'Ton und Ansage':()=>SET.voice?SET.sfx?'An':'Nur Ansage':SET.sfx?'Nur Geräusche':'Aus','Kamera':()=>da('sammel')?'Spenden '+(da('sammel').querySelector(':scope>.chip').textContent==='An'?'an':'aus'):'Livebild '+(SET.mini?'an':'aus'),'Im Spiel':()=>SET.clock?`Wurfuhr ${SET.clock} s`:'Wurfuhr aus','App und Daten':()=>da('dienstAus')?'Würfe teilen an':'Sicherung'})[t]?.()||'';
 const _e=settingsModal;

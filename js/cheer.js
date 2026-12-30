@@ -106,7 +106,7 @@ const css=`
 @keyframes pRutsch{0%{transform:translate(-90vw,0)}25%,93%{transform:translate(calc(50vw - 50%),0)}100%{transform:translate(calc(50vw - 50%),90vh)}}
 #cheer.rund .dancer.d3{width:min(100vw,460px);aspect-ratio:4/5;animation-timing-function:cubic-bezier(.2,.8,.3,1)}#cheer.rund .shadow,#cheer.rund .spot{display:none}#cheer.rund .body canvas{filter:none}
 #cheer.rund .body{animation:none}#cheer.szene{pointer-events:auto;touch-action:manipulation}#cheer.szene .dim{animation:chDim2 var(--TG) linear both}#cheer.rund .dancer.d3.voll{inset:0;width:100%;height:100%;aspect-ratio:auto;transform:none;animation:chWeg var(--TG) linear both}
-#cheer.auf{pointer-events:auto;touch-action:manipulation}#cheer .cap,#cheer .volk,#cheer .kegel,#cheer i{pointer-events:none}@keyframes chDim2{0%,100%{opacity:0}3%,95%{opacity:1}}@keyframes chWeg{0%,95%{opacity:1}100%{opacity:0}}
+#cheer.rw .dim{animation:chDim2 var(--TG) linear both}#cheer.rw .cap{z-index:1}#cheer.auf{pointer-events:auto;touch-action:manipulation}#cheer .cap,#cheer .volk,#cheer .kegel,#cheer i{pointer-events:none}@keyframes chDim2{0%,100%{opacity:0}3%,95%{opacity:1}}@keyframes chWeg{0%,95%{opacity:1}100%{opacity:0}}
 @keyframes mNone{0%,100%{transform:none}}
 #cheer .dancer.d3{aspect-ratio:3/4;width:min(72vw,420px)}
 #cheer .body canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 18px 18px rgba(0,0,0,.55))}
@@ -197,6 +197,13 @@ function szene(pt,cap,sub,sz,a){
   const jubel_=()=>{if(w.aus)return;d.querySelector('.dancer').insertAdjacentHTML('beforebegin',`<div class="kegel"></div>${fx(st.fx,TT,.2,1.2)}${titel(cap,sub)}`);d.insertAdjacentHTML('beforeend',volk+MIT);if(typeof confetti==='function')confetti(st.fx==='fire'?60:120)};
   try{w.m=A3D.mount(d.querySelector('canvas'),{av:L.av,eq:L.eq,anim:id,mode:'jubel',buehne:st.col,szene:{...sz,jubel:id,TJ,ruhig:still,jubel_,ende_:w.ende}})}catch(e){console.warn(e);w.ende();return false}
   return true}
+/* Abflug (js/abflug-szenen.js, wann: js/abflug.js): der Werfer befördert die anderen aus dem Bild. Kurz mitten im Spiel, lang am engen Spielende */
+const rauswurf=window.rauswurf=function(pt,andere,cap,sub,art,kurz,a){
+  const L=playerLook(pt,a),st=STYLE[L.cel]||STYLE.cel_fist,still=still_()||RAUSWURF.grenze<1,TG=still?Math.min(2.4,kurz||9):RAUSWURF.dauer(art,kurz),TT=TG-RAUSWURF.titelAb(art,kurz)*(still?0:1);busy=Date.now()+TG*1000;
+  const w=fenster(kurz?'short rw':'big szene rw',`--T:${TT}s;--TG:${TG}s;--c:${st.col}`,'<div class="dim"></div><div class="dancer d3 voll"><div class="body"><canvas></canvas></div></div>',(TG+(still?0:2.5))*1000,!kurz),d=w.d;
+  const jubel_=()=>{if(w.aus)return;d.querySelector('.dancer').insertAdjacentHTML('beforebegin',`<div class="kegel"></div>${titel(cap,sub)}`);d.insertAdjacentHTML('beforeend',volk);if(!kurz&&typeof confetti==='function')confetti(90)};
+  try{w.m=A3D.mount(d.querySelector('canvas'),{av:L.av,eq:L.eq,andere:andere.slice(0,Math.max(1,RAUSWURF.grenze)).map(q=>q.bild||playerLook(q)),anim:L.cel,mode:'jubel',buehne:st.col,takt:true,szene:{art:'rw_'+art,kurz,ruhig:still,jubel_,ende_:w.ende}})}catch(e){console.warn(e);w.ende();return false}
+  return true};
 /* Rückgängig oder Verlassen des Spiels beendet den Jubel. Die Auswertung am Matchende gehört noch dazu */
 let siegT=0;const abbruch=()=>{clearTimeout(siegT);siegT=0;if(szEnde){szEnde();busy=0}},_undoSz=undo,_goSz=go;
 undo=function(){abbruch();return _undoSz.apply(this,arguments)};
@@ -207,6 +214,8 @@ window.cheer=function(pt,cap,sub,big,force,sz,anlass){
   if(!SET.cheer&&!force)return;
   if(Date.now()<busy&&!force)return;document.querySelectorAll('.flash').forEach(e=>e.remove());   // die Figur bringt die Zahl selbst mit
   const a=anlass??(cap==='180'?1:big?2:4);
+  // Abflug: Die anderen fliegen aus dem Bild. Klappt das nicht, kommt der gewohnte Jubel
+  if(sz?.rw){const q=sz.rw;try{if(RUND&&window.RAUSWURF&&window.A3D&&rauswurf(pt,q.andere.map(i=>typeof i==='number'?sz.spiel.ps[i]:i),cap,sub,q.art,q.kurz&&(big?2.5:2.2),a))return}catch(e){console.warn('Abflug',e)}sz=sz.sonst}
   if(sz&&RUND&&window.ZAHLEN&&window.A3D&&szene(pt,cap,sub,sz,a))return;
   const L=playerLook(pt,a),id=force||L.cel,st=STYLE[id]||STYLE.cel_fist,J=RUND?A3D_H.JUBEL[id]:null,T=big?J?.T||3.2:2.2,still=still_(),d3=!!window.A3D,voll=d3&&RUND;busy=Date.now()+T*1000;
   const w=fenster(big?'big':'short',`--T:${T}s;--TG:${T}s;--path:${st.path};--move:${st.move};--beat:${st.beat};--c:${st.col}`,`<div class="dim"></div><div class="kegel"></div>${fx(st.fx,T,big?0:.1,big?1:1.25)}${titel(cap,sub)}
@@ -219,7 +228,7 @@ window.JubelFarbe=id=>(STYLE[id]||STYLE.cel_fist).col;
 
 /* ---------- Auslöser im Spiel ---------- */
 // Beim Sieg läuft erst die Restzahl auf null (js/runter.js), dann kommt sofort die Bühne
-const SIEG_AB=700,gleich=f=>{clearTimeout(siegT);siegT=setTimeout(()=>{siegT=0;f()},SIEG_AB)};window.jubelKommt=()=>!!siegT;   // Berichtigen, Rückgängig und Verlassen nehmen auch den Jubel weg, der erst noch kommt
+const SIEG_AB=700,gleich=f=>{clearTimeout(siegT);siegT=setTimeout(()=>{siegT=0;f()},SIEG_AB)};window.jubelKommt=()=>!!siegT;window.jubelGleich=gleich;   // Berichtigen, Rückgängig und Verlassen nehmen auch den Jubel weg, der erst noch kommt
 // Die Bühne wird einmal vorbereitet, nach der ersten Aufnahme oder sobald ein Finish möglich ist, am Anfang einer Aufnahme, wenn noch keiner wirft
 let warmT=0;const _updW=updPlay;
 updPlay=function(){const r=_updW.apply(this,arguments);
@@ -229,18 +238,17 @@ const _throw=throwDart;
 throwDart=function(d,src){
   const before=G?G.turn.length:0,g0=G;
   _throw.apply(this,arguments);
-  if(!G||G!==g0||G.mode!=='x01'||G.turn.length<=before)return;
+  if(!G||G!==g0||G.turn.length<=before)return;if(G.mode==='cricket')return void window.Abflug?.cricket(judge());if(G.mode!=='x01')return;
   jubelFuer(judge())};
 // Auch nach einer Korrektur aufrufbar (js/nah.js)
 window.jubelFuer=function(j){
-  if(!j.done)return;const pt=cur(),last=G.turn[j.used-1]||{};
+  if(!j.done)return;const pt=cur(),last=G.turn[j.used-1]||{},g=G,A=j.bust?null:window.Abflug?.plan(j)||null,rw=sonst=>A?{rw:A,spiel:g,sonst}:sonst;
   if(j.win){const bull=last.n===25&&last.m===2,co=j.sum,o=G.o,p=pt,match=G.ps.length>1&&p.legs+1>=(o.legs||1)&&(!o.sets||(p.sets||0)+1>=o.sets),a=match?3:2;
-    if(co>=81||bull)gleich(()=>cheer(pt,co===170?'Big Fish':co+'',match?'Match gewonnen':bull?'Bull-Finish':'Checkout',true,undefined,co>=100?{art:co===170&&window.FISCH?'sz_fisch':'sz_fin',zahl:co}:undefined,a));
-    else if(match&&pt.kind!=='bot')gleich(()=>cheer(pt,'Sieg',pt.name,true,undefined,undefined,3));return}
+    if(co>=81||bull)gleich(()=>cheer(pt,co===170?'Big Fish':co+'',match?'Match gewonnen':bull?'Bull-Finish':'Checkout',true,undefined,rw(co>=100?{art:co===170&&window.FISCH?'sz_fisch':'sz_fin',zahl:co}:undefined),a));
+    else if(match&&pt.kind!=='bot')gleich(()=>cheer(pt,'Sieg',pt.name,true,undefined,rw(),3));return}
   if(j.bust)return;
-  if(j.sum===180)setTimeout(()=>cheer(pt,'180',pt.name,true,undefined,{art:'sz_180'}),150);
-  else if(j.sum>=140)setTimeout(()=>cheer(pt,String(j.sum),pt.name,false),150);
-  else if(j.sum>=100)setTimeout(()=>cheer(pt,String(j.sum),pt.name,false),150);
+  if(j.sum===180)setTimeout(()=>cheer(pt,'180',pt.name,true,undefined,rw({art:'sz_180'})),150);
+  else if(j.sum>=100)setTimeout(()=>cheer(pt,String(j.sum),pt.name,false,undefined,rw()),150);
 };
 
 /* ---------- Shop, Garderobe, Vorschau, Einstellungen ---------- */
@@ -250,7 +258,7 @@ itemPreview=function(it,p){if(it.t!=='cel')return _prev(it,p);const st=STYLE[it.
   return`<div class="cel-prev" style="--move:${st.move};--beat:${st.beat}"><div class="body">${avatarSvg(p?.av,p?.eq)}</div></div>`};
 const gilt=(p,a,id)=>a?plaetze(p.av)[a]===id:jubelVon(p,0)===id;
 /* Deine Jubel: vier farbige Kacheln, eine je Anlass */
-const tafel=p=>`<section class="ju-tafel"><h3>Dein Jubel je Anlass</h3><div>${[1,2,3,4].map(a=>{const id=jubelVon(p,a);return`<button data-act="celWahl" data-i="${a}" class="ju-${a}"><span>${itemPreview(item(id),p)}</span><b>${ANLASS[a][0]}</b><small>${a===4&&!plaetze(p.av)[4]?'Abwechselnd':esc(item(id).n)}</small></button>`}).join('')}</div></section>`;
+const tafel=p=>`<section class="ju-tafel"><h3>Dein Jubel je Anlass</h3><div>${[1,2,3,4].map(a=>{const id=jubelVon(p,a);return`<button data-act="celWahl" data-i="${a}" class="ju-${a}"><span>${itemPreview(item(id),p)}</span><b>${ANLASS[a][0]}</b><small>${a===4&&!plaetze(p.av)[4]?'Abwechselnd':esc(item(id).n)}</small></button>`}).join('')}</div></section><button class="ab-tafel" data-act="abflug"><b>Abflug</b><small>Der andere fliegt aus dem Bild. Alle ansehen</small></button>`;
 const _vShop=vShop;
 vShop=function(){let h=_vShop();if(shopCat==='cel')h=h.replace('<div class="shop">',()=>tafel(me())+'<div class="shop">');if(h.includes('data-v="cel"'))return h;return h.replace(/(data-v="title"[^>]*>Titel<\/button>)/,`$1<button data-act="shopcat" data-v="cel" aria-pressed="${shopCat==='cel'}">Jubel</button>`)};
 const _modal=itemModal;
@@ -262,7 +270,7 @@ const _vProfile=vProfile;
 vProfile=function(){let h=_vProfile();if(profTab!=='ward'||h.includes('<h3>Jubel</h3>'))return h;const p=me();const l=ITEMS.filter(i=>i.t==='cel'&&p.own.includes(i.id));
   return h.replace(/<\/div>\s*$/,`<section class="col" style="gap:8px"><h3>Jubel</h3><div class="shop">${l.map(i=>itemCard(i,p,'')).join('')}</div></section></div>`)};
 const _set=settingsModal;
-settingsModal=function(){_set();const l=document.querySelector('#modal .list');if(l)l.insertAdjacentHTML('afterbegin',`<button class="li ${SET.cheer?'on':''}" data-act="toggle" data-k="cheer"><div class="grow"><b>Jubel</b><small>Figur feiert ab 100 Punkten, bei 180, großen Finishes und Siegen</small></div><span class="chip ${SET.cheer?'acc':''}">${SET.cheer?'An':'Aus'}</span></button>`)};
+settingsModal=function(){_set();const l=document.querySelector('#modal .list');if(l)l.insertAdjacentHTML('afterbegin',`<button class="li ${SET.cheer?'on':''}" data-act="toggle" data-k="cheer"><div class="grow"><b>Jubel</b><small>Figur feiert ab 100 Punkten, bei 180, großen Finishes und Siegen</small></div><span class="chip ${SET.cheer?'acc':''}">${SET.cheer?'An':'Aus'}</span></button><button class="li" data-act="abflug"><div class="grow"><b>Abflug</b><small>Ist es knapp, fliegt der andere aus dem Bild</small></div><span class="chev">${ICON('chevron-right',20)}</span></button>`)};
 ACT.celTry=el=>{const p=me();closeModal();cheer({kind:'p',pid:p.id,name:p.name},'180',p.name,true,el.dataset.id)};
 /* Anlegen: neue Jubel kennt der Server noch nicht, sie werden mit der Figur gespeichert */
 const _equip=ACT.equip;ACT.equip=el=>{const i=item(el.dataset.id),p=me();if(i?.t!=='cel'||!p?.own.includes(i.id))return _equip(el);const l=plaetze(p.av);p.eq.cel=i.id;if(l[0]!==i.id)setzen(p,0,i.id);return _equip(el)};

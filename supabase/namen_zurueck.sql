@@ -1,4 +1,4 @@
--- Rückweg zu migrations/20261230140000_namen.sql. Die Liste der gesperrten Namen geht dabei verloren. Konten bleiben, wie sie sind.
+-- Rückweg zu migrations/20261230142058_namen.sql. Die Liste der gesperrten Namen geht dabei verloren. Konten bleiben, wie sie sind.
 create or replace function public.create_profile(p_username text, p_avatar jsonb, p_pin text, p_shirt text) returns jsonb
 language plpgsql security definer set search_path to '' as $$
 declare uid uuid := auth.uid(); n text := trim(regexp_replace(left(p_username,200),'[<>"&`[:cntrl:]\u200B-\u200F\u2028-\u202E\u2060-\u2069\uFEFF]','','g'));

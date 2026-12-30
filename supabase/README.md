@@ -13,9 +13,10 @@ Die Datenbank läuft bei Supabase. Hier liegt ihr kompletter Bauplan, ohne Spiel
 | `spiele_sperre_test.sql` | Prüft im Nachbau, dass ein fremdes Konto keine Spiele liest: `supabase/nachbau.sh spiele_sperre_test.sql` |
 | `freunde_test.sql` | Prüft im Nachbau den ganzen Ablauf der Freunde, dazu Fremde, Blockierte, Beendete und gelöschte Konten: `supabase/nachbau.sh freunde_test.sql` |
 | `freunde_zurueck.sql` | Rückweg für `20261230112738_freunde.sql` |
-| `migrations/20261230140000_namen.sql` | **Noch nicht eingespielt**: Regeln für Spielernamen. Die Liste gesperrter Namen steht nur in der Tabelle `namen_sperre` und kommt nie ins Repo. Erst die App live stellen, dann einspielen: Eine alte App behält einen abgelehnten Namen auf dem Gerät und kann die Figur dann nicht mehr speichern |
+| `migrations/20261230140117_freund_profil.sql` | Eingespielt am 30.12.2026: Profil eines Freundes nach dessen Ja und die Werte aus gemeinsamen Spielen. Rückweg `freund_profil_zurueck.sql`, vor `freunde_zurueck.sql` |
+| `migrations/20261230142058_namen.sql` | Eingespielt am 30.12.2026: Regeln für Spielernamen. Die Liste gesperrter Namen steht nur in der Tabelle `namen_sperre` und kommt nie ins Repo. Erst die App live stellen, dann einspielen: Eine alte App behält einen abgelehnten Namen auf dem Gerät und kann die Figur dann nicht mehr speichern |
 | `namen_test.sql` | Prüft die Regeln mit harmlosen Ersatzwörtern: `supabase/nachbau.sh namen_test.sql` |
-| `namen_zurueck.sql` | Rückweg für `20261230140000_namen.sql` |
+| `namen_zurueck.sql` | Rückweg für `20261230142058_namen.sql` |
 | `migrations/20261229231127_summen_nur_intern.sql` | Eingespielt am 29.12.2026: `player_stats` und `get_profile` rufen nur noch andere Serverfunktionen auf |
 | `spendernummer_zurueck.sql` | Rückweg zu `spendernummer.sql` |
 | `spendernummer_test.sql` | Prüft die Spendernummer und ihren Rückweg im Nachbau: `supabase/nachbau.sh spendernummer_test.sql` |
