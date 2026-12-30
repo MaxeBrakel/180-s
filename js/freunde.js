@@ -1,5 +1,5 @@
 /* 180's Freunde: hinzufügen, annehmen, vergleichen, Rangliste. Der Server gibt nur fertige Summen heraus, und nur wenn beide zugestimmt haben
-   (supabase/migrations/20261230120000_freunde.sql). Kennt der Server die Funktionen noch nicht, zeigt die App davon nichts.
+   (supabase/migrations/20261230112738_freunde.sql). Kennt der Server die Funktionen noch nicht, zeigt die App davon nichts.
    D: Antwort des Servers {ich, freunde, ein (wartet auf mich), aus (von mir verschickt), block}, nur im Speicher. Werte je Zeitraum (m alles, t letzte 30 Tage):
    x X01-Spiele, p Punkte, d Pfeile, da und dh Doppel versucht und getroffen, v 180er, h höchstes Finish, s Spiele gegen Menschen, g gewonnen. bil: [ich, er] im direkten Vergleich.
    Auf dem Gerät gemerkt werden nur die Namen der Freunde, damit js/bilanz.js auch ohne Netz weiß, bei wem die Zahl vom Server gilt. */
@@ -42,16 +42,13 @@ function rang(an){const W=WERT[sort],L=[ich(),...D.freunde].map(f=>({f,v:W.f(f[z
   <ol>${L.map(({f,v},i)=>{if(v!=null&&v!==alt){pl=i+1;alt=v}const du=f.id==='ich',t=`<em>${v==null?'–':pl}</em><i>${fig(f)}</i><b>${du?'Du':esc(f.name)}</b>${v==null?`<small>${wenig}</small>`:`<strong>${W.z(v)}</strong>`}`;
     return`<li class="${du?'du':''}${v!=null&&pl===1?' eins':''}${an===f.id?' an':''}">${du?`<div>${t}<s></s></div>`:`<button data-act="frWer" data-id="${esc(f.id)}">${t}${ICON('chevron-right',20)}</button>`}</li>`}).join('')}</ol></section>`}
 function vergleich(f){const a=ich()[zeit],b=f[zeit],[w,l]=f.bil||[0,0],vor=window.Bilanz?.vorher(me(),f.name);
-  // Ohne Wert steht ein Strich, der Balken zeigt dann nur die Seite, die einen hat
-  const zeile=(n,x,y,z)=>{const s=(x||0)+(y||0),p=s?Math.max(8,Math.min(92,x/s*100)):50,t=(v,vorn)=>v==null?'<b role="img" aria-label="noch zu wenig Spiele">–</b>':`<b class="${vorn?'vorn':''}">${z(v)}</b>`,beide=x!=null&&y!=null;
-    return`<div class="fr-z">${t(x,beide&&x>y)}<span>${n}</span>${t(y,beide&&y>x)}<i class="${beide?s?'':'leer':x?'links':y?'rechts':'leer'}" style="--p:${p}%"></i></div>`};
+  const zeile=(n,x,y,z)=>{const s=(x||0)+(y||0),p=x==null||y==null||!s?50:Math.max(8,Math.min(92,x/s*100)),t=v=>v==null?`<small>${wenig}</small>`:z(v);
+    return`<div class="fr-z"><b class="${x!=null&&y!=null&&x>y?'vorn':''}">${t(x)}</b><span>${n}</span><b class="${x!=null&&y!=null&&y>x?'vorn':''}">${t(y)}</b><i class="${x==null||y==null?'leer':''}" style="--p:${p}%"></i></div>`};
   const st=w+l?w===l?'Ihr steht gleichauf':w>l?'Du führst':`${esc(f.name)} führt`:'Noch kein Spiel gegeneinander';
-  const W=['avg','dq','v','h'].map(k=>[WERT[k].l||WERT[k].n,WERT[k].f(a),WERT[k].f(b),WERT[k].z]),fehlt=W.some(z=>z[1]==null||z[2]==null);
-  return`<section class="fr-vs"><div class="fr-duell"><i>${fig(ich())}</i><div class="fr-bil"><strong aria-label="${w} zu ${l}" style="--n:${`${w}${l}`.length}">${w}<u>:</u>${l}</strong></div><i>${fig(f)}</i><div class="fr-namen"><b>Du</b><b>${esc(f.name)}</b></div></div>
-    <p class="soft fr-mit"><b>${st}</b>Zählt Spiele, bei denen ihr beide angemeldet wart.${vor?`<br>Vorher auf diesem Gerät: ${vor.w} zu ${vor.l}`:''}</p>${seg()}
-    ${W.map(z=>zeile(...z)).join('')}${zeile('Spiele',a.s,b.s,v=>v)}${zeile('Siege',a.g,b.g,v=>v)}
-    ${fehlt?`<p class="soft fr-mit">Den Schnitt gibt es ab fünf X01-Spielen, die Doppelquote ab ${MIND} Versuchen.</p>`:''}<button class="btn-acc fr-los" data-act="frSpiel" data-id="${esc(f.id)}">Online herausfordern</button>
-    <p class="soft">Spiele und Siege zählen nur gegen Menschen, Training nie. Alle Zahlen gehen bis gestern, nur eure Bilanz ist sofort da.</p>
+  return`<section class="fr-vs"><div class="fr-duell"><div><i>${fig(ich())}</i><b>Du</b></div><div class="fr-bil"><strong aria-label="${w} zu ${l}">${w}<u>:</u>${l}</strong><small>${st}</small></div><div><i>${fig(f)}</i><b>${esc(f.name)}</b></div></div>
+    <p class="soft fr-mit">Zählt Spiele, bei denen ihr beide angemeldet wart.${vor?`<br>Vorher auf diesem Gerät: ${vor.w} zu ${vor.l}`:''}</p><button class="btn-acc fr-los" data-act="frSpiel" data-id="${esc(f.id)}">Online herausfordern</button>${seg()}
+    ${['avg','dq','v','h'].map(k=>zeile(WERT[k].l||WERT[k].n,WERT[k].f(a),WERT[k].f(b),WERT[k].z)).join('')}${zeile('Spiele',a.s,b.s,v=>v)}${zeile('Siege',a.g,b.g,v=>v)}
+    <p class="soft">Schnitt ab ${MINX} Spielen X01, Doppelquote ab ${MIND} Versuchen. Spiele und Siege zählen nur gegen Menschen, Training nie. Alle Zahlen gehen bis gestern, nur eure Bilanz ist sofort da.</p>
     <div class="fr-ende"><button class="fr-still" data-act="frEnde" data-id="${esc(f.id)}">Freundschaft beenden</button><button class="fr-still" data-act="frBlock" data-id="${esc(f.id)}">Blockieren</button></div></section>`}
 const kopfzeile=(t,z,plus)=>`<header class="fr-titel"><button class="fr-zur" data-act="${z}" aria-label="Zurück">${ICON('chevron-left',24)}</button><h1>${t}</h1>${plus?'<button class="fr-plus btn-acc" data-act="frNeu">Hinzufügen</button>':''}</header>`;
 const ruhig=(t,p,k)=>`<div class="wrap fr">${kopfzeile('Freunde','frZu')}<section class="fr-leer"><div class="fr-paar">${me()?`<i>${fig(me())}</i>`:''}<i class="q">?</i></div><h2>${t}</h2><p>${p}</p>${k}</section></div>`;
