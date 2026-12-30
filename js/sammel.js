@@ -61,7 +61,8 @@ const um=(von,zu)=>{for(const k in Q)if(Q[k].k===von){Q[k].k=zu;if(Q[k].t>Date.n
 const raus=nr=>{for(const k in Q)if(Q[k].k===nr)delete Q[k]};
 setInterval(()=>{nummer();takt()},3000);addEventListener('online',()=>{pause=0;takt()});
 
-const an=(token,gast,wort)=>{const eigen=gast?A?.gast?A.eigen:A:null;A={...(A?.token===token&&!!A.gast===!!gast?A:{}),token,an:true,wort:gast?wort|0:WORT,...(gast?{gast:1,eigen}:{weissLicht:1})};if(SET.testspiel===false){SET.testspiel=true;saveS()}// Was von heute noch auf dem Gerät liegt, geht gleich mit: Wer erst nach dem Spiel einschaltet, verliert nichts
+const an=(token,gast,wort)=>{if(A?.token!==token){S.voll=false;pause=0}   // „Voll“ galt für die vorige Nummer
+  const eigen=gast?A?.gast?A.eigen:A:null;A={...(A?.token===token&&!!A.gast===!!gast?A:{}),token,an:true,wort:gast?wort|0:WORT,...(gast?{gast:1,eigen}:{weissLicht:1})};if(SET.testspiel===false){SET.testspiel=true;saveS()}// Was von heute noch auf dem Gerät liegt, geht gleich mit: Wer erst nach dem Spiel einschaltet, verliert nichts
   for(const x of CamLog.liste())if(x.n&&Date.now()-x.t<864e5&&!Q[x.id]&&!A.zu?.includes(x.id))Q[x.id]={t:Date.now()-WARTE,k:token,wort:A.wort};
   sich();if(!gast)toast(kam()?'Danke! Deine Würfe gehen ab jetzt in die Sammelbox.':'Danke! Sobald deine Kamera mitzählt, gehen deine Würfe in die Sammelbox.')};
 const aus=()=>{if(!A)return;raus(A.token);A=A.gast?A.eigen||null:{...A,an:false};sich()};
