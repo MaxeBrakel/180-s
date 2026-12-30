@@ -16,7 +16,7 @@ async function neu(w=390,h=844,set={}){
   const p=await c.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>ok(false,'JS-Fehler',e.message));p.on('dialog',d=>d.accept());
   await p.addInitScript(S=>{if(localStorage.getItem('180.__i'))return;localStorage.setItem('180.__i','1');localStorage.setItem('180.hcTip','1');
     localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,shop:1,train:1,pad:1,prof:1}));
-    localStorage.setItem('180.settings',JSON.stringify({voice:false,sfx:false,mini:false,pad:false,cheer:false,intro:false,...S}))},set);
+    localStorage.setItem('180.settings',JSON.stringify({feld:'scheibe',voice:false,sfx:false,mini:false,pad:false,cheer:false,intro:false,...S}))},set);
   await p.goto(URL_);await p.fill('#eName','Tom');await p.click('[data-act=esave]');await p.waitForFunction(()=>me()?.name==='Tom');
   p.opt=async(k,v)=>{const w=`#app [data-act=setopt][data-k=${k}][data-v="${v}"]`;await p.evaluate(w=>{const d=document.querySelector(w)?.closest('details');if(d)d.open=true},w);await p.click(w)};
   p.gast=async(...l)=>{await p.click('#nav [data-v=play]');for(const n of l){await p.fill('#guest',n);await p.click('[data-form=guest] button')}};
