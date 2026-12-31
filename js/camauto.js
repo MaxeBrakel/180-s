@@ -29,7 +29,7 @@ async function find(manual){
     window.CamZoom?.found();const f=await(window.CamZoom?.fit(Cam.pts,manual)||{s:'ok'});if(view!=='camera')return;
     if(f.s==='zoom'){located=false;drawCam('Scheibe gefunden. Ich stelle den Zoom ein …');return r}
     drawCam(f.s==='raus'&&hint(f)||(Math.abs(r.roll)>12?'Scheibe erkannt, aber das Handy steht schief. Steht die 20 im Netz auf der echten 20? Sonst unten die Zahlen drehen.':'')||(f.s==='mitte'?`Scheibe erkannt, sie sitzt aber zu weit ${seite(f)} im Bild. Dreh das Handy ein Stück nach ${seite(f)}, dann liest die Kamera genauer.`
-      :f.s==='max'?'Scheibe erkannt, sie ist aber klein im Bild. Stell das Handy näher heran, dann liest die Kamera genauer.':r.fine?'Scheibe erkannt. Liegt das gelbe Netz auf den Drähten und steht die 20 oben? Dann „Leere Scheibe übernehmen“ tippen.':'Scheibe grob erkannt. Bitte die vier Punkte prüfen und genau auf den äußeren Doppeldraht setzen.'));
+      :f.s==='max'?'Scheibe erkannt, sie ist aber klein im Bild. Stell das Handy näher heran, dann liest die Kamera genauer.':r.fine?`Scheibe erkannt. Liegt das gelbe Netz auf den Drähten und steht die 20 oben? Dann ${window.CamLink?.dev?'übernimm sie, hier oder am Spielgerät.':'„Leere Scheibe übernehmen“ tippen.'}`:'Scheibe grob erkannt. Bitte die vier Punkte prüfen und genau auf den äußeren Doppeldraht setzen.'));
     window.Scan?.da(!r.fine||Math.abs(r.roll)>12||f.s==='raus'||f.s==='mitte'?'fast':'voll');
     wache()}
   // Eben war sie noch zu sehen: Ein verwackeltes Bild verstellt den Zoom nicht, erst noch zweimal hinsehen
@@ -100,7 +100,7 @@ function anders(A,B){const N=113,med=L=>{const s=L.filter(v=>v>=0).sort((a,b)=>a
   // Zusammenhängende Stelle, so groß wie ein Pfeil
   for(let i=0;i<neu.length;i++){if(neu[i]!==1)continue;const q=[i];neu[i]=2;for(const p of q)for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const e=p+b*N+a;if(neu[e]===1){neu[e]=2;q.push(e)}}n=Math.max(n,q.length)}return n>4}
 const merk=()=>{fund=muster()},gleich=()=>{const m=fund&&muster();return!!m&&!anders(fund,m)};
-Object.assign(window.CamAuto,{sitzt,ruhig,merk,gleich,wartet:()=>!!warteT});
+Object.assign(window.CamAuto,{da:()=>located&&!busy,sitzt,ruhig,merk,gleich,wartet:()=>!!warteT});
 // Übernehmen. Sagt, ob wirklich neu übernommen wurde: Cam.on allein kann noch vom alten Stand sein
 const nimm=(t,a)=>{const w=Cam.w;_ok.apply(t,a);if(Cam.waitT)merk();return!!(Cam.on&&Cam.w&&Cam.w!==w)};
 const _ok=ACT.camOk;ACT.camOk=async function(){if(warteT)return false;if(!Cam.stream||!Cam.pts||!work.width||sitzt())return nimm(this,arguments);

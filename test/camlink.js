@@ -203,10 +203,26 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
   const sz=await m.evaluate(()=>$('clImg').src.length);ok(sz<20000,'Standbild klein ('+sz+' Zeichen)');
   await c.evaluate(()=>{window.__w0=CamLink.devState.w;window.__s0=Cam.stream});
   await m.click('[data-act=clCmd][data-c=rearm]');
-  ok(await until(c,()=>CamLink.devState.w&&CamLink.devState.w!==window.__w0&&Cam.on,6000),'„Leere Scheibe neu übernehmen“ ausgelöst');
+  ok(await until(c,()=>CamLink.devState.w&&CamLink.devState.w!==window.__w0&&Cam.on,6000),'„Leere Scheibe übernehmen“ ausgelöst');
   await m.click('[data-act=clCmd][data-c=restart]');
   ok(await until(c,()=>Cam.stream&&Cam.stream!==window.__s0&&Cam.on&&CamLink.devState.w,8000),'„Kamera neu starten“ ausgelöst');
   ok(await until(m,()=>CamLink.main.st&&CamLink.main.st.armed,8000),'Spielgerät: Kamera wieder eingerichtet');
+
+  console.log('7a) Aus der Einrichtung heraus, übernommen vom Spielgerät');
+  {await m.evaluate(()=>{const t=toast;window.__t=[];toast=(x,...r)=>{__t.push(String(x));return t(x,...r)}});
+   const sagt=(re,ms=9000)=>until(m,r=>window.__t.some(x=>new RegExp(r).test(x)),ms,re),leer=()=>m.evaluate(()=>{window.__t.length=0}),fern=()=>m.click('[data-act=clCmd][data-c=rearm]');
+   const ein=async()=>{await c.evaluate(()=>{ACT.clDSetup();CamAuto.find(true)});ok(await until(c,()=>view==='camera'&&CamAuto.da()&&/erkannt/.test($('camMsg').textContent),9000),'Einrichtung offen, Scheibe erkannt')};
+   await ein();ok(/am Spielgerät/.test(await c.evaluate(()=>$('camMsg').textContent)),'Kamera-Handy sagt, dass es auch am Spielgerät geht');
+   await leer();await fern();ok(await sagt('^Leere Scheibe übernommen'),'Spielgerät: übernommen');ok(await c.evaluate(()=>view==='camlink'&&Cam.on&&!!CamLink.devState.w),'Kamera-Handy hat die Einrichtung verlassen und zählt');
+   ok(await until(m,()=>CamLink.main.st?.armed,8000),'Spielgerät: Kamera eingerichtet');
+   await ein();await c.evaluate(()=>{Cam.pts=Cam.pts.map(([x,y])=>[x+work.width*.12,y]);const V=Watcher.relocate;window.__V=V;Watcher.relocate=()=>null;window.__R=Vision.refine;Vision.refine=()=>null});
+   await leer();await fern();await sleep(700);await fern();ok(await sagt('^Das Kamera-Handy wartet'),'Spielgerät: Kamera-Handy wartet auf ein ruhiges Bild');ok(await sagt('^Nicht übernommen',14000),'Netz daneben, zweimal getippt: nicht übernommen, Spielgerät sagt es');ok(await c.evaluate(()=>!Cam.on&&view==='camera'),'Kamera-Handy bleibt in der Einrichtung');
+   await c.evaluate(()=>{Watcher.relocate=__V;Vision.refine=__R});await ein();
+   await leer();await c.evaluate(()=>{const l=CamLink.devState.link,s=l.send;window.__s=()=>{l.send=s};l.send=function(x){return x?.k==='ueb'?false:s.apply(this,arguments)};const f=ACT.camOk;window.__f=f;ACT.camOk=async()=>{}});
+   await fern();ok(await sagt('^Keine Antwort vom Kamera-Handy',6000),'ältere Fassung antwortet nicht: Spielgerät sagt, was zu tun ist');await c.evaluate(()=>{__s();ACT.camOk=__f});
+   await c.evaluate(()=>{ACT.camOk()});ok(await until(c,()=>view==='camlink'&&Cam.on&&CamLink.devState.w,9000),'am Kamera-Handy übernommen');
+   await leer();await m.evaluate(()=>CamLink.main.link.send({k:'cmd',c:'rearm'}));await c.evaluate(()=>{window.__w0=CamLink.devState.w});ok(await until(m,()=>CamLink.main.st?.armed,8000)&&!(await m.evaluate(()=>__t.some(x=>/übernommen/.test(x)))),'älteres Spielgerät: Kamera übernimmt wie bisher, schickt nichts Neues');
+   await sleep(1500)}
 
   console.log('7b) Leere Scheibe übernehmen, obwohl noch ein Pfeil steckt');
   await add(20,1,0);await sleep(900);await m.click('[data-act=clCmd][data-c=rearm]');
