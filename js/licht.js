@@ -6,14 +6,15 @@ let alt=null,altP='',st=null,rl=[],war=false,bis=0,verT=0,sitzt=false;
 // Ein voller Balken heißt: reicht. Die Marke zeigt, wo das ist
 const anzeige=p=>`<i class="li-b" aria-hidden="true"><i style="width:${Math.round(p*100)}%"></i></i>`;
 const pegel=(e,p)=>{const b=e?.querySelector('.li-b>i');if(b){const w=Math.round(p*100)+'%';if(b.style.width!==w)b.style.width=w}};
-// Von oben gesehen: Scheibe an der Wand, Handy auf der einen, Lampe auf der anderen Seite, dazwischen fliegen die Pfeile
-const BILD=`<svg class="li-bild" viewBox="0 0 320 214" role="img" aria-label="Von oben gesehen: Das Handy steht schräg links vor der Scheibe, die Lampe schräg rechts. Dazwischen ist die Flugbahn frei.">
-<path class="kegel" d="M262 112 124 27H196Z"/><path class="bahn" d="M160 172V62"/><path class="wand" d="M12 14H308"/><rect class="scheibe" x="118" y="17" width="84" height="9" rx="3"/>
-<g transform="rotate(45 58 112)"><rect class="handy" x="40" y="106" width="36" height="12" rx="4"/></g><path class="blick" d="M70 98 128 40"/>
-<circle class="lampe" cx="262" cy="112" r="15"/><circle class="kopf" cx="160" cy="190" r="11"/>
-<text x="160" y="48" class="s">Scheibe</text><text x="52" y="146">Handy</text><text x="264" y="148">Lampe</text><text x="180" y="195" class="l">Du</text></svg>`;
-ACT.lichtHilfe=()=>openModal(`<h2>Mehr Licht auf die Scheibe</h2><p class="soft" style="margin:6px 0 12px">Dunkle Pfeile sieht die Kamera bei wenig Licht schlecht.</p>${BILD}
-  <ol class="steps li-schritte"><li>Helle Lampe schräg vor die Scheibe, auf die andere Seite als das Handy. Ein Ringlicht geht auch.</li><li>Nicht in die Flugbahn und nicht in die Kamera leuchten. Licht nur von oben macht Schatten.</li><li>Erst die Lampe an, dann die leere Scheibe übernehmen.</li></ol>
+// Von oben gesehen: Eine Lampe direkt beim Handy wirft den Schatten hinter den Pfeil, dort sieht ihn die Kamera kaum. Steht sie nur gegenüber, liegt er
+// frei daneben, und die App kann ihn für einen Pfeil halten. Zwei Lampen von beiden Seiten hellen sich die Schatten gegenseitig auf
+const BILD=`<svg class="li-bild" viewBox="0 0 320 206" role="img" aria-label="Von oben gesehen: Das Handy steht schräg links vor der Scheibe, eine Lampe gleich daneben. Eine zweite Lampe kann auf der anderen Seite stehen. Dazwischen ist die Flugbahn frei.">
+<path class="kegel" d="M40 124 124 27H196Z"/><path class="kegel zwei" d="M262 112 124 27H196Z"/><path class="bahn" d="M160 166V62"/><path class="wand" d="M12 14H308"/><rect class="scheibe" x="118" y="17" width="84" height="9" rx="3"/>
+<circle class="lampe" cx="40" cy="124" r="14"/><g transform="rotate(45 66 104)"><rect class="handy" x="48" y="98" width="36" height="12" rx="4"/></g><path class="blick" d="M77 92 128 41"/>
+<circle class="lampe zwei" cx="262" cy="112" r="14"/><circle class="kopf" cx="160" cy="184" r="11"/>
+<text x="160" y="48">Scheibe</text><text x="84" y="124" class="l">Handy</text><text x="40" y="158">Lampe</text><text x="258" y="146">Zweite Lampe,</text><text x="258" y="163">wenn du hast</text><text x="180" y="189" class="l">Du</text></svg>`;
+ACT.lichtHilfe=()=>openModal(`<h2>So steht die Lampe gut</h2><p class="soft" style="margin:6px 0 12px">Zu wenig Licht und Schatten neben dem Pfeil machen der Kamera Mühe.</p>${BILD}
+  <ol class="steps li-schritte"><li>Am besten zwei Lampen von beiden Seiten oder ein Lichtring.</li><li>Nur eine Lampe? Stell sie nah ans Handy, etwas darüber.</li><li>Nicht in die Flugbahn und nicht in die Kamera leuchten.</li><li>Erst die Lampe an, dann die leere Scheibe übernehmen.</li></ol>
   <button class="btn-acc" data-act="closeM" style="width:100%">Alles klar</button>`);
 // Beim Einrichten: etwa alle 0,6 Sekunden (js/camcheck.js). Nur wenn das Netz auf der Scheibe liegt, sonst wäre die Zahl geraten
 function messen(){
@@ -39,5 +40,5 @@ function zeig(){const e=document.getElementById('camLicht'),s=stufe();if(!e)retu
     e.innerHTML=!k?'':k==='gut'?`<div><b>Jetzt reicht das Licht</b>${anzeige(1)}</div>`:`<div><b>${s>1?'Zu dunkel<span> für die Kamera</span>':'Etwas dunkel<span>. Eine Lampe auf die Scheibe hilft.</span>'}</b>${anzeige(st.pegel)}</div><button data-act="lichtHilfe">So geht’s</button>`;window.CamFit?.()}
   else if(s>0)pegel(e,Math.min(st.pegel,.9))}
 const _stop=Cam.stop.bind(Cam);Cam.stop=function(){weg();return _stop.apply(this,arguments)};
-window.Licht={messen,stufe,anzeige,pegel};
+window.Licht={bild:BILD,messen,stufe,anzeige,pegel};
 })();
