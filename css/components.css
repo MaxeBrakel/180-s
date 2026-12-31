@@ -201,6 +201,12 @@ button.li:active,.li[data-state=pressed]{background:var(--b-raise)}
   font:600 15px/1.35 var(--f-body);box-shadow:var(--b-shadow)}
 #toast div b{font-weight:800}
 /* Frage bleibt stehen, bis sie beantwortet ist */
+#tonKarte{position:fixed;z-index:45;box-sizing:border-box;display:grid;gap:4px;padding:16px 18px;border-radius:18px;background:var(--k-gelb);color:var(--k-tinte);font:700 17px/1.3 var(--f-body);text-align:center;box-shadow:0 14px 34px rgba(9,16,48,.42)}
+#tonKarte>b{font-size:21px;line-height:1.2}
+#tonKarte .lf{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:var(--s2);padding:var(--s2) 0 0}
+#tonKarte button{min-height:48px;margin:0;border:2px solid var(--b-night)}#tonKarte .btn-acc{border-color:transparent}
+#tonKarte button:not(.btn-acc){background:#fff;color:var(--b-night)}
+#tonD{display:block}#tonD small{white-space:pre-line;font-variant-numeric:tabular-nums;user-select:text;-webkit-user-select:text}#tonD button{margin-top:var(--s2)}
 #leerFrage{pointer-events:auto;display:grid;gap:4px}
 #leerFrage>b{font-size:21px;line-height:1.2}
 #leerFrage .lf{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);background:none;box-shadow:none;padding:var(--s2) 0 0;animation:none}

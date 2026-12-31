@@ -5,32 +5,110 @@
 const S=()=>navigator.audioSession;
 window.tonArt=function(art){try{const s=S();if(!s)return;const t=art||((SET.voice||SET.sfx)&&SET.laut!==false?'playback':'auto');if(s.type!==t)s.type=t}catch{}};
 tonArt();
-/* Safari kennt neben suspended auch interrupted: beides wecken */
-const weck=()=>{try{if(AC&&AC.state!=='running'&&AC.state!=='closed')AC.resume().catch?.(()=>{})}catch{}};
-addEventListener('pointerdown',()=>{tonArt();weck()},{capture:true,passive:true});
-addEventListener('pageshow',weck);
-/* War die App im Hintergrund oder hat das iPhone den Ton unterbrochen, kann der alte Kanal hängen: Er meldet „läuft" und bleibt trotzdem still.
-   Deshalb baut die nächste Berührung ihn einmal neu auf. Losgelassen, nicht aufgesetzt: Erst dann erlaubt Safari neuen Ton. Bloßes Wischen zählt nicht, danach bliebe er gesperrt */
-let alt=false,horcht=null;
-const lauscht=()=>{if(AC&&AC!==horcht){horcht=AC;const a=AC;a.addEventListener?.('statechange',()=>{if(a===AC&&a.state==='interrupted')alt=true})}};
-const neu=()=>{lauscht();if(!alt)return;alt=false;const a=AC;if(!a)return;try{hush();AC=null;a.close?.()?.catch?.(()=>{})}catch{}tonArt();if(typeof unlockAudio==='function')unlockAudio();lauscht()};
+/* ---------- Zurück aus einer anderen App ----------
+   Auf dem iPhone und iPad kann der AudioContext danach „läuft" melden, seine Uhr geht sogar weiter, und trotzdem kommt nichts aus dem Lautsprecher
+   (WebKit 291892, 276687, 243727). Von hier aus ist das nicht zu messen, nur zu hören. Deshalb:
+   1. Nach jeder Rückkehr ins laufende Spiel bittet eine Karte um einen Tipp. Sie bleibt stehen, bis getippt wurde, das Spiel läuft weiter.
+   2. Der Tipp meldet den Ton neu an und spielt eine Probe über Audio-Elemente (Ersatzweg). Die hängen nicht am AudioContext.
+   3. Wer nichts hört, tippt „Nein" und bekommt den anderen Weg: einen ganz neuen AudioContext. Danach bleibt nur Neuladen. Was geholfen hat, wird gemerkt. */
+const iOS=/iP(hone|ad|od)/.test(navigator.userAgent)||/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
+const apple=()=>iOS||!!S(),an=()=>SET.voice||SET.sfx,spielt=()=>view==='game'&&!!G&&G.over===null;
+const buch=[],notiz=t=>{buch.push(new Date().toLocaleTimeString('de-DE')+' '+t);if(buch.length>9)buch.shift()};
+
+/* Ersatzweg: fertige Klänge als WAV über wenige Audio-Elemente. Einmal bei einem Tipp angespielt, dürfen sie danach jederzeit spielen */
+const pool=[],klaenge=new Map();let dran=0,fehler='',lief=0;
+function wav(b,vol){const n=b.length,k=b.numberOfChannels,d=new DataView(new ArrayBuffer(44+n*k*2)),w=(o,t)=>{for(let i=0;i<t.length;i++)d.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');d.setUint32(4,36+n*k*2,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,k,true);d.setUint32(24,b.sampleRate,true);d.setUint32(28,b.sampleRate*k*2,true);d.setUint16(32,k*2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,n*k*2,true);
+  const c=[...Array(k)].map((_,i)=>b.getChannelData(i));let o=44;for(let i=0;i<n;i++)for(let j=0;j<k;j++,o+=2)d.setInt16(o,Math.max(-1,Math.min(1,c[j][i]*vol))*32767,true);
+  return URL.createObjectURL(new Blob([d.buffer],{type:'audio/wav'}))}
+const leiser=e=>{if(e._u){URL.revokeObjectURL(e._u);e._u=null}};
+const TonWeg=window.TonWeg={an:false,
+  spiel(b,vol,in_){let e=null,aus=false;const u=wav(b,vol),t=setTimeout(()=>{if(aus)return;e=pool.find(x=>x.paused||x.ended)||pool[dran++%pool.length];leiser(e);e._u=u;e.src=u;
+      e.play().then(()=>{lief=Date.now();fehler=''},x=>{if(aus||x?.name==='AbortError')return;fehler=x?.name||'Fehler';notiz('Audio-Element: '+fehler);if(fehler==='NotAllowedError'){alt=true;karte()}})},Math.max(0,in_*1000));
+    return{stop(){aus=true;clearTimeout(t);if(!e)URL.revokeObjectURL(u);else if(e._u===u)e.pause()}}},
+  // Geräusche rechnet ein OfflineAudioContext aus, einmal je Geräusch
+  klang(k,len,f,in_=0){const t0=performance.now();let p=klaenge.get(k);if(!p){const o=new OfflineAudioContext(1,Math.ceil((len+.12)*44100),44100);f(o,0);p=o.startRendering();klaenge.set(k,p);p.catch?.(()=>klaenge.delete(k))}
+    p.then(b=>{if(TonWeg.an)TonWeg.spiel(b,1,in_-(performance.now()-t0)/1000)}).catch(()=>{})}};
+const STILL=()=>wav({length:2205,numberOfChannels:1,sampleRate:22050,getChannelData:()=>new Float32Array(2205)},1);
+// Muss bei einer Berührung laufen, sonst lehnt Safari ab
+function aufbau(ziel){
+  alt=false;hush();const a=AC;AC=null;
+  try{const s=S();if(s&&s.type==='playback')s.type='auto'}catch{}
+  try{a?.close?.()?.catch?.(()=>{})}catch{}
+  tonArt();TonWeg.an=ziel==='element';window.Caller?.frisch?.();
+  if(TonWeg.an){while(pool.length<4){const e=new Audio;e.preload='auto';e.setAttribute('playsinline','');e.onended=()=>leiser(e);pool.push(e)}
+    for(const e of pool){leiser(e);e._u=e.src=STILL();e.play().catch(x=>{if(x?.name==='NotAllowedError'){fehler=x.name;alt=true}})}}
+  else{for(const e of pool)e.pause();if(typeof unlockAudio==='function')unlockAudio();lauscht()}
+  bauT=Date.now();notiz('neu aufgebaut, Weg '+wegName())}
+let bauT=0;const wegName=()=>TonWeg.an?'2 (Audio-Element)':'1 (AudioContext)';
+
+let alt=false,horcht=null,wegT=0,offenT=0,probiert=new Set();
+const weck=()=>{try{if(!TonWeg.an&&AC&&AC.state!=='running'&&AC.state!=='closed')AC.resume().catch?.(()=>{})}catch{}};
+const lauscht=()=>{if(AC&&AC!==horcht){horcht=AC;const a=AC;a.addEventListener?.('statechange',()=>{if(a!==AC)return;notiz('Kanal: '+a.state);
+  // Unterbrochen, während die App zu sehen ist (Anruf, geteilter Bildschirm): kurz warten, ob er von selbst wiederkommt
+  if(a.state==='interrupted'){alt=true;clearTimeout(offenT);offenT=setTimeout(()=>{if(a===AC&&a.state!=='running'&&!document.hidden)karte()},2500)}})}};
+addEventListener('pointerdown',()=>{tonArt();weck();lauscht()},{capture:true,passive:true});
+
+/* Die Karte liegt auf der gezeichneten Scheibe (oder dem Zahlenfeld), nie auf dem Punktestand. Sie sperrt nichts: Die Kamera zählt weiter */
+let el=null;
+const zu=()=>{clearTimeout(wegT);el?.remove();el=null};
+function zeig(titel,satz,knoepfe){clearTimeout(wegT);if(!el?.isConnected){el=document.createElement('div');el.id='tonKarte';el.setAttribute('role','alert');document.body.append(el)}
+  el.innerHTML=`<b>${titel}</b>${satz?`<span>${satz}</span>`:''}<div class="lf">${knoepfe.map(([t,a,acc])=>`<button${acc?' class="btn-acc"':''} data-act="${a}">${t}</button>`).join('')}</div>`;platz()}
+function platz(){if(!el)return;const r=[$('board'),$('pad'),$('pRight')].map(e=>e?.getBoundingClientRect()).find(r=>r?.width>60&&r.height>60)||{left:0,top:0,width:innerWidth,height:innerHeight};
+  const b=Math.min(420,Math.max(r.width,260),innerWidth-16);el.style.width=b+'px';const h=el.offsetHeight;el.style.left=Math.max(8,Math.min(innerWidth-b-8,r.left+(r.width-b)/2))+'px';el.style.top=Math.max(8,Math.min(innerHeight-h-8,r.top+(r.height-h)/2))+'px'}
+addEventListener('resize',()=>platz());
+function karte(){if(window.CamLink?.dev||!an()||!spielt()||document.hidden)return;
+  zeig('Ton wieder einschalten','Einmal tippen, dann ruft der Caller weiter.',[['Ton einschalten','tonAn',1]])}
+function frage(){zeig('Hörst du den Caller?','',[['Ja','tonJa',1],['Nein','tonNein']]);wegT=setTimeout(zu,20000)}
+const pruefe=()=>setTimeout(()=>{if(alt)return karte();window.Caller?.probe?.();frage()},120);
+const neu=()=>{lauscht();if(!alt)return;const hier=!!el&&spielt();probiert=new Set();aufbau(apple()?SET.tonWeg==='kanal'?'kanal':'element':'kanal');if(hier)pruefe()};
+// Losgelassen, nicht aufgesetzt: Erst dann erlaubt Safari neuen Ton. Bloßes Wischen zählt nicht. „click“ ist der zweite Versuch, falls der erste abgelehnt wurde
 for(const e of['pointerup','keydown'])addEventListener(e,neu,{capture:true,passive:true});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){alt=!!AC;return}
+addEventListener('click',()=>{neu();if(TonWeg.an&&Date.now()-bauT<1000)for(const e of pool)if(e.paused&&!e.ended&&!e.currentTime)e.play().then(()=>{fehler='';alt=false},()=>{})},{capture:true,passive:true});
+Object.assign(ACT,{tonAn:()=>{},
+  tonJa:()=>{if(apple()){SET.tonWeg=TonWeg.an?'element':'kanal';saveS()}notiz('gehört auf Weg '+wegName());zu()},
+  tonNein:()=>{notiz('nicht gehört auf Weg '+wegName());probiert.add(TonWeg.an);
+    if(probiert.size<2){aufbau(TonWeg.an?'kanal':'element');return pruefe()}
+    if(geladen)zeig('Ton bleibt stumm','Schließ die App ganz und öffne sie neu. Dein Spiel bleibt gespeichert.',[['Verstanden','tonZu',1]]);
+    else zeig('Dann neu laden','Dein Spiel geht danach genau hier weiter.',[['Neu laden','tonLaden',1],['Ohne Ton weiter','tonZu']])},
+  tonZu:zu,tonLaden:()=>{try{sessionStorage.setItem('180.tonNeu',Date.now())}catch{}saveG();location.reload()}});
+
+function zurueck(warum){notiz('zurück ('+warum+')');lauscht();if(!an())return;
   // Neu anmelden, auch wenn die Art gleich geblieben ist: Eine andere App hatte den Ton inzwischen
   try{const s=S();if(s&&s.type==='playback')s.type='auto'}catch{}tonArt();weck();
-  const a=AC,t=a?.currentTime;if(a&&(SET.voice||SET.sfx)&&!window.CamLink?.dev)setTimeout(()=>{if(alt&&a===AC&&!document.hidden&&(a.state!=='running'||a.currentTime===t))toast('Tipp einmal auf den Bildschirm, dann ist der Ton wieder da.',6000)},1500)});
-const _say=say;say=function(){weck();return _say.apply(this,arguments)};
+  if(apple()){if(AC||TonWeg.an){alt=true;karte()}return}
+  const a=AC,t=a?.currentTime;if(a)setTimeout(()=>{if(a===AC&&!document.hidden&&(a.state!=='running'||a.currentTime===t)){alt=true;karte()}},1500)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){notiz('im Hintergrund');puls=0;if(AC||TonWeg.an)alt=true;return}zurueck('sichtbar')});
+addEventListener('pageshow',e=>{weck();if(e.persisted)zurueck('Seite geholt')});
+// Kam kein Zeichen vom Gerät, verrät die Pause es: Im Hintergrund stehen alle Uhren
+let puls=0;setInterval(()=>{const n=Date.now();if(puls&&n-puls>12000&&!document.hidden&&!el)zurueck('nach Pause');puls=document.hidden?0:n;if(el&&!spielt())zu();platz()},2000);
+// Nach dem Neuladen braucht Safari wieder einen Tipp
+let geladen=false;try{const t=+sessionStorage.getItem('180.tonNeu');sessionStorage.removeItem('180.tonNeu');geladen=Date.now()-t<60000}catch{}
+if(geladen)addEventListener('load',()=>setTimeout(()=>{if(G&&G.over===null&&view!=='game')go('game');alt=true;karte()},400));
+const _say=say;say=function(){weck();lauscht();return _say.apply(this,arguments)};
 const _sfx=sfx;sfx=function(){weck();return _sfx.apply(this,arguments)};
 /* ---------- Einstellungen ---------- */
-const iOS=/iP(hone|ad|od)/.test(navigator.userAgent)||/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
 const _set=settingsModal;
 settingsModal=function(){_set.apply(this,arguments);const l=document.querySelector('#modal .list');if(!l)return;
   l.insertAdjacentHTML('afterbegin',`<button class="li" data-act="tonTest"><div class="grow"><b>Ton testen</b><small id="tonS" role="status">Tippen, dann ruft der Caller die 180</small></div><span class="chip acc">Abspielen</span></button>`+
     (S()?`<button class="li ${SET.laut!==false?'on':''}" data-act="tonLaut"><div class="grow"><b>Ton trotz Stumm-Modus</b><small>Spielt Ansagen auch, wenn das Gerät stumm ist. Musik aus anderen Apps kann dadurch pausieren.</small></div><span class="chip ${SET.laut!==false?'acc':''}">${SET.laut!==false?'An':'Aus'}</span></button>`:''))};
 ACT.tonLaut=()=>{SET.laut=SET.laut===false;saveS();tonArt();settingsModal()};
+/* Prüfwerte zum Abfotografieren: keine Namen, nur Gerät und Ton */
+async function werte(){
+  const a=AC,t=a?.currentTime,p0=performance.now();await new Promise(r=>setTimeout(r,1000));const s=S(),e=pool.find(x=>x.currentTime>0)||pool[0],v=navigator.userAgent.match(/Version\/([\d.]+)/)?.[1];
+  return[`Gerät: ${iOS?(/iPhone/.test(navigator.userAgent)?'iPhone':'iPad'):'anderes'}${v?', Safari '+v:''}, ${navigator.standalone||matchMedia('(display-mode:standalone)').matches?'als App vom Home-Bildschirm':'im Browser'}, Fassung ${BUILD||'?'}`,
+    `Weg: ${wegName()}, gemerkt: ${SET.tonWeg||'nichts'}`,
+    a?`Kanal: ${a.state}, Uhr ${a===AC?`lief ${(a.currentTime-t).toFixed(2)} s in ${((performance.now()-p0)/1000).toFixed(2)} s`:'gewechselt'}, ${a.sampleRate} Hz`:'Kanal: keiner',
+    `Sitzung: ${s?s.type+(s.state?', '+s.state:''):'kennt das Gerät nicht'}`,
+    pool.length?`Element: ${fehler||(lief?'zuletzt gespielt vor '+Math.round((Date.now()-lief)/1000)+' s':'noch nichts gespielt')}, Stelle ${(e.currentTime||0).toFixed(2)} s`:'Element: nicht benutzt',
+    'Verlauf:',...(buch.length?buch:['nichts'])].join('\n')}
+ACT.tonAnders=()=>{aufbau(TonWeg.an?'kanal':'element');ACT.tonTest()};
+let lauf=0;
 ACT.tonTest=async()=>{const z=t=>{const e=document.getElementById('tonS');if(e)e.textContent=t};
   if(!SET.voice){SET.voice=true;saveS();if(view==='game')updPlay();settingsModal()}
-  tonArt();if(typeof unlockAudio==='function')unlockAudio();z('Einen Moment');hush();say('Hundert-achtzig!',.95,1.15);
+  const nr=++lauf;tonArt();if(typeof unlockAudio==='function')unlockAudio();lauscht();z('Einen Moment');hush();say('Hundert-achtzig!',.95,1.15);
   await new Promise(r=>setTimeout(r,3500));
-  z(!AC||AC.state!=='running'?'Das Gerät hat den Ton gesperrt. App ganz schließen, neu öffnen und nochmal tippen.':iOS&&!S()?'Nichts gehört? Stumm-Modus ausschalten und lauter stellen.':'Nichts gehört? Lauter stellen und prüfen, ob Kopfhörer oder eine Box verbunden sind.')};
+  z(!TonWeg.an&&(!AC||AC.state!=='running')?'Das Gerät hat den Ton gesperrt. App ganz schließen, neu öffnen und nochmal tippen.':iOS&&!S()?'Nichts gehört? Stumm-Modus ausschalten und lauter stellen.':'Nichts gehört? Lauter stellen und prüfen, ob Kopfhörer oder eine Box verbunden sind.');
+  const w=await werte();if(nr!==lauf)return;const li=document.querySelector('#modal [data-act=tonTest]');if(!li)return;document.getElementById('tonD')?.remove();
+  li.insertAdjacentHTML('afterend',`<div class="li" id="tonD"><b>Prüfwerte</b><small>${esc(w)}</small><button class="btn-sm" data-act="tonAnders">Nichts gehört? Anderen Weg probieren</button></div>`)};
 })();
