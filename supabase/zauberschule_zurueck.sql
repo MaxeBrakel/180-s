@@ -1,4 +1,4 @@
--- Rückweg zu migrations/20261231120000_zauberschule.sql. Wer etwas gekauft hat, bekommt die gezahlten Münzen zurück und trägt danach wieder das Grundteil.
+-- Rückweg zu migrations/20261231165125_zauberschule.sql. Wer etwas gekauft hat, bekommt die gezahlten Münzen zurück und trägt danach wieder das Grundteil.
 -- Erst die App ohne Zauberschule live stellen, dann ausführen. Mehrfaches Ausführen schadet nicht.
 begin;
 -- Niemand kauft, während hier aufgeräumt wird

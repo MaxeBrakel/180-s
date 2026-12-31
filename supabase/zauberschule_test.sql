@@ -33,7 +33,7 @@ begin
   assert (select loadout from public.profiles where id = '00000000-0000-4000-8000-0000000000a2') = current_setting('probe.z')::jsonb, 'andere Konten bleiben gleich';
   assert not exists(select 1 from public.items where coll = 'zauber'), 'Artikel weg';
 end $$;
-\i migrations/20261231120000_zauberschule.sql
-\i migrations/20261231120000_zauberschule.sql
+\i migrations/20261231165125_zauberschule.sql
+\i migrations/20261231165125_zauberschule.sql
 select 'Zauberschule: Kauf, Anlegen und Rückweg stimmen, ' || count(*) || ' Artikel' from public.items where coll = 'zauber';
 delete from auth.users where email in ('a1@spieler.invalid','a2@spieler.invalid');

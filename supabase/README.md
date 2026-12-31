@@ -7,7 +7,7 @@ Die Datenbank läuft bei Supabase. Hier liegt ihr kompletter Bauplan, ohne Spiel
 | `migrations/` | Alle Schritte in der Reihenfolge, in der sie eingespielt wurden: Tabellen, Funktionen, Zugriffsrechte, Shop, Erfolge, Aufgaben |
 | `nachbau.sh` | Baut alles in einem leeren, lokalen Postgres neu auf und vergleicht das Ergebnis mit `abdruck.txt` |
 | `fingerabdruck.sql` | Die Abfrage für den Vergleich. Sie liest nur |
-| `abdruck.txt` | Abdruck des Live-Servers vom 31.12.2026. Enthält schon `zauberschule`, **noch nicht eingespielt** |
+| `abdruck.txt` | Abdruck des Live-Servers vom 31.12.2026. Mit `zauberschule` |
 | `bonus.sql` | Fertig, aber **noch nicht eingespielt** |
 | `haertung.sql` | Eingespielt, bis auf Block 5. Block 13 ist durch `spiele_sperre.sql` ersetzt. Die Datei erklärt jeden Block und wie man ihn zurücknimmt |
 | `spiele_sperre_test.sql` | Prüft im Nachbau, dass ein fremdes Konto keine Spiele liest: `supabase/nachbau.sh spiele_sperre_test.sql` |
@@ -27,7 +27,7 @@ Die Datenbank läuft bei Supabase. Hier liegt ihr kompletter Bauplan, ohne Spiel
 | `migrations/20261231163246_pin_antwort.sql` | Eine Antwort für jeden Fehlversuch beim Einchecken. Rückweg `pin_antwort_zurueck.sql` |
 | `migrations/20261231163248_neue_tabellen.sql` | Neue Tabellen starten ohne Rechte für die App. Rückweg `neue_tabellen_zurueck.sql` |
 | `serverpflege_test.sql` | Prüft diese drei und ihre Rückwege: `supabase/nachbau.sh serverpflege_test.sql` |
-| `migrations/20261231120000_zauberschule.sql` | **Noch nicht eingespielt**: zwölf Artikel der Zauberschule. Vor der App einspielen. Rückweg mit Münzen zurück `zauberschule_zurueck.sql` |
+| `migrations/20261231165125_zauberschule.sql` | Eingespielt am 31.12.2026: zwölf Artikel der Zauberschule. Rückweg mit Münzen zurück `zauberschule_zurueck.sql` |
 | `zauberschule_test.sql` | Prüft Kauf, Anlegen und Rückweg im Nachbau: `supabase/nachbau.sh zauberschule_test.sql` |
 | `vor_haertung.sql` | Alte Fassungen der Funktionen, zum Zurücknehmen |
 | `seed.sql`, `wardrobe.sql`, `jubel_neu.sql`, `sammelbox.sql`, `checkin_auskunft.sql`, `karneval.sql`, `spiele_sperre.sql`, `spendernummer.sql` | Einzelne Teile, alle auch in `migrations/` enthalten |
