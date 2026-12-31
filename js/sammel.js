@@ -3,7 +3,7 @@
    Ohne Netz bleibt alles auf dem Gerät und geht später raus. Namen gehen nicht mit. Mit zweitem Handy lädt das Kamera-Handy hoch, das Spielgerät gibt ihm die Spendernummer weiter. */
 (()=>{
 // Fassung des Textes „Was genau?“. Was mit einer neuen Fassung dazukommt, geht nur bei denen mit, die mit diesem Text eingeschaltet haben. Alle anderen spenden weiter wie bisher
-const WORT=2;
+const WORT=3;
 const WARTE=90000,UU=/^[0-9a-f-]{36}$/;
 let A=store.get('sammel',null),Q=store.get('sammelQ',{}),busy=false,naechst=0,pause=0;if(!A||!UU.test(A.token||''))A=null;
 // gast: Nummer kommt vom Spielgerät. Gilt nur, solange dieses Gerät dessen Kamera ist. Umgekehrt ruht die eigene Spende, solange man für andere filmt
@@ -24,7 +24,7 @@ async function packe(id){
       if(b&&voll&&g.length<3){for(const k of[.9,.8,.65]){q.nah=await schnitt(q.b,...b,k);if(q.nah.length<14e4)break}if(ganzV){for(const k of[.9,.8,.65]){q.nleer=await schnitt(vor,...b,k);if(q.nleer.length<14e4)break}}q.nbx=b;g.push(q)}
       ganzV=voll;vor=q.b}}
   // Es zählt die Zustimmung, unter der die Aufnahme in die Reihe kam
-  if(((Q[id]||A).wort||0)<2)for(const q of a.d){delete q.ki;delete q.rand}
+  const wort=(Q[id]||A).wort||0;for(const q of a.d){if(wort<2){delete q.ki;delete q.rand}if(wort<3||q.true!=null)delete q.ja}
   const W=a.box[2]-a.box[0],H=a.box[3]-a.box[1],lage=JSON.stringify([a.box,a.pts.map(p=>p.map(v=>Math.round(v/6)))]),b=A.basis,ganz=!b||b.id===id||b.lage!==lage||a.t-b.t>18e5||b.t>a.t||a.d.some(q=>!q.bx);
   if(!ganz){const B=a.d.map(q=>q.bx),x=Math.max(0,Math.min(...B.map(q=>q[0]))-32),y=Math.max(0,Math.min(...B.map(q=>q[1]))-32),w=Math.min(W,Math.max(...B.map(q=>q[0]+q[2]))+32)-x,h=Math.min(H,Math.max(...B.map(q=>q[1]+q[3]))+32)-y;
     a.leer=await schnitt(a.leer,x,y,w,h,.85);a.lbx=[x,y,w,h];a.basis=b.id}
@@ -61,8 +61,11 @@ const um=(von,zu)=>{for(const k in Q)if(Q[k].k===von){Q[k].k=zu;if(Q[k].t>Date.n
 const raus=nr=>{for(const k in Q)if(Q[k].k===nr)delete Q[k]};
 setInterval(()=>{nummer();takt()},3000);addEventListener('online',()=>{pause=0;takt()});
 
+// Wer den neuen Text ablehnt, bleibt dabei: je Konto getrennt vom Rest gespeichert, damit Ausschalten, Löschen, Kontowechsel oder Kamera-Handy sein daran nichts ändern. Nur „Zustimmen“ nimmt es zurück
+const wer=()=>window.CL?.user?.id||'-',nein=()=>{const n=store.get('sammelNein')||{},x=n[wer()]||n['-'];return x?.nein===WORT?x:null},
+  neinSetz=w=>{const n=store.get('sammelNein')||{};delete n['-'];delete n[wer()];if(w!=null)n[wer()]={nein:WORT,wort:w|0};store.set('sammelNein',n)};
 const an=(token,gast,wort)=>{if(A?.token!==token){S.voll=false;pause=0}   // „Voll“ galt für die vorige Nummer
-  const eigen=gast?A?.gast?A.eigen:A:null;A={...(A?.token===token&&!!A.gast===!!gast?A:{}),token,an:true,wort:gast?wort|0:WORT,...(gast?{gast:1,eigen}:{weissLicht:1})};if(SET.testspiel===false){SET.testspiel=true;saveS()}// Was von heute noch auf dem Gerät liegt, geht gleich mit: Wer erst nach dem Spiel einschaltet, verliert nichts
+  const eigen=gast?A?.gast?A.eigen:A:null;A={...(A?.token===token&&!!A.gast===!!gast?A:{}),token,an:true,wort:gast?wort|0:nein()?.wort??WORT,...(gast?{gast:1,eigen}:{weissLicht:1})};if(SET.testspiel===false){SET.testspiel=true;saveS()}// Was von heute noch auf dem Gerät liegt, geht gleich mit: Wer erst nach dem Spiel einschaltet, verliert nichts
   for(const x of CamLog.liste())if(x.n&&Date.now()-x.t<864e5&&!Q[x.id]&&!A.zu?.includes(x.id))Q[x.id]={t:Date.now()-WARTE,k:token,wort:A.wort};
   sich();if(!gast)toast(kam()?'Danke! Deine Würfe gehen ab jetzt in die Sammelbox.':'Danke! Sobald deine Kamera mitzählt, gehen deine Würfe in die Sammelbox.')};
 const aus=()=>{if(!A)return;raus(A.token);A=A.gast?A.eigen||null:{...A,an:false};sich()};
@@ -79,7 +82,8 @@ const WAS=[
   ['Bilder der Scheibe, leer und nach jedem Pfeil. Nur der Ausschnitt um die Scheibe.','leer lbx basis box w h d.b d.bx'],
   ['Welches Feld die App gelesen hat, wo der Pfeil steckt und wie sicher sie war.','d d.k d.x d.y d.conf d.read'],
   ['Auch, was die KI an der Stelle sah und ob der Pfeil bei der Suche neben den Ringen auffiel.','d.ki d.rand',2],
-  ['Was du berichtigt oder beim Prüfen nachgetragen hast.','schlecht gepr fehlt fehlt.l fehlt.tip d.true d.tip d.ok'],
+  // Vierter Eintrag: der bisherige Satz. Er gilt weiter für alle, die dem neuen noch nicht zugestimmt haben
+  ['Was du berichtigt, mit „stimmt“ bestätigt oder beim Prüfen nachgetragen hast.','schlecht gepr fehlt fehlt.l fehlt.tip d.true d.tip d.ok d.ja',3,'Was du berichtigt oder beim Prüfen nachgetragen hast.'],
   ['Was daran falsch war: falsches Feld, nicht gelesen, zweimal gezählt oder gar kein Pfeil. Beim zweimal gezählten auch, welcher der echte war, sein Feld und wie lange danach er kam. Und ob die Kamera einen Pfeil gelesen hat, den du schon eingetragen hattest.','d.art d.dop d.dt d.feld'],
   ['Beim KI trainieren: welches Ziel du gewählt hast.','ueb'],
   ['Pfeile, die du selbst eingetragen hast, weil die Kamera sie nicht gemeldet hat: das Bild dazu, dein Feld oder deine Summe, die anderen Pfeile dieser Aufnahme und wie gut der Pfeil im Bild zu sehen ist, und ein Ausschnitt um dein Feld, mit und ohne Pfeil. Auch wenn du ihn zurückgenommen hast.','d.sicht d.mit d.summe d.zug d.zurueck d.nah d.nleer d.nbx'],
@@ -91,13 +95,16 @@ const WAS=[
   ['Zufällige Nummern für jede Aufnahme und jeden Pfeil, dazu deine Spendernummer. Sie gehört zu deinem Konto, damit du deine Bilder löschen kannst.','id d.ev d.rec'],
   ['Nicht dabei: Namen, Raumcode und dein Standort.','']];
 /* ---------- Bedienung ---------- */
+// Neuer Text, noch nicht zugestimmt. Der Hinweis dazu steht nur hier im Fenster, bis einer der beiden Knöpfe gedrückt ist, danach bleibt der kleine Knopf unter „Was genau?“
+const gilt=()=>S.on?Sammel.wort():nein()?.wort??WORT,altT=()=>S.on&&!A.gast&&Sammel.wort()<WORT,neuText=()=>!altT()||nein()||view==='game'||spielt()?'':`<section id="saNeu" class="card" style="margin:0 0 14px"><b>Neuer Text beim Spenden</b><p style="margin:6px 0 10px">Neu dabei wäre, ob du einen Pfeil mit „stimmt“ bestätigt hast.${Sammel.wort()<2?' Und was die KI an der Stelle sah.':''} Ohne deine Zustimmung bleibt alles wie bisher.</p><div class="col" style="gap:8px"><button data-act="saText">Zustimmen</button><button data-act="saTextNein">Wie bisher lassen</button></div></section>`;
 const fenster=()=>{const s=Sammel.stand();openModal(`<h2>Würfe spenden</h2><p class="soft" style="margin:6px 0 14px">Damit lernt die KI, Pfeile besser zu erkennen, auch an deiner Scheibe. Du schickst die Bilder der Scheibe und was dazu gezählt wurde, auch von deinen Mitspielern. Ohne Namen. Falsch gelesene Pfeile helfen am meisten, wenn du sie korrigierst.</p>
-  <details class="mehr" id="saWas"><summary>Was genau?</summary><p>Das geht nach jeder Aufnahme mit der Kamera von selbst in einen geschützten Speicher:</p><ul class="steps">${WAS.map(([t,,w])=>`<li>${t}${w&&S.on&&Sammel.wort()<w?' Bei dir geht das noch nicht mit, erst wenn du das Spenden einmal aus- und wieder einschaltest.':''}</li>`).join('')}</ul></details>
+  ${neuText()}<details class="mehr" id="saWas"><summary>Was genau?</summary><p>Das geht nach jeder Aufnahme mit der Kamera von selbst in einen geschützten Speicher:</p><ul class="steps">${WAS.map(([t,,w,alt])=>{const f=w&&gilt()<w;return`<li>${f&&alt||t}${f?alt?' Was du mit „stimmt“ bestätigst, geht bei dir noch nicht mit.':' Bei dir geht das noch nicht mit.':''}</li>`}).join('')}</ul>${altT()?'<button data-act="saText">Dem neuen Text zustimmen</button>':''}</details>
   ${S.on?`<p style="margin:0 0 14px"><b>${s.n} ${s.n===1?'Aufnahme':'Aufnahmen'} gespendet</b>${s.offen?`, ${mz(s.offen,'wartet','warten')} noch`:''}${s.voll?'. Der Speicher ist gerade voll, der Rest folgt später':''}.</p>`:'<p class="soft" style="margin:0 0 14px">Aufnahmen von heute, die noch auf dem Handy liegen, gehen gleich mit. Am besten im WLAN. Lass die App nach dem Spiel noch zwei Minuten offen, dann ist alles oben.</p>'}
   ${kam()?'':'<p style="margin:0 0 14px"><b>Du hast noch keine Kamera eingerichtet.</b> Erst mit Kamera entstehen Bilder. Einschalten kannst du trotzdem schon.</p>'}
   <div class="col${S.on?'':' mo-fuss'}" style="gap:8px">${S.on&&!kam()?'<button class="btn-acc" data-act="saKam">Kamera einrichten</button>':''}${S.on?`${s.offen?'<button class="btn-acc" data-act="saJetzt">Jetzt alles hochladen</button>':''}<button data-act="saAus">Ausschalten</button><button class="btn-ghost" data-act="saWeg">Meine Bilder vom Server löschen</button>`:'<button class="btn-acc" data-act="saAn">Einschalten</button>'}</div>`)};
 Object.assign(ACT,{sammel:fenster,saGenau:()=>{fenster();const d=document.getElementById('saWas');if(d)d.open=true},saKam:()=>{closeModal();ACT.camera()},
   saAn:async()=>{if(!window.CL?.user)return toast('Melde dich zuerst an.');try{an(await rpc('sammel_an',{p_an:true}));closeModal();balken()}catch{toast('Das hat nicht geklappt. Prüf deine Verbindung.')}},
+  saText:()=>{if(altT()){A.wort=WORT;neinSetz();sich();toast('Danke! Das gilt ab jetzt.')}fenster()},saTextNein:()=>{if(altT())neinSetz(A.wort);fenster()},
   saAus:()=>{aus();rpc('sammel_an',{p_an:false}).catch(()=>{});toast('Ausgeschaltet. Es wird nichts mehr geschickt.');closeModal();balken()},
   saWeg:async()=>{if(!confirm('Alle gespendeten Bilder löschen und ausschalten?'))return;try{await rpc('sammel_an',{p_an:false});await rpc('sammel_weg',{p_token:A.token});A=null;Q={};sich();toast('Deine Bilder sind gelöscht.');closeModal();balken()}catch{toast('Das hat nicht geklappt. Prüf deine Verbindung.')}},
   saJetzt:async el=>{el.disabled=true;el.textContent='Wird hochgeladen';await Sammel.jetzt();if(document.querySelector('[data-act=saJetzt]'))fenster()}});
