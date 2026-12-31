@@ -12,7 +12,7 @@ const VERDIENT=[
   // 180er-Reihe
   {id:'hd_v_bronze',t:'head',n:'Bronzekrone',c:'ach',p:null,r:1,k:'v_bronze',c1:'#e8a468'},
   {id:'hd_v_silber',t:'head',n:'Silberkrone',c:'ach',p:null,r:2,k:'v_silber',c1:'#f1f5fa'},
-  {id:'cel_drei',t:'cel',n:'Dreierregen',c:'ach',p:null,r:2},
+  {id:'cel_drei',t:'cel',n:'Dreierregen',c:'ach',p:null,r:2,d:'Drei Riesenpfeile schlagen ein: links, rechts, hinten. Der letzte hebt die Figur in die Luft.'},
   {id:'hd_v_gold',t:'head',n:'Goldkrone mit Steinen',c:'ach',p:null,r:3,k:'v_gold',c1:'#ffcb45'},
   {id:'sh_v_koenig',t:'shirt',n:'Königsumhang',c:'ach',p:null,r:3,c1:'#f4ead2',c2:'#a3122a',c3:'#f0b52f',c4:'#7d0c20',c5:'#f0b52f',pat:'umhang',w:'krone',saum:'pelz'},
   // Finish-Reihe
@@ -79,7 +79,7 @@ function kranz(it,put){const st=it.st,N=[0,30,52,66][st],L=new T.InstancedMesh(b
 /* ---------- Kopfschmuck zur 170: Wellenkappe, aus der ein Goldfisch springt ---------- */
 function fisch(){const g=new T.Group(),f=mat('#f0642c',.45,{side:T.DoubleSide}),K=tube(40,24);bend(K,new T.CatmullRomCurve3([V(-.62,.02,0),V(-.32,.30,0),V(.10,.40,0),V(.52,.22,0),V(.74,-.02,0)]),0,1,s=>.30*Math.pow(Math.max(0,Math.sin(Math.min(1,s*1.02+.04)*PI*.93+.10)),.62)*mix(.42,1.06,sst(0,.55,s)),.72);g.add(M(K,mat('#ffb02e',.35)));
   const fl=(P,o)=>{const s=new T.Shape();P.forEach(([x,y],i)=>s[i?'lineTo':'moveTo'](x,y));const m=M(new T.ExtrudeGeometry(s,{depth:.05,bevelEnabled:true,bevelSize:.02,bevelThickness:.015,bevelSegments:2}),f);m.position.set(...o);m.position.z-=.025;g.add(m);return m};
-  fl([[0,0],[-.40,.34],[-.24,0],[-.46,-.28]],[-.58,.02,0]);fl([[-.34,0],[-.20,.30],[.22,.24],[.30,0]],[.04,.62,0]);for(const s of[-1,1]){const p=fl([[0,0],[-.30,-.10],[-.24,-.30],[.04,-.12]],[.22,.20,s*.24]);p.rotation.y=-s*.7;
+  fl([[0,0],[-.40,.34],[-.24,0],[-.46,-.28]],[-.58,.02,0]);fl([[-.36,-.02],[-.34,.12],[-.24,.24],[-.10,.29],[.04,.25],[.18,.15],[.32,-.04]],[.04,.62,0]);for(const s of[-1,1]){const p=fl([[0,0],[-.30,-.10],[-.24,-.30],[.04,-.12]],[.22,.20,s*.24]);p.rotation.y=-s*.7;
     g.add(M(sph(1,20,16),mat('#fffdf6',.2),[.50,.27,s*.20],[.105,.115,.07]),M(sph(1,14,12),mat('#1a1410',.2),[.535,.275,s*.255],[.055,.062,.03]))}
   const mu=M(new T.TorusGeometry(.075,.030,10,20),mat('#e8452f',.4),[.755,-.01,0]);mu.rotation.y=PI/2;g.add(mu);return g}
 function welle(it,put){const m=mat(it.c1,.35),hell=mat('#eafaff',.4),k=ball(64,48),F=fisch();put(k,m);const saum=tube(80,12);put(saum,hell);const kr=ring(9,.5,a=>({a,m:put(tube(20,12),m),s:put(sph(1,12,10),hell)})),tr=ring(5,0,()=>M(sph(1,14,12),mat('#bfeaff',.1)));
