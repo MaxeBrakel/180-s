@@ -7,27 +7,33 @@ Die Datenbank läuft bei Supabase. Hier liegt ihr kompletter Bauplan, ohne Spiel
 | `migrations/` | Alle Schritte in der Reihenfolge, in der sie eingespielt wurden: Tabellen, Funktionen, Zugriffsrechte, Shop, Erfolge, Aufgaben |
 | `nachbau.sh` | Baut alles in einem leeren, lokalen Postgres neu auf und vergleicht das Ergebnis mit `abdruck.txt` |
 | `fingerabdruck.sql` | Die Abfrage für den Vergleich. Sie liest nur |
-| `abdruck.txt` | Abdruck des Live-Servers vom 30.12.2026. Enthält schon `namen`, **noch nicht eingespielt** |
+| `abdruck.txt` | Abdruck des Live-Servers vom 31.12.2026. Enthält schon `sammelbox_tag`, `pin_antwort` und `neue_tabellen`, alle eingespielt |
 | `bonus.sql` | Fertig, aber **noch nicht eingespielt** |
 | `haertung.sql` | Eingespielt, bis auf Block 5. Block 13 ist durch `spiele_sperre.sql` ersetzt. Die Datei erklärt jeden Block und wie man ihn zurücknimmt |
 | `spiele_sperre_test.sql` | Prüft im Nachbau, dass ein fremdes Konto keine Spiele liest: `supabase/nachbau.sh spiele_sperre_test.sql` |
 | `freunde_test.sql` | Prüft im Nachbau den ganzen Ablauf der Freunde, dazu Fremde, Blockierte, Beendete und gelöschte Konten: `supabase/nachbau.sh freunde_test.sql` |
 | `freunde_zurueck.sql` | Rückweg für `20261230112738_freunde.sql` |
 | `migrations/20261230140117_freund_profil.sql` | Eingespielt am 30.12.2026: Profil eines Freundes nach dessen Ja und die Werte aus gemeinsamen Spielen. Rückweg `freund_profil_zurueck.sql`, vor `freunde_zurueck.sql` |
-| `migrations/20261230200000_freundesfreunde.sql` | **Noch nicht eingespielt**: Freunde von Freunden, nur wenn beide Seiten zugestimmt haben. Rückweg `freundesfreunde_zurueck.sql`, vor `freund_profil_zurueck.sql` |
+| `migrations/20261230172650_freundesfreunde.sql` | Eingespielt am 30.12.2026: Freunde von Freunden, nur wenn beide Seiten zugestimmt haben. Rückweg `freundesfreunde_zurueck.sql`, vor `freund_profil_zurueck.sql` |
 | `migrations/20261230142058_namen.sql` | Eingespielt am 30.12.2026: Regeln für Spielernamen. Die Liste gesperrter Namen steht nur in der Tabelle `namen_sperre` und kommt nie ins Repo. Erst die App live stellen, dann einspielen: Eine alte App behält einen abgelehnten Namen auf dem Gerät und kann die Figur dann nicht mehr speichern |
 | `namen_test.sql` | Prüft die Regeln mit harmlosen Ersatzwörtern: `supabase/nachbau.sh namen_test.sql` |
 | `namen_zurueck.sql` | Rückweg für `20261230142058_namen.sql` |
 | `migrations/20261229231127_summen_nur_intern.sql` | Eingespielt am 29.12.2026: `player_stats` und `get_profile` rufen nur noch andere Serverfunktionen auf |
 | `spendernummer_zurueck.sql` | Rückweg zu `spendernummer.sql` |
 | `spendernummer_test.sql` | Prüft die Spendernummer und ihren Rückweg im Nachbau: `supabase/nachbau.sh spendernummer_test.sql` |
+| `migrations/20261230235051_sammelbox_platz.sql` | Eingespielt am 30.12.2026: Sammelbox je Spieler 380 statt 300 MB. Test `sammelbox_platz_test.sql`, Rückweg `sammelbox_platz_zurueck.sql`, erst nach `sammelbox_mehr_platz_zurueck.sql` |
+| `migrations/20261231153245_sammelbox_mehr_platz.sql` | Eingespielt am 31.12.2026: Sammelbox 2 GB insgesamt, 1 GB je Spieler, 400 MB am Tag. Rückweg `sammelbox_mehr_platz_zurueck.sql`, erst nach `sammelbox_tag_zurueck.sql` |
+| `migrations/20261231163201_sammelbox_tag.sql` | Tagesmenge der Sammelbox zählt jede Übertragung ganz, Bilder nur als JPEG. Rückweg `sammelbox_tag_zurueck.sql`, vor `sammelbox_mehr_platz_zurueck.sql` |
+| `migrations/20261231163246_pin_antwort.sql` | Eine Antwort für jeden Fehlversuch beim Einchecken. Rückweg `pin_antwort_zurueck.sql` |
+| `migrations/20261231163248_neue_tabellen.sql` | Neue Tabellen starten ohne Rechte für die App. Rückweg `neue_tabellen_zurueck.sql` |
+| `serverpflege_test.sql` | Prüft diese drei und ihre Rückwege: `supabase/nachbau.sh serverpflege_test.sql` |
 | `vor_haertung.sql` | Alte Fassungen der Funktionen, zum Zurücknehmen |
 | `seed.sql`, `wardrobe.sql`, `jubel_neu.sql`, `sammelbox.sql`, `checkin_auskunft.sql`, `karneval.sql`, `spiele_sperre.sql`, `spendernummer.sql` | Einzelne Teile, alle auch in `migrations/` enthalten |
 | `proposals/` | Alte Vorschläge, nicht einspielen |
 
 ## Etwas ändern
 
-1. Neue Datei in `migrations/` anlegen: `JJJJMMTTHHMMSS_name.sql`. Alte Dateien nie ändern.
+1. Neue Datei in `migrations/` anlegen: `JJJJMMTTHHMMSS_name.sql`. Alte Dateien nie ändern. Eine neue Tabelle braucht `enable row level security` und ein eigenes `grant`, von selbst darf die App dort nichts.
 2. Mit `supabase/nachbau.sh` prüfen.
 3. Am Live-Server einspielen, `fingerabdruck.sql` dort ausführen und `abdruck.txt` anpassen.
 
