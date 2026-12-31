@@ -10,35 +10,35 @@ const zufall=(i,n)=>((Math.sin(i*127.1+n*311.7)*43758.5453)%1+1)%1;
 
 const VERDIENT=[
   // 180er-Reihe
-  {id:'hd_v_bronze',t:'head',n:'Bronzekrone',c:'ach',p:null,r:1,k:'v_bronze',c1:'#e8a468'},
-  {id:'hd_v_silber',t:'head',n:'Silberkrone',c:'ach',p:null,r:2,k:'v_silber',c1:'#f1f5fa'},
-  {id:'cel_drei',t:'cel',n:'Dreierregen',c:'ach',p:null,r:2,d:'Drei Riesenpfeile schlagen ein: links, rechts, hinten. Der letzte hebt die Figur in die Luft.'},
-  {id:'hd_v_gold',t:'head',n:'Goldkrone mit Steinen',c:'ach',p:null,r:3,k:'v_gold',c1:'#ffcb45'},
-  {id:'sh_v_koenig',t:'shirt',n:'Königsumhang',c:'ach',p:null,r:3,c1:'#f4ead2',c2:'#a3122a',c3:'#f0b52f',c4:'#7d0c20',c5:'#f0b52f',pat:'umhang',w:'krone',saum:'pelz'},
+  {id:'hd_v_bronze',t:'head',n:'Bronzekrone',c:'ach',stufe:'v180.1',p:null,r:1,k:'v_bronze',c1:'#e8a468'},
+  {id:'hd_v_silber',t:'head',n:'Silberkrone',c:'ach',stufe:'v180.2',p:null,r:2,k:'v_silber',c1:'#f1f5fa'},
+  {id:'cel_drei',t:'cel',n:'Dreierregen',c:'ach',stufe:'v180.3',p:null,r:2,d:'Drei Riesenpfeile schlagen ein: links, rechts, hinten. Der letzte hebt die Figur in die Luft.'},
+  {id:'hd_v_gold',t:'head',n:'Goldkrone mit Steinen',c:'ach',stufe:'v180.4',p:null,r:3,k:'v_gold',c1:'#ffcb45'},
+  {id:'sh_v_koenig',t:'shirt',n:'Königsumhang',c:'ach',stufe:'v180.5',p:null,r:3,c1:'#f4ead2',c2:'#a3122a',c3:'#f0b52f',c4:'#7d0c20',c5:'#f0b52f',pat:'umhang',w:'krone',saum:'pelz'},
   // Finish-Reihe
-  {id:'hd_v_lorbeer',t:'head',n:'Lorbeerkranz',c:'ach',p:null,r:1,k:'kranz',st:1,c1:'#3f9a4a'},
-  {id:'hd_v_silberkranz',t:'head',n:'Silberkranz',c:'ach',p:null,r:2,k:'kranz',st:2,c1:'#d3dce6'},
-  {id:'hd_v_goldkranz',t:'head',n:'Goldkranz',c:'ach',p:null,r:3,k:'kranz',st:3,c1:'#ffcb45'},
-  {id:'bd_v_finish',t:'board',n:'Finish-Board',c:'ach',p:null,r:3,th:{dark:'#10291f',light:'#f0e4c0',red:'#c79a2e',green:'#1c7a4c',wire:'#e9c869',rim:'#0a1a13',num:'#fff6da',deko:'lorbeer'}},
+  {id:'hd_v_lorbeer',t:'head',n:'Lorbeerkranz',c:'ach',stufe:'fin100.1',p:null,r:1,k:'kranz',st:1,c1:'#3f9a4a'},
+  {id:'hd_v_silberkranz',t:'head',n:'Silberkranz',c:'ach',stufe:'fin100.2',p:null,r:2,k:'kranz',st:2,c1:'#d3dce6'},
+  {id:'hd_v_goldkranz',t:'head',n:'Goldkranz',c:'ach',stufe:'fin100.3',p:null,r:3,k:'kranz',st:3,c1:'#ffcb45'},
+  {id:'bd_v_finish',t:'board',n:'Finish-Board',c:'ach',stufe:'fin100.4',p:null,r:3,th:{dark:'#10291f',light:'#f0e4c0',red:'#c79a2e',green:'#1c7a4c',wire:'#e9c869',rim:'#0a1a13',num:'#fff6da',deko:'lorbeer'}},
   // Höhepunkte
-  {id:'sh_v_finish',t:'shirt',n:'Umhang Hohes Finish',c:'ach',p:null,r:3,c1:'#12302a',c2:'#0f6b58',c3:'#ffd35a',c4:'#d8432f',c5:'#ffd35a',pat:'umhang',w:'doppel',saum:'zacken'},
-  {id:'hd_v_fisch',t:'head',n:'Fischfang 170',c:'ach',p:null,r:3,k:'v_fisch',c1:'#2f9fd6'},
-  {id:'hd_v_strahlen',t:'head',n:'Strahlenkrone',c:'ach',p:null,r:3,k:'v_strahlen',c1:'#ffdf7a'},
+  {id:'sh_v_finish',t:'shirt',n:'Umhang Hohes Finish',c:'ach',stufe:'fin150.1',p:null,r:3,c1:'#12302a',c2:'#0f6b58',c3:'#ffd35a',c4:'#d8432f',c5:'#ffd35a',pat:'umhang',w:'doppel',saum:'zacken'},
+  {id:'hd_v_fisch',t:'head',n:'Fischfang 170',c:'ach',stufe:'fin170.1',p:null,r:3,k:'v_fisch',c1:'#2f9fd6'},
+  {id:'hd_v_strahlen',t:'head',n:'Strahlenkrone',c:'ach',stufe:'neun.1',p:null,r:3,k:'v_strahlen',c1:'#ffdf7a'},
   // 140er-Reihe
-  {id:'ac_v_band',t:'acc',n:'Wurfband 140',c:'ach',p:null,r:1,k:'v_band',c1:'#5b2f18',c2:'#ffcb45'},
-  {id:'ac_v_handschuh',t:'acc',n:'Wurfhandschuh',c:'ach',p:null,r:2,k:'v_handschuh',c1:'#1f5fd0',c2:'#f1f5fa'},
-  {id:'fl_v_doppel',t:'flight',n:'Doppelflügel',c:'ach',p:null,r:2,k:'v_doppel',c1:'#f3b431',c2:'#b3122e'},
-  {id:'ac_v_schiene',t:'acc',n:'Goldener Wurfarm',c:'ach',p:null,r:3,k:'v_schiene',c1:'#ffcb45',c2:'#8c0f24'},
+  {id:'ac_v_band',t:'acc',n:'Wurfband 140',c:'ach',stufe:'v140.1',p:null,r:1,k:'v_band',c1:'#5b2f18',c2:'#ffcb45'},
+  {id:'ac_v_handschuh',t:'acc',n:'Wurfhandschuh',c:'ach',stufe:'v140.2',p:null,r:2,k:'v_handschuh',c1:'#1f5fd0',c2:'#f1f5fa'},
+  {id:'fl_v_doppel',t:'flight',n:'Doppelflügel',c:'ach',stufe:'v140.3',p:null,r:2,k:'v_doppel',c1:'#f3b431',c2:'#b3122e'},
+  {id:'ac_v_schiene',t:'acc',n:'Goldener Wurfarm',c:'ach',stufe:'v140.4',p:null,r:3,k:'v_schiene',c1:'#ffcb45',c2:'#8c0f24'},
   // Siege
-  {id:'ti_v_sieger',t:'title',n:'Siegertyp',c:'ach',p:null,r:1},
-  {id:'ac_v_schaerpe',t:'acc',n:'Siegerschärpe',c:'ach',p:null,r:2,k:'v_schaerpe',c1:'#c8202f',c2:'#ffcb45'},
-  {id:'ac_v_pokal',t:'acc',n:'Siegerpokal',c:'ach',p:null,r:3,k:'v_pokal',c1:'#ffcb45',c2:'#3a2416'},
-  {id:'sh_v_serie',t:'shirt',n:'Seriensieger',c:'ach',p:null,r:3,c1:'#14264f',c2:'#c8202f',c3:'#ffcb45',pat:'serie',hinten:1},
+  {id:'ti_v_sieger',t:'title',n:'Siegertyp',c:'ach',stufe:'siege.1',p:null,r:1},
+  {id:'ac_v_schaerpe',t:'acc',n:'Siegerschärpe',c:'ach',stufe:'siege.2',p:null,r:2,k:'v_schaerpe',c1:'#c8202f',c2:'#ffcb45'},
+  {id:'ac_v_pokal',t:'acc',n:'Siegerpokal',c:'ach',stufe:'siege.3',p:null,r:3,k:'v_pokal',c1:'#ffcb45',c2:'#3a2416'},
+  {id:'sh_v_serie',t:'shirt',n:'Seriensieger',c:'ach',stufe:'siege.4',p:null,r:3,c1:'#14264f',c2:'#c8202f',c3:'#ffcb45',pat:'serie',hinten:1},
   // Schnelle Legs und Average
-  {id:'sx_v_fluegel',t:'shoes',n:'Flügelschuhe',c:'ach',p:null,r:2,k:'v_fluegel',c1:'#2f7fe0',c2:'#ffcb45'},
-  {id:'hd_v_blitz',t:'head',n:'Blitzreif',c:'ach',p:null,r:3,k:'v_blitz',c1:'#ffd23c',c2:'#1f3f9c'},
-  {id:'ac_v_tacho',t:'acc',n:'Tacho-Gürtel',c:'ach',p:null,r:2,k:'v_tacho',c1:'#3a2416',c2:'#ffcb45'},
-  {id:'sh_v_hundert',t:'shirt',n:'Hunderter-Trikot',c:'ach',p:null,r:3,c1:'#15102e',c4:'#3a1470',c2:'#2fe08b',c3:'#7fe3ff',pat:'hundert',hinten:1}];
+  {id:'sx_v_fluegel',t:'shoes',n:'Flügelschuhe',c:'ach',stufe:'leg15.1',p:null,r:2,k:'v_fluegel',c1:'#2f7fe0',c2:'#ffcb45'},
+  {id:'hd_v_blitz',t:'head',n:'Blitzreif',c:'ach',stufe:'leg12.1',p:null,r:3,k:'v_blitz',c1:'#ffd23c',c2:'#1f3f9c'},
+  {id:'ac_v_tacho',t:'acc',n:'Tacho-Gürtel',c:'ach',stufe:'avg80.1',p:null,r:2,k:'v_tacho',c1:'#3a2416',c2:'#ffcb45'},
+  {id:'sh_v_hundert',t:'shirt',n:'Hunderter-Trikot',c:'ach',stufe:'avg100.1',p:null,r:3,c1:'#15102e',c4:'#3a1470',c2:'#2fe08b',c3:'#7fe3ff',pat:'hundert',hinten:1}];
 const PROBEN=[
   {id:'hd_leucht',t:'head',n:'Leuchtturm',c:'hafen',r:2,k:'leucht',c1:'#d8392f',c2:'#fbf6ea'},
   {id:'sx_plusch',t:'shoes',n:'Plüschpantoffeln',c:'sofa',r:1,k:'plusch',c1:'#8a6bc9',c2:'#f5ead2'},
