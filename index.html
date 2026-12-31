@@ -1154,9 +1154,15 @@ const COLLS={
   euro:{n:'Euro-Tour',d:'Sterne und Blau für die Wochenenden auf Tour.',c1:'#122a6b',c2:'#2a4fb8'},
   gp:{n:'Grand Prix',d:'Wer mit dem Double startet, braucht Stil.',c1:'#0b5e30',c2:'#118a47'},
   nordic:{n:'Nordlicht',d:'Polarlichter für kühle Köpfe am Oche.',c1:'#06182e',c2:'#0d6b5a'},
+  hafen:{n:'Hafen',d:'Anker, Leuchtturm und Gummistiefel für stürmische Runden.',c1:'#14507a',c2:'#d8392f'},
+  werk:{n:'Werkstatt',d:'Holz, Leder und Werkzeug für alle, die selbst Hand anlegen.',c1:'#6b421f',c2:'#d98a1c'},
+  sofa:{n:'Sofaabend',d:'Hausschuhe, Kuscheldecke und Tee für den Dartabend daheim.',c1:'#43346b',c2:'#c2604c'},
+  musik:{n:'Plattenladen',d:'Vinyl, Rollschuhe und Schlaghosen mit ordentlich Rhythmus.',c1:'#26262c',c2:'#c9481f'},
+  // Soll später nur von März bis Mai laufen. Der Zeitraum (win) kommt erst mit mehr Stücken, sonst ist die Kollektion drei Monate lang vorn und fast leer
+  frueh:{n:'Frühlingsgarten',d:'Bienen, Blüten und Gießkanne für milde Abende.',c1:'#3f7d3a',c2:'#d9a21c'},
   basis:{n:'Basis',d:'Klassiker für jeden Tag.',c1:'#1b222d',c2:'#2a3342'},
   ach:{n:'Erfolge',d:'Nur durch Erfolge freizuschalten.',c1:'#3d2f08',c2:'#6b5212'}};
-const FEATURED=['masters','masters','premier','premier','premier','euro','matchplay','nordic','nordic','gp','euro','gala'];
+const FEATURED=['masters','werk','premier','musik','premier','euro','matchplay','hafen','nordic','gp','sofa','gala'];
 const ITEMS=[
   {id:'sh_black',t:'shirt',n:'Schwarz Classic',c:'basis',p:0,r:0,c1:'#15181e',c2:'#2a2f38',c3:'#c6ff2e',pat:'side'},
   {id:'sh_white',t:'shirt',n:'Weiß Classic',c:'basis',p:0,r:0,c1:'#eef1f4',c2:'#cfd5dc',c3:'#22262d',pat:'side'},
@@ -1168,24 +1174,24 @@ const ITEMS=[
   {id:'sh_flame',t:'shirt',n:'Inferno',c:'basis',p:7500,r:2,lv:10,c1:'#121212',c2:'#ff5a1f',c3:'#ffd23c',pat:'flames'},
   {id:'sh_gala_red',t:'shirt',n:'Gala-Weihnachtshemd',c:'gala',p:1800,r:1,c1:'#b3122e',c2:'#ffffff',c3:'#0f6b3a',pat:'snow'},
   {id:'sh_gala_green',t:'shirt',n:'Tannengrün',c:'gala',p:1500,r:1,c1:'#0f5132',c2:'#ffd56b',c3:'#b3122e',pat:'stars'},
-  {id:'sh_gala_gold',t:'shirt',n:'Lametta-Gold',c:'gala',p:18000,r:3,lv:8,c1:'#141414',c2:'#e7b83c',c3:'#fff3c4',pat:'sash'},
+  {id:'sh_gala_gold',t:'shirt',n:'Lametta-Gold',c:'gala',p:17000,r:3,lv:8,c1:'#141414',c2:'#e7b83c',c3:'#fff3c4',pat:'sash'},
   {id:'sh_ringel',t:'shirt',n:'Ringelhemd',c:'karneval',p:700,r:0,c1:'#f7f3ea',c2:'#d3262f',c3:'#d3262f',pat:'ringel'},
   {id:'sh_clown',t:'shirt',n:'Clownspunkte',c:'karneval',p:1000,r:0,c1:'#ffd23c',c2:'#d3262f',c3:'#1f7fe0',pat:'punkte'},
   {id:'sh_konfetti',t:'shirt',n:'Konfetti-Hemd',c:'karneval',p:1700,r:1,c1:'#fbf7ee',c2:'#d3262f',c3:'#1f7fe0',pat:'konfetti'},
-  {id:'sh_garde',t:'shirt',n:'Gardejacke',c:'karneval',p:9000,r:2,c1:'#c41a2e',c2:'#a01225',c3:'#f2b632',pat:'garde'},
-  {id:'sh_u_fuchs',t:'shirt',n:'Umhang Haus Fuchs',c:'zauber',p:4500,r:1,c1:'#17223f',c2:'#1d2a52',c3:'#d9813f',c4:'#c96a2c',pat:'umhang',w:'fuchs'},
-  {id:'sh_u_eule',t:'shirt',n:'Umhang Haus Eule',c:'zauber',p:4500,r:1,c1:'#efe4cc',c2:'#5b3a94',c3:'#f1e3c2',c4:'#e9dab4',c5:'#dba545',pat:'umhang',w:'eule'},
-  {id:'sh_u_hirsch',t:'shirt',n:'Umhang Haus Hirsch',c:'zauber',p:4500,r:1,c1:'#3b2c20',c2:'#17503a',c3:'#c08a45',c4:'#9a6a32',pat:'umhang',w:'hirsch'},
-  {id:'sh_u_baer',t:'shirt',n:'Umhang Haus Bär',c:'zauber',p:4500,r:1,c1:'#1fa39c',c2:'#343a42',c3:'#35c4bb',c4:'#1f8f89',pat:'umhang',w:'baer'},
+  {id:'sh_garde',t:'shirt',n:'Gardejacke',c:'karneval',p:8000,r:2,c1:'#c41a2e',c2:'#a01225',c3:'#f2b632',pat:'garde'},
+  {id:'sh_u_fuchs',t:'shirt',n:'Umhang Haus Fuchs',c:'zauber',p:4000,r:1,c1:'#17223f',c2:'#1d2a52',c3:'#d9813f',c4:'#c96a2c',pat:'umhang',w:'fuchs'},
+  {id:'sh_u_eule',t:'shirt',n:'Umhang Haus Eule',c:'zauber',p:4000,r:1,c1:'#efe4cc',c2:'#5b3a94',c3:'#f1e3c2',c4:'#e9dab4',c5:'#dba545',pat:'umhang',w:'eule'},
+  {id:'sh_u_hirsch',t:'shirt',n:'Umhang Haus Hirsch',c:'zauber',p:4000,r:1,c1:'#3b2c20',c2:'#17503a',c3:'#c08a45',c4:'#9a6a32',pat:'umhang',w:'hirsch'},
+  {id:'sh_u_baer',t:'shirt',n:'Umhang Haus Bär',c:'zauber',p:4000,r:1,c1:'#1fa39c',c2:'#343a42',c3:'#35c4bb',c4:'#1f8f89',pat:'umhang',w:'baer'},
   {id:'sh_masters',t:'shirt',n:'Schwarzgold',c:'masters',p:6500,r:2,c1:'#0d0d0f',c2:'#d4a72c',c3:'#f7e2a0',pat:'side'},
-  {id:'sh_champ',t:'shirt',n:'Champions-Weiß',c:'masters',p:5200,r:2,c1:'#f4f1ea',c2:'#d4a72c',c3:'#111111',pat:'sash'},
+  {id:'sh_champ',t:'shirt',n:'Champions-Weiß',c:'masters',p:5500,r:2,c1:'#f4f1ea',c2:'#d4a72c',c3:'#111111',pat:'sash'},
   {id:'sh_premier',t:'shirt',n:'Donnerstag-Neon',c:'premier',p:6000,r:2,c1:'#1a0f2e',c2:'#a970ff',c3:'#22d8ff',pat:'bolt'},
   {id:'sh_arena',t:'shirt',n:'Arena-Lila',c:'premier',p:1700,r:1,c1:'#5d34a8',c2:'#24104d',c3:'#ffffff',pat:'grad'},
   {id:'sh_beach',t:'shirt',n:'Strandpromenade',c:'matchplay',p:2400,r:1,c1:'#ff8a2a',c2:'#0fb5b0',c3:'#ffffff',pat:'waves'},
   {id:'sh_pier',t:'shirt',n:'Pier-Streifen',c:'matchplay',p:700,r:0,c1:'#f5f1e6',c2:'#e8452c',c3:'#173a6b',pat:'stripes'},
   {id:'sh_euro',t:'shirt',n:'Europa-Sterne',c:'euro',p:2000,r:1,c1:'#14307a',c2:'#ffd23c',c3:'#ffffff',pat:'stars'},
   {id:'sh_gp',t:'shirt',n:'Doppel-Start',c:'gp',p:2600,r:1,c1:'#0e7a3e',c2:'#ffffff',c3:'#0b3d22',pat:'check'},
-  {id:'sh_aurora',t:'shirt',n:'Polarlicht',c:'nordic',p:16000,r:3,lv:12,c1:'#071428',c2:'#2cffb0',c3:'#7a5cff',pat:'aurora'},
+  {id:'sh_aurora',t:'shirt',n:'Polarlicht',c:'nordic',p:15000,r:3,lv:12,c1:'#071428',c2:'#2cffb0',c3:'#7a5cff',pat:'aurora'},
   {id:'fl_basic',t:'flight',n:'Standard',c:'basis',p:0,r:0,c1:'#c6ff2e',c2:'#0a0d04'},
   {id:'fl_red',t:'flight',n:'Feuerrot',c:'basis',p:300,r:0,c1:'#ff3d5e',c2:'#ffffff'},
   {id:'fl_snow',t:'flight',n:'Schneeflocke',c:'gala',p:800,r:0,c1:'#ffffff',c2:'#b3122e'},
@@ -1197,18 +1203,18 @@ const ITEMS=[
   {id:'fl_euro',t:'flight',n:'Sternenkranz',c:'euro',p:550,r:0,c1:'#14307a',c2:'#ffd23c'},
   {id:'fl_aurora',t:'flight',n:'Nordschein',c:'nordic',p:2400,r:1,c1:'#2cffb0',c2:'#7a5cff'},
   {id:'bd_classic',t:'board',n:'Klassisch',c:'basis',p:0,r:0,th:null},
-  {id:'bd_karneval',t:'board',n:'Bunte Kneipe',c:'karneval',p:5500,r:2,th:{dark:'#1b3f9c',light:'#ffd64a',red:'#d3262f',green:'#17914c',wire:'#fff3c4',rim:'#101c4f',num:'#ffffff'}},
+  {id:'bd_karneval',t:'board',n:'Bunte Kneipe',c:'karneval',p:6000,r:2,th:{dark:'#1b3f9c',light:'#ffd64a',red:'#d3262f',green:'#17914c',wire:'#fff3c4',rim:'#101c4f',num:'#ffffff'}},
   {id:'bd_zauber',t:'board',n:'Mitternachtsturm',c:'zauber',p:6000,r:2,th:{dark:'#1c1740',light:'#e6d9b8',red:'#7a3fb0',green:'#1d8a86',wire:'#c99a55',rim:'#0f0c26',num:'#ffd98a'}},
   {id:'bd_gold',t:'board',n:'Goldene Bühne',c:'masters',p:15000,r:3,th:{dark:'#141210',light:'#d9c08a',red:'#9c1c1c',green:'#1c5e3a',wire:'#e7c35a',rim:'#0a0908',num:'#e7c35a'}},
   {id:'bd_neon',t:'board',n:'Neon-Arena',c:'premier',p:7000,r:2,th:{dark:'#0c0c12',light:'#1d1f2a',red:'#ff2e88',green:'#22d8ff',wire:'#3a3f55',rim:'#05050a',num:'#c6ff2e'}},
   {id:'bd_ice',t:'board',n:'Eis-Board',c:'nordic',p:6000,r:2,th:{dark:'#0e1b2c',light:'#dfeaf5',red:'#2b78e4',green:'#7fd3ff',wire:'#9fb3c8',rim:'#08111c',num:'#dfeaf5'}},
-  {id:'bd_xmas',t:'board',n:'Gala-Board',c:'gala',p:5500,r:2,th:{dark:'#0f3d26',light:'#f4ecd8',red:'#c41a32',green:'#e7b83c',wire:'#e7b83c',rim:'#2a0a10',num:'#f4ecd8'}},
+  {id:'bd_xmas',t:'board',n:'Gala-Board',c:'gala',p:6000,r:2,th:{dark:'#0f3d26',light:'#f4ecd8',red:'#c41a32',green:'#e7b83c',wire:'#e7b83c',rim:'#2a0a10',num:'#f4ecd8'}},
   {id:'ti_pub',t:'title',n:'Kneipenkönig',c:'basis',p:500,r:0},
-  {id:'ti_hammer',t:'title',n:'Der Hammer',c:'basis',p:1800,r:1},
-  {id:'ti_coach',t:'title',n:'Checkout-Chef',c:'basis',p:6000,r:2},
-  {id:'ti_gala',t:'title',n:'Gala-Held',c:'gala',p:2500,r:1},
-  {id:'ti_jeck',t:'title',n:'Oberjeck',c:'karneval',p:2500,r:1},
-  {id:'ti_dd',t:'title',n:'Doppel-Doktor',c:'gp',p:5500,r:2},
+  {id:'ti_hammer',t:'title',n:'Der Hammer',c:'basis',p:1500,r:1},
+  {id:'ti_coach',t:'title',n:'Checkout-Chef',c:'basis',p:5000,r:2},
+  {id:'ti_gala',t:'title',n:'Gala-Held',c:'gala',p:2000,r:1},
+  {id:'ti_jeck',t:'title',n:'Oberjeck',c:'karneval',p:2000,r:1},
+  {id:'ti_dd',t:'title',n:'Doppel-Doktor',c:'gp',p:4500,r:2},
   {id:'ti_max',t:'title',n:'Maximum',c:'ach',p:null,r:2},
   {id:'ti_fish',t:'title',n:'Big Fish',c:'ach',p:null,r:3},
   {id:'ti_nine',t:'title',n:'Perfekt',c:'ach',p:null,r:3},
@@ -1979,7 +1985,7 @@ function itemCard(i,p,fc){const own=p.own.includes(i.id),eq=Object.values(p.eq).
   return`<button class="item r${i.r}${own?' own':''}${eq?' eq':''}" data-act="item" data-id="${i.id}"><div class="pv">${itemPreview(i,p)}</div>${tag}<span class="it-body"><b>${esc(i.n)}</b>${i.r?`<small class="it-rar">${RAR[i.r]}</small>`:''}</span>${st}</button>`}
 const buyable=(i,p)=>!p.own.includes(i.id)&&i.p!=null&&collOpen(i.c)&&p.coins>=i.p&&(!i.lv||lvl(p.xp).l>=i.lv);
 function itemModal(id){const i=item(id),p=me(),own=p.own.includes(id),eq=Object.values(p.eq).includes(id),L=lvl(p.xp).l,open=collOpen(i.c),can=buyable(i,p);
-  const why=own?'':i.p==null?'Nur über einen Erfolg zu bekommen.':!open?`Zu haben vom ${collTag(COLLS[i.c].win[0],1)} bis ${collTag(COLLS[i.c].win[1],1)}.`:i.lv&&L<i.lv?`Ab Level ${i.lv}.`:p.coins<i.p?`Dir ${i.p-p.coins===1?'fehlt':'fehlen'} ${mz(i.p-p.coins,'Münze','Münzen')}.`:'';
+  const why=own?'':i.wo==='P'?'Gibt es nur in Packs.':i.p==null?'Nur über einen Erfolg zu bekommen.':!open?`Zu haben vom ${collTag(COLLS[i.c].win[0],1)} bis ${collTag(COLLS[i.c].win[1],1)}.`:i.lv&&L<i.lv?`Ab Level ${i.lv}.`:p.coins<i.p?`Dir ${i.p-p.coins===1?'fehlt':'fehlen'} ${mz(i.p-p.coins,'Münze','Münzen')}.`:'';
   openModal(`<div class="kit-sheet r${i.r}"><div class="pv kit-pv">${itemPreview(i,p)}</div>
   <p class="kit-meta"><span class="kit-rar">${RAR[i.r]}</span><span>${COLLS[i.c].n}</span></p>
   <h2>${esc(i.n)}</h2><p class="soft kit-why">${why||(own?'Gehört dir.':`Kostet ${i.p} Münzen.`)}</p>${i.pat==='umhang'?`<p class="kit-warn">${p.av?.tr?'Dein eigenes Trikot wird dabei abgelegt. Umhang und Trikot gehen nicht zusammen.':'Umhang oder eigenes Trikot: Du kannst nur eins von beiden tragen.'}</p>`:''}
@@ -2465,7 +2471,7 @@ window.Start?.einbau();go(P.length?'home':'onboard');
 <script src="js/camtakt.js?v=261231212415"></script>
 <script src="js/match.js?v=261231212415"></script>
 <script src="js/zahlen.js?v=261231212415"></script><script src="js/fisch.js?v=261231212415"></script>
-<script src="js/jubel.js?v=261231212415"></script><script src="js/zauber.js?v=261231212415"></script><script src="js/stuecke.js?v=261231212415"></script><script src="js/abflug-szenen.js?v=261231212415"></script>
+<script src="js/jubel.js?v=261231212415"></script><script src="js/zauber.js?v=261231212415"></script><script src="js/stuecke.js?v=261231212415"></script><script src="js/welle1.js?v=261231212415"></script><script src="js/abflug-szenen.js?v=261231212415"></script>
 <script src="js/cheer.js?v=261231212415"></script>
 <script src="js/cloud.js?v=261231212415"></script>
 <script src="js/caller.js?v=261231212415"></script>

@@ -84,7 +84,7 @@ do $$ declare u uuid := pg_temp.als('a2'); e jsonb; z int[] := '{0,0,0,0}'; i in
     if k = 0 then ohnegar := ohnegar + 1; end if;
     -- die ersten beiden Stücke sind frei gezogen
     for k in 0..1 loop z[(e->k->>'rarity')::int + 1] := z[(e->k->>'rarity')::int + 1] + 1; end loop;
-    delete from public.inventory v using public.items x where v.player = u and x.id = v.item and x.price > 0; delete from public.ledger where player = u and amount < 0;
+    delete from public.inventory v using public.items x where v.player = u and x.id = v.item and (x.price > 0 or x.quelle = 'pack'); delete from public.ledger where player = u and amount < 0;
   end loop;
   for w in select (x->>'rarity')::int r, (x->>'prozent')::numeric p from jsonb_array_elements(public.packs_liste()) y, jsonb_array_elements(y->'je_stueck'->0) x where y->>'id' = 'tour' loop soll := 2.0*n*w.p/100; chi := chi + (z[w.r+1]-soll)^2/soll; end loop;
   perform pg_temp.ok(chi < 21.1, 'Verteilung passt zu den angezeigten Chancen, Chi-Quadrat '||round(chi,2)||' von '||z::text);
@@ -138,7 +138,7 @@ end $$;
 -- Kleiner Topf, keine Zeile für Legendär: auch das zwanzigste Pack geht auf
 do $$ declare u uuid := pg_temp.als('a2'); e jsonb; begin
   delete from public.inventory where player = u;
-  insert into public.packs(id,name,preis,stuecke,garantie_ab,garantie_n,fokus_typ,fokus_n,karte) values ('probe_klein','Klein',100,2,1,1,'{frame}',2,'probe');
+  insert into public.packs(id,name,preis,stuecke,garantie_ab,garantie_n,fokus_typ,fokus_n,karte) values ('probe_klein','Klein',100,2,1,1,'{title}',2,'probe');
   insert into public.pack_chancen values ('probe_klein',0,1000,10); insert into public.pack_zaehler values (u,'probe_klein',25);
   e := public.pack_oeffnen('probe_klein','klein-0001'); perform pg_temp.ok(jsonb_array_length(e->'stuecke') = 2, 'Pack ohne Zeile für Legendär geht auch beim zwanzigsten Mal auf');
   perform pg_temp.ok((select x->'spaetestens' = 'null'::jsonb and jsonb_array_length(x->'je_stueck') = 2 from jsonb_array_elements(public.packs_liste()) x where x->>'id' = 'probe_klein'), 'und verspricht dann auch keins');

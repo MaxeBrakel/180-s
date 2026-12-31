@@ -3,12 +3,12 @@
 -- Der Server zieht, bezahlt und schreibt gut, alles in einem Schritt. Die App zeigt die Zahlen aus packs_liste(), dieselben, nach denen gezogen wird.
 -- PRÜFEN  supabase/nachbau.sh packs_test.sql und supabase/packs_gleichzeitig_test.sql      ZURÜCK  packs_zurueck.sql
 
--- Woher ein Stück kommt. 'pack' und 'verdient' haben nie einen Preis, buy_item lehnt sie dadurch von selbst ab
+-- Woher ein Stück kommt. Nur 'shop' hat einen Preis, alles andere lehnt buy_item dadurch von selbst ab. 'ruht': weder im Shop noch in Packs, wer es hat, behält es
 -- Nach einem Rückweg ist die Spalte noch da, dann bleibt ein Stück nur für Packs auch eins
 alter table public.items add column if not exists quelle text not null default 'shop';
 update public.items set quelle = 'verdient' where price is null and quelle = 'shop';
 alter table public.items drop constraint if exists items_quelle_check;
-alter table public.items add constraint items_quelle_check check (quelle in ('shop','pack','verdient') and (quelle = 'shop' or price is null));
+alter table public.items add constraint items_quelle_check check (quelle in ('shop','pack','verdient','ruht') and (quelle = 'shop' or price is null));
 
 create table public.packs(
   id text primary key check (id ~ '^[a-z0-9_]{2,30}$'), name text not null, descr text not null default '',
@@ -58,14 +58,14 @@ end $$;
 
 -- Daten ----------------------------------------------------------------------------------------------------------------
 insert into public.packs(id,name,descr,preis,stuecke,garantie_ab,garantie_n,fokus_typ,fokus_coll,fokus_n,karte,sort,win_from,win_to) values
-('gruss','Tages-Pack','Ein Stück aus dem ganzen Schrank, nur geschenkt',750,1,0,0,null,null,0,'gruss',0,null,null),
-('kneipe','Kneipen-Pack','Zwei Stücke aus dem ganzen Schrank',1500,2,0,0,null,null,0,'kneipe',1,null,null),
+('gruss','Tages-Pack','Ein Stück aus allen Artikeln, nur geschenkt',750,1,0,0,null,null,0,'gruss',0,null,null),
+('kneipe','Kneipen-Pack','Zwei Stücke aus allen Artikeln',1500,2,0,0,null,null,0,'kneipe',1,null,null),
 ('tour','Tour-Pack','Drei Stücke, mindestens eins selten',3500,3,1,1,null,null,0,'tour',2,null,null),
 ('meister','Meister-Pack','Drei Stücke, mindestens eins episch',9000,3,2,1,null,null,0,'meister',3,null,null),
 ('thema_kopf','Themen-Pack Kopf','Drei Stücke für Kopf und Extras',4500,3,1,1,'{head,acc}',null,3,'thema',4,null,null),
 ('thema_kleidung','Themen-Pack Kleidung','Drei Stücke aus Trikots, Hosen und Schuhen',4500,3,1,1,'{shirt,pants,shoes}',null,3,'thema',5,null,null),
 ('thema_board','Themen-Pack Board','Drei Stücke aus Boards und Flights',4500,3,1,1,'{board,flight}',null,3,'thema',6,null,null),
-('thema_jubel','Themen-Pack Jubel','Drei Arten zu jubeln',4500,3,1,1,'{cel}',null,3,'thema',7,null,null),
+('thema_jubel','Themen-Pack Jubel','Drei Arten zu jubeln',7000,3,1,1,'{cel}',null,3,'thema',7,null,null),
 ('zauber','Zauberschul-Pack','Drei Stücke aus der Zauberschule',9000,3,1,1,null,'{zauber}',3,'zauber',8,null,null),
 ('saison_gala','Saison-Pack Winter-Gala','Drei Stücke, mindestens eins aus der Winter-Gala',5000,3,1,1,null,'{gala}',1,'saison',9,'12-01','01-10'),
 ('gold_gala','Saison-Pack Gold Winter-Gala','Vier Stücke, zwei aus der Winter-Gala, mindestens eins episch',12000,4,2,1,null,'{gala}',2,'saison',10,'12-01','01-10'),

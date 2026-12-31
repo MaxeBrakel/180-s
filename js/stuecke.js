@@ -40,11 +40,11 @@ const VERDIENT=[
   {id:'ac_v_tacho',t:'acc',n:'Tacho-Gürtel',c:'ach',stufe:'avg80.1',p:null,r:2,k:'v_tacho',c1:'#3a2416',c2:'#ffcb45'},
   {id:'sh_v_hundert',t:'shirt',n:'Hunderter-Trikot',c:'ach',stufe:'avg100.1',p:null,r:3,c1:'#15102e',c4:'#3a1470',c2:'#2fe08b',c3:'#7fe3ff',pat:'hundert',hinten:1}];
 const PROBEN=[
-  {id:'hd_leucht',t:'head',n:'Leuchtturm',c:'hafen',r:2,k:'leucht',c1:'#d8392f',c2:'#fbf6ea'},
-  {id:'sx_plusch',t:'shoes',n:'Plüschpantoffeln',c:'sofa',r:1,k:'plusch',c1:'#8a6bc9',c2:'#f5ead2'},
-  {id:'ac_koecher',t:'acc',n:'Pfeilköcher',c:'werk',r:1,k:'koecher',c1:'#8a4f2a',c2:'#f0b52f'},
-  {id:'fl_rochen',t:'flight',n:'Rochen',c:'hafen',r:2,k:'rochen',c1:'#2456a8',c2:'#9fe0f2'},
-  {id:'bd_vinyl',t:'board',n:'Schallplatte',c:'musik',r:2,th:{dark:'#141416',light:'#3a3b42',red:'#ff6a3d',green:'#f3c13f',wire:'#6b6d78',rim:'#08080a',num:'#fbf3e0',deko:'vinyl'}},
+  {id:'hd_leucht',t:'head',n:'Leuchtturm',c:'hafen',r:2,wo:'P',k:'leucht',c1:'#d8392f',c2:'#fbf6ea'},
+  {id:'sx_plusch',t:'shoes',n:'Plüschpantoffeln',c:'sofa',r:1,wo:'S',p:2200,k:'plusch',c1:'#8a6bc9',c2:'#f5ead2'},
+  {id:'ac_koecher',t:'acc',n:'Pfeilköcher',c:'werk',r:1,wo:'S',p:2600,k:'koecher',c1:'#8a4f2a',c2:'#f0b52f'},
+  {id:'fl_rochen',t:'flight',n:'Rochen',c:'hafen',r:2,wo:'P',k:'rochen',c1:'#2456a8',c2:'#9fe0f2'},
+  {id:'bd_vinyl',t:'board',n:'Schallplatte',c:'musik',r:2,wo:'P',th:{dark:'#141416',light:'#3a3b42',red:'#ff6a3d',green:'#f3c13f',wire:'#6b6d78',rim:'#08080a',num:'#fbf3e0',deko:'vinyl'}},
   {id:'fr_pfeile',t:'frame',n:'Pfeilkranz',c:'werk',r:2,col:['#f0b52f','#d3262f'],form:'pfeile'}];
 window.Stuecke={VERDIENT,PROBEN};if(typeof ITEMS!=='undefined')for(const i of VERDIENT)if(!ITEMS.some(q=>q.id===i.id))ITEMS.push(i);
 
@@ -213,4 +213,6 @@ FLUG.v_doppel=it=>`<path d="M50 46L64 32L68 22L50 27L32 22L36 32Z" fill="${it.c2
 FLUG.rochen=it=>`<path d="M50 40C46 34 26 28 18 14C30 18 40 14 45 8L50 -2L55 8C60 14 70 18 82 14C74 28 54 34 50 40Z" fill="${it.c1}"/><path d="M50 34C47 30 36 26 32 19C39 21 44 18 47 14L50 8L53 14C56 18 61 21 68 19C64 26 53 30 50 34Z" fill="${it.c2}"/>`;
 // Rahmen mit eigener Form: Zeichnung um das runde Bild, innen bleibt ein Kreis frei
 Stuecke.rahmen=it=>{const[a,b]=it.col||[];let s=`<circle r="43" fill="none" stroke="${a}" stroke-width="5"/>`;if(it.form==='pfeile'){s+='<circle r="46.2" fill="none" stroke="#7a4a0c" stroke-width="1"/>';for(let i=0;i<9;i++)s+=`<g transform="rotate(${i*40}) translate(0 -45)"><path d="M-13 0H10" stroke="#e8edf2" stroke-width="2.4" stroke-linecap="round"/><path d="M-3 0H7" stroke="#5d677a" stroke-width="4.4" stroke-linecap="round"/><path d="M-19 0L-15 -7H-7L-10 0L-7 7H-15Z" fill="${i%3===1?'#fbf6ea':b}" stroke="#3b0a10" stroke-width=".8" stroke-linejoin="round"/></g>`}return`<svg viewBox="-60 -60 120 120" aria-hidden="true">${s}</svg>`};
+// Für js/welle1.js
+Stuecke.werk={T,V,PI,TEIL,MUSTER,DEKO,FLUG,ding,lauf,mix,sst,mat,M,sph,tube,bend,ball,fill,smooth,ring,wulst,metall,leucht,gurt,trag,bildchen,bekleben,schrift,greif,welt,zufall,auf,BAU,JUBEL,zahl:A3D_H.werk.zahl,umhang:A3D_H.zauber.umhang,SAUM:A3D_H.zauber.SAUM};
 })();

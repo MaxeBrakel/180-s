@@ -1,8 +1,8 @@
 ausloeser | 4 | 3c557ccbf9b3dfd0c8bdbdc5b25495b8
-bedingung | 126 | d7f615dfbd9c242a3b7324aa8b5c2d44
+bedingung | 126 | 9b489be47432a85ee2cff3c6c279602b
 funktion | 95 | b467776b92575f0ff1ca9f9f38b38413
 index | 64 | d9f5fa98f99e8e6ee906ad68c420b363
-katalog artikel | 136 | 8998fe43640d2be1bbdf19118102909b
+katalog artikel | 198 | 6dbfcff53825f056eeacdaa04019fe46
 katalog aufgaben | 22 | 5a2637fd4acb49a573a68ed809844767
 katalog erfolge | 49 | 36883e55539171d5298771e2fc45ebe0
 recht funktion | 190 | 96f3bfdc8913fa081f651de8f5ddec96

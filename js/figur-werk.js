@@ -12,7 +12,7 @@ try{
   const F=(n,d,w,g)=>{const f=new FontFace(n,`url(../css/fonts/${d}.woff2)`,{weight:w});if(g){if(!('sizeAdjust'in f))throw new Error('Schriftmaß fehlt');f.sizeAdjust=g}self.fonts.add(f)};
   F('Sofia Sans Extra Condensed','SofiaSansExtraCondensed-var','100 1000');F('Anton 180','Anton','100 1000','82%');F('Figtree 180','Figtree-600','501 1000','98%');
   schrift=Promise.all(['Sofia Sans Extra Condensed','Anton 180','Figtree 180'].map(n=>self.fonts.load(`900 60px "${n}"`,'AZ180')));schrift.catch(()=>{});
-  const v=self.location.search;importScripts('../vendor/three.min.js','trikot.js'+v,'avatar3d.js'+v,'rund.js'+v,'zahlen.js'+v,'jubel.js'+v,'zauber.js'+v,'stuecke.js'+v);
+  const v=self.location.search;importScripts('../vendor/three.min.js','trikot.js'+v,'avatar3d.js'+v,'rund.js'+v,'zahlen.js'+v,'jubel.js'+v,'zauber.js'+v,'stuecke.js'+v,'welle1.js'+v);
   if(!self.A3D||!self.A3D_H?.rund)throw new Error('Figur fehlt');
   self.onmessage=async e=>{const{key,av,eq,mode,pose,gr,d}=e.data;try{
     await schrift;for(const i of d)dinge.set(i.id,i);

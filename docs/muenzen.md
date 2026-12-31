@@ -58,7 +58,7 @@ Nur eine Änderung am Server kann das angleichen, Vorschlag in `supabase/proposa
 
 ## Packs und tägliche Belohnung
 
-Gerechnet mit `node test/packsim.js` über 52 Wochen, angenommen 250 Stücke im Schrank, davon 40 nur in Packs. Verdienst aus `test/coinsim.js` über 26 Wochen.
+Gerechnet mit `ZIEL=1 node test/packsim.js` über 52 Wochen, angenommen 250 Stücke im Schrank, davon 40 nur in Packs. Verdienst aus `test/coinsim.js` über 26 Wochen.
 
 | | gelegentlich | täglich | täglich mit Kamera | nur einloggen |
 |---|---|---|---|---|
@@ -70,3 +70,15 @@ Gerechnet mit `node test/packsim.js` über 52 Wochen, angenommen 250 Stücke im 
 Die tägliche Belohnung gibt 20, 20, 30, 30, 40 und 60 Münzen und am siebten Tag ein einzelnes Stück. Ausgelassene Tage kosten nichts.
 
 Neue Packs, Chancen, Stufen und Belohnungen sind Zeilen in den Tabellen `packs`, `pack_chancen`, `leistungs_stufen` und `tages_reihe`. Verdiente Stücke kommen als `items` mit `quelle` `verdient` und ohne Preis, Stücke nur für Packs mit `quelle` `pack`. Danach die Stufe auf das Stück zeigen lassen: `update leistungs_stufen set item = ...`. Wer sie schon erreicht hat, bekommt es sofort.
+
+### Preise der Artikel
+
+Die Preise stehen in den Listen der App. `node tools/artikel-sql.js DATEI` macht daraus die Migration, `test/preise.js` vergleicht alles. Neue Wellen kommen als `js/welle2.js` mit `const WELLE2=[…]` dazu und hängen sich selbst an `ITEMS`.
+
+| | Standard | Selten | Episch | Legendär |
+|---|---|---|---|---|
+| Preis im Shop | 300 bis 1.000 | 1.200 bis 4.000 | 4.200 bis 10.000 | 15.000 bis 22.000 |
+
+Jede Seltenheit kostet mehr als die darunter. Ein Pack ist im Schnitt 1,3 bis 1,8 Mal so viel wert wie sein Preis, das Stück darin bestimmt aber der Zufall. Wer ein bestimmtes Stück will, kauft es im Shop.
+
+`node test/packsim.js 26 kurz` rechnet mit den Artikeln aus der App und zeigt für jedes Themen-Pack, wie viele Packs sich lohnen. Mit `ZIEL=1` davor rechnet es mit 250 Stücken wie in der Tabelle oben.
