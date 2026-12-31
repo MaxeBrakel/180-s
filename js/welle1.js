@@ -228,5 +228,9 @@ JUBEL.cel_limbo={T:3.6,bild:1.40,licht:[[0,1,1,1],[2.24,1,1,1],[2.32,2.2,1.7,2.6
     // Trippelschritte: abwechselnd hebt ein Fuß
     const an=sst(.45,.6,t)*(1-sst(2.0,2.15,t)),p=t*13,h=q=>Math.max(0,Math.sin(p+q))*.10*an,v=q=>.12*Math.cos(p+q)*an;r.hips.position.z=z+.18*sst(.45,.9,t)*(1-sst(1.95,2.2,t));r.tritt={L:[0,h(0),z+v(0),0],R:[0,h(PI),z+v(PI),0]};r.hips.position.y+=.025*Math.abs(Math.sin(p))*an;
     g.position.set(0,-3.9*(1-da),-.55);const ho=g.hoch;g.scale.y=ho/2.95;g.stange.scale.y=2.95/ho;g.stange.position.set(0,2.95,0);g.stange.rotation.z=.02*Math.sin(t*9)*an}};
+// Nach einer Zahlenszene laufen nur die ersten 2,66 s. Diese zwei kommen deshalb etwas zügiger auf den Punkt
+const straff=(id,T_)=>{const J=JUBEL[id],k=T_/J.T,f=J.f,um=l=>l.map(([t,...r])=>[+(t*k).toFixed(3),...r]);J.f=function(r,t){return f.call(this,r,t/k)};J.T=T_;J.bild*=k;for(const q of['licht','ton','kam'])J[q]=um(J[q])};straff('cel_kufen',3.1);straff('cel_bienen',3.1);
+// Für js/welle2.js
+Object.assign(X,{bahn,schale,krempe,streu,fuesse,schaft,quer1,hoch,blaetter,leeren,runde,kreise,becken,splitter,flieg,zeitung});
 const PO=window.A3D?.POSE;if(PO)for(const j of['cel_leinen','cel_platten','cel_kissen','cel_hammer','cel_kufen','cel_bienen','cel_limbo'])PO[j]=(r,t)=>r.rund?A3D_H.spiel(r,j,t):PO.cel_crowd(r,t);
 })();

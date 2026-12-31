@@ -73,7 +73,7 @@ Neue Packs, Chancen, Stufen und Belohnungen sind Zeilen in den Tabellen `packs`,
 
 ### Preise der Artikel
 
-Die Preise stehen in den Listen der App. `node tools/artikel-sql.js DATEI` macht daraus die Migration, `test/preise.js` vergleicht alles. Neue Wellen kommen als `js/welle2.js` mit `const WELLE2=[…]` dazu und hängen sich selbst an `ITEMS`.
+Die Preise stehen in den Listen der App. `node tools/artikel-sql.js DATEI` macht daraus die Migration, `test/preise.js` vergleicht alles. Neue Wellen kommen als `js/welle3.js` mit `Stuecke.WELLE3=[…]` dazu und hängen sich selbst an `ITEMS`.
 
 | | Standard | Selten | Episch | Legendär |
 |---|---|---|---|---|

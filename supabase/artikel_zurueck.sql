@@ -34,7 +34,7 @@ update public.items i set price = z.preis, quelle = 'shop' from (values
 ('ti_gala',2500),
 ('ti_hammer',1800),
 ('ti_jeck',2500)) z(id,preis) where i.id = z.id;
-do $$ declare neu text[] := '{hd_leucht,sx_plusch,ac_koecher,fl_rochen,bd_vinyl,bd_bullauge,bd_kompass,ac_anker,ac_fernrohr,sx_gummi,hd_suedwester,fl_graete,sh_seemann,sh_anker,cel_leinen,bd_baum,bd_bauplan,ac_werkzeug,ac_kreide,sx_arbeit,hd_helm,hd_papier,fl_saege,sh_holz,sh_latz,pa_arbeit,bd_flicken,bd_deckel,bd_retro,ac_decke,ac_tee,sx_karo,hd_wickler,hd_schlaf,sh_schlaf,pa_schlaf,cel_kissen,ac_rekorder,ac_nieten,sx_roll,sx_plateau,hd_platte,fl_gabel,sh_noten,pa_schlag,cel_platten,cel_hammer,cel_kufen,cel_bienen,cel_limbo}'; begin
+do $$ declare neu text[] := '{hd_leucht,sx_plusch,ac_koecher,fl_rochen,bd_vinyl,bd_bullauge,bd_kompass,ac_anker,ac_fernrohr,sx_gummi,hd_suedwester,fl_graete,sh_seemann,sh_anker,cel_leinen,bd_baum,bd_bauplan,ac_werkzeug,ac_kreide,sx_arbeit,hd_helm,hd_papier,fl_saege,sh_holz,sh_latz,pa_arbeit,bd_flicken,bd_deckel,bd_retro,ac_decke,ac_tee,sx_karo,hd_wickler,hd_schlaf,sh_schlaf,pa_schlaf,cel_kissen,ac_rekorder,ac_nieten,sx_roll,sx_plateau,hd_platte,fl_gabel,sh_noten,pa_schlag,cel_platten,cel_hammer,cel_kufen,cel_bienen,cel_limbo,bd_eisblume,bd_lebkuchen,ac_kugel,ac_faust,sx_fell,sx_schlitt,hd_geweih,hd_schnee,fl_zucker,fl_kristall,sh_rentier,bd_regen,sx_clown,hd_spitz,fl_herz,sh_frack}'; begin
   delete from public.items i where i.id = any(neu) and not exists(select 1 from public.inventory v where v.item = i.id);
   update public.items i set price = null, quelle = 'ruht' where i.id = any(neu);
 end $$;
