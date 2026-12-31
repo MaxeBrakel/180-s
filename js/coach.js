@@ -39,7 +39,7 @@ throwDart=function(d,src){
   if(G&&G.over===null&&sel!==null&&src!=='bot'&&src!=='cam'&&G.co?.[G.cur]){const n=G.log.length,k=sel+1;_throw(d,src);
     const l=G?.co?.[G.cur],i=l?l.findIndex(e=>e[8]===n&&e[6]===k):-1;if(i>=0){l.splice(i,1);saveG()}return}
   let aim=null,pi=null;
-  try{if(G&&G.over===null&&sel===null&&(src==='tap'||src==='cam')&&cur().kind==='p'&&d.x!=null){aim=aimOf(G);pi=G.cur}}catch{}
+  try{if(G&&G.over===null&&sel===null&&(src==='tap'||src==='cam')&&cur().kind==='p'&&d.x!=null&&!d.f){aim=aimOf(G);pi=G.cur}}catch{}
   const n0=G?.turn?.length;_throw(d,src);
   if(aim&&G&&G.turn.length===n0+1){const[tx,ty]=aimPoint(aim);let dt,dr;
     if(aim.n===25){dt=d.x-tx;dr=d.y-ty}else{const L=Math.hypot(tx,ty),ux=tx/L,uy=ty/L;dr=(d.x-tx)*ux+(d.y-ty)*uy;dt=(d.x-tx)*uy-(d.y-ty)*ux}

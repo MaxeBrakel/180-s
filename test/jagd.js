@@ -16,7 +16,7 @@ async function neu(w=390,h=844,set={}){
   const p=await c.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>ok(false,'JS-Fehler',e.message));p.on('dialog',d=>d.accept());
   await p.addInitScript(S=>{if(localStorage.getItem('180.__i'))return;localStorage.setItem('180.__i','1');localStorage.setItem('180.hcTip','1');
     localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,shop:1,train:1,pad:1,prof:1}));
-    localStorage.setItem('180.settings',JSON.stringify({voice:false,sfx:false,mini:false,pad:false,cheer:false,intro:false,...S}))},set);
+    localStorage.setItem('180.settings',JSON.stringify({feld:'scheibe',voice:false,sfx:false,mini:false,pad:false,cheer:false,intro:false,...S}))},set);
   await p.goto(URL_);await p.fill('#eName','Tom');await p.click('[data-act=esave]');await p.waitForFunction(()=>me()?.name==='Tom');
   p.opt=async(k,v)=>{const w=`#app [data-act=setopt][data-k=${k}][data-v="${v}"]`;await p.evaluate(w=>{const d=document.querySelector(w)?.closest('details');if(d)d.open=true},w);await p.click(w)};
   p.gast=async(...l)=>{await p.click('#nav [data-v=play]');for(const n of l){await p.fill('#guest',n);await p.click('[data-form=guest] button')}};
@@ -93,8 +93,9 @@ console.log('7) Zufallsmatch gegen eigenes Modell (Startzahl '+seed+')');
     else{const f=j.rem,d=R()<.8?f<=40&&f%2===0?{n:f/2,m:2}:f===50?{n:25,m:2}:f<41?{n:1,m:1}:f<=60?{n:f-40,m:1}:{n:20,m:3}:{n:1+ri(20),m:1+ri(3)};snap();m.turn.push(d);A.push(d.m+'x'+d.n);await klick(d)}
     if(H.length>80)H.shift();if(m.over!=null)break;if(still)leg=null;
     if(leg)await p.waitForSelector('#legBild:not(.zu)',{timeout:A.at(-2)==='zurück'?1500:9000}).catch(()=>{});   // der Balken wartet Nahaufnahme, Jubel und eine halbe Sekunde Ruhe ab
+    // Der Balken nennt den Stand in Wurfreihenfolge des Legs, jede Zahl steht beim Namen. Darum wird sie hier über den Namen gesucht, nicht über den Platz
     const s=await p.evaluate(()=>{const B=$('legBild'),b=B&&!B.classList.contains('zu')?B:null;return{l:[G.cur,G.turn.map(d=>[d.n,d.m]),G.ps.map(q=>[q.rem,q.legs,q.sets||0,q.darts,q.pts])],t:[...document.querySelectorAll('#scores .ps')].map(e=>[+(e.querySelector('.rz-t')||e.querySelector('.sc')).textContent,[...e.querySelectorAll('.lg')].map(x=>x.textContent).join(' '),e.classList.contains('now')]),
-      b:b&&{n:b.querySelector('strong').textContent,p:b.querySelector('.lb-i').textContent,c:+b.querySelector('.lb-c b').textContent,satz:/Satz/.test(b.querySelector('.lb-w').textContent),stand:[...b.querySelectorAll('.lb-z b')].map(x=>+x.textContent),a:b.querySelector('.lb-a').textContent}}});
+      b:b&&{n:b.querySelector('strong').textContent,p:b.querySelector('.lb-i').textContent,c:+b.querySelector('.lb-c b').textContent,satz:/Satz/.test(b.querySelector('.lb-w').textContent),stand:G.ps.map(q=>{const e=[...b.querySelectorAll('.lb-p')].filter(e=>e.querySelector('.lb-n').textContent===q.name);return e.length===1?+e[0].querySelector('.lb-z b').textContent:null}),a:b.querySelector('.lb-a').textContent}}});
     const q=run(m.ps[m.cur].rem,m.turn),pr=(a,b,t)=>{if(JSON.stringify(a)!==JSON.stringify(b)&&!schlecht)schlecht=`${t}: ist ${JSON.stringify(a)}, soll ${JSON.stringify(b)}`};
     // Der Legstand auf der Tafel springt schon mit dem letzten Pfeil um, gebucht wird erst mit „Weiter“
     pr(s.l,[m.cur,m.turn.map(d=>[d.n,d.m]),m.ps.map(q=>[q.rem,q.legs,q.sets,q.d,q.p])],'Stand');pr(s.t,m.ps.map((x,i)=>[i===m.cur?q.rem:x.rem,`${x.sets}Sätze ${x.legs+(i===m.cur&&q.win?1:0)}Legs`,i===m.cur]),'Tafel');
