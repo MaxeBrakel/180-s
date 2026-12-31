@@ -5,7 +5,7 @@ const NAMES=['20|1','6|10','3|19','11|14'];
 const TIP={'keine Scheibe gefunden':'Keine Scheibe gefunden. Die ganze Scheibe muss ins Bild und gut beleuchtet sein. Du kannst die vier Punkte auch von Hand ziehen.',
   'Rand unklar':'Die Scheibe ist nur teilweise zu sehen. Ganze Scheibe ins Bild bringen (Zoom „Weiter weg“) oder Punkte von Hand ziehen.',
   'Ellipse':'Die Scheibe ist schwer zu erkennen. Mehr Licht, weniger schräg oder Punkte von Hand ziehen.',
-  'Muster unklar':'Scheibe gefunden, aber die Zahlen sind unklar. Mehr Licht von vorn oder Punkte von Hand ziehen.'};
+  'Muster unklar':'Scheibe gefunden, aber die Zahlen sind unklar. Lampe nah ans Handy oder Punkte von Hand ziehen.'};
 // Auf welchen Seiten ist die Scheibe abgeschnitten (o: Vision.cut)? '' wenn sie ganz im Bild ist
 const where=o=>o&&o.n>.02?['oben','unten','links','rechts'].filter(k=>o[k]>.004).join(' und '):'';
 const turn=k=>`Dreh das Handy ein Stück nach ${k}, bis die ganze Scheibe im Bild ist.`;

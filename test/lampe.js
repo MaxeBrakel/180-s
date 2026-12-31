@@ -35,6 +35,7 @@ const CAM=()=>{window.__s=1;const c=document.createElement('canvas'),x=c.getCont
  const m=await auf({width:390,height:844},'Lena');await m.evaluate(()=>CamLink.open());const q=await m.evaluate(()=>'?cam='+CamLink.link().split('?cam=')[1]);
  const k=await(await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true})).newPage();k.on('pageerror',e=>err.push(e.message));await k.goto(U+q,{timeout:40000});await k.waitForSelector('[data-act=clDStart]',{timeout:30000});await nap(500);
  const r=await k.evaluate(()=>({b:!!document.querySelector('.cl-dev-start .li-bild'),u:document.querySelector('[data-act=clDStart]').getBoundingClientRect().bottom<=innerHeight,t:$('app').innerText}));
- ok(r.b&&/gut 1 m weg/.test(r.t),'Kamera-Handy: Bild und Text');ok(r.u,'Kamera-Handy: Kamera starten steht ohne Wischen da');await pic(k,'kamera-handy');
+ ok(r.b&&/gut 1 m weg/.test(r.t),'Kamera-Handy: Bild und Text');ok(r.u,'Kamera-Handy: Kamera starten steht ohne Wischen da');
+ for(const[w,h]of[[320,568],[568,320],[667,375],[844,390],[360,640]]){await k.setViewportSize({width:w,height:h});await nap(300);const u=await k.evaluate(()=>{scrollTo(0,0);return[Math.round(document.querySelector('[data-act=clDStart]').getBoundingClientRect().bottom),innerHeight]});ok(u[0]<=u[1],`Kamera-Handy ${w}x${h}: Knopf ohne Wischen da (${u})`);if(w===320||w===568)await pic(k,'kamera-handy-'+w)}await k.setViewportSize({width:390,height:844});await pic(k,'kamera-handy');
  ok(!err.length,'keine Fehler im Browser '+err.slice(0,3).join(' | '));
  await b.close();console.log(bad?bad+' Fehler':'Alles in Ordnung');process.exit(bad?1:0)})();
