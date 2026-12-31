@@ -135,7 +135,7 @@ const CAM=()=>{const c=document.createElement('canvas'),x=c.getContext('2d');
       await szene(p,'Spielen acht Spieler',N=>{SETUP.parts=[SETUP.parts[0],...N.map((name,i)=>({kind:'g',name,hc:i%2?150:0}))];SETUP.fmt='ko';go('play')},GAST);
       await szene(p,'Spielen Meldung',()=>{SETUP.parts.length=2;ACT.start()});await szene(p,'Spielen Cricket',()=>{SETUP.mode='cricket';SETUP.first='bull';go('play')});
       await szene(p,'Botauswahl',()=>botModal());await p.E(()=>closeModal());
-      await szene(p,'Training',()=>go('train'));for(const id of['atc','seg','dfocus'])await szene(p,'Übung '+id,id=>ACT.prac({dataset:{id}}),id);
+      await szene(p,'Training',()=>go('train'));await szene(p,'Coach-Chat',()=>ACT.cfAuf());await szene(p,'Coach-Chat Antwort',()=>{for(const t of['werfe ich eher links oder rechts neben die doppel 20','ich will doppel 8 üben','wie oft 40']){$('cfT').value=t;$('cfT').form.requestSubmit()}});await p.E(()=>closeModal());for(const id of['atc','seg','dfocus'])await szene(p,'Übung '+id,id=>ACT.prac({dataset:{id}}),id);
       await szene(p,'Quiz',()=>{closeModal();ACT.quiz()});await szene(p,'Coach voll',()=>{closeModal();ACT.coach()});await p.E(()=>closeModal());
       const kat=await p.E(()=>{go('shop');return[...document.querySelectorAll('[data-act=shopcat]')].map(b=>b.dataset.v)});for(const c of kat)await szene(p,'Shop '+c,c=>{shopCat=c;go('shop')},c,120);
       await szene(p,'Shop Teil',()=>itemModal(ITEMS.find(i=>i.r===3&&!me().own.includes(i.id)).id),null,200);await szene(p,'Shop Teil im Besitz',()=>itemModal('sh_black'),null,200);
