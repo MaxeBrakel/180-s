@@ -12,7 +12,19 @@ insert into public.items(id,type,name,coll,price,rarity,min_level,data,quelle) v
 ('bd_v_finish','board','Finish-Board','ach',null,3,0,'{"th":{"dark":"#10291f","light":"#f0e4c0","red":"#c79a2e","green":"#1c7a4c","wire":"#e9c869","rim":"#0a1a13","num":"#fff6da","deko":"lorbeer"}}'::jsonb,'verdient'),
 ('sh_v_finish','shirt','Umhang Hohes Finish','ach',null,3,0,'{"c1":"#12302a","c2":"#0f6b58","c3":"#ffd35a","c4":"#d8432f","c5":"#ffd35a","pat":"umhang","w":"doppel","saum":"zacken"}'::jsonb,'verdient'),
 ('hd_v_fisch','head','Fischfang 170','ach',null,3,0,'{"k":"v_fisch","c1":"#2f9fd6"}'::jsonb,'verdient'),
-('hd_v_strahlen','head','Strahlenkrone','ach',null,3,0,'{"k":"v_strahlen","c1":"#ffdf7a"}'::jsonb,'verdient')
+('hd_v_strahlen','head','Strahlenkrone','ach',null,3,0,'{"k":"v_strahlen","c1":"#ffdf7a"}'::jsonb,'verdient'),
+('ac_v_band','acc','Wurfband 140','ach',null,1,0,'{"k":"v_band","c1":"#5b2f18","c2":"#ffcb45"}'::jsonb,'verdient'),
+('ac_v_handschuh','acc','Wurfhandschuh','ach',null,2,0,'{"k":"v_handschuh","c1":"#1f5fd0","c2":"#f1f5fa"}'::jsonb,'verdient'),
+('fl_v_doppel','flight','Doppelflügel','ach',null,2,0,'{"k":"v_doppel","c1":"#f3b431","c2":"#b3122e"}'::jsonb,'verdient'),
+('ac_v_schiene','acc','Goldener Wurfarm','ach',null,3,0,'{"k":"v_schiene","c1":"#ffcb45","c2":"#8c0f24"}'::jsonb,'verdient'),
+('ti_v_sieger','title','Siegertyp','ach',null,1,0,'{}'::jsonb,'verdient'),
+('ac_v_schaerpe','acc','Siegerschärpe','ach',null,2,0,'{"k":"v_schaerpe","c1":"#c8202f","c2":"#ffcb45"}'::jsonb,'verdient'),
+('ac_v_pokal','acc','Siegerpokal','ach',null,3,0,'{"k":"v_pokal","c1":"#ffcb45","c2":"#3a2416"}'::jsonb,'verdient'),
+('sh_v_serie','shirt','Seriensieger','ach',null,3,0,'{"c1":"#14264f","c2":"#c8202f","c3":"#ffcb45","pat":"serie","hinten":1}'::jsonb,'verdient'),
+('sx_v_fluegel','shoes','Flügelschuhe','ach',null,2,0,'{"k":"v_fluegel","c1":"#2f7fe0","c2":"#ffcb45"}'::jsonb,'verdient'),
+('hd_v_blitz','head','Blitzreif','ach',null,3,0,'{"k":"v_blitz","c1":"#ffd23c","c2":"#1f3f9c"}'::jsonb,'verdient'),
+('ac_v_tacho','acc','Tacho-Gürtel','ach',null,2,0,'{"k":"v_tacho","c1":"#3a2416","c2":"#ffcb45"}'::jsonb,'verdient'),
+('sh_v_hundert','shirt','Hunderter-Trikot','ach',null,3,0,'{"c1":"#15102e","c4":"#3a1470","c2":"#2fe08b","c3":"#7fe3ff","pat":"hundert","hinten":1}'::jsonb,'verdient')
 on conflict (id) do update set type=excluded.type,name=excluded.name,coll=excluded.coll,price=null,rarity=excluded.rarity,data=excluded.data,quelle=excluded.quelle;
 do $$ declare n int; begin
   update public.leistungs_stufen s set item = z.item, stueck = i.name from (values
@@ -27,6 +39,18 @@ do $$ declare n int; begin
     ('fin100',4,'bd_v_finish'),
     ('fin150',1,'sh_v_finish'),
     ('fin170',1,'hd_v_fisch'),
-    ('neun',1,'hd_v_strahlen')) z(reihe,stufe,item) join public.items i on i.id = z.item where s.reihe = z.reihe and s.stufe = z.stufe;
-  get diagnostics n = row_count; if n <> 12 then raise exception 'Nur % von 12 Stufen gefunden, nichts geändert', n; end if;
+    ('neun',1,'hd_v_strahlen'),
+    ('v140',1,'ac_v_band'),
+    ('v140',2,'ac_v_handschuh'),
+    ('v140',3,'fl_v_doppel'),
+    ('v140',4,'ac_v_schiene'),
+    ('siege',1,'ti_v_sieger'),
+    ('siege',2,'ac_v_schaerpe'),
+    ('siege',3,'ac_v_pokal'),
+    ('siege',4,'sh_v_serie'),
+    ('leg15',1,'sx_v_fluegel'),
+    ('leg12',1,'hd_v_blitz'),
+    ('avg80',1,'ac_v_tacho'),
+    ('avg100',1,'sh_v_hundert')) z(reihe,stufe,item) join public.items i on i.id = z.item where s.reihe = z.reihe and s.stufe = z.stufe;
+  get diagnostics n = row_count; if n <> 24 then raise exception 'Nur % von 24 Stufen gefunden, nichts geändert', n; end if;
 end $$;

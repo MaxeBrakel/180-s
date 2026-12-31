@@ -36,7 +36,7 @@ avatarSvg=function(av,eq,cls=''){return(window.A3D&&A3D.img(av,eq,'bust',cls))||
 window.avatarFull=(av,eq,cls='',pose)=>(window.A3D&&A3D.img(av,eq,'full',cls,pose))||_svg(av,eq,cls);
 const _prev=itemPreview;
 itemPreview=function(it,p){
-  if(['shirt','pants','shoes','head','acc'].includes(it.t))return avatarFull(it.t==='shirt'||it.t==='pants'?Trikot.ohne(p?.av,['tr']):p?.av,{...p?.eq,[it.t]:it.id},'',it.pat==='umhang'?'hinten':undefined);
+  if(['shirt','pants','shoes','head','acc'].includes(it.t))return avatarFull(it.t==='shirt'||it.t==='pants'?Trikot.ohne(p?.av,['tr']):p?.av,{...p?.eq,[it.t]:it.id},'',it.pat==='umhang'||it.hinten?'hinten':undefined);
   return _prev(it,p)};
 
 /* Shop-Reiter: alle Kategorien */
@@ -49,7 +49,7 @@ const _modal=itemModal;
 itemModal=function(id){_modal(id);const i=item(id),p=me();
   const b=document.querySelector('#modal [data-act=equip]');if(b&&OPT.includes(i.t)&&p.eq[i.t]===id){b.disabled=false;b.textContent='Ablegen'}
   if(window.A3D&&['shirt','pants','shoes','head','acc','cel'].includes(i.t)){const pv=document.querySelector('#modal .pv');if(pv){pv.innerHTML='<canvas class="c3" style="width:100%;height:100%;display:block"></canvas>';
-    const m=A3D.mount(pv.firstChild,{av:i.t==='shirt'||i.t==='pants'?Trikot.ohne(p.av,['tr']):p.av,eq:i.t==='cel'?p.eq:{...p.eq,[i.t]:id},anim:i.t==='cel'?id:'idle',rot:i.pat==='umhang'?A3D_H?.RUECK||0:0,orbit:true,mode:'full',...(i.t==='cel'&&A3D_H?.rund?{buehne:JubelFarbe(id),eng:true,mode:'jubel'}:{})});if(i.t==='cel')window.celSchau=m;pv.insertAdjacentHTML('beforeend','<span class="hint3d" style="position:absolute;z-index:2;color:#fff">Zum Drehen wischen</span>')}}};
+    const m=A3D.mount(pv.firstChild,{av:i.t==='shirt'||i.t==='pants'?Trikot.ohne(p.av,['tr']):p.av,eq:i.t==='cel'?p.eq:{...p.eq,[i.t]:id},anim:i.t==='cel'?id:'idle',rot:i.pat==='umhang'||i.hinten?A3D_H?.RUECK||0:0,orbit:true,mode:'full',...(i.t==='cel'&&A3D_H?.rund?{buehne:JubelFarbe(id),eng:true,mode:'jubel'}:{})});if(i.t==='cel')window.celSchau=m;pv.insertAdjacentHTML('beforeend','<span class="hint3d" style="position:absolute;z-index:2;color:#fff">Zum Drehen wischen</span>')}}};
 
 /* Garderobe im Profil: alle Kategorien */
 const _vProfile=vProfile;

@@ -15,9 +15,10 @@ function shade(c,a){const k=hex(c);const h={};k.getHSL(h);k.setHSL(h.h,h.s,Math.
 const texCache=new Map();
 function shirtTex(it){
   if(texCache.size>90)texCache.clear();const key=it.id||JSON.stringify(it);if(texCache.has(key))return texCache.get(key);
-  const W=512,H=256,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const E=window.A3D_H?.MUSTER?.[it.pat],Z=E?2:1,W=512,H=256,c=document.createElement('canvas');c.width=W*Z;c.height=H*Z;const x=c.getContext('2d');x.scale(Z,Z);
   const{c1,c2,c3,pat}=it;x.fillStyle=c1;x.fillRect(0,0,W,H);x.fillStyle=c2;x.strokeStyle=c2;
   const rep=(f)=>{for(let k=0;k<2;k++){x.save();x.translate(k*W/2,0);f();x.restore()}};
+  if(E)E(x,it,W,H);   // Muster aus js/stuecke.js: hinten bei x=128, vorn bei x=384
   if(pat==='side'){rep(()=>{x.fillRect(100,0,26,H);x.fillStyle=c3;x.fillRect(96,0,4,H);x.fillRect(126,0,4,H);x.fillStyle=c2})}
   if(pat==='stripes')for(let i=0;i<W;i+=40)x.fillRect(i,0,16,H);
   if(pat==='ringel')for(let r=0;r<H;r+=34)x.fillRect(0,r,W,17);
