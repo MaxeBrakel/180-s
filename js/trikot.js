@@ -38,7 +38,7 @@ function lesen(s){
     if(neu)ZUS.forEach(([k],i)=>o[k]=k==='nv'?a[15+i]==='1':a[15+i]);Object.freeze(o)}
   if(merk.size>200)merk.clear();merk.set(s,o);return o}
 // Feste Liste statt Katalog: Profile werden schon geprüft, bevor js/cheer.js seine Artikel anmeldet
-const JUBELN='fist nod jump spin flex crowd slide fire ice snow crown tanz prost trikot mikro ritt pokal konfetti funken besen puff drei'.split(' ').map(x=>'cel_'+x);
+const JUBELN='fist nod jump spin flex crowd slide fire ice snow crown tanz prost trikot mikro ritt pokal konfetti funken besen puff drei leinen platten kissen'.split(' ').map(x=>'cel_'+x);
 /* Für cleanAv: nur gültige Trikots kommen durch, immer neu zusammengesetzt */
 const rein=s=>{const o=lesen(s);return o?text(o):null};
 function putzen(av,o){const t=rein(av.tr);if(t)o.tr=t;if(Array.isArray(av.ts)){const l=av.ts.slice(0,3).map(x=>rein(x)||'');while(l.length&&!l.at(-1))l.pop();if(l.length)o.ts=l}if(typeof av.ju==='string'&&/^(\w{0,16},){4}\w{0,16}$/.test(av.ju)){const j=av.ju.split(',').map(x=>JUBELN.includes(x)?x:'').join();if(j!==',,,,')o.ju=j}if(av.ab===0)o.ab=0;return o}
