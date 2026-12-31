@@ -221,6 +221,36 @@ feed(hand,1);feed(d4,8);ok(darts.length===nd+1,'nächster Pfeil nach dem Rest z�
     let q=lauf(alt,[A,...zwei?[B]:[],base,neu]),z=q[q.length-2];if(!/gezogen/.test(z)||/\d|unklar/.test(z)){erf++;console.log('     erfunden',wer,q.join(' / '))}if(!/\d/.test(q[q.length-1])){weg++;console.log('     danach verloren',wer,q.join(' / '))}
     q=lauf(alt,[A,...zwei?[B]:[],neu]);if(!/\d|unklar/.test(q[q.length-1])){sofort++;console.log('     sofort danach verloren',wer,q.join(' / '))}}
   seed=merk;ok(!erf,`Mehrere in einem Zug, einer war unbemerkt: ${erf} von ${m} mit erfundenem Wurf`);ok(!weg,`der nächste Pfeil zählt danach: ${m-weg} von ${m}`);ok(!sofort,`auch einer, der sofort nach dem Ziehen kommt: ${m-sofort} von ${m} gemeldet`)}
+// 38) Zwei Lesungen aus einem Bild landen nach der KI an derselben Stelle: Das ist ein Pfeil. Er zählt einmal, nach einem zweiten wird gefragt, und der nächste echte zählt noch
+{const merk=seed,pf=(o,x,y,c=[40,180,230],dx=60,dy=70)=>{const X=cx+x*S,Y=cy-y*S;line(o,X,Y,X+dx*S,Y+dy*S,1,[240,240,240]);line(o,X+dx*S,Y+dy*S,X+(dx+20)*S,Y+(dy+25)*S,5,c);return o},K0=globalThis.KI;
+  const lauf=(ki,F)=>{seed=7;let t=1e6,n=0;globalThis.KI={ms:0,pruef(q){ki?.(q,n++)}};const L=[],w=new V.Watcher(cal,{state(){},dart(q){const h=V.hitAt(q.x,q.y);L.push('SDT'[h.m-1]+h.n)},takeout(){L.push('gezogen')},blind(){L.push('unklar')}}),s=(im,k)=>{for(let i=0;i<k;i++)w.feed(rgba(im,6),null,t+=77)};w.sure=true;s(base,12);for(const f of F){L.push('/');s(hand,2);s(f,14)}return L.join(' ')};
+  const zwei=pf(pf(base.slice(),0,103),-60,-30),drei=pf(zwei.slice(),100,40),nah=pf(pf(base.slice(),0,103),14,103,[230,200,40],70,50);
+  let r=lauf(null,[zwei]);ok(/^\/ \S+ \S+$/.test(r)&&!/unklar/.test(r),`zwei Pfeile zugleich, weit auseinander: beide zählen (${r})`);
+  let e=null;r=lauf((q,n)=>{if(!n)e=[q.x,q.y];else if(n===1){q.x=e[0]+.6;q.y=e[1]}},[zwei,drei]);ok(/^\/ \d*[SDT]\d+ unklar \/ [SDT]\d+$/.test(r),`beide Lesungen rücken an dieselbe Stelle: einer zählt, nach dem zweiten wird gefragt, der nächste zählt (${r})`);
+  r=lauf(null,[nah]);ok(r.split(' ').length===3,`zwei echte dicht nebeneinander: keiner geht verloren (${r})`);
+  for(const d of[5,8,11]){r=lauf(null,[pf(pf(base.slice(),0,103),d,103,[230,200,40],75,45)]);ok(/^\/ \S+ \S+$/.test(r),`zwei echte, Spitzen ${d} mm auseinander: beide gezählt oder nach dem zweiten gefragt (${r})`)}globalThis.KI=K0;seed=merk}
+// 39) Das Handy schwingt leise weiter: einzelne ruhige Bilder, dann wieder Unruhe. Früher begann das Warten mit jedem ruhigen Bild neu, Pfeile und Ziehen kamen erst, wenn es stand
+{const merk=seed,mm=Math.sqrt(cal.area/90792);
+  // Die Kamera liest Zeile für Zeile: Beim Schwingen sind die Zeilen verschieden weit versetzt. z ist der Rest in mm, der sich nicht zurückrechnen lässt, dx und dy (mm) verschieben das ganze Bild.
+  // An Drähten und Sisal bleibt davon ein Flimmern, das die glatte gemalte Scheibe nicht zeigt: fl Stellen an den Feldgrenzen werden abwechselnd heller und dunkler, jedes fünfte Bild ist ruhig.
+  // Maß genommen an echten Aufnahmen: Rest in 94 Bildern höchstens 0,25 mm. Beim nachgestellten Schwingen damit je nach Aufnahme 32 bis 64 % der Bilder unruhig, in neun von zehn höchstens 0,4 bis 0,9 % der Stellen
+  const rand=[];for(let y=8;y<H-8;y+=2)for(let x=8;x<W-8;x+=2){const i=(y*W+x)*3;if(Math.hypot(x-cx,y-cy)<170*S&&Math.abs(base[i+1]-base[i+4])+Math.abs(base[i+1]-base[i+1+W*3])>60)rand.push(i)}
+  const stell=[];for(const i of rand)if(stell.every(k=>Math.max(Math.abs((i/3|0)%W-(k/3|0)%W),Math.abs((i/3/W|0)-(k/3/W|0)))>=11))stell.push(i);let bild=0;
+  const schieb=(im,dx,dy,z,fl)=>{const o=new Float32Array(im.length);for(let y=0;y<H;y++){const X=(dx+z/.947*Math.sin(y*6.3/H))*mm,v=Math.max(0,Math.min(H-1.001,y+dy*mm)),Q=v|0,b=v-Q;for(let x=0;x<W;x++){const u=Math.max(0,Math.min(W-1.001,x+X)),U=u|0,a=u-U,i=(Q*W+U)*3,j=(y*W+x)*3;for(let c=0;c<3;c++)o[j+c]=(im[i+c]*(1-a)+im[i+3+c]*a)*(1-b)+(im[i+W*3+c]*(1-a)+im[i+W*3+3+c]*a)*b}}
+    for(let n=0;n<fl;n++){const i=stell[n*7%stell.length],h=(n+bild)%2?-45:45;for(let q=-3;q<4;q++)for(let p=-3;p<4;p++){const k=i+(q*W+p)*3;o[k]+=h;o[k+1]+=h;o[k+2]+=h}}return o};
+  const pf=(o,x,y,dx=60,dy=70)=>{const X=cx+x*S,Y=cy-y*S;line(o,X,Y,X+dx*S,Y+dy*S,1,[240,240,240]);line(o,X+dx*S,Y+dy*S,X+(dx+20)*S,Y+(dy+25)*S,5,[40,180,230]);return o};
+  const lauf=(F,z,fl)=>{seed=7;let t=1e6,ab=0;const L=[],M=[],w=new V.Watcher(cal,{state(){},dart(q){const h=V.hitAt(q.x,q.y);L.push([h.m?'SDT'[h.m-1]+h.n:'0',t-ab])},takeout(){L.push(['gezogen',t-ab])},blind(){L.push(['unklar',t-ab])}});w.sure=true;
+    const s=(im,n,wi)=>{for(let i=0;i<n;i++){const T=2*Math.PI*3.3*t/1000;w.feed(rgba(wi?schieb(im,1.3*Math.sin(T),.8*Math.sin(T),z*Math.cos(T),++bild%5?fl:0):im,6),null,t+=77);if(wi)M.push(w.last.mv/w.last.n*100)}};
+    s(base,12);for(const f of F){L.push(["/",0]);s(hand,2);ab=t;s(f,40,1)}M.sort((a,b)=>a-b);return{L,un:M.filter(x=>x>.3).length/M.length,m9:M[M.length*.9|0],mx:M[M.length-1]}};
+  const e1=pf(base.slice(),0,103),e2=pf(e1.slice(),-60,-30),e3=pf(e2.slice(),115,45),n1=pf(base.slice(),-40,60);
+  const F=[base,e1,e2,e3,base,n1],soll=[,'T20','S8','S13','gezogen','S12'],teile=L=>{const o=[];for(const q of L)if(q[0]==='/')o.push([]);else o[o.length-1].push(q);return o};
+  let r=lauf(F,.28,20),o=teile(r.L);ok(r.un>.3&&r.un<.7&&r.m9>.4&&r.m9<.9,`schwingt wie echt: ${Math.round(r.un*100)} % der Bilder unruhig, neun von zehn bis ${r.m9.toFixed(2)} % der Stellen`);
+  ok(!o[0].length,`leere Scheibe schwingt: nichts gemeldet (${JSON.stringify(o[0])})`);
+  for(let i=1;i<6;i++){const z=o[i].filter(q=>q[0]!=='unklar');ok(z.length===1&&z[0][0]===soll[i]&&z[0][1]<1000,`${i===4?'Ziehen':i===5?'der Nächste wirft':i+'. Pfeil'}, während das Handy schwingt: ${soll[i]} unter 1 s (${JSON.stringify(z)})`)}
+  console.log('     dabei zusätzlich nachgefragt: '+o.flat().filter(q=>q[0]==='unklar').length+' mal');
+  // Bekannte Grenze, zählt nicht als bestanden: Zeilen mehr als zehnmal so weit versetzt wie im schlimmsten echten Bild. Dann kommt manches spät, fehlt oder ist erfunden
+  r=lauf(F,3.2,0);o=teile(r.L);console.log('GRENZE überharter Fall (3,2 mm), nicht gewertet: '+o.map((q,i)=>(soll[i]||'leer')+' -> '+(q.map(z=>z[0]+' nach '+z[1]+' ms').join(', ')||'nichts')).join(' | '));
+seed=merk}
 // 29) Licht geht an (Karls Fälle): Dunkel gelernt, eine Hand steht davor, Licht an. Die Ausrichtung folgte der Hand, das Netz wanderte mit, das Spiel stand. Und: Dunkel gelernt, Pfeil steckt, Licht an. Das galt als gezogen, und beim echten Ziehen zählte ein erfundener Pfeil
 {const dk=o=>o.map(v=>v*.25),wurf=(b,x,y,a=1,dx=60,dy=70)=>{const o=b.slice(),X=cx+x*S,Y=cy-y*S;line(o,X,Y,X+dx,Y+dy,1,[240,240,240]);line(o,X+dx,Y+dy,X+dx+20,Y+dy+25,5,[40,180,230]);return o.map((v,k)=>b[k]+(v-b[k])*a)};
   const hand=b=>b.map((v,i)=>{const x=(i/3|0)%W,y=i/3/W|0;return x>W*.1&&x<W*.9&&y<H*.98?v*.05+[57,47.5,43][i%3]:v});
