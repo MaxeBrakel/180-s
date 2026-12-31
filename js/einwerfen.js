@@ -86,18 +86,20 @@ const CamFrage=window.CamFrage={START:1.5,UNTEN:1.2,OBEN:4,MIN:8,NAH:5,KURZ:.8,
   // Aus Speicher oder Backup nie blind übernehmen: ein beschädigter Eintrag würde sonst den nächsten Pfeil verschlucken
   get d(){const c=store.get('camFrage',null),z={};for(const k of['pfeile','verdeckt','gefragt','bestaetigt','korrigiert'])z[k]=int(c?.z?.[k]);
     return{z,l:Array.isArray(c?.l)?c.l.filter(q=>isObj(q)&&Number.isFinite(q.n)):[]}},
-  // l: Pfeile mit einem früheren in der Nähe. n Abstand, q wurde gefragt, f feste Regel, ok Antwort (null: keine)
+  // l: Pfeile mit einem früheren in der Nähe. n Abstand, q wurde gefragt (1 von hier, 2 nur von der Erkennung, etwa weil die KI unsicher war), f feste Regel, ok Antwort (null: keine)
   grenze(l=this.d.l){const a=l.filter(q=>q.ok!=null).slice(-30),bad=a.filter(q=>!q.ok);if(a.length<this.MIN)return this.START;
-    const w=bad.length/a.length,g=w<.35?this.START-(this.START-this.UNTEN)*(1-w/.35):this.START+(this.OBEN-this.START)*Math.min(1,(w-.35)/.35);
+    // Bestätigt der Spieler, was nur die Erkennung gefragt hat, war diese Grenze nicht schuld: Das hält sie davon ab zu steigen, senkt sie aber nie unter START
+    let w=bad.length/a.length,v=a;if(w<.35){v=a.filter(q=>q.q!==2);w=v.length<this.MIN?.35:v.filter(q=>!q.ok).length/v.length}
+    const g=w<.35?this.START-(this.START-this.UNTEN)*(1-w/.35):this.START+(this.OBEN-this.START)*Math.min(1,(w-.35)/.35);
     // Über START hinaus erst ab zwei Änderungen und nur bis zum zweitgrößten Abstand: ein einzelner Ausreißer hebt die Grenze nicht
     const b=bad.filter(q=>!q.f).map(q=>q.n).sort((x,y)=>y-x),zwei=b[1]??0;
-    return Math.min(this.OBEN,Math.max(this.UNTEN,this.START+(g-this.START)*Math.min(1,a.length/20),zwei+.1,...b.filter(n=>n<this.START).map(n=>Math.min(this.START,n+.1))))},
+    return Math.min(this.OBEN,Math.max(this.UNTEN,this.START+(g-this.START)*Math.min(1,v.length/20),zwei+.1,...b.filter(n=>n<this.START).map(n=>Math.min(this.START,n+.1))))},
   // Neuer Pfeil der Kamera: gibt die Sicherheit zurück, mit der er ins Spiel geht. id: Nummer, unter der später die Antwort kommt
   lesen(t,id){const D=this.d,n=t.nah;D.z.pfeile++;let c=t.conf;
-    if(n!=null&&n<this.NAH){const f=t.kurz<this.KURZ,q=f||!!t.guess||n<this.grenze(D.l);if(q||n<this.START)D.z.verdeckt++;if(q){D.z.gefragt++;c=Math.min(c,.5)}
-      if(id!=null){D.l.push({i:id,n:+n.toFixed(1),q:+q,f:+f,ok:null});D.l=D.l.slice(-80)}}
+    if(n!=null&&n<this.NAH){const f=t.kurz<this.KURZ,q=f||!!t.guess||n<this.grenze(D.l)?1:t.conf<UNSURE?2:0;if(q||n<this.START)D.z.verdeckt++;if(q){D.z.gefragt++;c=Math.min(c,.5)}
+      if(id!=null){D.l.push({i:id,n:+n.toFixed(1),q,f:+f,ok:null});D.l=D.l.slice(-80)}}
     if(!window.KiTraining?.on()&&!window.CamLink?.devState?.kt)store.set('camFrage',D);return c},
-  // Bestätigen zählt nur, wenn wirklich gefragt wurde. Ohne Antwort bleibt der Pfeil offen und lehrt nichts
+  // Bestätigen zählt nur, wenn wirklich gefragt wurde, egal von wem. Ohne Antwort bleibt der Pfeil offen und lehrt nichts
   antwort(id,ok){const D=this.d,q=id!=null&&D.l.find(q=>q.i===id);if(!q||q.ok===ok||ok&&!q.q&&q.ok==null)return;if(q.ok!=null)D.z[q.ok?'bestaetigt':'korrigiert']--;
     if(ok&&!q.q)q.ok=null;else{q.ok=ok;D.z[ok?'bestaetigt':'korrigiert']++}store.set('camFrage',D)},
   info(){const{z}=this.d;return z.verdeckt?`Spitze vielleicht verdeckt: bei ${z.verdeckt} von ${z.pfeile} Pfeilen. Nachgefragt ${z.gefragt}, bestätigt ${z.bestaetigt}, geändert ${z.korrigiert}.`:''}};
