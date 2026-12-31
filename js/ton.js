@@ -8,8 +8,17 @@ tonArt();
 /* Safari kennt neben suspended auch interrupted: beides wecken */
 const weck=()=>{try{if(AC&&AC.state!=='running'&&AC.state!=='closed')AC.resume().catch?.(()=>{})}catch{}};
 addEventListener('pointerdown',()=>{tonArt();weck()},{capture:true,passive:true});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){tonArt();weck()}});
 addEventListener('pageshow',weck);
+/* War die App im Hintergrund oder hat das iPhone den Ton unterbrochen, kann der alte Kanal hängen: Er meldet „läuft" und bleibt trotzdem still.
+   Deshalb baut die nächste Berührung ihn einmal neu auf. Losgelassen, nicht aufgesetzt: Erst dann erlaubt Safari neuen Ton. Bloßes Wischen zählt nicht, danach bliebe er gesperrt */
+let alt=false,horcht=null;
+const lauscht=()=>{if(AC&&AC!==horcht){horcht=AC;const a=AC;a.addEventListener?.('statechange',()=>{if(a===AC&&a.state==='interrupted')alt=true})}};
+const neu=()=>{lauscht();if(!alt)return;alt=false;const a=AC;if(!a)return;try{hush();AC=null;a.close?.()?.catch?.(()=>{})}catch{}tonArt();if(typeof unlockAudio==='function')unlockAudio();lauscht()};
+for(const e of['pointerup','keydown'])addEventListener(e,neu,{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){alt=!!AC;return}
+  // Neu anmelden, auch wenn die Art gleich geblieben ist: Eine andere App hatte den Ton inzwischen
+  try{const s=S();if(s&&s.type==='playback')s.type='auto'}catch{}tonArt();weck();
+  const a=AC,t=a?.currentTime;if(a&&(SET.voice||SET.sfx)&&!window.CamLink?.dev)setTimeout(()=>{if(alt&&a===AC&&!document.hidden&&(a.state!=='running'||a.currentTime===t))toast('Tipp einmal auf den Bildschirm, dann ist der Ton wieder da.',6000)},1500)});
 const _say=say;say=function(){weck();return _say.apply(this,arguments)};
 const _sfx=sfx;sfx=function(){weck();return _sfx.apply(this,arguments)};
 /* ---------- Einstellungen ---------- */

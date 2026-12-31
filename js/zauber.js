@@ -142,5 +142,7 @@ JUBEL.cel_puff={T:3.4,bild:2.16,licht:[[0,1,1,1],[.5,.7,.7,.5],[1.04,2.4,1.6,3,'
 {const f=JUBEL.cel_ritt?.f;if(f)JUBEL.cel_ritt.f=function(r,t){f.call(this,r,t);if(r.tuch)r.tuch.wehen=.70+.75*Math.max(0,-r.hips.rotation.x-r.spine.rotation.x)}}
 
 const PO=window.A3D?.POSE;if(PO)for(const k of['cel_funken','cel_besen','cel_puff'])PO[k]=(r,t)=>r.rund?A3D_H.spiel(r,k,t):PO.cel_crowd(r,t);
+// Im Shop zählt beim Umhang der Rücken: Dort sitzt das Tier. js/look.js zeigt ihn auf der Kachel und vor dem Kauf zuerst so
+const RUECK=A3D_H.RUECK=PI-.42;if(PO)PO.hinten=(r,t)=>{PO.idle(r,t);r.root.rotation.y+=RUECK};
 A3D_H.zauber={TIER};
 })();
