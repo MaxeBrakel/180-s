@@ -16,10 +16,12 @@ const NEW=[
   {id:'hd_cap_green',t:'head',n:'Cap Oche-Grün',c:'basis',p:450,r:0,k:'cap',c1:'#138a52',c2:'#0b3d22'},{id:'hd_beanie',t:'head',n:'Wollmütze',c:'nordic',p:700,r:0,k:'beanie',c1:'#d3262f',c2:'#efe7d4'},
   {id:'hd_phones',t:'head',n:'Kopfhörer',c:'premier',p:2500,r:1,k:'phones',c1:'#22262e'},{id:'hd_santa',t:'head',n:'Weihnachtsmütze',c:'gala',p:1500,r:1,k:'santa',c1:'#c41a32'},
   {id:'hd_narr',t:'head',n:'Narrenkappe',c:'karneval',p:3500,r:1,k:'narr',c1:'#d3262f',c2:'#6b35b8'},{id:'hd_wig',t:'head',n:'Bunte Perücke',c:'karneval',p:1800,r:1,k:'wig',c1:'#ff4fa0'},
+  {id:'hd_zauber',t:'head',n:'Zauberhut',c:'zauber',p:3500,r:1,k:'zauber',c1:'#2b2350',c2:'#c8743a'},{id:'hd_kauz',t:'head',n:'Käuzchen',c:'zauber',p:5500,r:2,k:'kauz',c1:'#8a5f3c',c2:'#f0dfbd'},
   {id:'hd_crown',t:'head',n:'Krone',c:'masters',p:25000,r:3,lv:15,k:'crown',c1:'#f5b93d'},
   // Extras
   {id:'ac_wrist',t:'acc',n:'Schweißbänder',c:'basis',p:300,r:0,k:'wrist',c1:'#ffffff'},{id:'ac_chain',t:'acc',n:'Goldkette',c:'premier',p:3500,r:1,k:'chain',c1:'#f5b93d'},
   {id:'ac_nase',t:'acc',n:'Rote Nase',c:'karneval',p:400,r:0,k:'nase',c1:'#e01b2b'},{id:'ac_slang',t:'acc',n:'Luftschlangen',c:'karneval',p:1200,r:1,k:'slang',c1:'#ffd23c'},
+  {id:'ac_stab',t:'acc',n:'Zauberstab',c:'zauber',p:2800,r:1,k:'stab',c1:'#6b3f22',c2:'#ffc65a'},
   {id:'ac_medal',t:'acc',n:'Siegermedaille',c:'masters',p:12000,r:2,k:'medal',c1:'#f5b93d'}];
 for(const i of NEW)if(!item(i.id))ITEMS.push(i);
 const FREE=['pa_dark','pa_black','sx_white','sx_black'],OPT=['head','acc','title'];

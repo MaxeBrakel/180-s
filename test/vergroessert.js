@@ -2,9 +2,10 @@
 // Aufruf: node test/vergroessert.js http://localhost:8099/ [Bildordner]
 const{chromium}=require('playwright');let g=0,f=0;const ok=(c,t,x)=>{c?g++:f++;console.log((c?'  ok   ':'  FEHLER ')+t+(c||x===undefined?'':' '+JSON.stringify(x)))},U=process.argv[2]||'http://localhost:8099/',O=process.argv[3];
 (async()=>{const b=await chromium.launch(),err=[];
-for(const[w,h]of[[390,844],[1180,820]]){const c=await b.newContext({viewport:{width:w,height:h},hasTouch:true,isMobile:true,serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(6000);p.on('pageerror',e=>err.push(e.message));const cdp=await c.newCDPSession(p);
+for(const[w,h]of[[390,844],[1180,820]]){const c=await b.newContext({viewport:{width:w,height:h},hasTouch:true,isMobile:true,serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(30000);p.on('pageerror',e=>err.push(e.message));const cdp=await c.newCDPSession(p);
  await p.addInitScript(()=>{localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,pfeil:1,zahlen:1}));localStorage.setItem('180.settings',JSON.stringify({voice:false,sfx:false,mini:false,intro:false}))});
- await p.goto(U);await p.waitForSelector('#eName');await p.evaluate(()=>{$('eName').value='Lena';ACT.esave();closeModal()});await p.waitForFunction(()=>me()&&window.Nah&&window.LegBild);
+ await p.goto(U);await p.waitForSelector('#eName');await p.evaluate(()=>{$('eName').value='Lena';ACT.esave();closeModal()});await p.waitForFunction(()=>me()&&window.Nah&&window.LegBild);p.setDefaultTimeout(6000);   // Laden darf dauern, danach soll es zügig gehen
+ 
  await p.evaluate(()=>startGame('x01',{start:501,out:2,legs:3},[{kind:'p',pid:me().id,name:'Lena'},{kind:'g',name:'Tom'}]));await p.locator('.pc-skip').click({timeout:1500}).catch(()=>0);await p.waitForTimeout(300);
  await p.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=600;const x=c.getContext('2d');x.fillStyle='#d3262f';x.fillRect(0,0,600,600);
   window.__cam=(n,m)=>{const[x,y]=aimPoint({n,m});throwDart({n,m,x,y},'cam');Nah.neu({d:c.toDataURL('image/jpeg',.8),q:Vision.ref.map(([a,b])=>[.5+a/580,.5-b/580])})};

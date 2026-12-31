@@ -1,9 +1,9 @@
 // Pfeil korrigieren und nachtragen ohne Scheibe (js/feldwahl.js). Aufruf: node test/feldwahl.js http://localhost:8099/
 const{chromium}=require('playwright');let g=0,f=0;const ok=(c,t,x)=>{c?g++:f++;console.log((c?'  ok   ':'  FEHLER ')+t+(c||x===undefined?'':' '+JSON.stringify(x)))},U=process.argv[2]||'http://localhost:8099/';
 (async()=>{const b=await chromium.launch(),err=[];
-const auf=async(w=390,h=844)=>{const c=await b.newContext({viewport:{width:w,height:h},hasTouch:true,serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(4000);p.on('pageerror',e=>err.push(e.message));
+const auf=async(w=390,h=844)=>{const c=await b.newContext({viewport:{width:w,height:h},hasTouch:true,serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(4000);p.setDefaultNavigationTimeout(30000);p.on('pageerror',e=>err.push(e.message));
  await p.addInitScript(()=>{localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,pfeil:1,zahlen:1,pad:1}));if(!localStorage.getItem('180.settings'))localStorage.setItem('180.settings',JSON.stringify({voice:false,sfx:false,mini:false,intro:false,cheer:false}))});
- await p.goto(U,{timeout:30000});await p.waitForSelector('#eName');await p.evaluate(()=>{$('eName').value='Lena';ACT.esave();closeModal()});await p.waitForFunction(()=>me()&&window.Fehlt);
+ await p.goto(U,{timeout:30000});await p.waitForSelector('#eName',{timeout:30000});await p.evaluate(()=>{$('eName').value='Lena';ACT.esave();closeModal()});await p.waitForFunction(()=>me()&&window.Fehlt);
  // So liest die Kamera: mit Nummer der Lernaufnahme, damit die Korrektur dort ankommt
  await p.evaluate(()=>{window.__cam=(n,m)=>{const[x,y]=m?aimPoint({n,m}):[0,200],id=uid();REC.push({id,t:Date.now(),x,y,lab:lab({n,m}),read:lab({n,m}),status:'ohne'});throwDart({n,m,x,y,rec:id,conf:.9},'cam')}});return p};
 const los=async(p,mode='x01',start=501)=>{await p.evaluate(([mode,start])=>{startGame(mode,{start,out:2,legs:3,rounds:20},[{kind:'p',pid:me().id,name:'Lena'},{kind:'g',name:'Tom'}])},[mode,start]);await p.locator('.pc-skip').click({timeout:1200}).catch(()=>0);await p.waitForTimeout(250)};
