@@ -61,8 +61,8 @@ function schau(){if(view!=='camera'||!Cam.stream||Cam.on)return;if(Cam.waitT||wa
   let v=null,d,P,r;try{d=bild();v=passt(Cam.pts,d)}catch{}
   if(v==null&&!daneben&&!dunkel()&&!hatFarbe)return wache();   // Scheibe ohne erkennbare Farben: nicht zu prüfen
   if(v>=FARBE){hatFarbe=true;daneben=0;schwung=[];wegT=0;if(wort){const w=wort;wort='';sag(w)}
-    // Etwas verrutscht und jetzt ruhig: Netz still nachziehen
-    P=genau(Cam.pts,d);if(P&&abstand(P,Cam.pts)>2*eng()){if(folgt&&abstand(P,folgt)<eng()){Cam.pts=rund(P);folgt=null}else folgt=P}else folgt=null;return wache(folgt?400:1200)}
+    // Etwas verrutscht und jetzt ruhig: Netz still nachziehen. Nicht mit einer Hand davor, sonst rastet es an ihrer Kante ein
+    P=genau(Cam.pts,d);if(P&&abstand(P,Cam.pts)>2*eng()&&frei(P,d)){if(folgt&&abstand(P,folgt)<eng()){Cam.pts=rund(P);folgt=null}else folgt=P}else folgt=null;return wache(folgt?400:1200)}
   if(++daneben<2)return wache(500);
   try{r=Vision.auto(d,work.width,work.height)}catch{}
   // Nur ein Stück daneben, wie bei einem Handy, das schwingt: das Netz still in die Mitte legen, Hinweis und Zoom bleiben
@@ -81,7 +81,7 @@ function schau(){if(view!=='camera'||!Cam.stream||Cam.on)return;if(Cam.waitT||wa
    true: kann übernommen werden, false: wird nicht ruhig, null: abgebrochen */
 let warteT=0,hatFarbe=false;
 function sitzt(){try{const d=bild(),v=passt(Cam.pts,d);if(v!=null&&v<FARBE)return false;const P=genau(Cam.pts,d);return P?abstand(P,Cam.pts)<=eng():v==null}catch{return true}}
-function ruhig(){return new Promise(fertig=>{const t0=Date.now(),ort=view,alt=Cam.pts.map(p=>p.slice());let L=[],base=alt,suchT=t0;
+function ruhig(halt){return new Promise(fertig=>{const t0=Date.now(),ort=view,alt=Cam.pts.map(p=>p.slice());let L=[],base=alt,suchT=t0;
   const ende=x=>{clearInterval(warteT);warteT=0;fertig(x)};
   warteT=setInterval(()=>{if(view!==ort||!Cam.stream||!work.width||drag>=0)return ende(null);const n=Date.now(),t=n-t0;let d,P;
     try{d=bild();P=genau(base,d)||L.length&&genau(L[L.length-1],d);if(P&&(passt(P,d)??1)<FARBE)P=null}catch{}
@@ -90,22 +90,35 @@ function ruhig(){return new Promise(fertig=>{const t0=Date.now(),ort=view,alt=Ca
     else if(n-suchT>300){suchT=n;const q=Watcher.relocate(d,Vision.calibrate(base,work.width,work.height));if(q&&(passt(q,d)??0)>=FARBE){if(abstand(q,base)>work.width*.05){base=q;L=[]}P=q;L=[...L,q].slice(-12)}}
     if(P&&t>=500){const l=L.slice(-4);let gut=l.length>3&&l.every(q=>abstand(q,P)<=eng());
       if(!gut&&t>2500&&L.length>5)gut=abstand(P,mitte(L))<=(t>5000?3:t>4000?2:1)*eng();
-      if(gut){Cam.pts=rund(P);return ende(true)}}
+      if(gut){   // Verdeckt etwas die Scheibe und die alte Lage passt noch zu den Farben, bleibt sie: Eine Handkante sieht genauso ruhig aus wie ein Draht
+        try{if(halt&&!edits&&(passt(alt,d)??0)>=FARBE&&!frei(P,d)&&!frei(fein(P,d),d))P=alt}catch{}
+        Cam.pts=rund(P);return ende(true)}}
     if(t>9000){Cam.pts=alt;ende(false)}},150)})}
 // Was die Kamera beim Hinweis „Es stecken noch Pfeile“ sah. Heißt es danach „Scheibe ist leer“ und dauert das Warten, kann inzwischen ein Pfeil dazugekommen sein:
 // Das „leer“ gilt nur, solange die Scheibe noch so aussieht wie beim Hinweis. Sonst kommt der Hinweis noch einmal
 let fund=null;
 function muster(){try{const d=bild(),c=Vision.calibrate(Cam.pts,work.width,work.height),L=[];for(let Y=-168;Y<=168;Y+=3)for(let X=-168;X<=168;X+=3){let v=-1;if(Math.hypot(X,Y)<168){const p=Vision.map(c.H,X,Y),x=Math.round(p[0]),y=Math.round(p[1]);if(x>0&&y>0&&x<c.w-1&&y<c.h-1){v=0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const i=((y+b)*c.w+x+a)*4;v+=d[i]+d[i+1]+d[i+2]}v/=27}}L.push(v)}return L}catch{return null}}
 function anders(A,B){const N=113,med=L=>{const s=L.filter(v=>v>=0).sort((a,b)=>a-b);return s[s.length*.7|0]||1},k=med(A)/med(B);let n=0;const neu=B.map((v,i)=>{if(v<0||A[i]<0)return 0;let lo=999,hi=0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const q=A[i+b*N+a];if(q>=0){lo=Math.min(lo,q);hi=Math.max(hi,q)}}return v*k<lo-30||v*k>hi+30?1:0});
-  // Zusammenhängende Stelle, so groß wie ein Pfeil
+  // Zusammenhängende Stelle, so groß wie ein Pfeil. Die Grenze nicht anheben: Dünne Pfeile ändern oft nur 5 bis 8 Punkte (gemessen)
   for(let i=0;i<neu.length;i++){if(neu[i]!==1)continue;const q=[i];neu[i]=2;for(const p of q)for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const e=p+b*N+a;if(neu[e]===1){neu[e]=2;q.push(e)}}n=Math.max(n,q.length)}return n>4}
 const merk=()=>{fund=muster()},gleich=()=>{const m=fund&&muster();return!!m&&!anders(fund,m)};
 Object.assign(window.CamAuto,{da:()=>located&&!busy,sitzt,ruhig,merk,gleich,wartet:()=>!!warteT});
 // Übernehmen. Sagt, ob wirklich neu übernommen wurde: Cam.on allein kann noch vom alten Stand sein
-const nimm=(t,a)=>{const w=Cam.w;_ok.apply(t,a);if(Cam.waitT)merk();return!!(Cam.on&&Cam.w&&Cam.w!==w)};
+// Eine Hand vor der Scheibe zieht den Feinabgleich an ihre Kante. Steckt oder verdeckt etwas, bleibt deshalb das Netz von vorher, und beim Warten wird es nachgestellt:
+// Ist die Scheibe in einer genau eingerasteten Lage zweimal hintereinander frei, geht es weiter, auch wenn das Handy schwingt. Sieht sie noch aus wie beim Hinweis, steckt der Pfeil noch, auch wenn ein Bild ihn übersieht. Das Übernehmen prüft danach noch einmal
+const fein=(P,d)=>{for(let k=0;k<4;k++){const q=genau(P,d);if(!q)break;const weit=abstand(q,P);P=q;if(weit<.3)break}return P};
+const frei=(P,d)=>!Vision.stuck(Vision.calibrate(P,work.width,work.height),d).hit;
+let lauerT=0;
+function lauer(vor,n=1,leer=0){clearTimeout(lauerT);lauerT=setTimeout(()=>{if(!Cam.waitT||Cam.on||!Cam.stream||!Cam.pts||view!=='camera')return;
+  if(!edits&&sel<0&&drag<0&&!document.hidden)try{const d=bild(),gut=P=>P&&(passt(P,d)??0)>=.75,war=Cam.pts;
+    let P=[vor,war].map(P=>fein(P,d)).find(gut);if(!P&&n%3===0){P=Watcher.relocate(d,Vision.calibrate(vor,work.width,work.height));P=P&&fein(P,d);if(!gut(P))P=null}
+    if(P&&frei(P,d)){Cam.pts=rund(P);if(gleich()){Cam.pts=war;leer=0}else leer++}else leer=0}catch{}
+  if(leer>1){Cam.waitEnd();return ACT.camOk()}lauer(vor,n+1,leer)},700)}
+const nimm=(t,a)=>{const w=Cam.w;let vor=null,q;if(Cam.stream&&Cam.pts&&work.width&&!edits)try{const d=bild(),P=Cam.pts.map(p=>p.slice());vor=P;if(!Cam.waitT&&(passt(P,d)??0)>=FARBE&&!frei(P,d)&&!frei(q=fein(P,d),d)){if(abstand(q,P)<=eng())vor=Cam.pts=rund(q);Cam.steckt();merk();lauer(vor);return false}}catch{}
+  _ok.apply(t,a);if(Cam.waitT){merk();if(vor)lauer(vor)}return!!(Cam.on&&Cam.w&&Cam.w!==w)};
 const _ok=ACT.camOk;ACT.camOk=async function(){if(warteT)return false;if(!Cam.stream||!Cam.pts||!work.width||sitzt())return nimm(this,arguments);
   const sicher=!!Cam.waitT;Cam.waitEnd();clearTimeout(soonT);window.Scan?.such(false);sag('Lass das Handy ruhig stehen, ich übernehme die leere Scheibe gleich.');
-  const r=await ruhig();if(r==null)return false;
+  const r=await ruhig(!sicher);if(r==null)return false;
   if(r||edits){if(sicher&&(!Cam.voll()||gleich()))Cam.waitT=setTimeout(()=>{},0);return nimm(this,arguments)}   // von Hand gesetzte Punkte: wie bisher prüfen und sagen, was nicht passt
   drawCam('Das Bild wird nicht ruhig. Stell das Handy fest hin und tippe dann noch einmal.');wache();return false};
 
