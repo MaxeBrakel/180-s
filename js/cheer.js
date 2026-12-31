@@ -15,10 +15,13 @@ const CELS=[
   {id:'cel_ice',n:'Eiskalt',c:'nordic',p:5500,r:2,d:'Gleitet eiskalt durchs Bild, Frost überzieht den Rand.'},
   {id:'cel_snow',n:'Schneegestöber',c:'gala',p:1800,r:1,d:'Tanzt Walzer im Schneegestöber. Nur zur Winter-Gala.'},
   {id:'cel_konfetti',n:'Konfettikanone',c:'karneval',p:3500,r:2,d:'Ohren zu, Rumms, Kamelle für alle. Eine fängt die Figur mit dem Mund.'},
+  {id:'cel_funken',n:'Funkenwirbel',c:'zauber',p:4000,r:1,d:'Malt mit dem Stab ein Funkenband um sich und lässt es oben platzen.'},
+  {id:'cel_besen',n:'Besenflug',c:'zauber',p:8000,r:2,d:'Springt auf den Besen, dreht eine Runde und bremst scharf vor der Kamera.'},
+  {id:'cel_puff',n:'Verschwunden',c:'zauber',p:11000,r:2,d:'Einwickeln, drehen, weg. Kurz ist die Bühne leer, dann ist die Figur mit einem Knall zurück.'},
   {id:'cel_crown',n:'Krönung',c:'masters',p:16000,r:3,lv:10,d:'Schwebt in die Mitte, eine goldene Krone senkt sich herab.'},
   {id:'cel_tanz',n:'Siegertanz',c:'basis',p:0,r:0,d:'Schritt links, Schritt rechts, Finger zur Decke, Pose halten.'},
   {id:'cel_prost',n:'Prost',c:'basis',p:0,r:0,d:'Krug hoch, kräftiger Schluck, Schaumbart. Auf die nächste Runde.'},
-  {id:'cel_trikot',n:'Rückennummer',c:'basis',p:0,r:1,d:'Dreht sich um und zeigt mit beiden Daumen auf Name und Nummer.'},
+  {id:'cel_trikot',n:'Rückennummer',c:'basis',p:0,r:1,d:'Dreht sich um und zeigt mit beiden Daumen auf den Rücken: Name und Nummer oder das Tier vom Umhang.'},
   {id:'cel_mikro',n:'Letzter Ton',c:'premier',p:0,r:1,d:'Singt die Kneipe zusammen und lässt das Mikro fallen.'},
   {id:'cel_ritt',n:'Pfeilritt',c:'basis',p:0,r:2,d:'Reitet auf einem riesigen Pfeil quer durch den Saal.'},
   {id:'cel_pokal',n:'Pokalkuss',c:'masters',p:0,r:2,d:'Fängt den Pokal, stemmt ihn hoch und gibt ihm einen Kuss.'}];
@@ -138,6 +141,7 @@ const STYLE={
   cel_ice:{path:'pCenter',move:'mNone',beat:'.9s',fx:'ice',col:'#a9defa'},
   cel_snow:{path:'pWaltz',move:'mNone',beat:'.8s',fx:'snow',col:'#dcecff'},
   cel_konfetti:{path:'pCenter',move:'mPump',beat:'.6s',fx:'crowd',col:'#ffd23c'},
+  cel_funken:{path:'pCenter',move:'mSway',beat:'.7s',fx:'',col:'#ffc65a'},cel_besen:{path:'pCross',move:'mSway',beat:'.6s',fx:'fahrt',col:'#ff9a5a'},cel_puff:{path:'pCenter',move:'mSpin',beat:'.8s',fx:'',col:'#b49cff'},
   cel_crown:{path:'pFloat',move:'mNone',beat:'1s',fx:'crown',col:'#ffc44d'},
   cel_tanz:{path:'pCross',move:'mSway',beat:'.7s',fx:'disko',col:'#4fd6a0'},cel_prost:{path:'pWalk',move:'mPump',beat:'.8s',fx:'blasen',col:'#ffc44d'},cel_trikot:{path:'pCenter',move:'mSpin',beat:'1.6s',fx:'fotos',col:'#7cc0ff'},
   cel_mikro:{path:'pWalk',move:'mSway',beat:'.8s',fx:'noten',col:'#c0a4ff'},cel_ritt:{path:'pCross',move:'mSway',beat:'.5s',fx:'fahrt',col:'#ff6b5e'},cel_pokal:{path:'pFloat',move:'mHover',beat:'1s',fx:'gold',col:'#ffd45e'}};
@@ -190,12 +194,15 @@ function fenster(klasse,stil,html,ms,gross){
   if(gross){d.classList.add('auf');d.addEventListener('pointerdown',e=>{if(e.target.closest('.mit'))return mach(e);d.style.opacity=0;busy=0;setTimeout(ende,400)});d.addEventListener('click',e=>{if(!e.target.closest('.mit'))ende()});addEventListener('keydown',taste,true)}
   else addEventListener('pointerdown',durch,true);
   return w}
+/* Ton zum Jubel: JUBEL.id.ton ist eine Liste aus Zeit und Geräusch (js/caller.js). Gefragt wird die Uhr der Bühne, so passt er auch, wenn das Gerät ruckelt.
+   zeit rechnet die Uhr der Bühne in die Zeit des Jubels um */
+function klang(w,id,zeit=t=>t){const L=RUND&&A3D_H.JUBEL[id]?.ton;if(!L||still_())return;let i=0;const u=setInterval(()=>{if(w.aus||i>=L.length||!w.m)return clearInterval(u);const t=zeit(w.m.uhr());while(i<L.length&&L[i][0]<=t){const[z,k]=L[i++];if(t-z<.3&&typeof sfx==='function')sfx(k)}},40)}
 /* Szene mit der Zahl (js/zahlen.js), danach der gewählte Jubel im selben Fenster */
 function szene(pt,cap,sub,sz,a){
   const L=playerLook(pt,a),id=L.cel,st=STYLE[id]||STYLE.cel_fist,still=still_(),TJ=2.05,TT=ZAHLEN.dauer[sz.art]+TJ-ZAHLEN.titelAb[sz.art],TG=still?2.4:ZAHLEN.dauer[sz.art]+TJ;busy=Date.now()+TG*1000;
   const w=fenster('big szene',`--T:${TT}s;--TG:${TG}s;--c:${st.col}`,'<div class="dim"></div><div class="dancer d3 voll"><div class="body"><canvas></canvas></div></div>',(TG+(still?0:2.5))*1000,true),d=w.d;
   const jubel_=()=>{if(w.aus)return;d.querySelector('.dancer').insertAdjacentHTML('beforebegin',`<div class="kegel"></div>${fx(st.fx,TT,.2,1.2)}${titel(cap,sub)}`);d.insertAdjacentHTML('beforeend',volk+MIT);if(typeof confetti==='function')confetti(st.fx==='fire'?60:120)};
-  try{w.m=A3D.mount(d.querySelector('canvas'),{av:L.av,eq:L.eq,anim:id,mode:'jubel',buehne:st.col,szene:{...sz,jubel:id,TJ,ruhig:still,jubel_,ende_:w.ende}})}catch(e){console.warn(e);w.ende();return false}
+  try{w.m=A3D.mount(d.querySelector('canvas'),{av:L.av,eq:L.eq,anim:id,mode:'jubel',buehne:st.col,szene:{...sz,jubel:id,TJ,ruhig:still,jubel_,ende_:w.ende}});klang(w,id,t=>.2+(t-ZAHLEN.dauer[sz.art])*1.2)}catch(e){console.warn(e);w.ende();return false}
   return true}
 /* Abflug (js/abflug-szenen.js, wann: js/abflug.js): der Werfer befördert die anderen aus dem Bild. Kurz mitten im Spiel, lang am engen Spielende */
 const rauswurf=window.rauswurf=function(pt,andere,cap,sub,art,kurz,a){
@@ -221,7 +228,7 @@ window.cheer=function(pt,cap,sub,big,force,sz,anlass){
   const w=fenster(big?'big':'short',`--T:${T}s;--TG:${T}s;--path:${st.path};--move:${st.move};--beat:${st.beat};--c:${st.col}`,`<div class="dim"></div><div class="kegel"></div>${fx(st.fx,T,big?0:.1,big?1:1.25)}${titel(cap,sub)}
     <div class="dancer ${d3?'d3':''} ${voll?'voll':''}"><div class="shadow"></div><div class="body">${d3?'<canvas></canvas>':avatarSvg(L.av,L.eq)}</div>${st.fx==='crown'&&!RUND?`<i style="left:50%;top:-3%;width:40%;animation:fCrown ${T}s ease-out both">${CROWN}</i>`:''}</div>${volk}${big?MIT:''}`,T*1000+80,big);
   // Kurzer Jubel: etwas schneller, damit der Höhepunkt immer zu sehen ist
-  if(d3)try{w.m=A3D.mount(w.d.querySelector('.body canvas'),{av:L.av,eq:L.eq,anim:id,mode:RUND?'jubel':'full',buehne:st.col,ruhig:still,tempo:big?1:1.25,ab:big?0:.1})}catch(e){console.warn(e)}
+  if(d3)try{w.m=A3D.mount(w.d.querySelector('.body canvas'),{av:L.av,eq:L.eq,anim:id,mode:RUND?'jubel':'full',buehne:st.col,ruhig:still,tempo:big?1:1.25,ab:big?0:.1});klang(w,id)}catch(e){console.warn(e)}
   if(big&&typeof confetti==='function')setTimeout(()=>{if(!w.aus)confetti(st.fx==='fire'?60:120)},T*400);
 };
 window.JubelFarbe=id=>(STYLE[id]||STYLE.cel_fist).col;

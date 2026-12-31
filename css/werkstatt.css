@@ -59,6 +59,7 @@ body.tw-an{overflow:hidden}body.tw-an #modal{z-index:80}
 #tw .tw-in{width:100%;min-height:50px;font:800 26px/1 var(--f-disp);background:var(--b-surface);border:0;border-radius:14px;color:var(--b-sisal);padding:0 var(--s3);text-transform:uppercase}
 .tw-nr{display:grid;grid-template-columns:60px 1fr 60px;gap:var(--s2);margin-bottom:var(--s2)}#tw .tw-nr button{min-height:50px;padding:0;font:800 28px/1 var(--f-disp);background:var(--b-surface);border:0;border-radius:14px}#tw .tw-nr input{text-align:center}
 #tw footer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.3fr);gap:var(--s2);padding:var(--s2) var(--s3)}#tw footer button{min-height:54px;padding:0 8px;border:0;border-radius:14px}#tw footer .btn-acc{color:var(--b-chalk)}
+#tw .tw-umhang{grid-column:1/-1;margin:0;text-align:center;font:600 14px/1.3 var(--f-body);color:inherit}
 #tw .tw-weiter{background:#fff;color:var(--k-tinte);font:800 21px/1 var(--f-disp)}
 @media(max-height:620px){#tw footer{padding:6px var(--s3)}#tw footer button{min-height:46px}.tw-p{height:176px}#tw .tw-tabs{padding-block:6px 2px}#tw .tw-tabs button{min-height:46px}.tw-pl{gap:4px}.tw-tipp{display:none!important}}
 /* Quer und Tablet: Figur links, Schritte rechts */

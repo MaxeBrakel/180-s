@@ -1,4 +1,4 @@
--- 180's: Freunde von Freunden. NOCH NICHT eingespielt.
+-- 180's: Freunde von Freunden. Eingespielt am 30.12.2026.
 -- WAS     freund_liste() zeigt die Freunde eines Freundes, freunde_kreis() alle Freunde von Freunden gesammelt. freunde_liste() sagt dazu die eigene Antwort (kreis).
 -- ZUGRIFF Eine Verbindung ist nur zu sehen, wenn beide Seiten es selbst eingeschaltet haben (freund_kreis_zeigen). Ohne Eintrag gilt Nein. Das ist getrennt von freund_zeigen.
 -- LEVEL   Nur in freund_liste und nur bei Leuten, die auch meine Freunde sind und es Freunden zeigen.
