@@ -57,7 +57,9 @@ function shot(i,w){let v=V[V.length-1];
     if(i.k==='pfeil'&&gleich&&Date.now()-gleich.t<1500){if(q.read!==gleich.l)q.true=gleich.l;q.art='gleich';Dp.set(gleich.id,{v,q});gleich=null}}
   window.Dienst?.wurf(v,v.d[v.d.length-1]);if(alle()){clearTimeout(v.tm);v.tm=setTimeout(()=>keep(v),2500)}}
 // Änderung eintragen. Ohne Nummer: der letzte Pfeil, den die Kamera gesehen, aber nicht gelesen hat
-function mark(id,l){for(let a=V.length-1;a>=0;a--)for(let b=V[a].d.length-1;b>=0;b--){const q=V[a].d[b];if(id!=null?q.rec===id:q.k==='unklar'&&q.true==null&&Date.now()-V[a].t<180000&&passtU(V[a],q,l)){if(q.read===l){if(q.true!=null){q.true=null;keep(V[a]);window.Dienst?.richtig(V[a],q)}return}q.true=l;q.mT=Date.now();keep(V[a]);window.Dienst?.richtig(V[a],q);return{v:V[a],q}}}}
+// ja: Der Spieler hat das gelesene Feld bestätigt. Wird nur gemerkt, wenn er dem Text zugestimmt hat, in dem das steht, sonst bleibt die Aufnahme, wie sie ist
+const merkJa=q=>!q.ja&&q.k==='pfeil'&&window.Sammel?.wort()>=3&&!!(q.ja=1);
+function mark(id,l,ja){for(let a=V.length-1;a>=0;a--)for(let b=V[a].d.length-1;b>=0;b--){const q=V[a].d[b];if(id!=null?q.rec===id:q.k==='unklar'&&q.true==null&&Date.now()-V[a].t<180000&&passtU(V[a],q,l)){if(q.read===l){const n=ja&&merkJa(q);if(q.true!=null){q.true=null;keep(V[a]);window.Dienst?.richtig(V[a],q)}else if(n)keep(V[a]);return}q.true=l;delete q.ja;q.mT=Date.now();keep(V[a]);window.Dienst?.richtig(V[a],q);return{v:V[a],q}}}}
 // Beim Üben und Einwerfen: Feld für einen nie erkannten Pfeil. id: seine Nummer dort, damit ein zweites Feld denselben trifft. l null nimmt es wieder weg
 const Bl=new Map;let bw=null;
 // Gerade nicht erkannt: Die Aufnahme dazu kommt gleich (shot). So gehört das Feld auch dann zu diesem Bild, wenn es erst nach dem nächsten Pfeil eingetragen wird
@@ -67,8 +69,8 @@ function blind(id,l){const h=Bl.get(id);if(!h){const n=l!=null&&mark(null,l);if(
 // Gesehen, aber nicht gelesen: Das getippte Feld gehört nur dazu, wenn dort im Bild auch etwas dazukam
 const passtU=(v,q,l)=>{try{return q.k!=='unklar'||!q.bx||dort(waechter(),v,q.bx,l)!==false}catch{return true}};
 // Vom Spielgerät geändert: Pfeil über die laufende Nummer der Meldung finden
-function markEv(ev,l){for(let a=V.length-1;a>=0;a--)for(const q of V[a].d)if(q.ev===ev){if(l&&!passtU(V[a],q,l))return true;const t=!l||q.read===l?null:l;   // leer: Das Feld wurde zurückgenommen
-      if(q.true!==t){q.true=t;keep(V[a]);window.Dienst?.richtig(V[a],q)}return true}return false}
+function markEv(ev,l,ja){for(let a=V.length-1;a>=0;a--)for(const q of V[a].d)if(q.ev===ev){if(l&&!passtU(V[a],q,l))return true;const t=!l||q.read===l?null:l;   // leer: Das Feld wurde zurückgenommen
+      const n=ja&&l&&!t&&merkJa(q);if(t)delete q.ja;if((q.true??null)!==t){q.true=t;keep(V[a]);window.Dienst?.richtig(V[a],q)}else if(n)keep(V[a]);return true}return false}
 const dbo=()=>new Promise((ok,no)=>{const r=indexedDB.open('180kamera',1);r.onupgradeneeded=()=>r.result.createObjectStore('v',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function tx(mode,f){const d=await dbo();try{return await new Promise((ok,no)=>{const t=d.transaction('v',mode),r=f(t.objectStore('v'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})}finally{d.close()}}
 let count=0,chain=Promise.resolve();const recount=()=>tx('readonly',s=>s.count()).then(n=>{count=n}).catch(()=>{});
@@ -221,7 +223,7 @@ async function put(o){const v=V.find(v=>v.id===o.id);if(v){v.gepr=o.gepr;v.fehlt
   chain=chain.then(async()=>{await tx('readwrite',s=>s.put(o));const ix=store.get('camIdx',[]),x=ix.find(x=>x.id===o.id);if(x){x.ok=!!o.gepr;x.bad=o.d.some(q=>q.true!=null||q.k==='hand')||!!o.fehlt?.length;store.set('camIdx',ix)}window.Sammel?.neu(o.id)}).catch(()=>{});return chain}
 const hole=id=>tx('readonly',s=>s.get(id)),liste=()=>store.get('camIdx',[]);
 const sichern=async()=>{if(alle())for(const v of V)if(v.tm){clearTimeout(v.tm);v.tm=0;keep(v)}await chain};
-const _mk=recMark;recMark=function(id,w){_mk.apply(this,arguments);try{if(id!=null)mark(id,lab(w))}catch{}};
+const _mk=recMark;recMark=function(id,w){_mk.apply(this,arguments);try{if(id!=null)mark(id,lab(w),true)}catch{}};
 // Im Spiel von Hand nachgetragen, was die Kamera gesehen, aber nicht gelesen hat
 const _td=throwDart;throwDart=function(d,src){const v=V[V.length-1],q=v&&v.d.filter(q=>q.k!=='bild').pop();if(src==='tap'&&sel===null&&d&&q&&q.k==='unklar'&&q.true==null&&Date.now()-v.t<180000)try{mark(null,lab(d))}catch{}return _td.apply(this,arguments)};
 // Was am Ende wirklich auf dem Zettel stand, je Aufnahme eines Menschen: So fallen auch Pfeile auf, die die Kamera nie gesehen hat
