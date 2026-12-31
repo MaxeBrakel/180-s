@@ -86,9 +86,11 @@ eq(await E(()=>[cleanAv({ab:0}).ab,'ab'in cleanAv({ab:1}),'ab'in cleanAv({ab:'0'
 
 console.log('7) Echt auf der Bühne');
 await warte(1200);   // Nach „Rückgängig“ ist der Jubel kurz gesperrt (js/nah.js)
-await E(()=>{Object.defineProperty(RAUSWURF,'grenze',{value:3,writable:true});window.__zeig=1;los('x01',{legs:3},['Maxi','Tom']);let k=1e13;do leicht('x01',{legs:3},['Maxi','Tom'],++k);while(!hin([20,3],[20,3],[20,3]));los('x01',{legs:3},['Maxi','Tom'],k);wurf([20,3],[20,3],[20,3])});
-ok(await bis(()=>!!document.querySelector('#cheer.rw canvas'),6000),'180: kurze Szene steht');ok(await E(()=>getComputedStyle($('cheer')).pointerEvents==='none'&&!document.querySelector('#cheer .mit')),'Sie nimmt keinen Tipp weg');
-eq(await E(()=>{next();const c=G.cur;throwDart({n:5,m:1},'cam');return[c,G.turn.length,!!$('cheer')]}),[1,1,true],'Der nächste Wurf zählt sofort, die Szene läuft dabei weiter');await E(()=>undo());ok(!await E(()=>$('cheer')),'Rückgängig beendet sie');await warte(1100);
+await E(()=>{Object.defineProperty(RAUSWURF,'grenze',{value:3,writable:true});window.__zeig=1;los('x01',{legs:3},['Maxi','Tom']);let k=1e13;do leicht('x01',{legs:3},['Maxi','Tom'],++k);while(!hin([20,3],[20,3],[20,3]));los('x01',{legs:3},['Maxi','Tom'],k);
+  // Gefragt und weitergeworfen in dem Moment, in dem die Szene steht, in der Seite selbst: Steht ein langsamer Rechner sekundenlang, ist sie sonst schon vorbei, bevor der Test hinsieht
+  window.__sz=new Promise(r=>{const o=new MutationObserver(()=>{const d=document.querySelector('#cheer.rw');if(!d?.querySelector('canvas'))return;o.disconnect();clearTimeout(u);const frei=getComputedStyle(d).pointerEvents==='none'&&!d.querySelector('.mit');next();const c=G.cur;throwDart({n:5,m:1},'cam');r({frei,danach:[c,G.turn.length,$('cheer')===d]})}),u=setTimeout(()=>{o.disconnect();r(null)},9000);o.observe(document.body,{childList:true,subtree:true})});wurf([20,3],[20,3],[20,3])});
+const sz=await E(()=>__sz);ok(sz,'180: kurze Szene steht');ok(sz?.frei,'Sie nimmt keinen Tipp weg');
+eq(sz?.danach,[1,1,true],'Der nächste Wurf zählt sofort, die Szene läuft dabei weiter');await E(()=>undo());ok(!await E(()=>$('cheer')),'Rückgängig beendet sie');await warte(1100);
 await E(()=>{los('x01',{},['Maxi','Tom']);rest(40,32);wurf([20,2])});ok(await bis(()=>!!document.querySelector('#cheer.rw.big canvas'),6000),'Enges Ende: lange Szene steht');
 await E(()=>{sel=0;throwDart({n:5,m:1},'tap')});ok(!await E(()=>$('cheer')||jubelKommt()),'Berichtigen beendet sie sauber');
 await E(()=>{los('x01',{},['Maxi','Tom']);rest(40,32);wurf([20,2])});await bis(()=>!!document.querySelector('#cheer.rw.big canvas'),6000);await p.mouse.click(190,400);ok(await E(()=>{const d=$('cheer');return!d||d.style.opacity==='0'}),'Antippen beendet sofort');await bis(()=>!$('cheer'));
