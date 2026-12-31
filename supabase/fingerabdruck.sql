@@ -3,6 +3,7 @@ with r(rolle) as (values ('anon'),('authenticated')), z(art,name,wert) as (
   select 'funktion', p.proname||'('||pg_get_function_identity_arguments(p.oid)||')', md5(regexp_replace(prosrc,'\s+','','g'))||prosecdef||coalesce(proconfig::text,'') from pg_proc p where pronamespace='public'::regnamespace
   union all select 'recht funktion', r.rolle||' '||p.proname||'('||pg_get_function_identity_arguments(p.oid)||')', has_function_privilege(r.rolle,p.oid,'execute')::text from pg_proc p, r where pronamespace='public'::regnamespace
   union all select 'recht tabelle', r.rolle||' '||c.relname||' '||v, has_any_column_privilege(r.rolle,c.oid,v)::text from pg_class c, r, unnest(array['select','insert','update']) v where relnamespace='public'::regnamespace and relkind='r'
+  union all select 'recht neu', r.rolle||' '||o::text, exists(select 1 from pg_default_acl d, aclexplode(d.defaclacl) x where d.defaclnamespace='public'::regnamespace and d.defaclrole='postgres'::regrole and d.defaclobjtype=o and x.grantee=r.rolle::regrole)::text from r, unnest(array['r','S','f']::"char"[]) o
   union all select 'spalte', table_name||'.'||column_name, data_type||is_nullable||coalesce(column_default,'') from information_schema.columns where table_schema='public'
   union all select 'schutz', relname, relrowsecurity::text from pg_class where relnamespace='public'::regnamespace and relkind='r'
   union all select 'regel', tablename||'.'||policyname, cmd||roles::text||coalesce(qual,'')||coalesce(with_check,'') from pg_policies where schemaname='public'

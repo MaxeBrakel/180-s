@@ -257,15 +257,23 @@ const SFX={
   hit:(a,t)=>knock(a,t,{f:1900,q:1.4,len:.04,body:150,drop:.45,gain:.55,bodyGain:.38}),
   miss:(a,t)=>knock(a,t,{f:420,q:.8,len:.09,body:85,drop:.6,gain:.4,bodyGain:.3}),
   leg:(a,t)=>{[0,.085,.17].forEach((dt,i)=>knock(a,t+dt,{f:1700+i*350,q:1.6,len:.035,body:140+i*40,drop:.5,gain:.42+i*.08,bodyGain:.3}))},
+  // Zauberschule: Schwung, Funken, Puff. Leise, damit die Ansage vorn bleibt
+  zwind:(a,t)=>wind(a,t,{von:380,bis:1900,len:.42,gain:.16*unter()}),
+  zfunken:(a,t)=>{const v=.075*unter();[1175,1397,1760,2093,2349,2794,3520].forEach((f,i)=>ton(a,t+i*.05,f,.20,v*(1-i*.08)));wind(a,t,{von:2600,bis:6200,len:.5,gain:.07*unter()})},
+  zpuff:(a,t)=>{const v=unter();knock(a,t,{f:300,q:.7,len:.22,body:120,drop:.4,gain:.34*v,bodyGain:.30*v});wind(a,t+.02,{von:1500,bis:260,len:.38,gain:.15*v})},
   camweg:(a,t)=>[[0,660],[.2,440],[.55,660],[.75,440]].forEach(([d,f])=>ton(a,t+d,f,.17)),
   frage:(a,t)=>[[0,587],[.16,880]].forEach(([d,f])=>ton(a,t+d,f,.14)),
   camda:(a,t)=>[[0,523],[.13,784]].forEach(([d,f])=>ton(a,t+d,f,.14))};
-function ton(a,t,f,len){const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0008,t);g.gain.exponentialRampToValueAtTime(.4,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g).connect(a.destination);o.start(t);o.stop(t+len+.02)}
+const unter=()=>cur.length&&sprEnd>actx().currentTime?.5:1;   // spricht gerade jemand, nur halb so laut
+function wind(a,t,{von,bis,len,gain}){const n=Math.round(a.sampleRate*len),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.sin(i/n*Math.PI)**1.5;
+  const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type='bandpass';f.Q.value=1.1;f.frequency.setValueAtTime(von,t);f.frequency.exponentialRampToValueAtTime(bis,t+len);g.gain.value=gain;s.connect(f).connect(g).connect(a.destination);s.start(t)}
+function ton(a,t,f,len,v=.4){const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0008,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g).connect(a.destination);o.start(t);o.stop(t+len+.02)}
 // Geräusch und Ansage treten sich nicht auf die Füße: Die Ansage wartet das Klopfen ab. Die Töne (Kamera, Frage) warten bis 1,5 s auf das Ende der Sprache.
+// Ohne Eintrag hier (Zauberschule) wartet die Ansage nicht.
 const DAUER={tap:.02,hit:.1,miss:.1,leg:.27,camweg:.92,frage:.3,camda:.27};
 sfx=function(k){if(!SET.sfx)return;const f=SFX[k];if(!f)return;try{const a=actx();if(a.state==='suspended')a.resume();const n=a.currentTime;let t=n+.005;
   if(/^(cam|frage)/.test(k)&&cur.length&&sprEnd>n&&sprEnd-n<1.5)t=sprEnd+.05;
-  f(a,t);sfxEnd=t+DAUER[k]}catch(e){}};
+  f(a,t);if(DAUER[k])sfxEnd=t+DAUER[k]}catch(e){}};
 
 window.Caller={numIds,parts,clips,NEED,LABEL,playSeq,stop:()=>stop(),trim,ready,thorsten:{preload:thPreload,play:thPlay,played,state:TH,on:thOn,busy:()=>left()>0}};
 })();

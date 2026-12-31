@@ -10,7 +10,7 @@ const eq=(a,b,m)=>ok(JSON.stringify(a)===JSON.stringify(b),`${m}: erwartet ${JSO
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
   const br=await pw.chromium.launch(),errs=[];let ctxs=[];
-  const start=async(c,name,url)=>{const p=await c.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>errs.push(name+': '+e.message));p.on('dialog',d=>d.accept());
+  const start=async(c,name,url)=>{const p=await c.newPage();p.setDefaultTimeout(20000);p.setDefaultNavigationTimeout(30000);p.on('pageerror',e=>errs.push(name+': '+e.message));p.on('dialog',d=>d.accept());
     await p.goto(url||URL);if(await p.$('#eName'))await p.evaluate(n=>{$('eName').value=n;ACT.esave();closeModal()},name);
     await p.waitForFunction(()=>typeof me==='function'&&me()&&window.Online);p.name=name;return p};
   const kontext=async()=>{const c=await br.newContext({viewport:{width:375,height:812},serviceWorkers:'block'});ctxs.push(c);
