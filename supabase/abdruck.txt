@@ -2,7 +2,7 @@ ausloeser | 3 | adb176b03d926a030828023d3ae185d7
 bedingung | 80 | 3ae38fc9c8d8d3160cffb80d7d2acacc
 funktion | 76 | 8014fe1f1b6fafbc7bc57a4179363bff
 index | 49 | b147feed6cfe37ed97933a80e68a6fd2
-katalog artikel | 112 | b4f9fc6f09fb4ff7ff9680147e261243
+katalog artikel | 124 | bc166ab5fb528f7a030275299e9f3e43
 katalog aufgaben | 22 | 5a2637fd4acb49a573a68ed809844767
 katalog erfolge | 49 | 36883e55539171d5298771e2fc45ebe0
 recht funktion | 152 | 7f10cac7508b1a341e2b531df40a4375

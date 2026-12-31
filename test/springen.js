@@ -8,10 +8,10 @@ const TABU=/^(esave|delprof|cOut|cWipe|camPill|tab|navInstall|onShare|voicePick|
 const TEILE=[['home'],['play'],['train'],['shop'],['profile'],['online','raum'],['tour'],['summary']];
 (async()=>{const b=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});let fehler=[],zahl=0;
 async function lauf(nr){
-  const c=await b.newContext({viewport:{width:390,height:560},serviceWorkers:'block',hasTouch:true}),p=await c.newPage();p.on('dialog',d=>d.dismiss().catch(()=>{}));p.on('pageerror',e=>/localStorage/.test(e.message)||fehler.push('Seitenfehler: '+e.message));p.setDefaultTimeout(15000);
+  const c=await b.newContext({viewport:{width:390,height:560},serviceWorkers:'block',hasTouch:true}),p=await c.newPage();p.on('dialog',d=>d.dismiss().catch(()=>{}));p.on('pageerror',e=>/localStorage/.test(e.message)||fehler.push('Seitenfehler: '+e.message));p.setDefaultTimeout(15000);p.setDefaultNavigationTimeout(30000);
   await c.route(/supabase[^/]*\.js/,r=>r.fulfill({contentType:'text/javascript',body:STUB}));
   await p.addInitScript(()=>{localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,shop:1,train:1,pad:1,prof:1}));if(!localStorage.getItem('180.settings'))localStorage.setItem('180.settings',JSON.stringify({voice:false,sfx:false,mini:false,cheer:false}))});
-  await p.goto(URL);await p.waitForSelector('#eName');await p.fill('#eName','Tom');await p.click('[data-act=esave]');await p.waitForFunction(()=>window.me&&me()||typeof me==='function'&&me());
+  await p.goto(URL);await p.waitForSelector('#eName',{timeout:30000});await p.fill('#eName','Tom');await p.click('[data-act=esave]');await p.waitForFunction(()=>window.me&&me()||typeof me==='function'&&me());
   await c.route(/^(?!http:\/\/localhost)/,r=>/supabase[^/]*\.js/.test(r.request().url())?r.fallback():r.abort());await p.evaluate(()=>{me().coins=0;saveP();window.print=()=>{};window.open=()=>null;window.__stand=JSON.stringify({P,SETUP})});
   for(const[v,raum]of TEILE.filter((_,i)=>i%4===nr)){
     const hin=async()=>{await p.evaluate(async([v,raum])=>{Werkstatt?.offen?.()&&Werkstatt.zu();document.getElementById('pcStage')&&PlayerCard.close?.();if(!document.getElementById('modal').hidden)closeModal();

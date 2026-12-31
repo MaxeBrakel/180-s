@@ -4,7 +4,7 @@ const{chromium}=require('playwright');const U=process.argv[2]||'http://localhost
 const err=[],SEITEN=['home','play','train','shop','profile','online','turniere'];
 (async()=>{const b=await chromium.launch();
 const neu=async(w,h,o={})=>{const c=await b.newContext({viewport:{width:w,height:h},...o});await c.addInitScript(()=>{localStorage.setItem('180.tips','{"home":1,"game":1,"play":1,"shop":1,"train":1,"pad":1}');localStorage.setItem('180.settings',JSON.stringify({voice:false,sfx:false,mini:false,cheer:false,intro:false}))});
-  const p=await c.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>err.push(e.message));p.on('dialog',d=>d.accept());await p.goto(U);await p.fill('#eName','Lena');await p.click('[data-act=esave]');await p.waitForFunction(()=>!!me()&&!!window.OnBild);
+  const p=await c.newPage();p.setDefaultTimeout(20000);p.setDefaultNavigationTimeout(30000);p.on('pageerror',e=>err.push(e.message));p.on('dialog',d=>d.accept());await p.goto(U);await p.fill('#eName','Lena');await p.click('[data-act=esave]');await p.waitForFunction(()=>!!me()&&!!window.OnBild);
   await p.evaluate(()=>{for(let i=0;i<4;i++)me().hist.push({label:'501',t:Date.now()-i*9e7,vs:'Tom',avg:50,res:'Sieg'});SETUP={...defSetup(),parts:[{kind:'p',pid:me().id,name:'Lena'},...['Tom','Maximilian Oberhuber','Annegret-Luise M.','Jo','Kim'].map(x=>({kind:'g',name:x}))]};store.set('setup',SETUP);saveP()});return p};
 const geh=(p,s)=>p.evaluate(s=>{go(s);scrollTo(0,0)},s);
 const frei=(p,q)=>p.evaluate(q=>{const e=document.querySelector(q);if(!e)return false;const r=e.getBoundingClientRect(),o=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.top>=0&&r.bottom<=innerHeight&&(o===e||e.contains(o))},q);

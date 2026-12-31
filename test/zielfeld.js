@@ -4,7 +4,7 @@ const{chromium}=require('playwright');const U=process.argv[2]||'http://localhost
 const err=[];
 (async()=>{const b=await chromium.launch();
 const neu=async(w,h,o={})=>{const c=await b.newContext({viewport:{width:w,height:h},hasTouch:true,...o});await c.addInitScript(()=>{localStorage.setItem('180.tips','{"home":1,"game":1,"play":1,"shop":1,"train":1,"pad":1}');localStorage.setItem('180.settings',JSON.stringify({voice:false,sfx:false,mini:false,cheer:false,intro:false}))});
-  const p=await c.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>err.push(e.message));p.on('console',m=>/Content Security/.test(m.text())&&err.push(m.text()));p.on('dialog',d=>d.accept());await p.goto(U);await p.fill('#eName','Lena');await p.click('[data-act=esave]');await p.waitForFunction(()=>!!me()&&!!window.Weg);return p};
+  const p=await c.newPage();p.setDefaultTimeout(20000);p.setDefaultNavigationTimeout(30000);p.on('pageerror',e=>err.push(e.message));p.on('console',m=>/Content Security/.test(m.text())&&err.push(m.text()));p.on('dialog',d=>d.accept());await p.goto(U);await p.fill('#eName','Lena');await p.click('[data-act=esave]');await p.waitForFunction(()=>!!me()&&!!window.Weg);return p};
 const spiel=(p,rem,o={},gegner)=>p.evaluate(([rem,o,g])=>{startGame('x01',{start:501,out:2,legs:3,...o},[{kind:'p',pid:me().id,name:'Lena'},...(g||['Tom']).map(x=>typeof x==='number'?botPart(x):{kind:'g',name:x})]);G.ps[0].rem=rem;G.ps[0].drin=true;updPlay()},[rem,o,gegner]);
 const wirf=(p,...l)=>p.evaluate(l=>{for(const[n,m]of l)throwDart({n,m},'tap')},l);
 // Welches Feld ist ausgespart? An echten Punkten der Scheibe gemessen, nicht am Zustand

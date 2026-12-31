@@ -14,7 +14,9 @@ function senden(p){if(!window.figurSenden||!p.cloud)return;const j=JSON.stringif
 window.figurAblegen=ablegen;window.trikotSenden=p=>{if(p?.trOffen)senden(p)};
 /* Getragener Platz. Bei zwei gleichen Trikots zählt der zuletzt gewählte, nach dem Neuladen der erste */
 const platz=new WeakMap(),angelegt=p=>{const t=p.av?.tr,l=p.av?.ts||[],i=platz.get(p);return!t?-1:l[i]===t?i:l.indexOf(t)};
-window.TrikotAnlegen=i=>{const p=me(),t=p.av?.ts?.[i];if(!t)return;if(angelegt(p)===i)delete p.av.tr;else{p.av.tr=t;platz.set(p,i)}ablegen(p);go(view)};
+// Umhang (js/zauber.js) und eigenes Trikot schließen sich aus: Das Trikot hat Vorrang, also vorher und nachher sagen
+const mitUmhang=p=>!p.av?.tr&&item(p.eq.shirt)?.pat==='umhang';
+window.TrikotAnlegen=i=>{const p=me(),t=p.av?.ts?.[i];if(!t)return;if(angelegt(p)===i)delete p.av.tr;else{if(mitUmhang(p))toast('Trikot angelegt, dein Umhang ist jetzt abgelegt. Beides zusammen geht nicht.',5000);p.av.tr=t;platz.set(p,i)}ablegen(p);go(view)};
 const frei=(p,i)=>{if(!p?.av?.tr||!i||!p.own.includes(i.id))return false;if(i.t==='shirt'){delete p.av.tr;return true}
   // Gekaufte Hose zum eigenen Trikot: das Trikot gibt seine Hose frei
   if(i.t==='pants'){const o=T.lesen(p.av.tr);if(o&&(o.h||o.u)){p.av.tr=T.text({...o,h:'',u:''});return true}}return false};
@@ -41,7 +43,7 @@ function auf(){const p=me();if(!p)return;closeModal();const ts=p.av?.ts||[],i=Ma
   S={p,i,L:[0,1,2].map(k=>({...(T.lesen(ts[k])||T.paar([0,5,2][k],p.name,180))})),alt:[],tab:'farben',f:'c1',dreh:0};S.neu=[0,1,2].map(k=>!T.lesen(ts[k]));stand();
   const d=document.createElement('div');d.id='tw';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Trikot-Werkstatt');
   d.innerHTML=`<header><button class="tw-i" data-tw="zu" aria-label="Schließen">${ic('M6 6L18 18M18 6L6 18')}</button><h2>Trikot-Werkstatt</h2><button class="tw-i" data-tw="undo" aria-label="Rückgängig">${ic('M9 7L4 12L9 17M4 12H15A5 5 0 0 1 15 21H12')}</button><button class="tw-zu" data-tw="wuerfel">${ic('M5 5H19V19H5ZM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01')}Zufall</button></header>
-  <div class="tw-b"><div class="tw-licht"></div><canvas></canvas><div class="tw-pl" role="group" aria-label="Gespeicherte Trikots"></div><button class="tw-um" data-tw="um">${ic('M4 9A8 4 0 0 1 20 9M20 5V9H16M20 15A8 4 0 0 1 4 15M4 19V15H8')}<span>Rücken</span></button><p class="tw-tipp">Tippe aufs Trikot, um den Teil zu ändern</p></div><div class="tw-tabs" role="tablist"></div><div class="tw-p"></div><footer><button class="tw-weiter" data-tw="weiter">Weiter</button><button class="btn-acc" data-tw="save">Speichern und anlegen</button></footer>`;
+  <div class="tw-b"><div class="tw-licht"></div><canvas></canvas><div class="tw-pl" role="group" aria-label="Gespeicherte Trikots"></div><button class="tw-um" data-tw="um">${ic('M4 9A8 4 0 0 1 20 9M20 5V9H16M20 15A8 4 0 0 1 4 15M4 19V15H8')}<span>Rücken</span></button><p class="tw-tipp">Tippe aufs Trikot, um den Teil zu ändern</p></div><div class="tw-tabs" role="tablist"></div><div class="tw-p"></div><footer>${mitUmhang(p)?'<p class="tw-umhang">Dein Umhang wird dabei abgelegt. Beides zusammen geht nicht.</p>':''}<button class="tw-weiter" data-tw="weiter">Weiter</button><button class="btn-acc" data-tw="save">Speichern und anlegen</button></footer>`;
   document.body.append(d);document.body.classList.add('tw-an');$q('.tw-i',d).focus({preventScroll:true});
   d.addEventListener('click',klick);d.addEventListener('input',tippen);d.addEventListener('keydown',taste);
   try{S.live=A3D.mount($q('canvas',d),{av:fig(),eq:p.eq,anim:'idle',orbit:true,mode:'full',ruhig:ruhig(),tipp:getippt,vorBild:blickSeite});if(A3D_H?.rund){S.live.nah={...GANZ};d.classList.add('tippbar')}}catch(e){console.warn(e)}

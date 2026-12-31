@@ -18,6 +18,7 @@ const COLLS={
   gala:{n:'Winter-Gala',d:'Zur WM-Zeit: festliche Hemden mit Schnee und Lametta. Nur vom 1. Dezember bis 10. Januar.',c1:'#8c0f24',c2:'#0b4a2b',win:['12-01','01-10']},
   // Aschermittwoch wandert (2027 am 10.02.): Ende jedes Jahr hier, in index.html und in supabase/karneval.sql anpassen
   karneval:{n:'Kneipen-Karneval',d:'Konfetti, Kamelle und Kostüme für die fünfte Jahreszeit. Nur vom 11. Januar bis 10. Februar.',c1:'#b3122e',c2:'#1b3f9c',win:['01-11','02-10']},
+  zauber:{n:'Zauberschule',d:'Umhänge, Hut, Stab und ein Käuzchen, dazu drei Jubel mit Funken. Das ganze Jahr zu haben.',c1:'#4b2f86',c2:'#c98a3c',immer:1},
   masters:{n:'Masters',d:'Schwarz und Gold für die ganz großen Bühnen.',c1:'#151209',c2:'#6b5212'},
   premier:{n:'Premier-Nacht',d:'Neon und Blitze für die langen Donnerstagabende.',c1:'#2a0f55',c2:'#0b5d73'},
   matchplay:{n:'Sommer-Matchplay',d:'Seeluft, Pier und Sonnenuntergang.',c1:'#c2541a',c2:'#087d79'},
@@ -47,6 +48,10 @@ const ITEMS=[
   {id:'sh_clown',t:'shirt',n:'Clownspunkte',c:'karneval',p:1000,r:0,c1:'#ffd23c',c2:'#d3262f',c3:'#1f7fe0',pat:'punkte'},
   {id:'sh_konfetti',t:'shirt',n:'Konfetti-Hemd',c:'karneval',p:1700,r:1,c1:'#fbf7ee',c2:'#d3262f',c3:'#1f7fe0',pat:'konfetti'},
   {id:'sh_garde',t:'shirt',n:'Gardejacke',c:'karneval',p:9000,r:2,c1:'#c41a2e',c2:'#a01225',c3:'#f2b632',pat:'garde'},
+  {id:'sh_u_fuchs',t:'shirt',n:'Umhang Haus Fuchs',c:'zauber',p:4500,r:1,c1:'#17223f',c2:'#1d2a52',c3:'#d9813f',c4:'#c96a2c',pat:'umhang',w:'fuchs'},
+  {id:'sh_u_eule',t:'shirt',n:'Umhang Haus Eule',c:'zauber',p:4500,r:1,c1:'#efe4cc',c2:'#5b3a94',c3:'#f1e3c2',c4:'#e9dab4',c5:'#dba545',pat:'umhang',w:'eule'},
+  {id:'sh_u_hirsch',t:'shirt',n:'Umhang Haus Hirsch',c:'zauber',p:4500,r:1,c1:'#3b2c20',c2:'#17503a',c3:'#c08a45',c4:'#9a6a32',pat:'umhang',w:'hirsch'},
+  {id:'sh_u_baer',t:'shirt',n:'Umhang Haus Bär',c:'zauber',p:4500,r:1,c1:'#1fa39c',c2:'#343a42',c3:'#35c4bb',c4:'#1f8f89',pat:'umhang',w:'baer'},
   {id:'sh_masters',t:'shirt',n:'Schwarzgold',c:'masters',p:6500,r:2,c1:'#0d0d0f',c2:'#d4a72c',c3:'#f7e2a0',pat:'side'},
   {id:'sh_champ',t:'shirt',n:'Champions-Weiß',c:'masters',p:5200,r:2,c1:'#f4f1ea',c2:'#d4a72c',c3:'#111111',pat:'sash'},
   {id:'sh_premier',t:'shirt',n:'Donnerstag-Neon',c:'premier',p:6000,r:2,c1:'#1a0f2e',c2:'#a970ff',c3:'#22d8ff',pat:'bolt'},
@@ -63,6 +68,7 @@ const ITEMS=[
   {id:'fl_red',t:'flight',n:'Feuerrot',c:'basis',p:300,r:0,c1:'#ff3d5e',c2:'#ffffff'},
   {id:'fl_snow',t:'flight',n:'Schneeflocke',c:'gala',p:800,r:0,c1:'#ffffff',c2:'#b3122e'},
   {id:'fl_konfetti',t:'flight',n:'Konfettiflug',c:'karneval',p:700,r:0,c1:'#ff3b4a',c2:'#ffd23c'},
+  {id:'fl_zauber',t:'flight',n:'Sternenstaub',c:'zauber',p:900,r:0,c1:'#4b2f86',c2:'#ffc65a'},
   {id:'fl_gold',t:'flight',n:'Goldrand',c:'masters',p:2200,r:1,c1:'#111111',c2:'#e7b83c'},
   {id:'fl_neon',t:'flight',n:'Neonblitz',c:'premier',p:1800,r:1,c1:'#a970ff',c2:'#22d8ff'},
   {id:'fl_sun',t:'flight',n:'Sonnenuntergang',c:'matchplay',p:600,r:0,c1:'#ff8a2a',c2:'#ffd23c'},
@@ -72,6 +78,7 @@ const ITEMS=[
   {id:'bd_classic',t:'board',n:'Klassisch',c:'basis',p:0,r:0,th:null},
   {id:'bd_xmas',t:'board',n:'Gala-Board',c:'gala',p:5500,r:2,th:{dark:'#0f3d26',light:'#f4ecd8',red:'#c41a32',green:'#e7b83c',wire:'#e7b83c',rim:'#2a0a10',num:'#f4ecd8'}},
   {id:'bd_karneval',t:'board',n:'Bunte Kneipe',c:'karneval',p:5500,r:2,th:{dark:'#1b3f9c',light:'#ffd64a',red:'#d3262f',green:'#17914c',wire:'#fff3c4',rim:'#101c4f',num:'#ffffff'}},
+  {id:'bd_zauber',t:'board',n:'Mitternachtsturm',c:'zauber',p:6000,r:2,th:{dark:'#1c1740',light:'#e6d9b8',red:'#7a3fb0',green:'#1d8a86',wire:'#c99a55',rim:'#0f0c26',num:'#ffd98a'}},
   {id:'bd_gold',t:'board',n:'Goldene Bühne',c:'masters',p:15000,r:3,th:{dark:'#141210',light:'#d9c08a',red:'#9c1c1c',green:'#1c5e3a',wire:'#e7c35a',rim:'#0a0908',num:'#e7c35a'}},
   {id:'bd_neon',t:'board',n:'Neon-Arena',c:'premier',p:7000,r:2,th:{dark:'#0c0c12',light:'#1d1f2a',red:'#ff2e88',green:'#22d8ff',wire:'#3a3f55',rim:'#05050a',num:'#c6ff2e'}},
   {id:'bd_ice',t:'board',n:'Eis-Board',c:'nordic',p:6000,r:2,th:{dark:'#0e1b2c',light:'#dfeaf5',red:'#2b78e4',green:'#7fd3ff',wire:'#9fb3c8',rim:'#08111c',num:'#dfeaf5'}},
@@ -107,7 +114,8 @@ const ITEMS=[
   {id:'cel_crown',t:'cel',n:'Krönung',c:'masters',p:16000,r:3,lv:10},
   {id:'cel_tanz',t:'cel',n:'Siegertanz',c:'basis',p:0,r:0},{id:'cel_prost',t:'cel',n:'Prost',c:'basis',p:0,r:0},{id:'cel_trikot',t:'cel',n:'Rückennummer',c:'basis',p:0,r:1},
   {id:'cel_mikro',t:'cel',n:'Letzter Ton',c:'premier',p:0,r:1},{id:'cel_ritt',t:'cel',n:'Pfeilritt',c:'basis',p:0,r:2},{id:'cel_pokal',t:'cel',n:'Pokalkuss',c:'masters',p:0,r:2},
-  {id:'cel_konfetti',t:'cel',n:'Konfettikanone',c:'karneval',p:3500,r:2}];
+  {id:'cel_konfetti',t:'cel',n:'Konfettikanone',c:'karneval',p:3500,r:2},
+  {id:'cel_funken',t:'cel',n:'Funkenwirbel',c:'zauber',p:4000,r:1},{id:'cel_besen',t:'cel',n:'Besenflug',c:'zauber',p:8000,r:2},{id:'cel_puff',t:'cel',n:'Verschwunden',c:'zauber',p:11000,r:2}];
 const item=id=>ITEMS.find(i=>i.id===id);
 
 /* Erfolge (metric = Feld aus player_stats, op = ge/le) */
