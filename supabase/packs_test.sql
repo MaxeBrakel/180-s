@@ -61,7 +61,7 @@ do $$ declare u uuid := pg_temp.als('a1'); a jsonb; b jsonb; n int; begin
   n := 1; while public._pack_fehlt('saison_karneval',true,u) > 0 loop n := n + 1;
     insert into public.ledger(player,amount,reason) values (u,5000,'Probe'); a := public.pack_oeffnen('saison_karneval','saison-'||n||'-probe');
     if (select coll from public.items where id = a->'stuecke'->0->>'item') is distinct from 'karneval' then raise exception 'FEHLER kein Saisonstück'; end if; end loop;
-  perform pg_temp.ok(n <= 13, 'Saison nach '||n||' Packs vollständig, jedes Mal ein Stück daraus');
+  perform pg_temp.ok(n <= (select count(*) from public.items where coll = 'karneval' and quelle in ('shop','pack')), 'Saison nach '||n||' Packs vollständig, jedes Mal ein Stück daraus');
   insert into public.ledger(player,amount,reason) values (u,5000,'Probe'); a := public.pack_oeffnen('saison_karneval','saison-danach-probe'); perform pg_temp.ok(jsonb_array_length(a->'stuecke') = 3, 'danach kommt der Rest aus dem ganzen Schrank');
   -- Schwerpunkt leer räumen: vorher sagen, dann ablehnen, geschenkt geht immer
   insert into public.inventory(player,item) select u, item from public._pack_topf('zauber',true) on conflict do nothing;
