@@ -1,11 +1,13 @@
 // Ton nach dem Wechsel in eine andere App (js/ton.js). Nachgebildet wird der Fehler vom iPad: Der AudioContext meldet „läuft“, seine Uhr geht weiter, es kommt aber nichts an.
 // Geprüft: schmaler Streifen im Spiel, jeder Tipp genügt und zählt trotzdem, Ersatzweg über Audio-Elemente mit gleichem Klang, zweiter Weg, Neuladen ohne Verlust samt Kopplung, Prüfwerte.
-// Aufruf: node -r ./test/ohne-internet.js test/ton-zurueck.js http://localhost:8099/ [Bildordner]
-const{chromium}=require('playwright');const U=process.argv[2]||'http://localhost:8099/',O=process.argv[3];let f=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FEHLER ')+t);if(!c)f++};
+// Aufruf: node -r ./test/ohne-internet.js test/ton-zurueck.js http://localhost:8099/ [0|1] [Bildordner]   (0 = Handy hoch, 1 = übrige Größen, Ablehnung und Kopplung, ohne Zahl alles)
+const{chromium}=require('playwright');const U=process.argv[2]||'http://localhost:8099/',T=/^[01]$/.test(process.argv[3])?+process.argv[3]:-1,O=process.argv[T<0?3:4];let f=0;const ok=(c,t)=>{console.log((c?'  ok   ':'  FEHLER ')+t);if(!c)f++};
 const VOR=()=>{const s=window.__s={type:'auto',l:[]};let t='auto';Object.defineProperty(s,'type',{get:()=>t,set:v=>{t=v;s.l.push(v)}});Object.defineProperty(navigator,'audioSession',{value:s,configurable:true});
   localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1}));
   // Was über Audio-Elemente läuft, mit Länge und Spitze
-  window.__e=[];const p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){if(window.__sperre)return Promise.reject(new DOMException('x','NotAllowedError'));const u=this.src;if(u.startsWith('blob:'))fetch(u).then(r=>r.arrayBuffer()).then(b=>new OfflineAudioContext(1,1,44100).decodeAudioData(b)).then(b=>{let m=0;for(const v of b.getChannelData(0))m=Math.max(m,Math.abs(v));__e.push({d:b.duration,m})}).catch(()=>{});return p.call(this)}};
+  window.__e=[];const p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){if(window.__sperre)return window.__sperre>1?new Promise(()=>{}):Promise.reject(new DOMException('x','NotAllowedError'));const u=this.src;if(u.startsWith('blob:'))fetch(u).then(r=>r.arrayBuffer()).then(b=>new OfflineAudioContext(1,1,44100).decodeAudioData(b)).then(b=>{let m=0;for(const v of b.getChannelData(0))m=Math.max(m,Math.abs(v));__e.push({d:b.duration,m})}).catch(()=>{});return p.call(this)}};
+// Wie ein Gerät, das auch den AudioContext ablehnt (1) oder nie antwortet (2)
+const AUS=()=>{const C=AudioContext,A=window.AudioContext=class extends C{get state(){return window.__sperre?'suspended':super.state}resume(){return window.__sperre>1?new Promise(()=>{}):window.__sperre?Promise.reject(new DOMException('x','NotAllowedError')):super.resume()}};window.webkitAudioContext=A};
 (async()=>{const b=await chromium.launch(),err=[];
 const seite=async(vp,n)=>{const c=await b.newContext({viewport:vp,hasTouch:true,isMobile:true,serviceWorkers:'block'});await c.addInitScript(VOR);const p=await c.newPage();p.setDefaultTimeout(30000);p.on('pageerror',e=>err.push(n+': '+e.message));p.on('dialog',d=>d.accept());return p};
 const bis=(p,fn,a,ms=15000)=>p.waitForFunction(fn,a,{timeout:ms,polling:50}).then(()=>true,()=>false),foto=(p,n)=>O&&p.screenshot({path:`${O}/${n}.png`});
@@ -20,7 +22,7 @@ const frei=p=>p.evaluate(()=>{const k=$('tonStreif').getBoundingClientRect(),l=[
   const b=$('tonStreif');return{l,g:parseFloat(getComputedStyle(b).fontSize),drin:k.top>=0&&k.bottom<=innerHeight&&k.left>=0&&k.right<=innerWidth&&[b,...b.children].every(e=>e.scrollWidth<=e.clientWidth+1&&(e.tagName==='SPAN'?e.offsetHeight<=b.clientHeight:e.scrollHeight<=e.clientHeight+1))}});
 const leer=async(p,t)=>{const l=await frei(p);ok(!l.l.length&&l.drin&&l.g>=20,`${t}: verdeckt nichts, Schrift ${l.g} px ${l.l.join(' ')}`)};
 const neu=(p,o={})=>p.evaluate(o=>{jubelAus();closeModal();delete SET.tonWeg;SET.pad=!!o.pad;saveS();startGame(o.cricket?'cricket':'x01',o.cricket?{rounds:20}:{start:501,out:2,legs:1},[{kind:'p',pid:me().id,name:me().name},...(o.namen||['Tom']).map(name=>({kind:'g',name}))]);window.PlayerCard?.close?.();window.__e.length=0},o);
-for(const[n,vp]of[['Handy',{width:390,height:844}],['kleines Handy',{width:375,height:667}],['kleinstes Handy',{width:320,height:568}],['iPad hoch',{width:820,height:1180}],['iPad quer',{width:1180,height:820}],['Handy quer',{width:844,height:390}]]){console.log(n);const p=await seite(vp,n);await spiel(p);
+for(const[n,vp]of[['Handy',{width:390,height:844}],['kleines Handy',{width:375,height:667}],['kleinstes Handy',{width:320,height:568}],['iPad hoch',{width:820,height:1180}],['iPad quer',{width:1180,height:820}],['Handy quer',{width:844,height:390}]].filter(x=>T<0||(x[0]==='Handy')===!T)){console.log(n);const p=await seite(vp,n);await spiel(p);
   await p.touchscreen.tap(3,3);await p.evaluate(()=>{sfx('tap');window.__alt=AC});ok(await p.evaluate(()=>!!AC&&!TonWeg.an),'vorher: Ton läuft wie bisher');
   await wechsel(p);ok(await da(p,TIPP,2000),'zurück im Spiel: Streifen ist sofort da, obwohl der Kanal „läuft“ meldet');await leer(p,'Streifen');await foto(p,n+'-1-tippen');
   await p.evaluate(()=>{const[x,y]=aimPoint({n:20,m:3});throwDart({n:20,m:3,x,y,conf:.95},'cam')});await warte(p,n==='Handy'?7000:300);ok(await p.evaluate(()=>G.turn.length)===1&&await text(p)===TIPP,'die Kamera zählt weiter, der Streifen bleibt stehen');
@@ -72,8 +74,21 @@ for(const[n,vp]of[['Handy',{width:390,height:844}],['kleines Handy',{width:375,h
     const w=await p.evaluate(()=>TonWeg.an);await p.tap('[data-act=tonAnders]');ok(await p.evaluate(()=>TonWeg.an)!==w,'anderer Weg lässt sich probieren');await bis(p,()=>/lief 1\.|Element: zuletzt/.test($('tonD')?.innerText),null,9000);await p.evaluate(()=>closeModal());
   }
   await p.context().close()}
+// Das Gerät lehnt beide Wege ab oder antwortet nie: Nach zwei Tipps ist der Streifen weg und das Menü frei, nach der nächsten Rückkehr kommt er wieder
+if(T)for(const[n,sp]of[['Beide Wege abgelehnt',1],['Beide Wege ohne Antwort',2]]){console.log(n);const p=await seite({width:390,height:844},n);await p.addInitScript(AUS);await spiel(p);await p.touchscreen.tap(3,3);await p.evaluate(()=>sfx('tap'));
+  const tipp=()=>p.touchscreen.tap(3,3),wegIst=()=>p.evaluate(()=>TonWeg.an);
+  await wechsel(p);await da(p,TIPP);await p.evaluate(x=>{window.__sperre=x},sp);await tipp();await warte(p,150);await tipp();await warte(p,1250);ok(await text(p)===TIPP&&await wegIst(),'erster Tipp vergeblich, auch doppelt getippt: der Streifen bittet noch einmal');
+  await p.touchscreen.tap(...await mitte(p,'#board'));ok(!await wegIst(),'zweiter Tipp nimmt den anderen Weg');ok(await bis(p,()=>!$('tonStreif'),null,1600),'danach geht der Streifen zu');ok(await p.evaluate(()=>G.turn.length)===1,'der Tipp auf die Scheibe zählt');
+  await p.evaluate(()=>{sfx('hit');callScore(60)});await tipp();await warte(p,2600);ok(!await text(p),'er kommt beim Weiterspielen nicht wieder');
+  await p.tap('#play .pbar button');ok(await bis(p,()=>!$('modal').hidden,null,3000),'das Menü lässt sich antippen');await p.evaluate(()=>closeModal());
+  await wechsel(p);ok(await da(p,TIPP),'nach der nächsten Rückkehr ist er wieder da');await tipp();await warte(p,1300);await p.evaluate(()=>{window.__sperre=0});await tipp();ok(await da(p,'Hörst du')&&!await wegIst(),'klappt der zweite Weg, kommt die Frage');
+  // Frage mit Nein, neuer Weg wird abgelehnt: auch das bleibt nicht stehen
+  await wechsel(p);await tipp();await da(p,'Hörst du');await warte(p,850);await p.evaluate(x=>{window.__sperre=x},sp);await knopf(p,'tonNein');ok(await da(p,TIPP),'Nein, und der andere Weg geht nicht: wieder ein Tipp');await tipp();ok(await bis(p,()=>!$('tonStreif'),null,1600),'noch ein vergeblicher Tipp: Streifen zu');
+  // Mitten im Versuch in den Hintergrund
+  await wechsel(p);await tipp();await weg(p,true);await warte(p,1200);await weg(p,false);ok(await da(p,TIPP),'Wechsel mitten im Versuch: der Streifen beginnt neu');await tipp();await warte(p,1300);ok(await text(p)===TIPP,'und zählt wieder von vorn');await tipp();ok(await bis(p,()=>!$('tonStreif'),null,1600),'dann zu');
+  await p.context().close()}
 // Zweites Handy als Kamera: Das Kamera-Handy zeigt nie einen Streifen, die Kopplung übersteht das Neuladen des Spielgeräts
-{console.log('Kopplung');const m=await seite({width:820,height:1180},'Spiel'),k=await seite({width:390,height:844},'Kamera');await spiel(m);await m.touchscreen.tap(3,3);await m.evaluate(()=>{sfx('tap');P[0].checked=Date.now()+4e7;CL.station={id:'s1',name:'Probe'};store.set('station',CL.station);saveP();CamLink.pair()});
+if(T){console.log('Kopplung');const m=await seite({width:820,height:1180},'Spiel'),k=await seite({width:390,height:844},'Kamera');await spiel(m);await m.touchscreen.tap(3,3);await m.evaluate(()=>{sfx('tap');P[0].checked=Date.now()+4e7;CL.station={id:'s1',name:'Probe'};store.set('station',CL.station);saveP();CamLink.pair()});
   await bis(m,()=>/\?cam=/.test(CamLink.link()||''));const code=await m.evaluate(()=>CamLink.link().split('?cam=')[1]);await k.goto(U+'?cam='+code);ok(await bis(m,()=>CamLink.main.peer),'gekoppelt');await m.evaluate(()=>closeModal());
   await k.touchscreen.tap(3,3);await weg(k,true);await weg(k,false);await k.waitForTimeout(500);ok(!await text(k),'Kamera-Handy: kein Streifen');
   const x=await m.evaluate(()=>JSON.stringify([G.t0,P.map(q=>[q.id,q.checked]),CL.station]));await Promise.all([m.waitForNavigation(),m.evaluate(()=>{setTimeout(()=>ACT.tonLaden(),0)})]);await m.waitForFunction(()=>window.CamLink&&window.TonWeg&&typeof G!=='undefined');

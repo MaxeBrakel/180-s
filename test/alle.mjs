@@ -9,7 +9,7 @@ const DATEI=new Set(['autocal','leer','netz','sim','soak','watcher','zudunkel','
 const ALLEIN=new Set(['abend','ausdauer','springen','tempo','camtakt','schnell','nah-summe','level-warten','gegner','gegner-abend','gegner-ohne','livebild-schild']);        // messen Zeit: nichts anderes nebenher
 const EIGEN=new Set(['neuling']);   // bringt seinen eigenen Server-Nachbau mit, ohne-internet.js käme ihm in die Quere
 const dauer=fs.existsSync('test/dauer.json')?JSON.parse(fs.readFileSync('test/dauer.json')):{};
-const alle=[];for(const f of fs.readdirSync('test').filter(f=>f.endsWith('.js')).map(f=>f.slice(0,-3)).sort())if(!NICHT.has(f)){if(f==='tafel')alle.push([f,'0'],[f,'1']);else alle.push([f])}
+const alle=[];for(const f of fs.readdirSync('test').filter(f=>f.endsWith('.js')).map(f=>f.slice(0,-3)).sort())if(!NICHT.has(f)){if(f==='tafel'||f==='ton-zurueck')alle.push([f,'0'],[f,'1']);else alle.push([f])}
 const nm=t=>t.join(' '),s=t=>dauer[nm(t)]??60;
 const last=Array(teile).fill(0),korb=last.map(()=>[]);for(const t of alle.sort((a,b)=>s(b)-s(a))){const i=last.indexOf(Math.min(...last));last[i]+=s(t);korb[i].push(t)}
 const plan=nur?alle.filter(t=>nur.includes(t[0])):korb[teil-1];
@@ -21,7 +21,7 @@ const wurzel=process.cwd(),srv=http.createServer((q,r)=>{let p=path.normalize(de
 await new Promise(r=>srv.listen(0,'127.0.0.1',r));const U=`http://localhost:${srv.address().port}/`;
 const erg=[],bilder=fs.mkdtempSync(path.join(os.tmpdir(),'bilder-'));
 const lauf=t=>new Promise(fertig=>{const[n,x]=t,a=[...(EIGEN.has(n)?[]:['-r','./test/ohne-internet.js']),`test/${n}.js`];
-  if(n==='tafel')a.push(bilder,x);else if(!DATEI.has(n)&&n!=='stats')a.push(U);
+  if(n==='tafel')a.push(bilder,x);else if(!DATEI.has(n)&&n!=='stats'){a.push(U);if(x)a.push(x)}
   const t0=Date.now(),k=spawn(process.execPath,a,{env:{...process.env,U,NACHBILDUNG:'1'}});let o='';const mehr=d=>o+=d;k.stdout.on('data',mehr);k.stderr.on('data',mehr);
   const uhr=setTimeout(()=>{o+='\nABBRUCH nach 15 Minuten';k.kill('SIGKILL')},9e5);
   k.on('close',c=>{clearTimeout(uhr);const sek=Math.round((Date.now()-t0)/1e3),gut=c===0||c===77;erg.push({t:nm(t),c,sek,gut});
