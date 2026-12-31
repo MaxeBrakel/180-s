@@ -70,7 +70,7 @@ function blind(id,l){const h=Bl.get(id);if(!h){const n=l!=null&&mark(null,l);if(
 const passtU=(v,q,l)=>{try{return q.k!=='unklar'||!q.bx||dort(waechter(),v,q.bx,l)!==false}catch{return true}};
 // Vom Spielgerät geändert: Pfeil über die laufende Nummer der Meldung finden
 function markEv(ev,l,ja){for(let a=V.length-1;a>=0;a--)for(const q of V[a].d)if(q.ev===ev){if(l&&!passtU(V[a],q,l))return true;const t=!l||q.read===l?null:l;   // leer: Das Feld wurde zurückgenommen
-      const n=ja&&l&&!t&&merkJa(q);if(t)delete q.ja;if((q.true??null)!==t){q.true=t;keep(V[a]);window.Dienst?.richtig(V[a],q)}else if(n)keep(V[a]);return true}return false}
+      const n=ja&&l&&!t&&merkJa(q);const weg=!l&&q.ja;if(t||!l)delete q.ja;if((q.true??null)!==t){q.true=t;keep(V[a]);window.Dienst?.richtig(V[a],q)}else if(n||weg)keep(V[a]);return true}return false}
 const dbo=()=>new Promise((ok,no)=>{const r=indexedDB.open('180kamera',1);r.onupgradeneeded=()=>r.result.createObjectStore('v',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function tx(mode,f){const d=await dbo();try{return await new Promise((ok,no)=>{const t=d.transaction('v',mode),r=f(t.objectStore('v'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})}finally{d.close()}}
 let count=0,chain=Promise.resolve();const recount=()=>tx('readonly',s=>s.count()).then(n=>{count=n}).catch(()=>{});
