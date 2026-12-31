@@ -175,7 +175,7 @@ function build(av,eq,ctx){
   const cv=document.createElement('canvas');cv.width=cv.height=512;const cx=cv.getContext('2d'),mt=srgb(new T.CanvasTexture(cv));mt.anisotropy=8;mt._eigen=true;
   const mg=new T.PlaneGeometry(1,1,40,40),pp=mg.attributes.position;mg.userData.dir=[];for(let i=0;i<pp.count;i++)mg.userData.dir.push([pp.getX(i)*1.7,pp.getY(i)*1.5]);
   rig.mouth=put(mg,mat('#ffffff',.5,{map:mt,transparent:true,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false}));
-  const nase=it(eq.acc)?.k==='nase'?it(eq.acc).c1:0,nose=M(sph(1,32,24),mat('#fff',nase?.22:.5),null,[.185,.165,.18]);skull.add(nose);
+  const nase=it(eq.acc)?.k==='nase'?it(eq.acc).c1:0,nose=M(sph(1,32,24),mat('#fff',nase?.22:.5),null,[.185,.165,.18]);skull.add(nose);rig.nase=nose;
   const mEar=mat(skinC.clone().lerp(hex('#c23a2c'),.42),.7),ears=[-1,1].map(s=>{const e=new T.Group();e.add(M(sph(),mSkin,null,[.10,.22,.19]),M(sph(),mEar,[.055*s,0,.04],[.06,.13,.11]));skull.add(e);return e});
   const eyes=[-1,1].map(s=>{const g=new T.Group(),p=new T.Group(),lid=M(new T.SphereGeometry(1.13,36,16,0,PI*2,0,PI/2),mSkin);skull.add(g);g.add(M(sph(1,36,28),mat('#fffdf6',.25)),p,lid);
     const ir=hex(typeof av.ec==='string'?av.ec:'#3a2a1e');if(ir.r+ir.g+ir.b>.25)p.add(M(sph(),mat(ir,.25),null,[.50,.415,.09]),M(sph(),mat('#120c0a',.2),[0,0,.025],[.33,.275,.09]));else p.add(M(sph(),mat('#120c0a',.2),null,[.46,.38,.10]));p.add(M(sph(1,4,4),mInk,null,[.01,.01,.01]),M(sph(1,14,10),new T.MeshBasicMaterial({color:0xffffff}),[.15,.14,.085],[.13,.11,.05]));return{s,g,p,lid,arc:put(tube(20,12),mInk),la:fem?[0,1].map(()=>put(tube(8,8),mInk)):[]}});
