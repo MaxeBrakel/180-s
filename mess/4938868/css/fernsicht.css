@@ -1,0 +1,52 @@
+/* 180's – Berichtigen im Spiel: große Flächen, von zwei Metern lesbar, höchstens zwei Tipps (js/einwerfen.js, js/spiel-fein.js, js/fehlt.js) */
+
+/* ---------- Pfeil angetippt: Vorschläge über den Restzahlen, darunter bleibt die Scheibe frei ---------- */
+#play>section.col{position:relative}
+#play #fixSheet{position:absolute;z-index:6;box-sizing:border-box;container-type:size;display:grid;grid-template-rows:auto minmax(0,1.2fr) minmax(0,1fr) auto;gap:8px;padding:10px;
+  background:var(--b-night);border:3px solid var(--k-gelb);border-radius:22px;color:#fff}
+#play #fixSheet .fx-t{font:400 clamp(20px,12cqh,40px)/1 var(--f-disp);padding-left:4px}
+#play #fixSheet p{margin:0;font:600 clamp(15px,8cqh,24px)/1.1 var(--f-body);text-align:center}
+#play #fixSheet .fx-row{min-height:0;gap:8px}
+#play #fixSheet .fx-row button{height:100%;min-height:0;padding:0 4px;border-radius:14px;font:400 clamp(18px,min(11cqh,5.4cqw),48px)/1.05 var(--f-disp);letter-spacing:0;text-transform:none}
+#play #fixSheet .fx-gross button{font-size:clamp(28px,min(24cqh,11cqw),84px);background:#fff;color:var(--k-tinte);border-color:#fff}
+#play #fixSheet .fx-gross button[data-m="0"]{font-size:clamp(17px,4.8cqw,34px)}
+#play #fixSheet .fx-t{grid-row:1}#play #fixSheet .fx-gross{grid-row:2}#play #fixSheet .fx-row:not(.fx-gross){grid-row:3}#play #fixSheet p{grid-row:4}
+@container (max-height:175px){#play #fixSheet .fx-t{display:none}}
+#play.fx-wahl #pRight #board{border-radius:50%;box-shadow:0 0 0 4px var(--k-gelb)}
+#play.fx-wahl :is(#scores,#extra,#hint,#letzte,#camAlarm){visibility:hidden}
+
+/* ---------- Letzte Aufnahme: jeder Pfeil ein Knopf ---------- */
+html body #app #play.fein #letzte span.neu{display:flex;align-items:center;gap:6px;font:400 24px/1 var(--f-disp);color:#fff}
+html body #app #play.fein #letzte span.neu small{font:600 16px/1.1 var(--f-body);min-width:0;overflow:hidden;text-overflow:ellipsis}
+html body #app #play.fein #letzte span.neu>b{font:400 28px/1 var(--f-disp);margin-left:6px}
+html body #app #play.fein #letzte span.neu>i{font-style:normal;min-width:30px;text-align:center}
+html body #app #play.fein #letzte .zp{flex:none;min-width:48px;min-height:44px;padding:0 7px;border-radius:12px;border:1px solid var(--b-wire);background:var(--b-surface);color:#fff;font:400 24px/1 var(--f-disp);letter-spacing:0}
+html body #app #play.fein #letzte .btn-sm{font:400 19px/1.05 var(--f-disp);letter-spacing:.01em}
+@media (max-width:699px){html body #app #play.fein #letzte{gap:8px}html body #app #play.fein #letzte .btn-sm{width:78px;padding:0 6px;white-space:normal}
+  html body #app #play.fein:not(.fein-viele) #letzte span.neu small{display:none}
+  /* Ab drei Spielern steht der Vorname dabei, dafür rücken die Pfeile enger. Ganz schmal weicht die Summe, sonst passt der Name nicht */
+  html body #app #play.fein.fein-viele #letzte span.neu{gap:3px}#play.fein-viele #letzte small em{display:none}html body #app #play.fein.fein-viele #letzte .zp{min-width:44px;padding:0 3px}html body #app #play.fein.fein-viele #letzte span.neu small{flex:1 1 0}html body #app #play.fein.fein-viele #letzte span.neu>b{margin-left:3px}html body #app #play.fein.fein-viele #letzte span.neu>b.wort{font-size:17px}}
+@media (max-width:374px){html body #app #play.fein.fein-viele #letzte span.neu>b{display:none}html body #app #play.fein.fein-viele #letzte span.neu small{font-size:15px}}
+#play #letzte small em{font-style:normal}
+@media (min-width:700px) and (min-height:560px){html body #app #play.fein #letzte span.neu{font-size:32px;gap:10px}html body #app #play.fein #letzte span.neu small{font-size:22px}html body #app #play.fein #letzte span.neu>b{font-size:40px}
+  html body #app #play.fein #letzte .zp{font-size:32px;min-width:68px;min-height:52px}html body #app #play.fein #letzte .btn-sm{font-size:26px;min-height:52px}
+  html body #app #play.fein[data-mode="x01"] #letzte{height:52px;min-height:52px}}
+
+/* ---------- Pfeil fehlt? ---------- */
+#play #pRight #fehltK.ecke{font:400 21px/1.04 var(--f-disp)}
+#play #pRight #fehltK.unter{font:400 30px/1 var(--f-disp);min-width:min(100%,280px);min-height:64px}
+/* iPad hochkant: neben der Scheibe ist viel Platz */
+@media (min-width:700px) and (min-height:900px) and (orientation:portrait){#play #pRight #fehltK.ecke{width:min(168px,21vw)!important;min-height:104px!important;font-size:38px;border-radius:20px}}
+#play .pbar #fehltK.oben{font:400 18px/1.04 var(--f-disp)}
+#clRun #fehltK.dev{font:400 30px/1 var(--f-disp);min-width:260px;min-height:64px}
+#fehltT .fe-k button,#fehltF .fe-k button{font:400 24px/1 var(--f-disp);min-height:64px}
+
+/* ---------- Ein Pfeil steckt, die Zahl kommt gleich: Das nächste Feld leuchtet sofort (js/steckt.js) ---------- */
+html body #app #play #turn button.steckt,.cl-darts span.steckt{background:#fff!important;color:transparent!important;box-shadow:0 0 0 4px #fff,0 0 30px 6px rgba(255,255,255,.55)!important;opacity:1!important}
+html body #app #play #turn button.steckt::before,html body #app #play #turn button.steckt::after{opacity:0!important}
+/* Die Zahl braucht länger: ruhiger Rest */
+html body #app #play #turn button.steckt.ruhig,.cl-darts span.steckt.ruhig{background:#8fa2e6!important;box-shadow:0 0 0 3px #fff!important;animation:none}
+@media (prefers-reduced-motion:no-preference){html body #app #play #turn button.steckt,.cl-darts span.steckt{animation:steckt .16s ease-out}}
+@keyframes steckt{from{transform:scale(.94)}}
+html body #app #play #letzte :is(.zp,i).frisch{background:#fff;color:var(--k-tinte);border-color:#fff}
+#play #letzte :is(.zp,i){transition:background-color .3s,color .3s}

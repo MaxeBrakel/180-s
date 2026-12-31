@@ -1,0 +1,63 @@
+/* KI trainieren (js/kitraining.js). Tippflächen mindestens 56 px hoch */
+#app .kt-ein{display:grid;gap:4px;justify-items:start;text-align:left;width:100%;min-height:92px;padding:16px 84px 16px 18px;position:relative;overflow:hidden;border:0;border-radius:22px;text-transform:none;letter-spacing:0;color:var(--k-tinte);background:var(--strahl),var(--k-mint)}
+.kt-ein::after{content:"";position:absolute;right:10px;top:50%;width:60px;height:60px;translate:0 -50%;rotate:-12deg;border:7px solid var(--k-tinte);border-radius:50%;background:radial-gradient(var(--k-tinte) 0 9px,transparent 10px)}
+.kt-ein b{font:400 30px/1 var(--f-disp);text-transform:uppercase}.kt-ein small{font:500 16px/1.3 var(--f-body);color:var(--bt2)}
+.kt{max-width:560px;gap:12px}
+#app .kt .fa-h{margin:6px 0 -2px}
+.kt-zieh{margin:0;padding:14px 16px;border-radius:16px;background:var(--k-gelb);color:var(--k-tinte);font:400 26px/1 var(--f-disp)}
+.kt-frei{margin:0;font-weight:600;color:var(--b-sisal)}
+#app .kt-z{display:grid;gap:3px;justify-items:start;text-align:left;width:100%;min-height:68px;padding:10px 40px 10px 16px;position:relative;border:0;border-left:6px solid var(--k-mint);border-radius:14px;background:var(--b-surface);color:var(--b-sisal);text-transform:none;letter-spacing:0;white-space:normal}
+.kt-z::after{content:"";position:absolute;right:18px;top:50%;width:9px;height:9px;translate:0 -50%;rotate:45deg;border:solid currentColor;border-width:3px 3px 0 0}
+.kt-z b{font:400 23px/1.1 var(--f-disp)}.kt-z small{font:500 16px/1.3 var(--f-body);color:var(--b-sisal-2)}
+#app .kt-z.gross{min-height:104px;border:0;border-radius:22px;padding:16px 44px 16px 18px;background:var(--strahl),var(--k-mint);color:var(--k-tinte)}.kt-z.gross b{font-size:32px;line-height:1}.kt-z.gross small{color:var(--bt2)}
+.kt-l{display:grid;gap:8px}.kt>.soft{margin:0}
+.kt-aus{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:14px 16px;border-radius:18px;background:var(--k-gelb);color:var(--k-tinte)}.kt-aus b{font:400 22px/1.1 var(--f-disp)}.kt-aus p{grid-row:2;margin:0;line-height:1.3}
+#app .kt-aus button{grid-row:1/3;grid-column:2;min-height:56px;background:var(--k-tinte);color:#fff;border:0}
+/* Werfen und Prüfen: alles ohne Rollen auf einen Blick, groß genug von der Wurflinie. Die Knöpfe liegen unten am Daumen */
+#app .kt-w{--kt-oben:70px;display:flex;flex-direction:column;height:calc(100svh - var(--kt-oben));min-height:0;gap:8px;padding-bottom:calc(10px + var(--safe-b))}
+.kt-w header{display:flex;justify-content:space-between;align-items:center;gap:12px}.kt-w header div{display:grid;gap:2px;min-width:0}
+.kt-w header small{font:600 16px/1.2 var(--f-body);color:var(--k-mint)}.kt-w header b{font:400 28px/1 var(--f-disp)}#app .kt-w header button{flex:none;min-height:48px;border-radius:14px}
+.kt-n{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.kt-n i{height:7px;border-radius:7px;background:var(--b-surface)}.kt-n .ja{background:var(--k-mint)}.kt-n .da{background:#fff}
+.kt-s{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:8px}
+#app .kt-s button{display:grid;align-content:center;justify-items:center;gap:4px;min-height:clamp(64px,11svh,104px);padding:4px 2px;border:3px solid transparent;border-radius:16px;background:var(--b-surface);color:#fff;opacity:1;text-transform:none;letter-spacing:0}
+.kt-s b{font:400 clamp(38px,8svh,64px)/.95 var(--f-disp)}.kt-s .dn b{font-size:26px}.kt-s small{font:600 15px/1.1 var(--f-body);color:var(--b-sisal-2)}
+#app .kt-s .neu{background:var(--k-mint);color:var(--k-tinte)}.kt-s .neu small{color:var(--bt2)}#app .kt-s .on{border-color:var(--k-gelb)}
+.kt-f{margin:0;text-align:center;font:400 clamp(28px,4.6svh,44px)/1 var(--f-disp);color:#fff}
+.kt-hilfe{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--b-red);color:#fff}.kt-hilfe div{display:grid;gap:2px;flex:1;min-width:0}.kt-hilfe b{font:400 22px/1.1 var(--f-disp)}.kt-hilfe span{font-size:15px;line-height:1.3}
+.kt-hilfe.gelb{background:var(--k-gelb);color:var(--k-tinte)}
+#app .kt-hilfe button{flex:none;min-height:52px;background:#fff;color:var(--k-tinte);border:0;border-radius:14px}
+.kt-b{flex:1 1 0;min-height:0;display:grid;place-items:center;container-type:size}.kt-b svg{width:min(100cqw,100cqh);height:min(100cqw,100cqh);display:block;border-radius:50%}.kt-b.wahl svg{box-shadow:0 0 0 4px var(--k-gelb);cursor:pointer}
+.kt-tipp{display:flex;align-items:center;justify-content:center;gap:12px;min-height:44px;margin:-4px 0;text-align:center;font-weight:600;line-height:1.2;color:var(--b-sisal)}
+.kt-w[data-s=ziehen] .kt-f{color:var(--k-gelb)}
+.kt-p{pointer-events:none}.kt-p circle{fill:#fff;stroke:var(--k-tinte);stroke-width:3}.kt-p.on circle{fill:var(--k-gelb)}.kt-p text{font:400 22px/1 var(--f-disp);text-anchor:middle;fill:var(--k-tinte)}
+.kt-u{display:grid;gap:8px}.kt-u p{margin:0;text-align:center;line-height:1.25}.kt-u>button{min-height:56px;width:100%}#app .kt-ok{min-height:clamp(60px,9svh,84px);font-size:32px}
+.kt-2{display:flex;gap:8px}.kt-2>button{flex:1 1 0;min-height:52px;padding-inline:6px}
+.kt-a{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#app .kt-a button{min-height:clamp(54px,8.4svh,80px);padding:0 2px;border:0;border-radius:14px;background:#fff;color:var(--k-tinte);font:400 34px/1 var(--f-disp)}#app .kt-a button[data-m="0"]{font-size:20px}
+/* Klein und hochkant: Kopf und Hinweise knapper, damit die Scheibe Platz behält */
+/* Scheibe und Knöpfe bleiben in allen Schritten an ihrem Platz, nur auf ganz kleinen Handys nimmt sich die Scheibe, was frei ist */
+.kt-u{align-content:end}@media (orientation:portrait) and (min-height:621px){.kt-u{min-height:calc(clamp(54px,8.4svh,80px) + 60px)}}@media (orientation:portrait) and (max-height:620px){.kt-tipp:empty{display:none}.kt-w[data-s=wahl] .kt-tipp{display:none}}
+@media (orientation:portrait) and (max-height:700px){#app .kt-w{gap:6px}.kt-w header small,.kt-w:not([data-s=wahl]) .kt-u .soft{display:none}.kt-w header b{font-size:24px}#app .kt-w header button{min-height:44px}#app .kt-s button{min-height:58px}.kt-s b{font-size:32px}.kt-s small{font-size:13px}.kt-u{gap:6px}
+  #app .kt-w .kt-u>button:not(.kt-ok){min-height:48px}.kt-2>button{min-height:46px}}
+/* Quer, Tablet quer und PC: Scheibe links, alles andere rechts daneben */
+@media (orientation:landscape){#app .kt-w{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,1fr);grid-template-rows:auto auto auto auto auto minmax(0,1fr);column-gap:clamp(16px,4vw,56px);max-width:1280px}.kt-w>*{grid-column:2}.kt-w>.kt-b{grid-column:1;grid-row:1/-1;height:100%}.kt-w>.kt-u{grid-row:6;align-self:end}}
+@media (orientation:landscape) and (max-height:500px){#app .kt-w{gap:6px 18px;grid-template-columns:minmax(0,.8fr) minmax(0,1fr)}.kt-w .kt-u .soft,.kt-w header small{display:none}.kt-w header b{font-size:22px}#app .kt-w header button{min-height:44px}#app .kt-s button{min-height:62px}.kt-s b{font-size:32px}.kt-f{font-size:26px}#app .kt-a button{min-height:50px}.kt-2>button,#app .kt-u>button{min-height:48px}}
+@media (min-width:700px) and (min-height:560px){.kt-w header b{font-size:38px}.kt-w header small,.kt-w :is(.soft,.kt-tipp){font-size:19px}#app .kt-s button{min-height:130px}.kt-s b{font-size:80px}.kt-s .dn b{font-size:40px}.kt-s small{font-size:18px}.kt-f{font-size:52px}#app .kt-ok{min-height:96px;font-size:42px}#app .kt-a button{min-height:88px;font-size:44px}}
+@media (min-width:700px) and (orientation:portrait){#app .kt-w{max-width:760px}.kt-u{min-height:148px}}
+@media (min-width:700px){.kt.kt-st{max-width:900px}.kt-st .kt-l{grid-template-columns:1fr 1fr}}
+@media (max-width:340px){#app .kt-w header button{padding-inline:10px}.kt-aus{grid-template-columns:1fr}#app .kt-aus button{grid-row:auto;grid-column:1}#app .kt-ok{font-size:28px}}
+/* Abschluss */
+.kt.kt-e{gap:10px}
+.kt-dank{padding:18px;border-radius:22px;color:var(--k-tinte);background:var(--strahl),var(--k-mint)}.kt-dank small{font:600 16px/1.2 var(--f-body);color:var(--bt2)}
+#app .kt-dank h1{all:unset;display:block;margin:2px 0 10px;font:400 42px/1 var(--f-disp);text-transform:uppercase;color:var(--k-tinte)}
+.kt-z2{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.kt-z2 div{display:grid;gap:2px;padding:12px;border-radius:14px;background:var(--k-tinte);color:#fff}.kt-z2 b{font:400 48px/1 var(--f-disp)}.kt-z2 span{font:500 16px/1.2 var(--f-body);color:#d3dbfa}
+.kt-neu{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.kt-neu span{display:flex;align-items:baseline;gap:10px;padding:10px 14px;border-radius:14px;background:var(--b-surface);font:400 24px/1 var(--f-disp)}.kt-neu small{font:600 16px/1.2 var(--f-body,inherit);color:var(--b-sisal-2)}.kt-neu b{font-weight:400;color:var(--k-mint)}
+.kt-wie{margin:0;padding:12px 16px;border-radius:16px;background:var(--b-surface);line-height:1.35}
+.kt-k{position:sticky;bottom:calc(var(--nav) + var(--safe-b));z-index:2;margin-inline:-4px;padding:10px 4px;background:var(--b-night);display:grid;gap:8px}.kt-k{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}#app .kt-k button{min-height:68px}
+/* Handy quer: Zahlen links, alles andere rechts, sonst verdecken die Knöpfe die Zahlen */
+@media (orientation:landscape) and (max-height:520px){#app .kt-e{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start;align-items:start;gap:8px 14px}.kt-e>*{grid-column:2}.kt-e>.kt-dank{grid-column:1;grid-row:1/span 6;padding:12px 14px}.kt-e .kt-z2 div{padding:8px 10px}.kt-e .kt-z2 span{font-size:15px}.kt-e .kt-k{padding:6px 4px}.kt-e .kt-k button{padding-inline:8px}}
+/* Mehr als drei gelesen: schmalere Felder. Zweimal gezählt: der wahrscheinlichste Knopf steht vorn und fällt auf */
+#app .kt-s.viel{gap:6px}#app .kt-s.viel b{font-size:clamp(26px,calc(100vw/var(--n)/2.7),56px)}#app .kt-s.viel small{font-size:13px}
+.kt-2>button small{display:block;font:600 15px/1.2 var(--f-body);opacity:.85}#app .kt-2>.vorn{background:var(--k-gelb);color:var(--k-tinte);border-color:transparent}
+.kt-tipp p{margin:0}#app .kt-tipp button{min-height:44px;padding:0 14px;white-space:nowrap}
+#app .kt-s.viel button:not(.on){border-color:#fff}
+.kt-z2.vier{grid-auto-flow:row;grid-template-columns:1fr 1fr}

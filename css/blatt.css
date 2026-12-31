@@ -1,0 +1,33 @@
+/* 180's Spieler antippen (js/blatt.js) */
+#play #scores .ps[data-act],#play #extra .crk>span[data-act]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+#play #scores .ps[data-act]:focus-visible,#play #extra .crk .who[data-act]:focus-visible{outline:3px solid var(--k-gelb);outline-offset:-3px}
+#play #scores .ps.bl-an{box-shadow:inset 0 0 0 3px var(--k-gelb)}
+body>.bl-blatt{outline:0;position:fixed;bottom:0;z-index:37;display:flex;flex-direction:column;box-sizing:border-box;padding:0 0 env(safe-area-inset-bottom);background:var(--b-surface);color:var(--b-sisal);border:1px solid var(--b-wire);border-bottom:0;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(10,16,48,.45);font-family:var(--f-body);animation:blAuf .22s cubic-bezier(.2,.8,.3,1)}
+body>.bl-blatt.zu{transform:translateY(102%)!important;transition:transform .18s ease-in;pointer-events:none}
+@keyframes blAuf{from{transform:translateY(60%);opacity:0}}
+.bl-blatt header{position:relative;flex:none;display:flex;align-items:center;gap:4px;padding:10px 6px 2px 14px;touch-action:none}
+.bl-g{position:absolute;top:5px;left:50%;width:44px;height:4px;margin-left:-22px;border-radius:4px;background:var(--b-sisal-3)}
+.bl-k{position:absolute;left:-13px;bottom:0;z-index:2;width:150px;height:150px;pointer-events:none}.bl-k>*{display:block;width:100%!important;height:100%!important;object-fit:contain;object-position:bottom;border-radius:0!important;background:none!important}
+body>.bl-blatt.lugt .bl-k{animation:blLugt .44s cubic-bezier(.3,.8,.4,1)}
+@keyframes blLugt{0%{transform:translateY(46px) rotate(0)}45%{transform:translateY(-52px) rotate(-7deg)}62%{transform:translateY(-50px) rotate(5deg)}100%{transform:none}}
+body>.bl-blatt header h2{flex:1;min-width:0}
+body>.bl-blatt h2{margin:0 0 0 114px;font:400 28px/1.05 var(--f-disp);text-transform:none}
+body>.bl-blatt h2 b{display:block;font:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body>.bl-blatt h2 small{display:block;margin-top:2px;white-space:nowrap;font:600 15px/1 var(--f-body);color:var(--b-sisal-2)}
+body>.bl-blatt header button{flex:none;width:46px;min-width:46px;height:46px;min-height:46px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;font:400 28px/1 var(--f-body);display:grid;place-items:center;box-shadow:none}
+body>.bl-blatt header button[data-d="-1"] svg{transform:scaleX(-1)}
+.bl-i{overflow-y:auto;overscroll-behavior:contain;padding:0 14px 12px;display:grid;gap:8px}
+.bl-o{position:relative;flex:none;box-sizing:border-box;min-height:88px;margin:4px 14px 8px;padding:8px 10px 10px 126px;border-radius:16px;background:var(--b-night)}
+.bl-r{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:5px}.bl-r small{display:block}.bl-r b{font:400 40px/1 var(--f-disp)}
+body>.bl-blatt small{font:600 14px/1.2 var(--f-body);color:var(--b-sisal-2);text-transform:none;letter-spacing:0}
+.bl-o h3{margin:1px 0 0;font:700 16px/1.15 var(--f-body);text-transform:none;letter-spacing:0;color:var(--b-sisal)}.bl-o p{margin:0;font-size:16px;line-height:1.35;color:var(--b-sisal-2)}
+.bl-o ol{list-style:none;margin:0;padding:0;display:grid;gap:5px}.bl-o li{display:flex;flex-wrap:wrap;gap:5px}
+.bl-o li span{min-width:46px;padding:4px 8px 5px;border-radius:9px;background:var(--b-raise);font:400 20px/1.1 var(--f-disp);text-align:center}.bl-o li span.d{background:var(--b-red);color:#fff}.bl-o li:not(:first-child) span{opacity:.82}
+.bl-z{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.bl-z>div{padding:5px 5px 6px;border-radius:13px;background:var(--b-night);text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.bl-z b{font:400 26px/1 var(--f-disp);white-space:nowrap}.bl-z b i{margin-left:6px;font:600 13px/1 var(--f-body);color:var(--b-sisal-2)}
+.bl-z>div:nth-child(7){grid-column:1/-1;flex-direction:row-reverse;gap:12px}
+.bl-l{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.bl-l small{margin-right:4px}
+.bl-l span{min-width:44px;padding:5px 8px 6px;border-radius:10px;background:var(--b-raise);font:400 20px/1.1 var(--f-disp);text-align:center}.bl-l .hoch{background:var(--k-gelb);color:var(--k-tinte)}.bl-l .aus{font:600 15px/1.45 var(--f-body)}
+@media (prefers-reduced-motion:reduce){body>.bl-blatt{animation:none;transition:none}body>.bl-blatt.lugt .bl-k{animation:none}}
+@media (max-width:359px){body>.bl-blatt header button[data-d="-1"]{display:none}}

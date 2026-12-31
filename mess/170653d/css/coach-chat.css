@@ -1,0 +1,44 @@
+/* 180's: Chat mit dem Coach (js/coach-chat.js). Mintgrüner Kopf mit der Figur, weiße Blasen für den Coach, mintgrüne für die eigenen Fragen */
+#app .cf-auf{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:0 14px 0 6px;overflow:hidden;border:0;border-radius:16px;background:#fff;color:var(--k-tinte);text-align:left;text-transform:none;letter-spacing:0;box-shadow:none}
+@media (max-width:759px){.tr-start:has(.cf-auf) .tr-gruss{--h:clamp(304px,100svh - 468px,452px)}}
+.cf-auf img{align-self:flex-end;width:52px;height:56px;object-fit:cover;object-position:50% 0;flex:none}
+.cf-auf span{flex:1;min-width:0;display:grid;gap:3px}
+.cf-auf b{font:400 20px/1.1 var(--f-disp)}
+.cf-auf small{font:500 14px/1.25 var(--f-body);color:#44507c}
+#modal:has(.cf){align-items:flex-start}
+#modal>div:has(>.cf){position:absolute;top:var(--oben,0px);left:0;right:0;margin:0 auto;height:var(--hoch,100%);max-height:none;max-width:720px;padding:0;border:0;border-radius:0;overflow:hidden;background:var(--b-night)}
+#modal>div:has(>.cf)::before{display:none}
+#modal>div:has(>.cf)>.mo-x{position:absolute;float:none;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;margin:0;background:var(--k-tinte);color:#fff;border:0}
+.cf{height:100%;display:flex;flex-direction:column}
+.cf-kopf{flex:none;position:relative;overflow:hidden;height:calc(env(safe-area-inset-top,0px) + 148px);color:var(--k-tinte);background:repeating-conic-gradient(from 8deg at 30% 80%,rgba(255,255,255,.13) 0 18deg,transparent 18deg 36deg),#45d39b}
+.cf-kopf img{position:absolute;left:14px;top:calc(env(safe-area-inset-top,0px) + 8px);height:300px;pointer-events:none;-webkit-user-select:none;user-select:none}
+.cf-t{position:absolute;left:clamp(170px,48%,300px);right:56px;bottom:22px}
+#modal .cf-kopf h2{margin:0;font:400 34px/1.05 var(--f-disp);color:inherit}
+.cf-st{margin:6px 0 0;font:600 14px/1.25 var(--f-body)}.cf-st:empty{display:none}
+.cf-b,.cf-f{display:flex;gap:8px}
+.cf-b{flex:none;overflow-x:auto;padding:12px 16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cf-b::-webkit-scrollbar{display:none}
+#modal .cf-b button,#modal .cf-f button{flex:none;white-space:nowrap;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--b-raise);color:var(--b-sisal);font:600 16px/1.2 var(--f-body);letter-spacing:0;text-transform:none;box-shadow:none}
+/* Noch nichts gefragt: Die Beispiele stehen alle da, statt in einer Reihe zum Schieben */
+#modal .neu .cf-l{flex:none;padding-top:16px}.neu .cf-b{order:1;flex:1;min-height:0;flex-wrap:wrap;align-content:flex-start;overflow:hidden auto;padding-top:4px}.neu .cf-e{order:2}
+.neu .cf-m{max-width:100%}
+.cf-l{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px 16px 18px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.cf-m{max-width:min(88%,520px);padding:12px 16px 13px;border-radius:20px 20px 20px 6px;background:#fff;color:var(--k-tinte);display:grid;gap:6px;overflow-wrap:anywhere}
+.cf-m.ich{align-self:flex-end;border-radius:20px 20px 6px 20px;background:#45d39b}
+.cf-m p{margin:0;font:500 17px/1.4 var(--f-body)}
+.cf-z{font:400 32px/1.1 var(--f-disp)}
+.cf-m small{font:500 14px/1.4 var(--f-body);color:#44507c}
+#modal .cf-u{justify-self:start;min-height:48px;margin-top:4px;padding:0 18px;border:0;border-radius:14px;background:var(--k-tinte);color:#fff;font:600 17px/1.2 var(--f-body);letter-spacing:0;text-transform:none;box-shadow:none}
+.cf-f{flex-wrap:wrap}
+#modal .cf-f button,#modal .neu .cf-b button{flex:0 1 auto;white-space:normal;max-width:100%;padding:8px 16px;text-align:left;text-wrap:balance}
+#modal .cf-leer{align-self:center;min-height:44px;margin-top:6px;border:0;background:none;box-shadow:none;color:var(--b-sisal-2);font:500 15px/1 var(--f-body);letter-spacing:0;text-transform:none;text-decoration:underline;text-underline-offset:3px}
+.cf-e{flex:none;display:flex;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--b-surface)}
+#modal .cf-e input{flex:1;min-width:0;height:52px;margin:0;padding:0 18px;border:0;border-radius:26px;background:#fff;color:var(--k-tinte);font:500 17px/1.2 var(--f-body)}
+.cf-e input::placeholder{color:#5a6590;opacity:1}
+#modal .cf-e button{flex:none;width:52px;min-width:52px;height:52px;min-height:52px;padding:0;border-radius:50%;display:grid;place-items:center}
+/* Wenig Höhe, meist wegen der Tastatur: Der Kopf wird schmal, die Figur bleibt */
+.eng .cf-kopf{height:calc(env(safe-area-inset-top,0px) + 64px)}
+.eng .cf-kopf img{height:140px;top:env(safe-area-inset-top,0px);left:8px}
+.eng .cf-t{left:112px;bottom:0;top:env(safe-area-inset-top,0px);display:flex;flex-direction:column;justify-content:center}#modal .eng .cf-kopf h2{font-size:26px}.eng .cf-st{margin-top:2px}
+.eng .cf-b{padding-block:8px}
+.tast .cf-e{padding-bottom:10px}

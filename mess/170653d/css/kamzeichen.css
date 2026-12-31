@@ -1,0 +1,45 @@
+/* 180's – Kamera-Zustand als Fläche: Farbe und Zeichen sagen es aus zwei Metern, das Wort steht dabei (js/kamzeichen.js) */
+#camPill[data-z],#kamKl,.cl-run{--kz:var(--b-surface);--kt:#fff}
+:is(#camPill,#kamKl,.cl-run):is([data-z=bereit],[data-z=sieht]){--kz:var(--b-green)}
+:is(#camPill,#kamKl,.cl-run):is([data-z=zieh],[data-z=dunkel],[data-z=finster],[data-z=achtung]){--kz:var(--k-gelb);--kt:var(--k-tinte)}
+:is(#camPill,#kamKl,.cl-run)[data-z=hilfe]{--kz:var(--b-red)}
+:is(#camPill,#kamKl,.cl-run)[data-z=sucht]{--kz:var(--k-himmel);--kt:var(--k-tinte)}
+#camPill[data-z]{background:var(--kz);border-color:var(--kz);color:var(--kt)}
+#camPill[data-z]::before{display:none}
+#camPill[data-z] i{display:grid;flex:none}#camPill[data-z] svg{width:20px;height:20px;display:block}
+#camPill[data-z=hilfe],#kamKl[data-z=hilfe]{border:2px solid #fff}
+#kamKl{display:none}
+
+/* ---------- Im Spiel: ein Band über die ganze Breite statt Schriftzug und kleinem Schild ---------- */
+body.playing:has(#play,.kt-w) #camPill[data-z]{font:400 24px/1 var(--f-disp);gap:12px;justify-content:center;border-radius:14px;white-space:nowrap}
+body.playing:has(#play,.kt-w) #camPill[data-z] svg{width:30px;height:30px}
+@media (orientation:portrait) and (max-width:699px){
+  body.playing:has(#play,.kt-w) #top:has(#camPill[data-z])>*:not(#camPill){display:none}
+  body.playing:has(#play,.kt-w) #camPill[data-z]{flex:1;max-width:none;min-height:46px}
+}
+@media (min-width:700px) and (min-height:560px){body.playing:has(#play,.kt-w) #camPill[data-z]{min-width:232px;padding:0 12px}}
+@media (min-width:700px) and (min-height:560px) and (orientation:landscape){body.playing:has(#play.feinkam) #camPill[data-z]{width:232px;min-width:0;padding:0 6px;gap:8px;font-size:22px}}
+/* Flache Handys haben keine obere Leiste: Zeichen in der Knopfreihe */
+@media (orientation:landscape) and (max-height:500px) and (min-width:560px),(orientation:portrait) and (max-height:700px){
+  html body #app #play .pbar #kamKl{display:grid;place-items:center;flex:none;width:44px;min-width:44px;min-height:44px;padding:0;background:var(--kz);border-color:var(--kz);color:var(--kt)}
+  #kamKl svg{width:28px;height:28px;display:block}
+  html body #app #play .pbar:has(#kamKl){display:flex}#play .pbar:has(#kamKl) .info{flex:1 1 0;min-width:0}#play .pbar:has(#kamKl)>button{flex:none}
+}
+@media (orientation:portrait) and (max-width:360px) and (max-height:700px){#play .pbar:has(#kamKl) .info{display:none}#play .pbar:has(#kamKl)>[data-act=quitGame]{margin-right:auto}
+}
+
+/* ---------- Kamera-Handy: gleiche Worte, Farben und Zeichen ----------
+   Grün bleibt ein ruhiger Kreis auf Schwarz. Muss jemand etwas tun, füllt die Farbe den ganzen Platz */
+.cl-run .cl-big{border-radius:28px;gap:18px;padding:16px}
+.cl-run #clDZ{display:grid;place-items:center;flex:none;width:min(38vw,24vh);aspect-ratio:1;border-radius:50%;background:var(--kz);color:var(--kt)}
+.cl-run #clDZ svg{width:62%;height:62%;display:block}
+.cl-run #clDBig{color:#fff;font-size:clamp(44px,13vw,96px);line-height:1.02;text-wrap:balance}
+.cl-run .cl-big small{font-size:20px;line-height:1.35;color:#fff}
+.cl-run:is([data-z=zieh],[data-z=achtung],[data-z=hilfe]) .cl-big{background:var(--kz)}
+.cl-run:is([data-z=zieh],[data-z=achtung],[data-z=hilfe]) :is(#clDBig,.cl-big small){color:var(--kt)}
+.cl-run:is([data-z=zieh],[data-z=achtung],[data-z=hilfe]) #clDZ{background:var(--kt);color:var(--kz)}
+@media (max-height:500px){.cl-run .cl-big{flex-direction:row;flex-wrap:wrap;gap:8px 20px}.cl-run #clDZ{width:22vh}.cl-run #clDBig{font-size:40px}.cl-run .cl-big small{max-width:none;flex-basis:100%;font-size:17px}}
+/* Kleine Handys hochkant: Zeichen und Wort kleiner, sonst liegt das Schloss auf den Pfeilfeldern */
+@media (orientation:portrait) and (max-height:640px){.cl-run .cl-big{gap:10px;padding:12px}.cl-run #clDZ{width:15vh}.cl-run #clDBig{font-size:36px}.cl-run .cl-big small{font-size:17px}}
+/* 320 breit mit Zahlenfeld: Das Auge führt schon zur Kamera, der zweite Kameraknopf schob den Ton aus dem Bild */
+@media (orientation:portrait) and (max-width:374px) and (max-height:700px){html body #app #play .pbar.mitcam:has(#kamKl) #camMini{display:none}}

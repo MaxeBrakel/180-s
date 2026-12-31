@@ -57,9 +57,10 @@ function nachher(){if(!NACH)return;if(sel!==null)return halt();if(!G||view!=='ga
   const z=NACH+G.turn.map(lab);if(nachT&&z===nachZ)return;halt();nachZ=z;nachT=setTimeout(ab,2000)}
 function ab(){nachT=0;if(besetzt()){nachT=setTimeout(function auf(){if(besetzt())nachT=setTimeout(auf,300);else{nachT=0;nachher()}},300);return}
   nachher();if(!NACH||sel!==null)return;halt();NACH=null;next()}
-// Die Scheibe ist schon leer: Meldet die Kamera jetzt einen ersten Pfeil, gehört er dem Nächsten. Also gleich weiterschalten, sonst ginge er in der vollen Aufnahme verloren
+// Die Scheibe ist schon leer: Meldet die Kamera jetzt einen Pfeil, gehört er dem Nächsten. Also gleich weiterschalten, sonst ginge er in der vollen Aufnahme verloren.
+// Bei voller Aufnahme gilt das für jeden Pfeil: Den ersten kann die Kamera übersehen haben
 const _cam=camDart;camDart=function(d,erst){
-  if(erst&&NACH&&G&&human()&&NACH===aufn()&&G.turn.length&&!judge().win){halt();NACH=null;if(sel!==null){sel=null;window.tippZu?.()}if(besetzt()){Fehlt.ende();if($('fehltF'))closeModal()}next();if(!human())return}
+  if(NACH&&G&&human()&&NACH===aufn()&&G.turn.length&&(erst||judge().done)&&!judge().win){halt();NACH=null;if(sel!==null){sel=null;window.tippZu?.()}if(besetzt()){Fehlt.ende();if($('fehltF'))closeModal()}next();if(!human())return}
   return _cam.apply(this,arguments)};
 const _upd=updPlay;
 updPlay=function(){const r=_upd.apply(this,arguments),p=$('play'),sc=$('scores');if(!G||view!=='game'||!p||!sc)return r;

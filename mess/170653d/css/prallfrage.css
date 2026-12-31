@@ -1,0 +1,9 @@
+/* 180's – Abpraller-Frage (Prall in index.html): Karte über der Scheibe, hält das Spiel nicht an */
+#prallFrage{position:fixed;z-index:40;display:grid;gap:var(--s2);padding:var(--s3);background:var(--b-night);border:3px solid var(--k-gelb);border-radius:var(--b-r);color:#fff;font-family:var(--f-body);text-align:center}
+#prallFrage strong{display:block;font:800 clamp(48px,15vw,84px)/1.05 var(--f-disp);white-space:nowrap}
+#prallFrage p{margin:0;font-size:24px;line-height:1.25;font-weight:600}
+#prallFrage div{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);margin-top:var(--s2)}
+#prallFrage button{min-height:76px;border:3px solid #fff;border-radius:var(--b-r-btn);background:none;color:#fff;font:700 26px/1.1 var(--f-body);text-transform:none}
+#prallFrage button.ja{border-color:var(--b-red);background:var(--b-red)}
+#prallFrage button:focus-visible{outline:4px solid var(--k-gelb);outline-offset:3px}
+@media (orientation:landscape) and (max-height:520px){#prallFrage strong{font-size:56px}#prallFrage p{font-size:18px}#prallFrage button{min-height:60px}}

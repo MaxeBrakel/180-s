@@ -1,0 +1,25 @@
+/* 180's – Nur 2 Pfeile gezählt (js/nachtrag.js). Liegt auf der Zeile der letzten Aufnahme und den noch leeren Pfeilfeldern, nie auf Scheibe, Restzahl oder Weiter.
+   Maße kommen als --nt-l, --nt-t, --nt-w, --nt-h. „kurz“: Der Nächste hat geworfen, dann nur noch eine Zeile */
+#nachtrag{position:fixed;z-index:30;left:var(--nt-l);top:var(--nt-t);width:var(--nt-w);height:var(--nt-h);box-sizing:border-box;container-type:size;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:5px;padding:8px;overflow:hidden;
+  background:var(--b-night);border:3px solid var(--k-gelb);border-radius:18px;color:#fff;font-family:var(--f-body);animation:ntRein .28s ease-out both}
+#nachtrag[hidden]{display:none}
+@keyframes ntRein{from{opacity:0;transform:scale(.96)}}
+#nachtrag strong{font:400 clamp(24px,min(31cqh,8.4cqw),64px)/1 var(--f-disp);white-space:nowrap;padding-left:4px}
+#nachtrag p{display:none;margin:0;padding-left:4px;font-size:clamp(17px,12cqh,28px);line-height:1.15;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nachtrag .nt-k{grid-row:3;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:8px;min-height:0}
+#nachtrag button{height:100%;min-height:0;padding:0 6px;border:2px solid #fff;border-radius:12px;background:none;color:#fff;font:400 clamp(20px,min(25cqh,6.4cqw),50px)/1 var(--f-disp);letter-spacing:0;text-transform:none}
+#nachtrag button.ja{background:var(--b-red);border-color:var(--b-red)}
+#nachtrag button:focus-visible{outline:4px solid var(--k-gelb);outline-offset:-4px}
+#nachtrag strong{display:flex;gap:.28em;min-width:0}#nachtrag strong :is(em,i){font-style:normal}#nachtrag strong>span{flex:none}
+#nachtrag em{display:flex;min-width:0;color:var(--k-gelb)}#nachtrag em span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@container (min-height:150px){#nachtrag p{display:block}#nachtrag:not(.kurz) em{display:none}}
+/* Sehr flach: Satz links in zwei Zeilen, Knöpfe rechts */
+@container (max-height:82px){#nachtrag:not(.kurz) strong{grid-area:1/1/-1/2;align-self:center;width:31%;display:block;padding-left:0;font-size:clamp(20px,min(34cqh,7.4cqw),30px)}#nachtrag:not(.kurz) strong i{display:none}#nachtrag:not(.kurz) .nt-k{grid-area:1/1/-1/2;margin-left:33%}#nachtrag:not(.kurz) button{font-size:clamp(20px,min(32cqh,6.6cqw),28px);line-height:1.05}}
+#nachtrag.kurz{display:flex;align-items:center;gap:10px;padding:0 0 0 10px;border-width:2px;border-radius:14px;animation:none}
+#nachtrag.kurz[hidden]{display:none}
+#nachtrag.kurz strong{flex:1;min-width:0;padding:0;font-size:clamp(17px,min(48cqh,5cqw),30px);overflow:hidden;text-overflow:ellipsis}
+#nachtrag.kurz strong i{display:none}
+#nachtrag.kurz .nt-k{display:block;height:100%;flex:none}
+#nachtrag.kurz button:not(.ja){display:none}
+#nachtrag.kurz button.ja{border:0;border-radius:0;padding:0 12px;font-size:clamp(17px,min(48cqh,5cqw),30px)}
+@media (prefers-reduced-motion:reduce){#nachtrag{animation:none}}

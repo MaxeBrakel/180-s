@@ -1,0 +1,9 @@
+/* 180's Ansagestimme (Bereich Ton). Nur Marken-Variablen aus css/brand.css. */
+.cv-lead{margin:var(--s1,4px) 0 var(--s3,16px);color:var(--b-sisal-2,#a9a392);font-size:var(--t-body,16px)}
+.cv-list{margin-bottom:var(--s3,16px)}
+.cv-list .li{min-height:64px}
+.cv-dot{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--b-wire,#33342f);transition:border-color var(--m-fast,160ms) var(--m-ease,ease),background var(--m-fast,160ms) var(--m-ease,ease)}
+.cv-list .li.on .cv-dot{border-color:var(--b-red,#d3262f);background:var(--b-red,#d3262f);box-shadow:inset 0 0 0 3px var(--b-surface,#171815)}
+.cv-h{margin:var(--s4,24px) 0 var(--s2,8px);font-size:var(--t-h2,22px)}
+.cv-try{display:flex;flex-wrap:wrap;gap:var(--s2,8px);margin-bottom:var(--s4,24px)}
+.cv-try .btn-sm{min-height:44px}
