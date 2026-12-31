@@ -55,3 +55,18 @@ Preise zum Vergleich: Standard 300 bis 900, Selten 1.200 bis 3.500, Episch 5.000
 ## Was mit Konto noch abweicht
 
 Nur eine Änderung am Server kann das angleichen, Vorschlag in `supabase/proposals/muenzen_regeln.sql` (nicht eingespielt): Mindestwert beim Scoring, Grenze für Bestwerte, Tagesgrenze 6000, getippte große Erfolge und der Nachweis in `claim_bonus`. Außerdem wählt der Server die Tagesaufgaben selbst aus, die Startseite zeigt die Auswahl des Geräts.
+
+## Packs und tägliche Belohnung
+
+Gerechnet mit `node test/packsim.js` über 52 Wochen, angenommen 250 Stücke im Schrank, davon 40 nur in Packs. Verdienst aus `test/coinsim.js` über 26 Wochen.
+
+| | gelegentlich | täglich | täglich mit Kamera | nur einloggen |
+|---|---|---|---|---|
+| Kneipen-Pack, 1.500: ein gekauftes alle | 1,5 Wochen | 0,3 | 0,2 | 7,4 |
+| Tour-Pack, 3.500: ein gekauftes alle | 3,7 Wochen | 0,8 | 0,6 | 17,3 |
+| Schrank nach 26 Wochen, nur Tour-Packs | 21 % | 55 % | 62 % | 12 % |
+| Schrank nach 52 Wochen, nur Tour-Packs | 38 % | 77 % | 85 % | 24 % |
+
+Die tägliche Belohnung gibt 20, 20, 30, 30, 40 und 60 Münzen und am siebten Tag ein einzelnes Stück. Ausgelassene Tage kosten nichts.
+
+Neue Packs, Chancen, Stufen und Belohnungen sind Zeilen in den Tabellen `packs`, `pack_chancen`, `leistungs_stufen` und `tages_reihe`. Verdiente Stücke kommen als `items` mit `quelle` `verdient` und ohne Preis, Stücke nur für Packs mit `quelle` `pack`. Danach die Stufe auf das Stück zeigen lassen: `update leistungs_stufen set item = ...`. Wer sie schon erreicht hat, bekommt es sofort.
