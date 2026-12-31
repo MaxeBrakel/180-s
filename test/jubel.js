@@ -8,7 +8,7 @@ await p.goto(URL);await p.waitForSelector('#eName');await p.fill('#eName','Maxi'
 const E=(f,a)=>p.evaluate(f,a),zu=()=>p.waitForSelector('#cheer',{state:'detached',timeout:15000}).then(()=>true,()=>false);
 const spiel=(o={})=>E(o=>{closeModal();SET.sfx=SET.voice=SET.nah=SET.intro=false;SET.cheer=true;saveS();startGame('x01',{start:501,out:2,legs:1,...o},[{kind:'p',pid:me().id,name:'Maxi'},{kind:'g',name:'Gast'}])},o);
 await spiel();
-const alle=await E(()=>ITEMS.filter(i=>i.t==='cel').map(i=>i.id));ok(alle.length===18&&await E(()=>{const ju=ITEMS.filter(i=>i.t==='cel').map(i=>i.id);return ju.every(id=>cleanAv({ju:id+',,,,'}).ju)})&&await E(()=>ITEMS.filter(i=>i.t==='cel').every(i=>A3D_H.JUBEL[i.id]?.kam&&typeof A3D.POSE[i.id]==='function')),'18 Jubel mit Bewegung und Kamerafahrt');
+const alle=await E(()=>ITEMS.filter(i=>i.t==='cel').map(i=>i.id));ok(alle.length===21&&await E(()=>{const ju=ITEMS.filter(i=>i.t==='cel').map(i=>i.id);return ju.every(id=>cleanAv({ju:id+',,,,'}).ju)})&&await E(()=>ITEMS.filter(i=>i.t==='cel').every(i=>A3D_H.JUBEL[i.id]?.kam&&typeof A3D.POSE[i.id]==='function')),'18 Jubel mit Bewegung und Kamerafahrt');
 /* Jede Bewegung über die ganze Zeit: keine ungültigen Zahlen, Figur danach sauber */
 ok(await E(()=>{const r=A3D.build(me().av,me().eq),s=[];for(const id in A3D_H.JUBEL){if(!id.startsWith('cel'))continue;for(let t=0;t<A3D_H.JUBEL[id].T;t+=.05){A3D_H.spiel(r,id,t);r.sync();r.root.updateMatrixWorld(true);r.root.traverse(o=>{if(!o.matrixWorld.elements.every(Number.isFinite))s.push(id)})}}
   A3D.POSE.idle(r,0);r.sync();return!s.length&&Object.values(r.dinge||{}).every(d=>!d.visible)}),'Bewegungen rechnen sauber, Requisiten verschwinden');

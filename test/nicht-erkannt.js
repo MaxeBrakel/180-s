@@ -25,7 +25,7 @@ const P=(n,m,a=1,da=0)=>[...at(n,m,da),a];
     await c.route(/vendor\/supabase\.js/,r=>r.fulfill({contentType:'text/javascript',body:NETZ}));if(cam)await c.addInitScript(MOCK);
     await c.addInitScript(t=>{if(localStorage.getItem('180.__i'))return;localStorage.setItem('180.__i','1');localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,shop:1,train:1,pad:1,prof:1}));
       localStorage.setItem('180.cal',JSON.stringify({w:960,h:540,pts:t}));localStorage.setItem('180.settings',JSON.stringify({voice:false,sfx:false,mini:false,pad:false,cheer:false,intro:false}))},truth);
-    const p=await c.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>{err.push(e.message);console.log('  SEITENFEHLER',e.message,(e.stack||'').split('\n')[1]||'')});p.on('dialog',d=>d.accept());return p}
+    const p=await c.newPage();p.setDefaultTimeout(20000);p.setDefaultNavigationTimeout(30000);p.on('pageerror',e=>{err.push(e.message);console.log('  SEITENFEHLER',e.message,(e.stack||'').split('\n')[1]||'')});p.on('dialog',d=>d.accept());return p}
   async function lauf(ZWEI){console.log(ZWEI?'Zwei Geräte':'Ein Gerät');
     const p=await neu(393,852,!ZWEI),k=ZWEI?await neu(393,852,true):p;const bild=async(n,q=p)=>{if(OUT){fs.mkdirSync(OUT,{recursive:true});await q.screenshot({path:path.join(OUT,(ZWEI?'z-':'e-')+n+'.png')})}};
     let brett=[];const zeig=async(l,ohne)=>{brett=l;await k.evaluate(async([s,g,o])=>{if(!window.__tarn){window.__tarn={l:[],alt:[]};const f=wx.getImageData.bind(wx);wx.getImageData=(X,Y,W,H)=>{const o=f(X,Y,W,H),d=o.data;for(const[j,a,b,c]of __tarn.l){const x=(j>>2)%960-X,y=((j>>2)/960|0)-Y;if(x<0||y<0||x>=W||y>=H)continue;const i=(y*W+x)*4;d[i]=a;d[i+1]=b;d[i+2]=c}

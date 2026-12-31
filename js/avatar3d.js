@@ -442,7 +442,7 @@ function mount(canvas,o){
     const t=zeit_();
     if(sz){const W=canvas.clientWidth,H=canvas.clientHeight,z=st.los?t:0;if(z>sz.T){o.szene.ende_?.();stop();return}if(W&&H&&(W!==st.w||H!==st.h)){st.w=W;st.h=H;r.setSize(W,H,false)}
       reset(st.rig);for(const q of andere)reset(q);sz.vor(z);life(st.rig,z,'');st.rig.sync();andere.forEach((q,i)=>{if(!q.root.visible)return;life(q,z+1.9*(i+1),'');q.sync()});if(bu&&o.takt)bu.takt(z);sz.nach(z);sz.bild(st.w||w,st.h||h,z);r.render(s,cam);if(!st.los){st.los=1;st.t0=performance.now()}if(!o.szene.ruhig)requestAnimationFrame(loop);return}
-    if(bu)bu.takt(t);if(!st.drag&&Math.abs(st.schwung)>.0005){st.rot+=st.schwung;st.schwung*=.90}
+    if(bu)bu.takt(t,st.anim);if(!st.drag&&Math.abs(st.schwung)>.0005){st.rot+=st.schwung;st.schwung*=.90}
     reset(st.rig);if(o.ruhig&&bu)A3D_H.werk.ruheStand(st.rig);else(POSE[st.anim]||POSE.idle)(st.rig,t);life(st.rig,t,st.anim);st.rig.sync&&st.rig.sync();st.rig.root.rotation.y+=st.rot;
     const W=canvas.clientWidth,H=canvas.clientHeight;if(W&&H&&(W!==st.w||H!==st.h)){st.w=W;st.h=H;r.setSize(W,H,false);if(!bu&&!st.nah)frame(cam,o.mode||'full',W/H,st.rig)}
     if(bu||st.nah)stelle(st.w||w,st.h||h,t);o.vorBild?.(st);r.render(s,cam);if(!st.los){st.los=1;st.t0=performance.now()}requestAnimationFrame(loop)};

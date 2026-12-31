@@ -69,13 +69,13 @@ A3D_H.extra=(rig,x)=>{const{eq,sh,tr,hat,skull,steht,W,TS,style,it,put}=x,S=[];
     const uv=Array.from({length:kr.attributes.position.count},(_,i)=>[kr.attributes.position.getX(i)+.5,.5-kr.attributes.position.getY(i)]);
     rig.extraFace=(H,f)=>{const kante=.50,rk=(a,o,y=kante-.05)=>{const yy=y+.20*Math.cos(a),c=Math.sqrt(1-yy*yy);return H(V(Math.sin(a)*c,yy,Math.cos(a)*c),o)};fill(sg,d=>{const l=kante-.10+.20*d.z;return H(d,mix(-.2,.17,sst(l+.01,l+.09,d.y)))});smooth(sg,64,48);
       const p=kr.attributes.position;uv.forEach(([u,v],i)=>{const a=u*PI*2,b=rk(a,.12),l=.54*v,di=V(Math.sin(a),0,Math.cos(a));b.addScaledVector(di,l*(1-.12*Math.cos(a)));b.y+=-.02+.05*Math.sin(a*3+.6)*v+.13*v*v*Math.abs(Math.sin(a))-.02*v;p.setXYZ(i,b.x,b.y,b.z)});p.needsUpdate=true;kr.computeVertexNormals();
-      bend(ba,new T.CatmullRomCurve3(Array.from({length:44},(_,i)=>rk(i/44*PI*2,.19,kante+.06)),true),0,1,()=>.10,.55);const F=rk(-.35,.27,kante+.07);sn.position.copy(F);sn.rotation.set(-.35,-.35,0);
+      bend(ba,new T.CatmullRomCurve3(Array.from({length:44},(_,i)=>rk(i/44*PI*2,.17,kante+.015)),true),0,1,()=>.125,.55);const F=rk(-.35,.27,kante+.07);sn.position.copy(F);sn.rotation.set(-.35,-.35,0);
       const A=H(V(0,1,0),-.30),q=f.up,c=new T.CatmullRomCurve3([A,A.clone().add(V(.02,.40,-.02)),A.clone().add(V(-.07,.80,-.05)),A.clone().add(V(.10,1.12+.1*q,.0)),A.clone().add(V(.48,1.17+.35*q,.10))]);bend(ke,c,0,1,t=>mix(.70,.045,Math.pow(t,.80))*(1+.035*Math.sin(t*26)*sst(.15,.4,t)*sst(1,.7,t)));
       const E=c.getPoint(1);st.position.copy(E).add(V(.06,-.16,.02));st.scale.set(.085,.12,.05);hof.position.copy(st.position);hof.scale.setScalar(.20);const G=c.getPoint(.40);fl.position.copy(G).add(V(.17,0,.36));fl.rotation.set(-.30,.42,.2)}}
-  if(hat?.k==='kauz'){const g=kauz(hat);steht.add(g);rig.extraFace=(H,f)=>{const top=Math.max(0,...(style.t||[]).map(t=>Math.max(t[1][1],t[2][1])),...(style.b||[]).map(b=>b[1]+b[3]));g.position.copy(H(V(0,1,0),.02));g.position.y+=Math.max(0,(top-1.05)*.55);g.position.z+=.06;g.scale.setScalar(1.12);for(const{s,f:w}of g.fluegel)w.rotation.z=s*(.10+1.5*f.up)};S.push(()=>{const t=rig._t||0;if(rig._t!=null)for(const{s,f}of g.fluegel)f.rotation.z=s*(.25+.55*Math.abs(Math.sin(t*11)))})}
+  if(hat?.k==='kauz'){const g=kauz(hat);steht.add(g);rig.extraFace=(H,f)=>{const top=Math.max(0,...(style.t||[]).flatMap(t=>[t[1],t[2]]).map(q=>Math.abs(q[0])<.55?q[1]:0),...(style.b||[]).map(b=>b[1]+b[3]),style.m?style.m[0]+style.m[3]:0);g.position.copy(H(V(0,1,0),.02));g.position.y+=Math.max(0,(top-1.05)*.84);g.position.z+=.12;g.scale.setScalar(1.12);for(const{s,f:w}of g.fluegel)w.rotation.z=s*(.10+1.5*f.up)};S.push(()=>{const t=rig._t||0;if(rig._t!=null)for(const{s,f}of g.fluegel)f.rotation.z=s*(.25+.55*Math.abs(Math.sin(t*11)))})}
   // Ganz weg: für „Verschwunden“
   let war=false;S.push(()=>{if(!!rig.weg===war)return;war=!!rig.weg;for(const o of rig.root.children)if(!Object.values(rig.dinge||{}).includes(o)){if(war){o.userData.sicht=o.visible;o.visible=false}else o.visible=o.userData.sicht??true}});
-  rig.extraSync=()=>{for(const f of S)f()}};
+  rig.extraSync=()=>{armeWeg(rig);for(const f of S)f()}};
 
 /* ---------- Requisiten für die Jubel ---------- */
 const stern=()=>{const s=new T.Shape();for(let i=0;i<8;i++){const a=i/8*PI*2,r=i%2?.30:1;s[i?'lineTo':'moveTo'](Math.sin(a)*r,Math.cos(a)*r)}return new T.ShapeGeometry(s)};
@@ -88,13 +88,16 @@ const BAU={
   besen(){const g=new T.Group(),h=mat('#7a4a26',.6),re=[mat('#c98f3e',.9),mat('#a9702a',.9),mat('#dcab58',.9)],t=tube(30,14);bend(t,new T.CatmullRomCurve3([V(0,.02,-1.0),V(0,-.02,-.3),V(0,.03,.6),V(.02,.0,1.3),V(0,.20,1.85)]),0,1,s=>mix(.095,.080,s)*round(s,.03));g.add(M(t,h));
     for(let i=0;i<44;i++){const a=i*2.4,q=Math.sqrt((i+.5)/44),b=tube(10,6),x=Math.cos(a)*q,y=Math.sin(a)*q,l=1.25+.28*zufall(i,3);bend(b,new T.CatmullRomCurve3([V(x*.09,y*.09,-.72),V(x*.30,y*.30,-1.12),V(x*.36,y*.36,-1.55),V(x*.22,y*.22+.04,-.72-l)]),0,1,s=>.052*(1-.75*s));g.add(M(b,re[i%3]))}
     for(const[z,r]of[[-.78,.135],[-.92,.20]])g.add(M(new T.TorusGeometry(r,.045,10,28),mat('#1f6f6a',.6),[0,0,z]));for(const s of[-1,1]){const b=tube(16,8);bend(b,new T.CatmullRomCurve3([V(s*.06,-.04,-.10),V(s*.34,-.28,-.12),V(s*.46,-.30,.0)]),0,1,()=>.034);g.add(M(b,gold('#c98a4a')))}return g}};
+BAU.vorhang=()=>{const NA=72,NV=16,g=new T.PlaneGeometry(1,1,NA,NV),q=g.attributes.position,U=[];for(let i=0;i<q.count;i++)U.push([(q.getX(i)+.5)*PI*2,q.getY(i)+.5]);const m=M(g,mat('#ffffff',.85,{map:stoff({c2:'#3d2a78',c3:'#ffc65a',w:''}),side:T.DoubleSide}));m.frustumCulled=false;m.user=U;return m};
 const ding=(r,n)=>{r.dinge??={};let g=r.dinge[n];if(!g){g=r.dinge[n]=BAU[n](r);r.root.add(g)}g.visible=true;return g};
 const handOrt=(r,s)=>r.root.worldToLocal(r['hand'+s].localToWorld(V(0,-.17,.02)));
 const D0=new T.Object3D(),setz=(m,i,p,s,rz=0)=>{D0.position.copy(p);D0.rotation.set(0,-(m.parent?.rotation.y||0),rz);D0.scale.setScalar(Math.max(1e-4,s));D0.updateMatrix();m.setMatrixAt(i,D0.matrix)};
-Object.assign(arme,{stabhoch:{e:[.50,.62,.26],h:[.50,1.44,.50],d:0},stabseit:{e:[.80,.02,.24],h:[1.42,.26,.70],d:0},huelleA:{e:[.16,-.56,.10],h:[-.10,-.72,.62],d:0},huelleB:{e:[.16,-.58,.06],h:[-.10,-.86,.56],d:0}});
+Object.assign(arme,{stabhoch:{e:[.50,.62,.26],h:[.50,1.44,.50],d:0},stabseit:{e:[.80,.02,.24],h:[1.42,.26,.70],d:0},huelleA:{e:[.16,-.56,.10],h:[-.10,-.72,.62],d:0},huelleB:{e:[.16,-.58,.06],h:[-.10,-.86,.56],d:0},vorhang:{e:[.62,.50,.30],h:[.86,1.30,.52],d:0}});
+// Eingewickelt steckt der Arm im Tuch. Ohne das stach der Ärmel hier und da durch
+const armeWeg=r=>{const w=!!r.tuch&&r.tuch.huelle>.62;if(w===!!r.armeZu)return;r.armeZu=w;r.armL.visible=r.armR.visible=!w};
 
 /* Funkenwirbel: Stab ziehen, eine Spirale um sich malen, Stab hoch, Funkenregen */
-JUBEL.cel_funken={T:3.4,bild:1.52,kam:[[0,0,1,0,0],[.45,-.10,1.06,0,0],[1.1,.14,1.0,.08,.03],[1.60,0,.90,.26,0,'hart'],[2.5,0,.96,.18,0],[3.4,0,1,0,0]],
+JUBEL.cel_funken={T:3.4,bild:1.52,licht:[[0,1,1,1],[.5,.55,.6,.4],[1.32,.30,.35,.1],[1.46,2.9,2.4,5,'hart'],[1.9,1.5,1.5,2],[3.4,1,1,1]],ton:[[.42,'zwind'],[.92,'zwind'],[1.46,'zfunken']],kam:[[0,0,1,0,0],[.45,-.10,1.06,0,0],[1.1,.14,1.0,.08,.03],[1.60,0,.90,.26,0,'hart'],[2.5,0,.96,.18,0],[3.4,0,1,0,0]],
   D:{breit:1.25,y:[[0,0],[.30,-.10],[.55,-.05],[1.25,-.28],[1.46,.08,'hart'],[1.7,0],[2.6,-.03],[3.4,0]],sp:[[0,0],[.3,.10],[1.25,.18],[1.46,-.14,'hart'],[2.6,-.10],[3.4,0]],sw:[[0,0],[.30,-.30],[.60,.30],[.92,-.26],[1.25,-.20],[1.46,.12,'hart'],[3.4,0]],kp:[[0,0],[1.25,.12],[1.48,-.24,'hart'],[2.6,-.18],[3.4,0]],kw:[[0,0],[.3,-.3],[.6,.3],[.92,-.25],[1.3,0],[3.4,0]],
     R:[[0,'ruhe'],[.28,'hol','hart'],[.55,'stabseit'],[.90,'ring'],[1.22,'stabseit'],[1.30,'tief'],[1.46,'stabhoch','hart'],[2.7,'stabhoch'],[3.15,'ruhe'],[3.4,'ruhe']],L:[[0,'ruhe'],[.4,'huefte'],[1.25,'huefte'],[1.48,'weit','hart'],[2.6,'weit'],[3.1,'ruhe'],[3.4,'ruhe']],gr:[[0,.95],[3.4,.95]],gl:[[0,.6],[1.3,.8],[1.5,.05],[2.7,.05],[3.4,.6]],c:[[0,0],[1.4,0],[1.6,.6],[2.6,.4],[3.4,0]],
     m:[[0,'grinsen'],[.35,'cool'],[1.15,'cool'],[1.28,'luft'],[1.46,'jubel','hart'],[2.7,'jubel'],[3.4,'grinsen']]},
@@ -106,7 +109,7 @@ JUBEL.cel_funken={T:3.4,bild:1.52,kam:[[0,0,1,0,0],[.45,-.10,1.06,0,0],[1.1,.14,
         else{const al=t-1.46-z1*.45,b=(i-120)*2.4,q=1.2+2.4*z2,e=1-Math.exp(-al*2.4);const P=V(Sp.x+Math.sin(b)*q*e*.75,Sp.y+(.4+1.3*z3)*e-1.05*Math.max(0,al)**2,Sp.z+Math.cos(b)*q*e*.45);setz(k,i,P,al>0&&P.y>.05?(1-sst(.9,1.6,al))*(.06+.10*z3):0,z2*3+t*3)}}k.instanceMatrix.needsUpdate=true}}};
 
 /* Besenflug: aufspringen, eine Runde außen herum, scharf bremsen und winken */
-JUBEL.cel_besen={T:3.4,bild:1.86,kam:[[0,.05,1,0,0],[.5,.05,1.0,.10,0],[1.0,0,.90,.25,-.03],[1.65,.05,1.0,.22,.04],[1.95,.12,1.12,.24,0,'hart'],[2.8,.10,1.08,.2,0],[3.4,0,1,0,0]],
+JUBEL.cel_besen={T:3.4,bild:1.86,licht:[[0,1,1,1],[.6,.8,1.5,.7],[1.6,.8,1.5,.7],[1.9,2.2,1.3,3,'hart'],[2.6,1.2,1,1.4],[3.4,1,1,1]],ton:[[.28,'zwind'],[.95,'zwind'],[1.62,'zwind'],[1.88,'zfunken'],[3.0,'zwind']],kam:[[0,.05,1,0,0],[.5,.05,1.0,.10,0],[1.0,0,.90,.25,-.03],[1.65,.05,1.0,.22,.04],[1.95,.12,1.12,.24,0,'hart'],[2.8,.10,1.08,.2,0],[3.4,0,1,0,0]],
   D:{L:[[0,'tief'],[.3,'zug'],[3.4,'zug']],R:[[0,'tief'],[.3,'zug'],[1.70,'zug'],[1.90,'vau','hart'],[2.9,'vau'],[3.1,'zug'],[3.4,'zug']],gr:[[0,.95],[1.75,.95],[1.88,.08],[2.9,.08],[3.1,.95],[3.4,.95]],gl:[[0,.95],[3.4,.95]],
     sp:[[0,.15],[.36,.30],[.7,.42],[1.6,.42],[1.82,-.10,'hart'],[2.9,-.04],[3.4,.38]],kp:[[0,0],[.5,-.24],[1.6,-.28],[1.84,.02,'hart'],[3.4,-.2]],kw:[[0,0],[1.6,0],[1.86,-.55],[2.9,-.55],[3.2,0],[3.4,0]],kr:[[0,0],[1.8,0],[2.0,.10],[2.8,.10],[3.4,0]],
     m:[[0,'staunen'],[.36,'luft'],[.52,'jubel'],[1.5,'jubel'],[1.68,'staunen'],[1.88,'jubel','hart'],[3.0,'jubel'],[3.4,'cool']]},
@@ -118,16 +121,25 @@ JUBEL.cel_besen={T:3.4,bild:1.86,kam:[[0,.05,1,0,0],[.5,.05,1.0,.10,0],[1.0,0,.9
       // Funkenschweif am Reisig
       for(let i=0;i<k.N;i++){const u=i/k.N,z1=zufall(i,1),z2=zufall(i,2),al=(t*1.4+z1)%1,P=V((z2-.5)*.6*(.4+al),-.30+(z1-.5)*.5-.4*al*al,-1.9-al*(.7+2.6*fahrt)).applyEuler(r.hips.rotation).add(r.hips.position);setz(k,i,P,i<130?Math.max(.18,fahrt)*(1-al)*(.05+.09*z2):0,z1*5+t*3)}k.instanceMatrix.needsUpdate=true}}};
 
+/* Wer keinen Umhang trägt, bekommt für „Verschwunden“ ein Tuch: Es steigt mit den Händen vom Boden hoch, dreht sich und fällt leer zusammen */
+function vorhang(r,t){const hoch=sst(.20,.62,t),ab=sst(1.10,1.34,t),k=hoch*(1-ab);for(const s of['L','R']){const q=arme.vorhang,w=sst(.10,.34,t)*(1-sst(.46,.60,t));for(const c of['e','h'])r.arm[s][c]=r.arm[s][c].map((v,i)=>mix(v,q[c][i]-(c==='h'&&i===1?1.5*(1-hoch):0),w))}
+  if(t<.16||t>1.70)return;const g=ding(r,'vorhang'),p=g.geometry.attributes.position,H=r.hoch??=kopfHoch(r),v0=g.user;g.rotation.y=-r.root.rotation.y+t*9;
+  for(let i=0;i<p.count;i++){const[a,v]=v0[i],fa=1+.055*Math.cos(a*11+v*2)*(1.1-.5*v)+.05*Math.sin(t*14+a*3)*v*k,rad=mix(1.42,1.18,v)*(1+.55*ab*(1-v)+.35*ab)*(r.W*.55+.55);p.setXYZ(i,Math.sin(a)*rad*fa,.03+v*k*H+.05*Math.sin(a*5+t*8)*v*k+.10*(1-k)*Math.abs(Math.sin(a*4)),Math.cos(a)*rad*fa)}p.needsUpdate=true;g.geometry.computeVertexNormals();
+  g.scale.setScalar(1);g.material.opacity=1-sst(1.45,1.68,t);g.material.transparent=t>1.44}
+const kopfHoch=r=>{frisch(r);const b=new T.Box3();r.head.traverseVisible(o=>{if(o.isMesh&&!o.isInstancedMesh){o.geometry.boundingBox=null;b.expandByObject(o)}});return Math.min(6.4,b.max.y-r.root.position.y+.25)};
 /* Verschwunden: in den Umhang wickeln, drehen, Puff. Einen Moment ist die Bühne leer, dann mit Knall zurück */
-JUBEL.cel_puff={T:3.4,bild:2.16,kam:[[0,0,1,0,0],[.5,0,1.10,0,0],[1.02,0,1.18,0,0],[1.14,0,1.0,0,0,'hart'],[1.80,.10,1.06,-.06,0],[2.0,0,.92,.16,.03,'hart'],[2.7,0,1.0,.10,0],[3.4,0,1,0,0]],
+JUBEL.cel_puff={T:3.4,bild:2.16,licht:[[0,1,1,1],[.5,.7,.7,.5],[1.04,2.4,1.6,3,'hart'],[1.3,.25,.45,0],[1.92,.20,.40,0],[2.0,3.0,2.2,5,'hart'],[2.5,1.4,1.3,1.6],[3.4,1,1,1]],ton:[[.30,'zwind'],[.62,'zwind'],[1.05,'zpuff'],[1.96,'zpuff'],[2.02,'zfunken']],kam:[[0,0,1,0,0],[.5,0,1.10,0,0],[1.02,0,1.18,0,0],[1.14,0,1.0,0,0,'hart'],[1.80,.10,1.06,-.06,0],[2.0,0,.92,.16,.03,'hart'],[2.7,0,1.0,.10,0],[3.4,0,1,0,0]],
   D:{breit:1.15,y:[[0,0],[.30,-.06],[.95,-.12],[1.10,-.34],[1.92,-.30],[2.0,.06,'hart'],[2.5,0],[3.4,0]],sp:[[0,0],[.4,.06],[1.0,.08],[1.94,.10],[2.02,-.16,'hart'],[2.7,-.10],[3.4,0]],kp:[[0,0],[.35,.06],[1.0,.20],[2.02,-.18,'hart'],[2.7,-.14],[3.4,0]],kw:[[0,0],[.25,.25],[.5,-.25],[.75,0],[3.4,0]],
     L:[[0,'ruhe'],[.18,'weit'],[.48,'huelleA'],[1.9,'huelleA'],[2.04,'vau','hart'],[2.8,'vau'],[3.2,'ruhe'],[3.4,'ruhe']],R:[[0,'ruhe'],[.18,'weit'],[.48,'huelleB'],[1.9,'huelleB'],[2.04,'vau','hart'],[2.8,'vau'],[3.2,'ruhe'],[3.4,'ruhe']],gl:[[0,.6],[.4,.9],[1.95,.9],[2.05,.05],[3.4,.4]],gr:[[0,.6],[.4,.9],[1.95,.9],[2.05,.05],[3.4,.4]],c:[[0,0],[1.9,0],[2.1,.6],[2.8,.4],[3.4,0]],
     m:[[0,'grinsen'],[.35,'cool'],[.95,'cool'],[1.05,'luft'],[1.9,'luft'],[2.02,'jubel','hart'],[2.9,'jubel'],[3.4,'grinsen']]},
-  f(r,t){lauf(r,t,this.D);const h=sprung(t,2.0,2.42,.62);if(h)luft(r,h,.55*Math.sqrt(h/.62));if(r.tuch){r.tuch.huelle=sst(.22,.50,t)*(1-sst(1.94,2.04,t))}r.root.rotation.y=PI*6*zahl(t,[[0,0],[.50,0],[1.14,1,'zieh'],[3.4,1]]);r.weg=t>1.12&&t<1.98;
+  f(r,t){lauf(r,t,this.D);const h=sprung(t,2.0,2.42,.62);if(h)luft(r,h,.55*Math.sqrt(h/.62));const zuTeil=sst(.22,.50,t)*(1-sst(1.94,2.04,t));if(r.tuch)r.tuch.huelle=zuTeil;else vorhang(r,t);r.root.rotation.y=PI*6*zahl(t,[[0,0],[.50,0],[1.14,1,'zieh'],[3.4,1]]);r.weg=t>(r.tuch?1.12:.60)&&t<1.98;
     const q=ding(r,'rauch'),k=ding(r,'funken');for(let i=0;i<q.N;i++){const z1=zufall(i,1),z2=zufall(i,2),z3=zufall(i,3),zwei=i%2,al=t-(zwei?1.93:1.02)-z3*.05,a=i*2.4,e=1-Math.exp(-Math.max(0,al)*5),w=(zwei?1.1:.55)+(zwei?1.25:.75)*z1,P=V(Math.sin(a)*w*e,(zwei?.25:.35)+(zwei?1.0*z2:2.9*z2)*(.5+.5*e)+al*.45,Math.cos(a)*w*e*.75-(zwei?.45:0));setz(q,i,P,al>0?sst(0,.07,al)*(1-sst(.18,.82+.2*z2,al))*(.30+.36*z3):0)}q.instanceMatrix.needsUpdate=true;
     for(let i=0;i<k.N;i++){const z1=zufall(i,1),z2=zufall(i,2),z3=zufall(i,3);if(i<30){// Was von ihr übrig ist: ein paar Funken an der leeren Stelle
           const al=t-1.12-z1*.35;setz(k,i,V((z2-.5)*1.5,2.6*z3+.5-al*.8,(z1-.5)*.8+.4),al>0&&t<2.0?(1-sst(.4,.95,al))*.12:0,t*3+i);continue}
       const al=t-1.98,a=i*2.4,e=1-Math.exp(-Math.max(0,al)*3),w=1.4+2.2*z1,P=V(Math.sin(a)*w*e,1.6+Math.cos(a*.77)*w*.85*e+.4*e-1.3*al*al,(z2-.6)*1.6*e);setz(k,i,P,al>0&&P.y>.05?(1-sst(.5,1.1+.3*z3,al))*(.07+.11*z3):0,z2*4+t*2)}k.instanceMatrix.needsUpdate=true}};
+
+/* Vorhandene Jubel, die mit Umhang mehr brauchen: Beim Pfeilritt weht er über den Flights */
+{const f=JUBEL.cel_ritt?.f;if(f)JUBEL.cel_ritt.f=function(r,t){f.call(this,r,t);if(r.tuch)r.tuch.wehen=.70+.75*Math.max(0,-r.hips.rotation.x-r.spine.rotation.x)}}
 
 const PO=window.A3D?.POSE;if(PO)for(const k of['cel_funken','cel_besen','cel_puff'])PO[k]=(r,t)=>r.rund?A3D_H.spiel(r,k,t):PO.cel_crowd(r,t);
 A3D_H.zauber={TIER};

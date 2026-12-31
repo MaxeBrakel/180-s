@@ -18,6 +18,7 @@ const COLLS={
   gala:{n:'Winter-Gala',d:'Zur WM-Zeit: festliche Hemden mit Schnee und Lametta. Nur vom 1. Dezember bis 10. Januar.',c1:'#8c0f24',c2:'#0b4a2b',win:['12-01','01-10']},
   // Aschermittwoch wandert (2027 am 10.02.): Ende jedes Jahr hier, in index.html und in supabase/karneval.sql anpassen
   karneval:{n:'Kneipen-Karneval',d:'Konfetti, Kamelle und Kostüme für die fünfte Jahreszeit. Nur vom 11. Januar bis 10. Februar.',c1:'#b3122e',c2:'#1b3f9c',win:['01-11','02-10']},
+  zauber:{n:'Zauberschule',d:'Umhänge, Hut, Stab und ein Käuzchen, dazu drei Jubel mit Funken. Das ganze Jahr zu haben.',c1:'#4b2f86',c2:'#c98a3c',immer:1},
   masters:{n:'Masters',d:'Schwarz und Gold für die ganz großen Bühnen.',c1:'#151209',c2:'#6b5212'},
   premier:{n:'Premier-Nacht',d:'Neon und Blitze für die langen Donnerstagabende.',c1:'#2a0f55',c2:'#0b5d73'},
   matchplay:{n:'Sommer-Matchplay',d:'Seeluft, Pier und Sonnenuntergang.',c1:'#c2541a',c2:'#087d79'},
@@ -113,7 +114,8 @@ const ITEMS=[
   {id:'cel_crown',t:'cel',n:'Krönung',c:'masters',p:16000,r:3,lv:10},
   {id:'cel_tanz',t:'cel',n:'Siegertanz',c:'basis',p:0,r:0},{id:'cel_prost',t:'cel',n:'Prost',c:'basis',p:0,r:0},{id:'cel_trikot',t:'cel',n:'Rückennummer',c:'basis',p:0,r:1},
   {id:'cel_mikro',t:'cel',n:'Letzter Ton',c:'premier',p:0,r:1},{id:'cel_ritt',t:'cel',n:'Pfeilritt',c:'basis',p:0,r:2},{id:'cel_pokal',t:'cel',n:'Pokalkuss',c:'masters',p:0,r:2},
-  {id:'cel_konfetti',t:'cel',n:'Konfettikanone',c:'karneval',p:3500,r:2}];
+  {id:'cel_konfetti',t:'cel',n:'Konfettikanone',c:'karneval',p:3500,r:2},
+  {id:'cel_funken',t:'cel',n:'Funkenwirbel',c:'zauber',p:4000,r:1},{id:'cel_besen',t:'cel',n:'Besenflug',c:'zauber',p:8000,r:2},{id:'cel_puff',t:'cel',n:'Verschwunden',c:'zauber',p:11000,r:2}];
 const item=id=>ITEMS.find(i=>i.id===id);
 
 /* Erfolge (metric = Feld aus player_stats, op = ge/le) */

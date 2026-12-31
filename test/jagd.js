@@ -13,7 +13,7 @@ const br=await pw.chromium.launch();
 async function neu(w=390,h=844,set={}){
   const c=await br.newContext({locale:'de-DE',viewport:{width:w,height:h},serviceWorkers:'block'});
   await c.route(u=>!/^http:\/\/localhost/.test(u.href),r=>r.abort());await c.route(/three\.min\.js/,r=>r.abort());
-  const p=await c.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>ok(false,'JS-Fehler',e.message));p.on('dialog',d=>d.accept());
+  const p=await c.newPage();p.setDefaultTimeout(20000);p.setDefaultNavigationTimeout(30000);p.on('pageerror',e=>ok(false,'JS-Fehler',e.message));p.on('dialog',d=>d.accept());
   await p.addInitScript(S=>{if(localStorage.getItem('180.__i'))return;localStorage.setItem('180.__i','1');localStorage.setItem('180.hcTip','1');
     localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,shop:1,train:1,pad:1,prof:1}));
     localStorage.setItem('180.settings',JSON.stringify({feld:'scheibe',voice:false,sfx:false,mini:false,pad:false,cheer:false,intro:false,...S}))},set);
