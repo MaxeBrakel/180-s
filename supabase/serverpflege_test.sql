@@ -31,7 +31,7 @@ select tag_b vor from public.sammel_teil where token=:'tk' \gset
 select pg_temp.ok(pg_temp.ein(:'tk','gut1',pg_temp.auf(to_jsonb(pg_temp.bild(100000)),to_jsonb(pg_temp.bild(100000))))='ok','berichtigt ersetzt') from generate_series(1,5);
 select pg_temp.ok(tag_b between :vor+1000000 and :vor+1002000,'fünfmal ersetzt zählt fünfmal: '||tag_b) from public.sammel_teil where token=:'tk';
 select pg_temp.ok((select count(*)=4 and sum(groesse)<210000 from public.sammel),'in der Box liegt es einmal');
-update public.sammel_teil set tag_b=149990000 where token=:'tk';
+update public.sammel_teil set tag_b=399990000 where token=:'tk';
 select pg_temp.ok(pg_temp.ein(:'tk','gut1',pg_temp.auf(to_jsonb(pg_temp.bild(100000)),'null'))='morgen','Tagesmenge voll: auch Ersetzen wartet');
 select 1 from public.sammel_weg(:'tk');
 select pg_temp.ok(pg_temp.ein(:'tk','neu1',pg_temp.auf(to_jsonb(pg_temp.bild(100000)),'null'))='morgen','Löschen setzt die Tagesmenge nicht zurück');

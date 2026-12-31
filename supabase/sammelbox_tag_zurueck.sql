@@ -1,5 +1,5 @@
--- Rückweg zu migrations/20261231090000_sammelbox_tag.sql. Die Bilder bleiben, wie sie sind.
--- REIHENFOLGE: Muss vor sammelbox_platz_zurueck.sql laufen. Mit den anderen beiden Rückwegen hat es nichts zu tun.
+-- Rückweg zu migrations/20261231230000_sammelbox_tag.sql. Die Bilder bleiben, wie sie sind.
+-- REIHENFOLGE: Muss vor sammelbox_mehr_platz_zurueck.sql und sammelbox_platz_zurueck.sql laufen. Mit den anderen beiden Rückwegen hat es nichts zu tun.
 begin;
 create or replace function public.sammel_ein(p_token uuid,p_key text,p_d jsonb) returns text language plpgsql security definer set search_path to '' as $$
 declare g int:=octet_length(p_d::text); alt int; m int; s bigint; h bigint;
@@ -14,10 +14,10 @@ begin
   perform pg_advisory_xact_lock(180180);
   select groesse,mal into alt,m from public.sammel where token=p_token and key=p_key;
   if m>=12 then return 'falsch'; end if; g:=g-coalesce(alt,0);
-  select coalesce(sum(groesse),0) into s from public.sammel; if s+g>380000000 then return 'voll'; end if;
+  select coalesce(sum(groesse),0) into s from public.sammel; if s+g>2000000000 then return 'voll'; end if;
   select coalesce(sum(groesse),0),coalesce(sum(groesse) filter(where t>now()-interval '1 day'),0) into s,h from public.sammel where token=p_token;
-  if s+g>380000000 then return 'voll'; end if;
-  if h+g>150000000 then return 'morgen'; end if;
+  if s+g>1000000000 then return 'voll'; end if;
+  if h+g>400000000 then return 'morgen'; end if;
   insert into public.sammel(token,key,groesse,d) values(p_token,p_key,g+coalesce(alt,0),p_d) on conflict(token,key) do update set d=excluded.d,groesse=excluded.groesse,t=now(),mal=public.sammel.mal+1;
   return 'ok';
 end $$;

@@ -1,4 +1,4 @@
--- Sammelbox: Die Tagesmenge zählt jede Übertragung ganz, und Bilder müssen JPEG sein. Die übrigen Grenzen bleiben.
+-- Sammelbox: Die Tagesmenge zählt jede Übertragung ganz, und Bilder müssen JPEG sein. Die Grenzen selbst bleiben: 2 GB insgesamt, 1 GB je Spieler, 400 MB am Tag.
 -- PRÜFEN  supabase/nachbau.sh serverpflege_test.sql      ZURÜCK  sammelbox_tag_zurueck.sql
 alter table public.sammel_teil add column if not exists tag_b bigint not null default 0, add column if not exists tag_ab timestamptz;
 
@@ -20,12 +20,12 @@ begin
   perform pg_advisory_xact_lock(180180);
   select groesse,mal into alt,m from public.sammel where token=p_token and key=p_key;
   if m>=12 then return 'falsch'; end if; g:=g-coalesce(alt,0);
-  select coalesce(sum(groesse),0) into s from public.sammel; if s+g>380000000 then return 'voll'; end if;
+  select coalesce(sum(groesse),0) into s from public.sammel; if s+g>2000000000 then return 'voll'; end if;
   select coalesce(sum(groesse),0) into s from public.sammel where token=p_token;
   -- Der Tag beginnt mit der ersten Aufnahme und dauert 24 Stunden. Jede Übertragung zählt ganz, auch eine berichtigte
   select case when tag_ab>now()-interval '1 day' then tag_b else 0 end into h from public.sammel_teil where token=p_token;
-  if s+g>380000000 then return 'voll'; end if;
-  if h+voll>150000000 then return 'morgen'; end if;
+  if s+g>1000000000 then return 'voll'; end if;
+  if h+voll>400000000 then return 'morgen'; end if;
   insert into public.sammel(token,key,groesse,d) values(p_token,p_key,g+coalesce(alt,0),p_d) on conflict(token,key) do update set d=excluded.d,groesse=excluded.groesse,t=now(),mal=public.sammel.mal+1;
   update public.sammel_teil set tag_b=case when tag_ab>now()-interval '1 day' then tag_b else 0 end+voll,tag_ab=case when tag_ab>now()-interval '1 day' then tag_ab else now() end where token=p_token;
   return 'ok';

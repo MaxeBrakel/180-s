@@ -1,4 +1,4 @@
--- Rückweg zu migrations/20261231090100_pin_antwort.sql
+-- Rückweg zu migrations/20261231230100_pin_antwort.sql
 begin;
 create or replace function public.checkin_pin(p_station uuid, p_username text, p_pin text) returns jsonb
 language plpgsql security definer set search_path to '' as $$

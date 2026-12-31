@@ -1,5 +1,5 @@
 -- Rückweg zu migrations/20261230235051_sammelbox_platz.sql. Die Bilder bleiben. Wer schon mehr als 300 MB hat, kann dann nichts Neues schicken.
--- REIHENFOLGE: Ist sammelbox_tag schon eingespielt, muss sammelbox_tag_zurueck.sql zuerst laufen, erst dann diese Datei.
+-- REIHENFOLGE: erst sammelbox_tag_zurueck.sql, falls eingespielt, dann sammelbox_mehr_platz_zurueck.sql, dann diese Datei.
 create or replace function public.sammel_ein(p_token uuid,p_key text,p_d jsonb) returns text language plpgsql security definer set search_path to '' as $$
 declare g int:=octet_length(p_d::text); alt int; m int; s bigint; h bigint;
 begin
