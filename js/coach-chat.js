@@ -71,13 +71,13 @@ function vomKonto(z,w){const m=z.matches,o=m.opts||{},x=m.mode==='x01',s=z.summa
   const klar=L[0][1][0]===1,q=zugr(L[0][1][1]),dbl={};let rest=start,txt='';q.forEach((c,i)=>{const v=V[i],sum=c[0]==='!'?0:v.reduce((a,d)=>a+d.n*d.m,0);
     if(klar&&out===2){let r=rest;v.forEach((d,j)=>{const t=d.src==='key'||d.src==='auto'?0:r===50?(j===2||d.n===25?25:0):r<=40&&r%2===0&&r>0?r/2:0;if(t){const e=dbl[t]=dbl[t]||[0,0];e[0]++;if(d.m===2&&d.n===t)e[1]++}r-=d.n*d.m})}
     const ez=ze(v,c[0]==='*');txt+=ez+(c[0]==='.'?'':c[0])+(ez.includes('_')||c[0]!=='!'&&v.some(d=>d.src==='auto'&&d.m)?'='+sum:'');rest=c[0]==='*'||klar&&c[1]?start:rest-sum;if(i<q.length-1)txt+=klar&&(c[0]==='*'||c[1])?';':','});
-  return{...g,s:start,f:[+s.f9p||0,+s.f9d||0],b:+s.best||0,...(m.multi&&typeof z.won==='boolean'?{w:z.won?1:0}:{}),...(Object.keys(dbl).length?{d:dbl}:{}),...(klar?{}:{o:1}),y:Math.max(0,(s.legs||0)-(s.legsw||0)),v:txt}}
+  return{...g,s:start,f:[+s.f9p||0,+s.f9d||0],b:+s.best||0,...(s.multi===true&&typeof z.won==='boolean'?{w:z.won?1:0}:{}),...(Object.keys(dbl).length?{d:dbl}:{}),...(klar?{}:{o:1}),y:Math.max(0,(s.legs||0)-(s.legsw||0)),v:txt}}
 let Lade={u:null,st:'',n:0,von:0},ladeNr=0;
 const offenChat=()=>!!document.querySelector('.cf')&&!liest();
 async function hole(p,nachher){const u=p.cloud,sb=window.__sb,nr_=++ladeNr;if(!u){Lade={u:null,st:'',n:0,von:0};return}const gilt=()=>nr_===ladeNr&&window.CL?.user?.id===u&&offenChat()&&P.some(q=>q.id===p.id&&q.cloud===u);
   if(!sb||window.CL?.user?.id!==u){Lade={u,st:'ab',n:0,von:0};return}Lade={u,st:'laedt',n:0,von:0};nachher?.();
   try{const ab=von(p).bis,seit=ab?new Date(ab-6e4).toISOString():'1970-01-01T00:00:00.000Z',z=[];
-    for(let k=0;;k+=500){const a=await sb.from('match_players').select('match,idx,summary,won,matches!inner(client_id,mode,opts,multi,started_at,ended_at)').eq('player',u).gte('matches.ended_at',seit).order('match').range(k,k+499);if(a.error)throw a.error;if(!gilt())return;z.push(...a.data);if(a.data.length<500)break}
+    for(let k=0;;k+=500){const a=await sb.from('match_players').select('match,idx,summary,won,matches!inner(client_id,mode,opts,started_at,ended_at)').eq('player',u).gte('matches.ended_at',seit).order('match').range(k,k+499);if(a.error)throw a.error;if(!gilt())return;z.push(...a.data);if(a.data.length<500)break}
     const bekannt=()=>{const e=von(p);return{id:new Set(e.g.map(g=>g.id).filter(Boolean)),t:new Set([...e.g.map(g=>g.t),...e.x]),alt:e.alt.sp?e.alt.bis:-1}},b0=bekannt(),neuQ=(q,b)=>!b.id.has(String(q.matches.client_id||'').slice(0,80))&&!b.t.has(Date.parse(q.matches.started_at))&&Date.parse(q.matches.started_at)>b.alt;
     const neu=z.filter(q=>q.matches&&neuQ(q,b0)).sort((a,b)=>Date.parse(a.matches.ended_at)-Date.parse(b.matches.ended_at));Lade.von=neu.length;nachher?.();
     for(let i=0;i<neu.length;i+=STUECK){const teil=neu.slice(i,i+STUECK),w=[];
