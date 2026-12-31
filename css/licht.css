@@ -14,9 +14,11 @@
 .li-bild{display:block;width:100%;max-width:400px;margin:0 auto 12px;border-radius:16px;background:var(--b-night)}
 .li-bild text{fill:#fff;font:600 13px var(--f-body);text-anchor:middle}.li-bild .l{text-anchor:start}
 .li-bild .wand{stroke:#fff;stroke-width:4;stroke-linecap:round;opacity:.45}.li-bild .scheibe{fill:var(--b-red);stroke:#fff;stroke-width:1.5}
-.li-bild .kegel{fill:var(--k-gelb);opacity:.32}.li-bild .lampe{fill:var(--k-gelb)}.li-bild .handy{fill:#fff}.li-bild .kopf{fill:#fff}
+.li-bild .kegel{fill:var(--k-gelb);opacity:.32}.li-bild .kegel.zwei{opacity:.13}.li-bild .lampe.zwei{fill:none;stroke:var(--k-gelb);stroke-width:2.5;stroke-dasharray:5 4}.li-bild .lampe{fill:var(--k-gelb)}.li-bild .handy{fill:#fff}.li-bild .kopf{fill:#fff}
 .li-bild .blick{stroke:#fff;stroke-width:2;opacity:.6}.li-bild .bahn{stroke:#fff;stroke-width:2.5;stroke-dasharray:3 7;stroke-linecap:round;opacity:.75;fill:none}
 .steps.li-schritte{margin:0 0 18px}
 @media (prefers-reduced-motion:reduce){#camLicht{animation:none!important}.li-b>i{transition:none}}
 /* Kleine Handys und quer: Übernehmen muss auf dem Schirm bleiben, der Rest steht hinter „So geht’s“ */
 @media (orientation:portrait) and (max-height:600px),(max-height:500px){#camLicht b span{display:none}#camLicht:not([hidden]){padding-block:4px}.li-bild{max-width:250px}}
+/* Kamera-Check: Der Knopf bleibt stehen, der Text darüber wird laufend neu geschrieben */
+#camCheck .cc-lampe{width:100%;min-height:44px;margin-top:10px}

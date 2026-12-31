@@ -34,8 +34,8 @@ function rate(m){
   const r=[];
   // Sitzt das Netz, zählt die genaue Messung (js/licht.js): Die Kamera hellt auf, das ganze Bild sieht dann hell genug aus
   const st=window.Licht?.stufe();
-  r.push(['Licht',st===2||m.light<45?0:st||m.light<70?1:m.light>215?0:m.light>195?1:2,st===1?'Etwas dunkel. Dunkle Pfeile sieht die Kamera schlechter, eine Lampe auf die Scheibe hilft.':st===2||m.light<70?'Zu dunkel. Mach mehr Licht an, am besten eine Lampe schräg von vorn.':m.light>195?'Zu hell. Direktes Licht und Blitz-Reflexe vermeiden.':'Hell genug.']);
-  r.push(['Schatten',m.even<.45?0:m.even<.62?1:2,m.even<.62?'Eine Seite ist deutlich dunkler. Licht von vorn statt von der Seite.':'Gleichmäßig ausgeleuchtet.']);
+  r.push(['Licht',st===2||m.light<45?0:st||m.light<70?1:m.light>215?0:m.light>195?1:2,st===1?'Etwas dunkel. Dunkle Pfeile sieht die Kamera schlechter, eine Lampe auf die Scheibe hilft.':st===2||m.light<70?'Zu dunkel. Mach mehr Licht an, am besten eine Lampe nah am Handy.':m.light>195?'Zu hell. Direktes Licht und Blitz-Reflexe vermeiden.':'Hell genug.']);
+  r.push(['Schatten',m.even<.45?0:m.even<.62?1:2,m.even<.62?'Eine Seite ist deutlich dunkler. Stell die Lampe nah ans Handy oder nimm zwei Lampen, eine von jeder Seite.':'Gleichmäßig ausgeleuchtet.']);
   r.push(['Schärfe',m.sharp<3.5?0:m.sharp<6?1:2,m.sharp<6?'Bild unscharf. Linse putzen und zum Fokussieren auf die Scheibe tippen.':'Drähte gut erkennbar.']);
   r.push(['Größe',m.size<.35?0:m.size<.55?1:m.size>.98?1:2,m.size<.55?'Scheibe zu klein im Bild. Näher ran oder zoomen.':m.size>.98?'Etwas weiter weg, die ganze Scheibe muss ins Bild.':'Scheibe füllt das Bild gut.']);
   r.push(['Winkel',m.angle<.6?0:m.angle<.75?1:2,m.angle<.75?'Zu schräg. Handy weiter nach vorn, höchstens ca. 45° seitlich.':'Winkel passt.']);
@@ -51,7 +51,10 @@ function render(){
   const col=['#ff3d5e','#ffb020','#2fe08b'],bad=r.filter(x=>x[1]<2);
   const score=r.reduce((a,x)=>a+x[1],0)/(r.length*2);
   box.hidden=false;
-  box.innerHTML=`<div class="row" style="align-items:center;gap:10px;margin-bottom:10px"><h3 class="grow">Kamera-Check</h3><b class="mono" style="color:${col[score>.85?2:score>.6?1:0]}">${Math.round(score*100)}%</b></div>
+  // Der Knopf darf beim Messen nicht neu entstehen, sonst geht ein Tipp darauf verloren
+  if(!box.querySelector('.cc-t'))box.innerHTML='<div class="cc-t"></div><button class="cc-lampe" data-act="lichtHilfe" hidden>So steht die Lampe gut</button>';
+  box.querySelector('.cc-lampe').hidden=!bad.some(x=>x[0]==='Schatten');
+  box.querySelector('.cc-t').innerHTML=`<div class="row" style="align-items:center;gap:10px;margin-bottom:10px"><h3 class="grow">Kamera-Check</h3><b class="mono" style="color:${col[score>.85?2:score>.6?1:0]}">${Math.round(score*100)}%</b></div>
    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:${bad.length?10:0}px">${r.map(([t,v])=>`<div style="display:flex;align-items:center;gap:6px;font-size:13px"><span style="width:9px;height:9px;border-radius:50%;background:${col[v]};flex:none"></span>${t}</div>`).join('')}</div>
    ${bad.length?`<ul class="soft" style="margin:0;padding-left:18px;font-size:13px;line-height:1.45">${bad.slice(0,3).map(x=>`<li>${x[2]}</li>`).join('')}</ul>`:`<p class="soft" style="margin:0;font-size:13px">Bild passt. Liegt das gelbe Netz auf den Drähten, „Leere Scheibe übernehmen“ tippen.</p>`}`;
 }
