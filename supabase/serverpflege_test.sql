@@ -24,6 +24,10 @@ select pg_temp.ok(pg_temp.ein(:'tk','gut1',pg_temp.auf(to_jsonb(pg_temp.bild(100
 select pg_temp.ok(pg_temp.ein(:'tk','gut2',pg_temp.auf(to_jsonb(pg_temp.bild(100)),'null'))='ok','Pfeil ohne Bild');
 select pg_temp.ok(pg_temp.ein(:'tk','gut3',pg_temp.auf(to_jsonb(pg_temp.bild(100)),'"data:,"'))='ok','Bild, für das der Speicher nicht reichte');
 select pg_temp.ok(pg_temp.ein(:'tk','gut4',jsonb_build_object('leer',pg_temp.bild(9),'d','[]'::jsonb))='ok','ohne Pfeile');
+-- Eine neuere App schickt am Pfeil Felder mit, die der Server nicht kennt, hier ja: 1 für „vom Spieler bestätigt“
+select pg_temp.ok(pg_temp.ein(:'tk','gut5',jsonb_set(pg_temp.auf(to_jsonb(pg_temp.bild(9)),to_jsonb(pg_temp.bild(9))),'{d,0,ja}','1'))='ok','unbekanntes Feld am Pfeil wird angenommen');
+select pg_temp.ok((select d->'d'->0->'ja'='1'::jsonb from public.sammel where key='gut5'),'und unverändert abgelegt');
+delete from public.sammel where key='gut5';
 select pg_temp.ok(pg_temp.ein(:'tk','aus1',x)='falsch','abgelehnt: '||left(coalesce(x::text,'null'),60)) from unnest(array['{"bild":"Text"}','{"leer":"Text","d":[]}','{"leer":"data:image/png;base64,iVBORw0KGgo","d":[]}','{"leer":"data:image/jpeg;base64,PHN2Zz4","d":[]}',
   '{"leer":"data:image/jpeg;base64,/9j/A","d":[{"b":"Text"}]}','{"leer":"data:image/jpeg;base64,/9j/A","d":[{"nah":{"a":1}}]}','{"leer":"data:image/jpeg;base64,/9j/A"}','[]']::jsonb[]) x;
 select pg_temp.ok((select count(*)=4 from public.sammel),'Abgelehntes liegt nicht in der Box');
