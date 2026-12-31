@@ -83,8 +83,11 @@ const PRUEFE=(AUS)=>{
   if(!m.hidden){const d=m.firstElementChild;if(d&&d.scrollWidth>d.clientWidth+1)r.push({art:'seitlich',e:'Fenster',t:d.querySelector('h2')?.textContent||'',wie:d.scrollWidth+' statt '+d.clientWidth+' px'})}
   // Tippflächen
   for(const w of wurzeln)for(const e of w.querySelectorAll('button,a[href],input,select,textarea,[role=button]')){if(e.type==='hidden'||!e.checkVisibility({opacityProperty:true,visibilityProperty:true}))continue;
-    const z=/checkbox|radio|color/.test(e.type)?e.closest('label')||e:e,b=z.getBoundingClientRect();if(!b.width)continue;const a=AUS.find(a=>a.tippB&&e.matches(a.sel)),mb=a?a.tippB:39.5;
-    if(b.height<39.5||b.width<mb)melde('Tippfläche',e,e.textContent||e.getAttribute('aria-label')||e.id,`${Math.round(b.width)}x${Math.round(b.height)}`);
+    const z=/checkbox|radio|color/.test(e.type)?e.closest('label')||e:e,b=z.getBoundingClientRect();if(!b.width)continue;const a=AUS.find(a=>a.tippB&&e.matches(a.sel)),mb=a?a.tippB:39.5,
+      // Ausnahme nur für die Zeilen, die das Blatt mit den Werten öffnen (js/blatt.js): Die Anzeige im Spiel geht vor, höher werden sie nicht. Ein Tipp auf den Nachbarn ändert nichts am Spiel, und im Blatt blättern große Pfeile zu jedem.
+      // Untergrenze 28 px. Nur mit sechs bis acht Spielern auf dem kleinsten Handy oder am Handy quer sind es 20 px, dort liegen die Zeilen lückenlos aneinander. Noch niedriger ist ein Fehler
+      zeile=e.matches('#play #scores .ps[data-act=spBlatt],#play #extra .crk .who[data-act=spBlatt]'),eng=document.querySelectorAll('#play #scores .ps').length>5&&(innerWidth<=360||innerWidth>innerHeight&&innerHeight<=500),mh=zeile?eng?19.5:27.5:39.5;
+    if(b.height<mh||b.width<mb)melde('Tippfläche',e,e.textContent||e.getAttribute('aria-label')||e.id,`${Math.round(b.width)}x${Math.round(b.height)}`);
     if(/INPUT/.test(e.tagName)&&e.placeholder&&!e.value){const s=getComputedStyle(e);cv.font=`${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;let tw=cv.measureText(e.placeholder).width;tw+=e.placeholder.length*(parseFloat(s.letterSpacing)||0);const pl=e.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);if(tw>pl+1)melde('abgeschnitten',e,e.placeholder,`Platzhalter ${Math.round(tw)} statt ${Math.round(pl)} px`)}}
   return r};
 const RAHMEN=`window.PRUEFE_={tk:new Map()};window.__pruefe=${PRUEFE.toString()}`;
@@ -135,7 +138,7 @@ const CAM=()=>{const c=document.createElement('canvas'),x=c.getContext('2d');
       await szene(p,'Spielen acht Spieler',N=>{SETUP.parts=[SETUP.parts[0],...N.map((name,i)=>({kind:'g',name,hc:i%2?150:0}))];SETUP.fmt='ko';go('play')},GAST);
       await szene(p,'Spielen Meldung',()=>{SETUP.parts.length=2;ACT.start()});await szene(p,'Spielen Cricket',()=>{SETUP.mode='cricket';SETUP.first='bull';go('play')});
       await szene(p,'Botauswahl',()=>botModal());await p.E(()=>closeModal());
-      await szene(p,'Training',()=>go('train'));for(const id of['atc','seg','dfocus'])await szene(p,'Übung '+id,id=>ACT.prac({dataset:{id}}),id);
+      await szene(p,'Training',()=>go('train'));await szene(p,'Coach-Chat',()=>ACT.cfAuf());await szene(p,'Coach-Chat Antwort',()=>{for(const t of['werfe ich eher links oder rechts neben die doppel 20','ich will doppel 8 üben','wie oft 40']){$('cfT').value=t;$('cfT').form.requestSubmit()}});await p.E(()=>closeModal());for(const id of['atc','seg','dfocus'])await szene(p,'Übung '+id,id=>ACT.prac({dataset:{id}}),id);
       await szene(p,'Quiz',()=>{closeModal();ACT.quiz()});await szene(p,'Coach voll',()=>{closeModal();ACT.coach()});await p.E(()=>closeModal());
       const kat=await p.E(()=>{go('shop');return[...document.querySelectorAll('[data-act=shopcat]')].map(b=>b.dataset.v)});for(const c of kat)await szene(p,'Shop '+c,c=>{shopCat=c;go('shop')},c,120);
       await szene(p,'Shop Teil',()=>itemModal(ITEMS.find(i=>i.r===3&&!me().own.includes(i.id)).id),null,200);await szene(p,'Shop Teil im Besitz',()=>itemModal('sh_black'),null,200);
