@@ -21,6 +21,8 @@ body.cl-dev :is(#me,#muenz){display:none}
 .cl-dev-start{max-width:620px;gap:var(--s3)}
 .cl-dev-start h1{border-bottom:var(--oche);padding-bottom:var(--s2);align-self:flex-start}
 .cl-dev-start .btn-acc svg{vertical-align:-4px;margin-right:6px}
+/* Quer auf dem kleinsten Handy: Der Startknopf muss ohne Wischen zu sehen sein */
+@media (max-height:340px){.cl-dev-start .cl-satz{display:none}}
 .cl-conn{color:var(--b-sisal-2);font-weight:600}
 
 /* Ruhiger Vollbild-Modus: dunkel, groß, wenig Bewegung */
