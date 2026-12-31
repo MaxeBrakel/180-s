@@ -23,7 +23,22 @@ const VERDIENT=[
   // Höhepunkte
   {id:'sh_v_finish',t:'shirt',n:'Umhang Hohes Finish',c:'ach',p:null,r:3,c1:'#12302a',c2:'#0f6b58',c3:'#ffd35a',c4:'#d8432f',c5:'#ffd35a',pat:'umhang',w:'doppel',saum:'zacken'},
   {id:'hd_v_fisch',t:'head',n:'Fischfang 170',c:'ach',p:null,r:3,k:'v_fisch',c1:'#2f9fd6'},
-  {id:'hd_v_strahlen',t:'head',n:'Strahlenkrone',c:'ach',p:null,r:3,k:'v_strahlen',c1:'#ffdf7a'}];
+  {id:'hd_v_strahlen',t:'head',n:'Strahlenkrone',c:'ach',p:null,r:3,k:'v_strahlen',c1:'#ffdf7a'},
+  // 140er-Reihe
+  {id:'ac_v_band',t:'acc',n:'Wurfband 140',c:'ach',p:null,r:1,k:'v_band',c1:'#5b2f18',c2:'#ffcb45'},
+  {id:'ac_v_handschuh',t:'acc',n:'Wurfhandschuh',c:'ach',p:null,r:2,k:'v_handschuh',c1:'#1f5fd0',c2:'#f1f5fa'},
+  {id:'fl_v_doppel',t:'flight',n:'Doppelflügel',c:'ach',p:null,r:2,k:'v_doppel',c1:'#f3b431',c2:'#b3122e'},
+  {id:'ac_v_schiene',t:'acc',n:'Goldener Wurfarm',c:'ach',p:null,r:3,k:'v_schiene',c1:'#ffcb45',c2:'#8c0f24'},
+  // Siege
+  {id:'ti_v_sieger',t:'title',n:'Siegertyp',c:'ach',p:null,r:1},
+  {id:'ac_v_schaerpe',t:'acc',n:'Siegerschärpe',c:'ach',p:null,r:2,k:'v_schaerpe',c1:'#c8202f',c2:'#ffcb45'},
+  {id:'ac_v_pokal',t:'acc',n:'Siegerpokal',c:'ach',p:null,r:3,k:'v_pokal',c1:'#ffcb45',c2:'#3a2416'},
+  {id:'sh_v_serie',t:'shirt',n:'Seriensieger',c:'ach',p:null,r:3,c1:'#14264f',c2:'#c8202f',c3:'#ffcb45',pat:'serie',hinten:1},
+  // Schnelle Legs und Average
+  {id:'sx_v_fluegel',t:'shoes',n:'Flügelschuhe',c:'ach',p:null,r:2,k:'v_fluegel',c1:'#2f7fe0',c2:'#ffcb45'},
+  {id:'hd_v_blitz',t:'head',n:'Blitzreif',c:'ach',p:null,r:3,k:'v_blitz',c1:'#ffd23c',c2:'#1f3f9c'},
+  {id:'ac_v_tacho',t:'acc',n:'Tacho-Gürtel',c:'ach',p:null,r:2,k:'v_tacho',c1:'#3a2416',c2:'#ffcb45'},
+  {id:'sh_v_hundert',t:'shirt',n:'Hunderter-Trikot',c:'ach',p:null,r:3,c1:'#15102e',c4:'#3a1470',c2:'#2fe08b',c3:'#7fe3ff',pat:'hundert',hinten:1}];
 const PROBEN=[
   {id:'hd_leucht',t:'head',n:'Leuchtturm',c:'hafen',r:2,k:'leucht',c1:'#d8392f',c2:'#fbf6ea'},
   {id:'sx_plusch',t:'shoes',n:'Plüschpantoffeln',c:'sofa',r:1,k:'plusch',c1:'#8a6bc9',c2:'#f5ead2'},
@@ -95,6 +110,63 @@ function leuchtturm(it,put){const g=new T.Group(),k=ball(48,36),du=mat('#2a3440'
   const li=new T.Group();li.position.y=1.22;for(const s of[-1,1]){const q=M(new T.ConeGeometry(.13,.62,24),leucht('#ffe99a'),[s*.48,0,0]);q.rotation.z=s*PI/2;li.add(q)}g.add(li);g.li=li;
   g.kappe=H=>{fill(k,d=>{const l=.44+.20*d.z,b=.05*Math.sin(d.x*11+d.y*5)*Math.cos(d.z*9);return H(d,mix(-.2,.15+b,sst(l+.01,l+.10,d.y)))});smooth(k,48,36);g.position.copy(H(V(0,1,0),.04));g.scale.set(.92,.76,.92)};return g}
 
+/* ---------- Bausteine je Art ----------
+   TEIL[Art][Form](Artikel,G) baut ein Stück an. G: rig, S (läuft bei jedem Bild mit), hips, W, TS, BL, fem, put, skull, steht.
+   Kopfteile geben eine Funktion zurück, die sie auf die Kopfform setzt. */
+const TEIL={head:{},acc:{},shoes:{},flight:{},pants:{},shirt:{}},MUSTER=A3D_H.MUSTER={},AERMEL={};
+// Gürtel um die Hüfte
+const gurt=(G,m,d=.070,y=.24,f=.55)=>{const g=tube(64,10),b=G.fem?.76:.70;bend(g,new T.CatmullRomCurve3(ring(30,0,a=>V(Math.sin(a)*b*G.W,y,Math.cos(a)*.59*G.W*(Math.cos(a)>0?1.10:1))),true),0,1,()=>d,f);G.hips.add(M(g,m));return a=>V(Math.sin(a)*b*G.W,y,Math.cos(a)*.59*G.W*(Math.cos(a)>0?1.10:1))};
+// In der freien Hand: Der Unterarm hebt sich etwas, das Teil bleibt aufrecht. Beim Jubel ist die Hand frei und das Teil weg
+const TRAG={e:[.14,-.54,.06],h:[.12,-.42,.58]},trag=(G,g,o={})=>{const{rig}=G,h=rig.handL,q=new T.Quaternion(),q2=new T.Quaternion(),alt=rig.sync,a={...TRAG,...o.arm};let da=false;h.add(g);g.position.set(...(o.p||[0,-.20,.06]));const dr=new T.Quaternion().setFromEuler(new T.Euler(...(o.r||[0,0,0])));
+  rig.sync=()=>{da=rig._t==null&&!rig.own;if(da)rig.arm.L=a;alt()};
+  G.S.push(()=>{g.visible=da;if(!da)return;rig.gripL(o.griff??.85);h.getWorldQuaternion(q).invert();rig.spine.getWorldQuaternion(q2);g.quaternion.copy(q.multiply(q2)).multiply(dr);g.updateMatrixWorld(true)})};
+const bildchen=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;t._eigen=true;return t};
+// Farbbild auf Ärmel oder Hosenbeine, oben ist Schulter oder Hüfte
+const bekleben=(G,teil,f)=>{for(const o of G.rig.root.children){if(!o.isMesh||G.rig.teilVon(o)!==teil||o.geometry.type==='TorusGeometry')continue;const l=o.position.x,t=bildchen(64,128,x=>f(x));t.wrapS=T.RepeatWrapping;o.material=mat('#dedad8',.85,{map:t})}};
+const schrift=(x,t,a,b,g,f,r)=>{x.font=`900 ${g}px "Anton 180","Anton",sans-serif`;x.textAlign='center';x.textBaseline='middle';if(r){x.lineWidth=g*.12;x.lineJoin='round';x.strokeStyle=r;x.strokeText(t,a,b)}x.fillStyle=f;x.fillText(t,a,b)};
+const pokalForm=(x,a,b,s,f)=>{x.save();x.translate(a,b);x.scale(s,s);x.fillStyle=f;x.strokeStyle=f;x.lineWidth=.14;x.beginPath();x.moveTo(-.62,-1);x.lineTo(.62,-1);x.bezierCurveTo(.6,-.1,.3,.16,.12,.26);x.lineTo(.12,.6);x.lineTo(.42,.72);x.lineTo(.42,.95);x.lineTo(-.42,.95);x.lineTo(-.42,.72);x.lineTo(-.12,.6);x.lineTo(-.12,.26);x.bezierCurveTo(-.3,.16,-.6,-.1,-.62,-1);x.fill();for(const q of[-1,1]){x.beginPath();x.ellipse(q*.66,-.52,.26,.34,0,0,7);x.stroke()}x.restore()};
+
+/* ---------- Verdiente Stücke: 140er, Siege, schnelle Legs, Average ---------- */
+// 10 mal 140: breite Ledermanschette am Wurfarm
+TEIL.acc.v_band=(i,G)=>{const g=new T.Group(),le=mat(i.c1,.7),go=metall(i.c2,.3),tx=bildchen(256,64,x=>{x.fillStyle=i.c1;x.fillRect(0,0,256,64);for(const u of[64,192])schrift(x,'140',u,34,46,i.c2)});g.add(M(new T.CylinderGeometry(.185,.170,.24,32,1,true),mat('#ffffff',.7,{map:tx,side:T.DoubleSide})),wulst(.187,.12,.024,go),wulst(.172,-.12,.024,go));g.position.y=.13;g.rotation.y=PI/2;G.rig.handR.add(g)};
+// 50 mal 140: Wurfhandschuh ohne Fingerkuppen, freie Hand
+const handschuh=(h,m,go,g=1)=>{const[pa,...F]=h.children;h.add(M(sph(1,28,20),m,[0,-.12,0],[.172,.205,.220]),M(new T.CylinderGeometry(.19,.155,.20,28),m,[0,.09,0]),wulst(.185,.18,.028,go));for(const f of F.slice(0,4))f.add(M(new T.CapsuleGeometry(.092,.05,6,14),m,[0,-.02,0]))};
+TEIL.acc.v_handschuh=(i,G)=>{const h=G.rig.handL,go=metall(i.c2,.3);handschuh(h,mat(i.c1,.75),go);const s=scheibe(0,0,.085,go,i.c1);s.position.set(.17,-.12,0);s.rotation.y=PI/2;h.add(s)};
+// 500 mal 140: goldene Armschiene am Wurfarm
+TEIL.acc.v_schiene=(i,G)=>{const h=G.rig.handR,go=metall(i.c1,.24),d=metall('#e08a1c',.3),ro=mat(i.c2,.5);handschuh(h,ro,go);for(const[y,r,l]of[[.10,.200,.15],[.22,.215,.15],[.34,.235,.17]]){const k=M(new T.CylinderGeometry(r+.035,r,l,28,1,true),metall(i.c1,.24));k.material.side=T.DoubleSide;k.position.y=y;h.add(k,wulst(r+.035,y+l/2,.020,d))}
+  const f=new T.Shape();f.moveTo(0,-.12);f.quadraticCurveTo(.16,.06,.20,.40);f.quadraticCurveTo(.04,.30,-.10,.02);const fg=new T.ExtrudeGeometry(f,{depth:.03,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:1});for(const y of[.04,.18]){const o=M(fg,d,[-.22,y,0]);o.rotation.y=PI;h.add(o)}h.add(stein([0,.13,.225],'#d3262f',.055,d,0))};
+// 200 mal 140: zwei Flügelpaare hintereinander
+TEIL.flight.v_doppel=(i,G)=>{const d=G.rig.dart;for(const q of d.children.filter(c=>c.type==='Group')){for(const o of[...q.children]){q.remove(o);o.geometry.dispose()}for(const[y,k,c]of[[-.16,.72,i.c2],[.13,1,i.c1]]){const s=new T.Shape();s.moveTo(0,-.20*k);s.lineTo(.24*k,.02);s.lineTo(.30*k,.24*k);s.lineTo(0,.14*k);s.lineTo(-.30*k,.24*k);s.lineTo(-.24*k,.02);q.add(M(new T.ExtrudeGeometry(s,{depth:.02,bevelEnabled:false}),mat(c,.45),[0,y,-.01]))}}};
+// 50 Siege: Schärpe an der Hüfte, Schleife an der Seite
+TEIL.acc.v_schaerpe=(i,G)=>{const m=mat(i.c1,.7,{side:T.DoubleSide}),go=metall(i.c2,.3),r=gurt(G,m,.135,.20,.42),P=r(.62),b=new T.Group();b.position.copy(P).multiplyScalar(1.10).setY(.20);b.rotation.y=.62;for(const q of[-1,1]){const l=M(sph(1,20,14),m,[q*.15,.02,.02],[.15,.095,.055]);l.rotation.z=q*.22;b.add(l);const s=new T.Shape();s.moveTo(-.075,0);s.lineTo(.075,0);s.lineTo(.115,-.52);s.lineTo(0,-.43);s.lineTo(-.115,-.52);const e=M(new T.ExtrudeGeometry(s,{depth:.02,bevelEnabled:false}),m,[q*.07,-.03,.01+q*.012]);e.rotation.set(-.10,0,q*.17);b.add(e);const f=M(new T.BoxGeometry(.19,.035,.03),go,[q*.142,-.40,.065]);f.rotation.set(-.10,0,q*.17);b.add(f)}b.add(M(sph(1,16,12),go,[0,0,.05],[.075,.075,.05]));G.hips.add(b)};
+// 100 Siege: Pokal in der freien Hand
+const pokal=(c,d)=>{const g=new T.Group(),m=metall(c,.26,.25),L=new T.LatheGeometry([[0,-.24],[.16,-.24],[.16,-.19],[.06,-.14],[.045,.02],[.10,.08],[.20,.20],[.245,.40],[.255,.52],[.225,.52],[.20,.36],[0,.22]].map(([a,b])=>new T.Vector2(a,b)),36);m.side=T.DoubleSide;g.add(M(L,m),M(new T.CylinderGeometry(.17,.19,.10,28),mat(d,.5),[0,-.28,0]));for(const q of[-1,1]){const h=M(new T.TorusGeometry(.12,.027,10,24,PI*1.15),m,[q*.235,.34,0]);h.rotation.z=q>0?-PI*.58:PI*.43;g.add(h)}g.add(M(new T.OctahedronGeometry(.07,0),metall('#fff3cf',.2),[0,.34,.245]));g.scale.setScalar(1.15);return g};
+TEIL.acc.v_pokal=(i,G)=>trag(G,pokal(i.c1,i.c2),{p:[0,-.20,.08]});
+// 250 Siege: Trikot mit Pokal auf dem Rücken und Siegesstreifen am Arm
+MUSTER.serie=(x,i,W,H)=>{x.fillStyle=i.c1;x.fillRect(0,0,W,H);x.fillStyle=i.c2;for(let k=0;k<3;k++){x.beginPath();x.moveTo(0,H-14-k*26);for(let n=0;n<=16;n++)x.lineTo(n*W/16,H-14-k*26-(n%2?0:16));x.lineTo(W,H-2-k*26);for(let n=16;n>=0;n--)x.lineTo(n*W/16,H-2-k*26-(n%2?0:16));x.fill()}pokalForm(x,128,100,56,i.c3);pokalForm(x,420,72,17,i.c3);x.strokeStyle=i.c2;x.lineWidth=5;for(const q of[-1,1]){x.beginPath();x.arc(128,102,80,PI/2+q*.35,PI/2+q*2.1,q<0);x.stroke()}};
+AERMEL.serie=(x,i)=>{x.fillStyle=i.c2;x.fillRect(0,0,64,128);x.fillStyle=i.c3;for(const y of[56,80,104])x.fillRect(0,y,64,11)};
+// Leg in 15 Darts: Schuhe mit Flügeln
+TEIL.shoes.v_fluegel=(i,G)=>{for(const[s,g]of[['L',1],['R',-1]]){const f=G.rig['foot'+s],go=metall(i.c2,.3),w=mat('#fffaf0',.6);for(const q of[-1,1])for(let k=0;k<3;k++){const o=M(sph(1,16,10),w,[q*(.205+.022*k),.075+.075*k,-.09-.055*k],[.040,.070+.012*k,.20+.035*k]);o.rotation.set(.62-.10*k,-q*.28,0);f.add(o)}f.add(M(new T.TorusGeometry(.205,.03,8,28),go,[0,.11,-.03]));f.children.at(-1).rotation.x=PI/2;const b=M(new T.BoxGeometry(.05,.03,.34),go,[0,.165,.20]);b.rotation.x=.42;f.add(b)}};
+// Leg in 12 Darts: Reif mit zwei Blitzen
+const blitzForm=k=>{const s=new T.Shape(),p=[[.02,0],[.20,.36],[.10,.34],[.30,.86],[-.08,.42],[.03,.44],[-.16,.06]];p.forEach(([x,y],i)=>s[i?'lineTo':'moveTo'](x*k,y*k));return new T.ExtrudeGeometry(s,{depth:.07,bevelEnabled:true,bevelSize:.022,bevelThickness:.02,bevelSegments:2})};
+TEIL.head.v_blitz=(i,G)=>{const b=tube(64,12),B=[-1,1].map(q=>{const o=G.put(blitzForm(1.15),metall(i.c1,.22),G.steht);o.scale.x=q;return{q,o}});G.put(b,mat(i.c2,.6));const s=scheibe(0,0,.13,metall(i.c1,.24),i.c2);G.skull.add(s);return H=>{const rk=(a,o,y=.50)=>{const yy=y+.17*Math.cos(a),c=Math.sqrt(1-yy*yy);return H(V(Math.sin(a)*c,yy,Math.cos(a)*c),o)};bend(b,new T.CatmullRomCurve3(ring(44,0,a=>rk(a,.10)),true),0,1,()=>.085,.6);s.position.copy(rk(0,.17));s.rotation.x=-.42;for(const{q,o}of B){o.position.copy(rk(q*1.05,.08,.56));o.rotation.set(-.12,0,-q*.42)}}};
+// Average ab 80: Gürtel mit Tacho
+TEIL.acc.v_tacho=(i,G)=>{const le=mat(i.c1,.7),go=metall(i.c2,.26),g=new T.Group(),P=gurt(G,le,.085,.20)(0);const tx=bildchen(160,160,x=>{x.fillStyle='#fbf6ea';x.fillRect(0,0,160,160);const A=k=>PI*.75+k*PI*1.5;x.lineWidth=17;for(const[a,b,c]of[[0,.5,'#8fa0b2'],[.5,.78,'#f3b431'],[.78,1,'#d3262f']]){x.strokeStyle=c;x.beginPath();x.arc(80,80,62,A(a),A(b));x.stroke()}x.strokeStyle='#17120c';x.lineWidth=9;x.beginPath();x.moveTo(80,80);x.lineTo(80+Math.cos(A(.80))*52,80+Math.sin(A(.80))*52);x.stroke();x.fillStyle='#17120c';x.beginPath();x.arc(80,80,13,0,7);x.fill();schrift(x,'80',80,128,38,'#17120c')});
+  const r=M(new T.CylinderGeometry(.235,.235,.08,36),go);r.rotation.x=PI/2;g.add(r,M(new T.CircleGeometry(.20,36),mat('#ffffff',.4,{map:tx}),[0,0,.045]));g.position.copy(P).setZ(P.z+.09);G.hips.add(g)};
+// Average ab 100: Trikot mit Leuchtstreifen, 100 auf dem Rücken
+MUSTER.hundert=(x,i,W,H)=>{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,i.c1);g.addColorStop(1,i.c4);x.fillStyle=g;x.fillRect(0,0,W,H);for(const[c,o,l]of[[i.c2,0,13],[i.c3,20,5]]){x.strokeStyle=c;x.lineWidth=l;for(const m of[128,384])for(const q of[-1,1]){x.beginPath();x.moveTo(m+q*(104-o*.2),0);x.lineTo(m+q*(92-o),120);x.lineTo(m+q*(40-o),H-34+o*.4);x.lineTo(m,H-16-o);x.stroke()}}schrift(x,'100',128,98,104,'#ffffff',i.c2);schrift(x,'100',420,70,28,i.c2)};
+AERMEL.hundert=(x,i)=>{x.fillStyle=i.c1;x.fillRect(0,0,64,128);x.fillStyle=i.c2;x.fillRect(0,84,64,14);x.fillStyle=i.c3;x.fillRect(0,104,64,6)};
+for(const p of['serie','hundert'])TEIL.shirt[p]=(i,G)=>bekleben(G,'aermel',x=>AERMEL[p](x,i));
+
+  /* Plüschpantoffeln: weicher Rand, runde Ohren, Knopfaugen */
+TEIL.shoes.plusch=(sx,{rig})=>{for(const s of['L','R']){const f=rig['foot'+s],fe=mat(sx.c1,.95),h=mat(sx.c2,.95),du=mat('#1a1420',.3);f.children[0].scale.multiplyScalar(1.14);const w=M(new T.TorusGeometry(.185,.085,12,28),h,[0,.13,-.05]);w.rotation.x=PI/2-.12;f.add(w);
+    for(const q of[-1,1])f.add(M(sph(1,16,12),fe,[q*.15,.19,.28],[.095,.10,.06]),M(sph(1,14,10),h,[q*.15,.19,.315],[.055,.06,.035]),M(sph(1,12,10),du,[q*.075,.125,.455],[.028,.032,.02]));f.add(M(sph(1,14,10),h,[0,.045,.50],[.105,.075,.055]),M(sph(1,12,10),du,[0,.075,.548],[.036,.027,.02]))}};
+  /* Pfeilköcher an der Hüfte, drei Flights schauen heraus */
+  TEIL.acc.koecher=(ac,G)=>{const{W,hips}=G;const g=new T.Group(),le=mat(ac.c1,.75),go=gold(ac.c2);gurt(G,le);
+    g.add(M(new T.CylinderGeometry(.21,.155,.56,28),le),wulst(.205,.27,.032,go),wulst(.165,-.24,.026,go));['#d3262f','#1f7fe0','#22a55b'].forEach((c,i)=>{const p=new T.Group(),a=i*2.1+.4;p.position.set(Math.sin(a)*.085,.24,Math.cos(a)*.085);p.rotation.set(Math.cos(a)*.16,a,-Math.sin(a)*.16);p.add(M(new T.CylinderGeometry(.024,.024,.24,8),mat('#e9e2d0',.5),[0,.08,0]));for(const q of[0,PI/2]){const o=M(new T.BoxGeometry(.24,.24,.018),mat(c,.5),[0,.29,0]);o.rotation.y=q;p.add(o)}g.add(p)});
+    g.position.set(.53*W,.04,.62*W);g.scale.setScalar(.86);g.rotation.set(.06,.3,-.10);hips.add(g)};
+TEIL.flight.rochen=(fl,{rig})=>{for(const q of rig.dart.children.filter(c=>c.type==='Group'))umflug(q,fl)};
+
 /* ---------- Anbau an die Figur ---------- */
 const alt=A3D_H.extra;A3D_H.extra=(rig,x)=>{alt(rig,x);const{eq,hat,skull,steht,W,it,put}=x,S=[rig.extraSync],hf=rig.extraFace,hips=rig.hips;let sitz=null;
   if(KRONE[hat?.k]){const g=sitz=KRONE[hat.k](hat);skull.add(g);const s=hat.k==='v_gold'?1:1.04;rig.extraFace=(H,f)=>{hf?.(H,f);g.position.copy(H(V(0,.74,.67))).setX(0).setZ(-.02);g.position.y+=.10;g.rotation.set(-.08,0,-.06);g.scale.setScalar(s)};if(g.strahl)S.push(()=>g.strahl(rig._t||0))}
@@ -103,15 +175,9 @@ const alt=A3D_H.extra;A3D_H.extra=(rig,x)=>{alt(rig,x);const{eq,hat,skull,steht,
   if(hat?.k==='leucht'){const g=leuchtturm(hat,put);steht.add(g);rig.extraFace=(H,f)=>{hf?.(H,f);g.kappe(H)};S.push(()=>{g.li.rotation.y=.5+(rig._t||0)*1.6})}
   // Beim Jubel „Krönung“ macht die eigene Krone Platz
   if(sitz){const kr=rig.krone;rig.krone=h=>{sitz.visible=h==null||h>.9;kr(h)}}
-  /* Plüschpantoffeln: weicher Rand, runde Ohren, Knopfaugen */
-  const sx=it(eq.shoes);if(sx?.k==='plusch')for(const s of['L','R']){const f=rig['foot'+s],fe=mat(sx.c1,.95),h=mat(sx.c2,.95),du=mat('#1a1420',.3);f.children[0].scale.multiplyScalar(1.14);const w=M(new T.TorusGeometry(.185,.085,12,28),h,[0,.13,-.05]);w.rotation.x=PI/2-.12;f.add(w);
-    for(const q of[-1,1])f.add(M(sph(1,16,12),fe,[q*.15,.19,.28],[.095,.10,.06]),M(sph(1,14,10),h,[q*.15,.19,.315],[.055,.06,.035]),M(sph(1,12,10),du,[q*.075,.125,.455],[.028,.032,.02]));f.add(M(sph(1,14,10),h,[0,.045,.50],[.105,.075,.055]),M(sph(1,12,10),du,[0,.075,.548],[.036,.027,.02]))}
-  /* Pfeilköcher an der Hüfte, drei Flights schauen heraus */
-  const ac=it(eq.acc);if(ac?.k==='koecher'){const g=new T.Group(),le=mat(ac.c1,.75),go=gold(ac.c2),gu=tube(64,10),b=x.fem?.76:.70;bend(gu,new T.CatmullRomCurve3(ring(30,0,a=>V(Math.sin(a)*b*W,.24,Math.cos(a)*.59*W*(Math.cos(a)>0?1.10:1))),true),0,1,()=>.070,.55);hips.add(M(gu,le));
-    g.add(M(new T.CylinderGeometry(.21,.155,.56,28),le),wulst(.205,.27,.032,go),wulst(.165,-.24,.026,go));['#d3262f','#1f7fe0','#22a55b'].forEach((c,i)=>{const p=new T.Group(),a=i*2.1+.4;p.position.set(Math.sin(a)*.085,.24,Math.cos(a)*.085);p.rotation.set(Math.cos(a)*.16,a,-Math.sin(a)*.16);p.add(M(new T.CylinderGeometry(.024,.024,.24,8),mat('#e9e2d0',.5),[0,.08,0]));for(const q of[0,PI/2]){const o=M(new T.BoxGeometry(.24,.24,.018),mat(c,.5),[0,.29,0]);o.rotation.y=q;p.add(o)}g.add(p)});
-    g.position.set(.53*W,.04,.62*W);g.scale.setScalar(.86);g.rotation.set(.06,.3,-.10);hips.add(g)}
-  /* Rochen-Flight: geschwungene Flügel mit Schwanz statt eckiger Blätter */
-  const fl=it(eq.flight);if(fl?.k==='rochen')for(const q of rig.dart.children.filter(c=>c.type==='Group'))umflug(q,fl);
+  const G={rig,S,...x,hips};
+  for(const[t,i]of[['shoes',it(eq.shoes)],['acc',it(eq.acc)],['flight',it(eq.flight)],['pants',x.tr?.h||x.tr?.u?null:it(eq.pants)],['shirt',x.tr?null:x.sh]])if(i)TEIL[t][t==='shirt'?i.pat:i.k]?.(i,G);
+  const HT=TEIL.head[hat?.k]?.(hat,G);if(HT)rig.extraFace=(H,f)=>{hf?.(H,f);HT(H,f)};
   rig.extraSync=()=>{for(const f of S)f?.()}};
 const rochen=k=>{const s=new T.Shape(),p=(...a)=>a.map(v=>v*k);s.moveTo(...p(0,-.24));s.bezierCurveTo(...p(.10,-.16,.30,-.02,.36,.16));s.bezierCurveTo(...p(.22,.08,.12,.16,.05,.24));s.lineTo(...p(0,.44));s.lineTo(...p(-.05,.24));s.bezierCurveTo(...p(-.12,.16,-.22,.08,-.36,.16));s.bezierCurveTo(...p(-.30,-.02,-.10,-.16,0,-.24));return s};
 function umflug(q,fl){for(const o of[...q.children]){q.remove(o);o.geometry.dispose()}for(const[k,c,d]of[[1,fl.c1,.018],[.56,fl.c2,.034]])q.add(M(new T.ExtrudeGeometry(rochen(k),{depth:d,bevelEnabled:false}),mat(c,.5),[0,0,-d/2]))}
@@ -141,7 +207,10 @@ const auf=(r,w)=>`${(r*Math.sin(w*PI/180)).toFixed(1)} ${(-r*Math.cos(w*PI/180))
   // Rillen und Lichtschein einer Schallplatte über den Feldern
   vinyl(){let s='<g fill="none" stroke="#000" stroke-opacity=".34" stroke-width="1.1">';for(let r=24;r<160;r+=4.5)if(Math.abs(r-103)>6)s+=`<circle r="${r}"/>`;s+='</g><g fill="#fff" fill-opacity=".09">';for(const a of[35,215])s+=`<path d="M0 0L${auf(170,a-13)}A170 170 0 0 1 ${auf(170,a+13)}Z"/>`;return s+'</g><circle r="2.6" fill="#0a0a0c"/>'}};
 if(typeof boardSvg==='function'){const b=boardSvg;boardSvg=th=>{const s=b(th),d=DEKO[th?.deko];if(!d)return s;const i=s.lastIndexOf('<g class="marks">');return s.slice(0,i)+d(th)+s.slice(i)}}
-if(typeof flightSvg==='function'){const f=flightSvg;flightSvg=it=>it?.k!=='rochen'?f(it):f(it).replace(/<path d="M50 4 L74.*?\/><path d="M50 12.*?\/>/,`<path d="M50 40C46 34 26 28 18 14C30 18 40 14 45 8L50 -2L55 8C60 14 70 18 82 14C74 28 54 34 50 40Z" fill="${it.c1}"/><path d="M50 34C47 30 36 26 32 19C39 21 44 18 47 14L50 8L53 14C56 18 61 21 68 19C64 26 53 30 50 34Z" fill="${it.c2}"/>`)}
+const FLUG={};
+if(typeof flightSvg==='function'){const f=flightSvg;flightSvg=it=>!FLUG[it?.k]?f(it):f(it).replace(/<path d="M50 4 L74.*?\/><path d="M50 12.*?\/>/,FLUG[it.k](it))}
+FLUG.v_doppel=it=>`<path d="M50 46L64 32L68 22L50 27L32 22L36 32Z" fill="${it.c2}"/><path d="M50 28L72 10L80 -6L50 3L20 -6L28 10Z" fill="${it.c1}"/>`;
+FLUG.rochen=it=>`<path d="M50 40C46 34 26 28 18 14C30 18 40 14 45 8L50 -2L55 8C60 14 70 18 82 14C74 28 54 34 50 40Z" fill="${it.c1}"/><path d="M50 34C47 30 36 26 32 19C39 21 44 18 47 14L50 8L53 14C56 18 61 21 68 19C64 26 53 30 50 34Z" fill="${it.c2}"/>`;
 // Rahmen mit eigener Form: Zeichnung um das runde Bild, innen bleibt ein Kreis frei
 Stuecke.rahmen=it=>{const[a,b]=it.col||[];let s=`<circle r="43" fill="none" stroke="${a}" stroke-width="5"/>`;if(it.form==='pfeile'){s+='<circle r="46.2" fill="none" stroke="#7a4a0c" stroke-width="1"/>';for(let i=0;i<9;i++)s+=`<g transform="rotate(${i*40}) translate(0 -45)"><path d="M-13 0H10" stroke="#e8edf2" stroke-width="2.4" stroke-linecap="round"/><path d="M-3 0H7" stroke="#5d677a" stroke-width="4.4" stroke-linecap="round"/><path d="M-19 0L-15 -7H-7L-10 0L-7 7H-15Z" fill="${i%3===1?'#fbf6ea':b}" stroke="#3b0a10" stroke-width=".8" stroke-linejoin="round"/></g>`}return`<svg viewBox="-60 -60 120 120" aria-hidden="true">${s}</svg>`};
 })();
