@@ -8,7 +8,7 @@ const legen=(k,d)=>{try{localStorage.setItem(k,JSON.stringify(d));return true}ca
 
 /* ==================== 1. Der Zähler ====================
    180.wuerfe: {v:1,p:{Profil:{u Konto, ab seit wann, g:[Spiel], alt}}}. Spiel: t Beginn, e Ende, m Modus, s Startpunkte, d Doppelversuche {n:[Versuche,Treffer]}, f Punkte und Pfeile der ersten 9,
-   b bestes Leg, id Kennung am Server, k 1 vom Server geholt, o 1 wo die Legs anfingen ist unklar, v Aufnahmen als Text. bis: so weit ist das Konto gelesen, ganz: einmal bis zum Ende, x: Beginn der Spiele, die sich nicht eindeutig nachrechnen lassen.
+   b bestes Leg, y verlorene Legs, id Kennung am Server, k 1 vom Server geholt, o 1 wo die Legs anfingen ist unklar, v Aufnahmen als Text. bis: so weit ist das Konto gelesen, ganz: einmal bis zum Ende, x: Beginn der Spiele, die sich nicht eindeutig nachrechnen lassen.
    Eine Aufnahme: je Pfeil ein Zeichen (A daneben, dann jede Zahl als Einfach, Doppel, Triple), _ Feld unbekannt (als Zahl eingegeben), . nicht geworfen (mit „Weiter“ aufgefüllt),
    danach ! überworfen, * Leg beendet, =Summe, wenn die Pfeile sie nicht ergeben. Komma trennt Aufnahmen, Strichpunkt Legs.
    alt: die ältesten Spiele zusammengezählt, sobald es mehr als MAX werden. So gehen Zahlen für „insgesamt“ nicht verloren und der Speicher bleibt klein */
@@ -20,7 +20,7 @@ let D=null,C=new Map();
 function lies(){if(D)return D;D=holen(KEY);for(const k in D.p){const e=D.p[k];if(!obj(e)||!Array.isArray(e.g)){delete D.p[k];continue}e.g=e.g.filter(spielOk);const a=obj(e.alt)?e.alt:{};
     e.alt={n:+a.n||0,d:+a.d||0,sp:+a.sp||0,s:obj(a.s)?a.s:{},f:obj(a.f)?a.f:{},b:+a.b||0,bis:+a.bis||0,von:+a.von||0};e.bis=+e.bis||0;e.x=Array.isArray(e.x)?e.x.filter(Number.isFinite):[];e.ab=Number.isFinite(e.ab)?e.ab:Date.now()}return D}
 // Gehört der Stand einem anderen Konto, zählt er nicht mit
-function von(p){const d=lies();let e=d.p[p.id];if(e&&e.u&&e.u!==(p.cloud||null))e=null;if(!e)e=d.p[p.id]=leer(p);if(p.cloud)e.u=p.cloud;return e}
+function von(p){const d=lies();let e=d.p[p.id];if(e&&e.u&&e.u!==(p.cloud||null))e=null;if(!e){e=d.p[p.id]=leer(p);C.delete(p.id)}if(p.cloud)e.u=p.cloud;return e}
 function sichern(){C.clear();if(legen(KEY,D))return;for(const e of Object.values(D.p))einlagern(e,Math.max(200,e.g.length>>1));legen(KEY,D)}
 function einlagern(e,max){if(e.g.length<=max)return;const a=e.alt;e.g.sort((a,b)=>a.t-b.t);for(const g of e.g.splice(0,e.g.length-max)){a.bis=Math.max(a.bis,g.t);a.von=Math.min(a.von||g.e,g.e);if(g.m!=='x01')continue;a.sp++;for(const v of lesen(g)){a.n++;a.d+=v.k;a.s[v.s]=(a.s[v.s]||0)+1;if(v.b)a.b++;if(v.c)a.f[v.s]=(a.f[v.s]||0)+1}}}
 function kodiert(g,i){const ds=g.log.filter(d=>d.p===i),x=g.mode==='x01',legs=[[]];let k=0,leg=null;
@@ -35,7 +35,7 @@ function daten(p){const e=von(p);let c=C.get(p.id);if(!c){c=e.g.map(g=>({...g,l:
 const raus=t=>{for(const e of Object.values(lies().p))e.g=e.g.filter(g=>g.t!==t)};
 function merke(g){D=null;lies();raus(g.t0);   // Der Beginn ist die Kennung: Nach einer Korrektur ersetzt das Spiel seinen Eintrag
   g.ps.forEach((q,i)=>{const p=q.kind==='p'&&prof(q.pid);if(!p||!g.log.some(d=>d.p===i&&d.src!=='auto'))return;const e=von(p),x=g.mode==='x01',dbl=g.dbl?.[i],S=gameStats(g,i);
-    e.g.push({t:g.t0,e:Date.now(),m:g.mode,...(g.cid?{id:g.cid}:{}),...(x?{f:[S.f9p,S.f9d],b:S.best}:{}),...(x?{s:q.hc?Math.max(101,g.o.start-q.hc):g.o.start}:{}),...(x&&g.ps.length>1?{w:g.over===i?1:0}:{}),...(dbl&&Object.keys(dbl).length?{d:JSON.parse(JSON.stringify(dbl))}:{}),v:kodiert(g,i)});einlagern(e,MAX)});
+    e.g.push({t:g.t0,e:Date.now(),m:g.mode,...(g.cid?{id:g.cid}:{}),...(x?{f:[S.f9p,S.f9d],b:S.best}:{}),...(x?{s:q.hc?Math.max(101,g.o.start-q.hc):g.o.start}:{}),...(x&&g.ps.length>1?{w:g.over===i?1:0}:{}),...(x?{y:Math.max(0,(g.legLog?.length||0)-(S.legsW||0))}:{}),...(dbl&&Object.keys(dbl).length?{d:JSON.parse(JSON.stringify(dbl))}:{}),v:kodiert(g,i)});einlagern(e,MAX)});
   sichern()}
 const _fin=finishGame;finishGame=function(){const g=G,neu=!!g&&!g.rec,r=_fin.apply(this,arguments);if(neu)ja(()=>merke(g));return r};
 const _undo=undo;undo=function(){const war=G&&G.over!=null?G.t0:null,r=_undo.apply(this,arguments);if(war!==null&&G&&G.over==null&&G.t0===war)ja(()=>{raus(war);sichern()});return r};
@@ -46,26 +46,32 @@ const _del=ACT.delprof;ACT.delprof=function(){const id=me()?.id,r=_del.apply(thi
    Am Server liegen die Pfeile je Aufnahme, aber nicht, ob sie überworfen war oder wo ein verlorenes Leg endete. Das wird nachgespielt: Es gilt nur, was mit den gespeicherten Summen
    dieses Spiels (Punkte, erste 9, Legs, Verteilung der Aufnahmen) genau aufgeht. Geht es nicht auf oder auf zwei Arten, fehlt das Spiel, und der Coach sagt das. Geschätzt wird nichts */
 const STUECK=8,GRENZE=400;
-function nachspiel(V,start,out,z){const n=V.length,lost=Math.max(0,(z.legs||0)-(z.legsw||0)),roh=V.map(v=>v.reduce((a,d)=>a+d.n*d.m,0)),minus=roh.reduce((a,b)=>a+b,0)-(z.pts||0),M=new Map();let voll=false;if(minus<0)return[];
-  // Aus jeder Lage alle Fortsetzungen, die am Ende aufgehen. ! überworfen, * Leg gewonnen, | danach begann ein neues Leg, weil ein anderer gewonnen hat
-  const geh=(i,rest,k,l,w,m,f)=>{if(m<0||f<0||l<0||w<0)return[];if(i===n)return!m&&!f&&!w?['']:[];const key=[i,rest,k,l,w,m,f].join();if(M.has(key))return M.get(key);if(M.size>2e5){voll=true;return[]}M.set(key,[]);
-    let q=rest,wie='.',um=-1;for(let j=0;j<V[i].length;j++){const d=V[i][j];q-=d.n*d.m;const zu=out===1||(out===3?d.m>1:d.m===2);if(q===0&&zu){wie='*';um=j;break}if(q<0||q===0||q===1&&out!==1){wie='!';um=j;break}}
-    const L=V[i].length;let r=[];if(um>=0?um===L-1:L===3){const s=wie==='!'?0:roh[i],m2=wie==='!'?m-roh[i]:m,f2=k<3?f-s:f;
-      const an=(z,t)=>{for(const x of t){if(r.length>=GRENZE){voll=true;break}r.push(z+x)}};
-      if(wie==='*')an('*',geh(i+1,start,0,l,w-1,m2,f2));else{const R=wie==='!'?rest:q;an(wie,geh(i+1,R,k+1,l,w,m2,f2));if(l)an(wie+'|',geh(i+1,start,0,l-1,w,m2,f2))}}
-    M.set(key,r);return r};
-  const r=geh(0,start,0,lost,z.legsw||0,minus,z.f9p||0);return voll?[]:r}
+/* Ergebnis: je Ablauf, also welche Aufnahme überworfen (!) oder beendet (*) war, wie viele Aufteilungen auf Legs dazu passen (höchstens 2) und eine davon.
+   | heißt: Danach begann ein neues Leg, weil ein anderer gewonnen hat. Für Summen reicht ein eindeutiger Ablauf, für Rest und Doppel braucht es auch die eine Aufteilung.
+   null: zu viele Möglichkeiten, das Spiel bleibt draußen */
+function nachspiel(V,start,out,z){const n=V.length,lost=Math.max(0,(z.legs||0)-(z.legsw||0)),roh=V.map(v=>v.reduce((a,d)=>a+d.n*d.m,0)),minus=roh.reduce((a,b)=>a+b,0)-(z.pts||0),M=new Map(),NIX=new Map();let voll=false;if(minus<0)return NIX;
+  // Ab jeder Aufnahme ein Leg spielen, bis es beendet ist: Zeichen, überworfene Punkte und Punkte der ersten 9 bis dahin. e: beendet
+  const seg=V.map((_,i)=>{let rest=start,mm=0,ff=0,a='';const r=[];for(let x=i;x<n;x++){let q=rest,wie='.',um=-1;const v=V[x],L=v.length;for(let j=0;j<L;j++){const d=v[j];q-=d.n*d.m;const zu=out===1||(out===3?d.m>1:d.m===2);if(q===0&&zu){wie='*';um=j;break}if(q<0||q===0||q===1&&out!==1){wie='!';um=j;break}}
+    if(um>=0?um!==L-1:L!==3)break;a+=wie;if(wie==='!')mm+=roh[x];else{rest=q;if(x-i<3)ff+=roh[x]}r.push({a,m:mm,f:ff,e:wie==='*',x:x+1});if(wie==='*')break}return r});
+  // Jedes Leg endet mit dem eigenen Check oder dem eines anderen. Nur bei kurzem Anfang kann ein anderer fertig sein, bevor man selbst dran war
+  const mind=start>180,ende=new Map([['',[1,'']]]),B=new Map();
+  // Grenzen: So wenig oder so viel kann ab hier noch zusammenkommen. Was nicht mehr aufgeht, wird nicht weiter verfolgt
+  const grenze=(i,l,w)=>{if(i===n)return!w&&(!l||!mind)?[0,0,0,0]:null;if(l+w<1||l+w>n-i&&mind)return null;const k=i*1e4+l*100+w;if(B.has(k))return B.get(k);let r=null;for(const s of seg[i]){const g=s.e?w?grenze(s.x,l,w-1):null:l?grenze(s.x,l-1,w):null;if(!g)continue;const t=[g[0]+s.m,g[1]+s.m,g[2]+s.f,g[3]+s.f];r=r?[Math.min(r[0],t[0]),Math.max(r[1],t[1]),Math.min(r[2],t[2]),Math.max(r[3],t[3])]:t}B.set(k,r);return r};
+  const geh=(i,l,w,m,f)=>{if(voll)return NIX;const g=grenze(i,l,w);if(!g||m<g[0]||m>g[1]||f<g[2]||f>g[3])return NIX;if(i===n)return ende;const key=[i,l,w,m,f].join();if(M.has(key))return M.get(key);if(M.size>2e5){voll=true;return NIX}const e=new Map();
+    for(const s of seg[i]){if(s.e?!w:!l)continue;for(const[a,[c,b]]of geh(s.x,s.e?l:l-1,s.e?w-1:w,m-s.m,f-s.f)){const x=s.a+a,o=e.get(x);if(o)o[0]=Math.min(2,o[0]+c);else if(e.size>=GRENZE){voll=true;return NIX}else e.set(x,[c,s.a+(s.e?'':'|')+b])}}
+    M.set(key,e);return e};
+  const r=geh(0,lost,z.legsw||0,minus,z.f9p||0);return voll?null:r}
 const zugr=t=>t.match(/.\|?/g)||[];
 function vomKonto(z,w){const m=z.matches,o=m.opts||{},x=m.mode==='x01',s=z.summary||{},t0=Date.parse(m.started_at),en=Date.parse(m.ended_at);if(!Number.isFinite(t0)||!Object.hasOwn(MODES,m.mode))return null;
   const A=new Map();for(const d of w){if(!A.has(d.visit))A.set(d.visit,[]);A.get(d.visit).push({n:+d.n||0,m:+d.m||0,src:d.src})}const V=[...A].sort((a,b)=>a[0]-b[0]).map(q=>q[1]);if(!V.some(v=>v.some(d=>d.src!=='auto')))return null;
   const g={t:t0,e:en>=t0&&en-t0<216e5?en:t0+18e5,m:m.mode,id:String(m.client_id||'').slice(0,80),k:1},ze=(v,co)=>v.map((d,j)=>d.src==='auto'?'.':d.src==='key'&&!(co&&j===v.length-1&&d.m===2)?'_':Z[nr(d)]).join('');
   if(!x)return{...g,v:V.map(v=>ze(v)).join(',')};
   const start=+o.start,out=+o.out||2,eimer=t=>{const b=[0,0,0,0,0,0,0];zugr(t).forEach((q,i)=>{const x=q[0]==='!'?0:V[i].reduce((a,d)=>a+d.n*d.m,0);b[x>=180?6:x>=140?5:x>=100?4:x>=80?3:x>=60?2:x>=40?1:0]++});return b.join()};
-  let L=start>0&&V.length<400?nachspiel(V,start,out,s):[];if(Array.isArray(s.vb))L=L.filter(t=>eimer(t)===s.vb.join());const art=new Set(L.map(t=>t.replace(/\|/g,'')));if(art.size!==1)return{...g,fehlt:1};
-  const klar=L.length===1,q=zugr(L[0]),dbl={};let rest=start,txt='';q.forEach((c,i)=>{const v=V[i],sum=c[0]==='!'?0:v.reduce((a,d)=>a+d.n*d.m,0);
+  const M=start>0&&V.length<400?nachspiel(V,start,out,s):null,L=[...M||[]].filter(([t])=>!Array.isArray(s.vb)||eimer(t)===s.vb.join());if(L.length!==1)return{...g,fehlt:1};
+  const klar=L[0][1][0]===1,q=zugr(L[0][1][1]),dbl={};let rest=start,txt='';q.forEach((c,i)=>{const v=V[i],sum=c[0]==='!'?0:v.reduce((a,d)=>a+d.n*d.m,0);
     if(klar&&out===2){let r=rest;v.forEach((d,j)=>{const t=d.src==='key'||d.src==='auto'?0:r===50?(j===2||d.n===25?25:0):r<=40&&r%2===0&&r>0?r/2:0;if(t){const e=dbl[t]=dbl[t]||[0,0];e[0]++;if(d.m===2&&d.n===t)e[1]++}r-=d.n*d.m})}
     const ez=ze(v,c[0]==='*');txt+=ez+(c[0]==='.'?'':c[0])+(ez.includes('_')||c[0]!=='!'&&v.some(d=>d.src==='auto'&&d.m)?'='+sum:'');rest=c[0]==='*'||klar&&c[1]?start:rest-sum;if(i<q.length-1)txt+=klar&&(c[0]==='*'||c[1])?';':','});
-  return{...g,s:start,f:[+s.f9p||0,+s.f9d||0],b:+s.best||0,...(m.multi&&typeof z.won==='boolean'?{w:z.won?1:0}:{}),...(Object.keys(dbl).length?{d:dbl}:{}),...(klar?{}:{o:1}),v:txt}}
+  return{...g,s:start,f:[+s.f9p||0,+s.f9d||0],b:+s.best||0,...(m.multi&&typeof z.won==='boolean'?{w:z.won?1:0}:{}),...(Object.keys(dbl).length?{d:dbl}:{}),...(klar?{}:{o:1}),y:Math.max(0,(s.legs||0)-(s.legsw||0)),v:txt}}
 let Lade={u:null,st:'',n:0,von:0},ladeNr=0;
 const offenChat=()=>!!document.querySelector('.cf')&&!liest();
 async function hole(p,nachher){const u=p.cloud,sb=window.__sb,nr_=++ladeNr;if(!u){Lade={u:null,st:'',n:0,von:0};return}const gilt=()=>nr_===ladeNr&&window.CL?.user?.id===u&&offenChat()&&P.some(q=>q.id===p.id&&q.cloud===u);
@@ -87,7 +93,7 @@ function stand(p){if(!p.cloud)return'';const e=von(p);if(Lade.u===p.cloud&&Lade.
 
 /* ==================== 2. Verstehen ==================== */
 const norm=s=>String(s??'').slice(0,300).toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’'`´]/g,'')
-  .replace(/(\d)\.(\d{3})\b/g,'$1$2').replace(/(\d)\s*\+/g,'$1 plus ').replace(/(\d)\s*[-–]\s*(\d)/g,'$1 bis $2').replace(/%/g,' prozent ').replace(/[^a-z0-9]+/g,' ').trim().replace(/\bwi+e? ?o[ft]{1,3}\b/g,'wie oft').replace(/\bwie? ?(fiel|vil)(e?)\b/g,'wie viel$2').replace(/\boff+t+\b/g,'oft');
+  .replace(/(\d)\.(\d{3})\b/g,'$1$2').replace(/(\d)\s*\+/g,'$1 plus ').replace(/(\d)\s*[-–]\s*(\d)/g,'$1 bis $2').replace(/(\d),(?=\s)/g,'$1 und ').replace(/%/g,' prozent ').replace(/[^a-z0-9]+/g,' ').trim().replace(/\bwi+e? ?o[ft]{1,3}\b/g,'wie oft').replace(/\bwie? ?(fiel|vil)(e?)\b/g,'wie viel$2').replace(/\boff+t+\b/g,'oft');
 /* Zahlen in Worten, 0 bis 180 */
 const ZAHL=(()=>{const e=['null','eins','zwei','drei','vier','fuenf','sechs','sieben','acht','neun','zehn','elf','zwoelf','dreizehn','vierzehn','fuenfzehn','sechzehn','siebzehn','achtzehn','neunzehn'],z=['','','zwanzig','dreissig','vierzig','fuenfzig','sechzig','siebzig','achtzig','neunzig'],k=n=>n===1?'ein':e[n],M=new Map(),
   bis99=n=>n<20?e[n]:(n%10?k(n%10)+'und':'')+z[n/10|0];for(let n=0;n<=180;n++){if(n<100)M.set(bis99(n),n);else{const r=n-100,t=r?bis99(r):'';for(const v of['hundert','einhundert']){M.set(v+t,n);if(t)M.set(v+'und'+t,n)}}}
@@ -97,7 +103,7 @@ const SINN={doppel:'doppel double doppler dopple dbl',triple:'triple trippel tri
   aufnahme:'aufnahme aufnahmen aufnahmne runde runden visit',punkte:'punkte punkten punkt score scores gescort gescored scoring',wurf:'wurf wuerfe wuerfen geworfen werfe werf werfen schmeisse geschmissen warf',treffer:'getroffen treffe treffer treffen treff traf',pfeil:'pfeil pfeile pfeilen dart darts',
   finish:'finish finishes finishs finishe checkout checkouts check checks gecheckt checke checken auscheck ausgemacht ausgecheckt beendet beende finishing',rest:'rest restes uebrig',schnitt:'schnitt average durchschnitt avg averages punkteschnitt durchschnittlich schnittlich averages',
   ueber:'ueber groesser hoeher',unter:'unter kleiner',drueber:'drueber darueber oberhalb zuhoch',drunter:'drunter darunter unterhalb zutief',links:'links linke linken',rechts:'rechts rechte rechten',hoch:'hoch oben',tief:'tief unten',daneben:'daneben neben vorbei danebenwerfe',streu:'streuung streue ziehe zieh ziehen richtung lande landen zug',
-  zwischen:'zwischen',mindestens:'mindestens mind minimum',hoechstens:'hoechstens maximal',weniger:'weniger wenigste wenigsten',plus:'plus aufwaerts',heute:'heute heut',gestern:'gestern',woche:'woche wochen',monat:'monat monate monaten',jahr:'jahr jahre jahren',tage:'tage tagen',letzte:'letzte letzten letzter letztes vergangene vergangenen vergangener vorige vorigen voriger voriges',diese:'dieses',
+  zwischen:'zwischen',mindestens:'mindestens mind minimum',hoechstens:'hoechstens maximal',weniger:'weniger wenigste wenigsten',plus:'plus aufwaerts',heute:'heute heut',gestern:'gestern',vorgestern:'vorgestern',woche:'woche wochen',monat:'monat monate monaten',jahr:'jahr jahre jahren',tage:'tage tagen',letzte:'letzte letzten letzter letztes vergangene vergangenen vergangener vorige vorigen voriger voriges',diese:'dieses',
   spiel:'spiel spiele spielen match matches partie partien gespielt spiels',leg:'leg legs',best:'beste bestes bester besten hoechste hoechstes hoechsten hoechster groesste groesstes groessten staerkste staerkstes staerksten top rekord bestwert',schlecht:'schlechteste schlechtestes schlechtesten schlechter schlecht schwaechste schwaechstes schwaechsten schlimmste schlimmstes niedrigste schwach schwache',lieblingsdoppel:'lieblingsdoppel',
   kurz:'kuerzeste kuerzestes kuerzesten schnellste schnellstes schnellsten',doppelquote:'doppelquote doppelquoten',checkquote:'checkoutquote checkquote finishquote',quote:'quote quoten prozent prozentual trefferquote erfolgsquote',entwicklung:'entwicklung entwickelt entwickle verlauf trend fortschritt fortschritte formkurve form steigerung gesteigert',besser:'besser verbessert verbessere',
   erste:'erste ersten first',insgesamt:'insgesamt gesamt jemals ueberhaupt bisher total alltime immer',ueben:'ueben uebe uebung uebungen trainieren trainiere training trainings trainingsplan plan empfiehlst empfehlung empfehlen verbessern arbeiten tipp tipps',schwaeche:'schwaeche schwaechen problem probleme fehler',staerke:'staerke staerken',
@@ -111,11 +117,16 @@ for(const w of['drei','im','bett','in','a','mad','house','o','n','and'])FUELL.ad
 function abstand(a,b,g){if(Math.abs(a.length-b.length)>g)return 99;let v=[],u=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const z=[i];let min=i;for(let j=1;j<=b.length;j++){let x=Math.min(u[j]+1,z[j-1]+1,u[j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])x=Math.min(x,v[j-2]+1);z.push(x);if(x<min)min=x}if(min>g)return 99;v=u;u=z}return u[b.length]}
 const spiel=n=>n<4?0:n<6?1:n<13?2:3,einmal=w=>w.replace(/(.)\1+/g,'$1');
 const LISTE=[...SIN.keys(),...ZAHL.keys()].filter(w=>w.length>3);
+/* Verneinungen drehen die Frage um. Sie sind nie Füllwörter, auch nicht mit Tippfehler */
+const NEIN='nicht nie niemals kein keine keinen keiner keinem keines keins ohne weder ausser statt anstatt nichts nix verfehlt verfehle verpasst verpasse nichtmal'.split(' '),NEINW=new Set([...NEIN,'nich','nit','nee','nein','net','ned']);
+/* Füllwörter, die doch etwas ändern können. Sie gelten nur dort, wo eine Regel sie verbraucht (DARF) */
+const HEIKEL=new Set('ab als bis vor seit nach jede jedem jeden pro tag naechstes ob oder und oefter er ihr sie sein seine wir wer wem wen euch dein deine weil wenn warum wieso woran wo weit weiter lange mehr dann muss soll sollte werde werden wird wuerde waere waeren etwa ungefaehr circa bett mad house'.split(' '));
 const FREMD=new Set('wetter fussball bundesliga tor tore witz witze musik essen politik kochen rezept film films lied auto geld liebe'.split(' '));
-function deute(w){if(FREMD.has(w))return undefined;if(/^\d+$/.test(w))return+w;let m=/^(\d+)(er|ern|ers|iger|ziger|ger|ig)$/.exec(w);if(m)return+m[1];if(ZAHL.has(w))return ZAHL.get(w);if(SIN.has(w))return SIN.get(w);if(FUELL.has(w))return null;
+function deute(w){if(FREMD.has(w))return undefined;if(NEINW.has(w))return'nein';if(/^\d+$/.test(w))return+w;let m=/^(\d+)(er|ern|ers|iger|ziger|ger|ig)$/.exec(w);if(m)return+m[1];if(ZAHL.has(w))return ZAHL.get(w);if(SIN.has(w))return SIN.get(w);if(FUELL.has(w))return w;if(w.length>3&&NEIN.some(q=>q.length>3&&abstand(w,q,1)===1))return'nein';
   m=/^(.*?)(er|ern|ers)$/.exec(w);if(m&&ZAHL.has(m[1]))return ZAHL.get(m[1]);if(w.length<4)return undefined;
   const g=spiel(w.length);let b=99,t=[];for(const q of LISTE){const d=abstand(w,q,g);if(d>g||d===2&&w[0]!==q[0])continue;if(d<b){b=d;t=[q]}else if(d===b)t.push(q)}
-  if(b>1||!t.length)for(const q of FUELL)if(q.length>3&&abstand(w,q,1)===1)return null;
+  // Kurze Füllwörter nur mit Dreher: „alte“ ist nicht „alle“, „zeit“ ist nicht „seit“
+  if(b>1||!t.length)for(const q of FUELL)if(q.length>3&&abstand(w,q,1)===1&&(q.length>5&&w.length>4||[...w].sort().join()===[...q].sort().join()))return q;
   if(!t.length)return undefined;const r=new Set(t.map(q=>ZAHL.has(q)?ZAHL.get(q):SIN.get(q)));return r.size===1?[...r][0]:undefined}   // zwei gleich gute Deutungen: nicht raten
 /* Dart-Begriffe im Satz: erst genau, dann mit Tippfehler. Ganze bekannte Wörter werden nie zu einem anderen Begriff verbogen */
 function begriff(w,i){for(let n=Math.min(4,w.length-i);n;n--){const s=w.slice(i,i+n).join(''),t=BEGR.find(b=>b[0]===s);if(!t)continue;
@@ -123,38 +134,73 @@ function begriff(w,i){for(let n=Math.min(4,w.length-i);n;n--){const s=w.slice(i,
     for(let m=Math.min(4,w.length-i);m>n;m--){if(w.slice(i+n,i+m).some(q=>/^\d+$/.test(q)||ZAHL.has(q)||SIN.has(q)||FUELL.has(q)))continue;const l=w.slice(i,i+m).join(''),u=BEGR.find(b=>b[0].startsWith(s)&&b[0].length>7&&abstand(l,b[0],1)===1);if(u)return[u[2],m]}return[t[2],n]}
   for(let n=Math.min(4,w.length-i);n;n--){const L=w.slice(i,i+n),s=L.join('');if(L.every(q=>/^\d+$/.test(q)||ZAHL.has(q)||SIN.has(q)||FUELL.has(q)))continue;if(n>1&&(FUELL.has(L[0])&&!/^(drei|a|in)$/.test(L[0])||/^(getr|gew|wurf|treff)/.test(L.at(-1))))continue;let b=null,bd=9;
     for(const[q,,x]of BEGR){const l=q.length,g=l<4?0:l<8?1:l<13?2:3,d=l<4?(einmal(s)===q&&s.length<=l+1?1:99):abstand(s,q,g);if(d<=g+(l<4)&&d<bd&&(l>7||s[0]===q[0]||d===1&&l>5)){b=x;bd=d}}
-    if(b){const eig=n===1?deute(s):undefined;if(eig!=null&&LISTE.some(q=>abstand(s,q,bd)<bd))continue;return[b,n]}}
+    if(b){const eig=n===1?deute(s):undefined;if(eig==='nein')continue;if(eig!=null&&!FUELL.has(eig)&&LISTE.some(q=>abstand(s,q,bd)<bd))continue;return[b,n]}}
   return null}
-function zeichen(text){const w=norm(text).replace(/\b(doppel|double|dbl|d|triple|trippel|tripel|treble|t|single|einfach|s|feld|bull|ton)(\d{1,3})\b/g,'$1 $2').replace(/\bzu (hoch|tief)\b/g,'zu$1').replace(/\bcheck out\b/g,'checkout').replace(/\bein hundert/g,'einhundert').replace(/\bbis zu\b/g,'bis').split(' ').filter(Boolean),r=[],fremd=[];
+function zeichen(text){const w=norm(text).replace(/\b(doppel|double|dbl|d|triple|trippel|tripel|treble|t|single|einfach|s|feld|bull|ton)(\d{1,3})\b/g,'$1 $2').replace(/\bzu (hoch|tief)\b/g,'zu$1').replace(/\bcheck out\b/g,'checkout').replace(/\bein hundert/g,'einhundert').replace(/\bbis zu\b/g,'bis').split(' ').filter(Boolean),r=[],fremd=[],src=new Map();
   for(let i=0;i<w.length;){const q=w[i],n1=w[i+1];
     if(/^[dts]$/.test(q)&&n1&&typeof deute(n1)==='number'){r.push({d:'doppel',t:'triple',s:'einfach'}[q]);i++;continue}
     const b=begriff(w,i);if(b){const z=b[0].n==='Ton'?deute(w[i+b[1]]??''):null;if(typeof z==='number'&&z>0&&z<=80){r.push({b:WORT.find(x=>x.summe&&x.summe[0]===100+z)||{n:`Ton ${z}`,summe:[100+z,100+z],was:`Ton ${z} sind ${100+z} Punkte mit einer Aufnahme.`}});i+=b[1]+1;continue}
       if(b[0].n==='Shanghai'||!['doppel','einfach'].includes(r.at(-1))||b[0].feld?.n!==25)r.push({b:b[0]});else{const m=r.pop();r.push({b:WORT.find(x=>x.feld?.n===25&&x.feld.m===(m==='doppel'?2:1))})}i+=b[1];continue}
-    const v=deute(q);i++;if(v===undefined){fremd.push(q);r.push('?')}else r.push(v===null?q:v)}
-  return{r,fremd}}
+    const v=deute(q);i++;if(v===undefined){fremd.push(q);r.push('?')}else{r.push(v);if(!src.has(v))src.set(v,q)}}
+  return{r,fremd,src}}
 
 const mitternacht=(d=new Date())=>new Date(d.getFullYear(),d.getMonth(),d.getDate()),tag=t=>new Date(t).toLocaleDateString('de-DE',{day:'numeric',month:'long',...(new Date(t).getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})});
+const JAHR=n=>typeof n==='number'&&n>1999&&n<2100,MO=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 /* Zeitraum aus dem Satz nehmen, damit „letzte 10 Spiele“ nicht als 10 Punkte gilt */
 function zeitraum(r){const h=mitternacht(),y=h.getFullYear(),m=h.getMonth(),mo=new Date(y,m,h.getDate()-(h.getDay()+6)%7),d=(a,b)=>new Date(a.getFullYear(),a.getMonth(),a.getDate()+b),Zt=(t,von,bis)=>({t,von:+von,bis:+(bis||Infinity)});
-  const nimm=(i,n,z)=>{r.splice(i,n);return z};
+  const nimm=(i,n,z)=>{r.splice(i,n);if(z?.von!==undefined){let k=i;while(['dem','der','den'].includes(r[k-1]))k--;if(r[k-1]==='seit'){r.splice(k-1,i-k+1);i=k-1;z={t:`seit dem ${tag(z.von)}`,von:z.von,bis:Infinity}}}r.pos=i;return z};
   for(let i=0;i<r.length;i++){const a=r[i],b=r[i+1],c=r[i+2],die=/^(diese[rnms]?|aktuelle[rn]?)$/.test(a)||a==='diese';
-    if(a==='heute')return nimm(i,1,Zt('heute',h));if(a==='gestern')return nimm(i,1,Zt('gestern',d(h,-1),h));
+    if(a==='heute')return nimm(i,1,Zt('heute',h));if(a==='vorgestern')return nimm(i,1,Zt('vorgestern',d(h,-2),d(h,-1)));if(['vor','seit'].includes(a)&&typeof b==='number'&&b>0&&b<1000&&c==='tage')return a==='vor'?nimm(i,3,Zt(`vor ${b} ${b===1?'Tag':'Tagen'}`,d(h,-b),d(h,1-b))):nimm(i,3,Zt(`seit dem ${tag(d(h,-b))}`,d(h,-b)));if(a==='gestern')return nimm(i,1,Zt('gestern',d(h,-1),h));
     if(die&&b==='woche')return nimm(i,2,Zt('diese Woche',mo));if(die&&b==='monat')return nimm(i,2,Zt('diesen Monat',new Date(y,m,1)));if(die&&b==='jahr')return nimm(i,2,Zt('dieses Jahr',new Date(y,0,1)));
     if(a==='letzte'){if(b==='woche')return nimm(i,2,Zt('letzte Woche',d(mo,-7),mo));if(b==='monat')return nimm(i,2,Zt('letzten Monat',new Date(y,m-1,1),new Date(y,m,1)));if(b==='jahr')return nimm(i,2,Zt('letztes Jahr',new Date(y-1,0,1),new Date(y,0,1)));
-      if(b==='spiel')return nimm(i,2,{t:'im letzten Spiel',sp:1});
-      if(typeof b==='number'&&b>0){if(c==='spiel')return nimm(i,3,{t:b===1?'im letzten Spiel':`in den letzten ${b} Spielen`,sp:b});const f={tage:1,woche:7,monat:30}[c];if(f)return nimm(i,3,Zt(`in den letzten ${b*f} Tagen`,d(h,1-b*f)))}}
-    if(/^monat:/.test(a)){const k=+a.slice(6),j=k>m?y-1:y;return nimm(i,1,Zt('im '+['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][k]+(j!==y?' '+j:''),new Date(j,k,1),new Date(j,k+1,1)))}
+      if(b==='spiel')return nimm(i,2,{t:'im letzten Spiel',sp:1});if(b==='leg')return nimm(i,2,{t:'im letzten Leg',lg:1});
+      if(typeof b==='number'&&b>0){if(c==='leg')return nimm(i,3,{t:b===1?'im letzten Leg':`in den letzten ${b} Legs`,lg:b});if(c==='spiel')return nimm(i,3,{t:b===1?'im letzten Spiel':`in den letzten ${b} Spielen`,sp:b});const f={tage:1,woche:7,monat:30}[c];if(f)return nimm(i,3,Zt(`in den letzten ${b*f} Tagen`,d(h,1-b*f)))}}
+    if(/^monat:/.test(a)){const k=+a.slice(6),jz=JAHR(b)?b:0,vt=typeof r[i-1]==='number'?r[i-1]:0,vm=r[i-1]==='monat'?1:0;let j=jz||(k>m?y-1:y);
+      if(vt&&/^(am|vom|dem)$/.test(r[i-2])){if(!jz&&+new Date(j,k,vt)>+h)j--;const x=new Date(j,k,vt);if(vt<1||x.getMonth()!==k)return undefined;return nimm(i-1,jz?3:2,Zt(`am ${tag(x)}`,x,d(x,1)))}
+      if(vt)return undefined;return nimm(i-vm,1+vm+(jz?1:0),Zt('im '+MO[k]+(j!==y?' '+j:''),new Date(j,k,1),new Date(j,k+1,1)))}
+    if(JAHR(a)&&!/^(punkte|rest|mal)$/.test(b)){const v=r[i-1]==='jahr'?1:0;return nimm(i-v,1+v,Zt('im Jahr '+a,new Date(a,0,1),new Date(a+1,0,1)))}
     if(a==='insgesamt')return nimm(i,1,null)}
   return undefined}
 const FELDER=n=>Number.isInteger(n)&&(n>0&&n<21||n===25),MULT={einfach:1,doppel:2,triple:3},gleich=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 /* Aus dem Satz wird eine Abfrage {i:was, …}. i 'fremd' heißt nicht verstanden. meinst: so hätte er es verstanden, wenn ein unbekanntes Wort egal ist */
-function versteh(text,vorher){const{r,fremd}=zeichen(text);if(!r.length)return{i:'leer'};const q=deuten(r,vorher,norm(text));if(fremd.length&&q.i!=='fremd')return{i:'fremd',wort:fremd[0],...(['hallo','danke','hilfe','du'].includes(q.i)?{}:{meinst:q})};return fremd.length?{...q,wort:fremd[0]}:q}
-function deuten(r0,vorher,roh){const r=[...r0],z=zeitraum(r),W=k=>r.includes(k),ein=(...k)=>k.some(W),T=r.filter(x=>x?.b).map(x=>x.b),p=z===undefined?null:z;const mit=q=>({...q,...(p?{p}:{})});
+function versteh(text,vorher){const{r,fremd,src}=zeichen(text);if(!r.length)return{i:'leer'};const q=deuten(r,vorher,norm(text),src);if(q.nein)return q;if(fremd.length&&q.i!=='fremd')return{i:'fremd',wort:fremd[0],...(['hallo','danke','hilfe','du'].includes(q.i)?{}:{meinst:q})};return fremd.length?{...q,wort:fremd[0]}:q}
+/* Zwei Zeiträume nur, wenn sie aneinander grenzen („heute und gestern“). „bei 301“ gehört auch hierher: Es wählt Spiele aus */
+function wahl(r){let z=zeitraum(r);const k=r.pos;if(z&&z.von!==undefined&&['und','oder'].includes(r[k])){const s=r.slice(k+1);while(['in','im','am','der','den','dem','die'].includes(s[0]))s.shift();const vor=s.length,b=zeitraum(s);
+    if(b?.von!==undefined&&s.pos===0&&s.length<vor&&(b.bis===z.von||z.bis===b.von)){z={t:`${z.t} und ${b.t}`,von:Math.min(z.von,b.von),bis:Math.max(z.bis,b.bis)};r.splice(k,r.length-k,...s)}}
+  const i=r.findIndex((a,i)=>[301,501,701].includes(a)&&r[i+1]!=='rest');if(i>=0){const st=r[i];r.splice(i,1);z={...(z||{t:'',von:0,bis:Infinity}),st};z.t=(z.t+` bei ${st}`).trim()}return z}
+/* Was je Absicht außer Füllwörtern im Satz stehen darf. Alles andere heißt: Er hat einen Teil der Frage nicht verstanden und nennt keine Zahl */
+const DARF=Object.fromEntries(Object.entries({summe:'aufnahme punkte wurf treffer haeufig',finish:'finish treffer punkte wurf haeufig aufnahme',findoppel:'finish leg treffer wurf haeufig',rest:'rest finish punkte haeufig aufnahme',feld:'treffer wurf feld pfeil haeufig',keinfeld:'treffer wurf feld pfeil haeufig',
+  muster:'aufnahme wurf treffer haeufig punkte finish',richtung:'drueber drunter links rechts daneben streu zuhoch zutief hoch tief ueber unter oder und wurf pfeil treffer feld wo',quote:'quote doppelquote doppel treffer wurf',checkquote:'quote checkquote finish',doppel:'best schlecht doppel lieblingsdoppel treffer wurf feld',
+  schnitt:'schnitt punkte aufnahme wurf best schlecht',f9:'schnitt erste pfeil wurf punkte',hoechste:'best aufnahme punkte wurf',bestfinish:'finish best',bestleg:'leg best kurz weniger pfeil',legs:'leg gewonnen verlieren spiel',siege:'spiel gewonnen verlieren quote haeufig',pfeile:'pfeil wurf',haeufig:'haeufig treffer feld wurf pfeil',
+  warum:'verlieren spiel haeufig warum wieso woran',trend:'entwicklung besser schnitt wurf spiel werde ob',staerke:'staerke wo',was:'bedeutet',und:''}).map(([k,v])=>[k,new Set(v.split(' '))])),FREI=['fremd','leer','du','trenn','hilfe','hallo','danke','keine'],
+  ST=['summe','schnitt','f9','hoechste','muster','legs','rest'],LG=['summe','schnitt','hoechste','muster'];
+/* Prüft, ob jedes Wort und jede Zahl verbraucht ist. Gibt das erste Stück zurück, das übrig bleibt */
+function uebrig(q,X,roh){const{r,S,F,T,z,ue}=X;if(r.includes('nein'))return'nein';const i=ue?'und':q.i;
+  if(i==='ueben'||i==='willueben')return S.length?'#':F.length>1||i==='ueben'&&(F.length||T.length)?'#f':z?.st||z?.lg||z&&!(z.von<=Date.now()&&z.bis>Date.now())?'#z':null;
+  const da=DARF[i];if(!da)return'?';
+  // „Wie werfe ich 26?“, „Wie viel ist Triple 20?“ und „Was ist ein Schnitt?“ fragen nicht nach einer Anzahl
+  if(['summe','finish','rest','feld','muster','findoppel'].includes(i)){const m=/\bwie (?!oft|viel|haeufig)|\bwie viel (ist|sind|zaehlt|gibt)\b|\bwelche[rsnm]?\b/.exec(roh);if(m)return m[0].trim();if(i==='feld'&&/\bgenau\b/.test(roh))return'genau'}
+  if(['schnitt','f9','quote','checkquote'].includes(i)&&/\bwas (ist|sind|heisst|bedeutet)\b/.test(roh)&&!/\bmein/.test(roh))return'was';
+  for(let k=0;k<r.length;k++){const a=r[k];if(typeof a!=='string'){if(typeof a==='number')return String(a);continue}if(a[0]==='#'||da.has(a)||a==='insgesamt'||a==='einfach')continue;
+    if(FUELL.has(a)&&!SINN[a]&&!HEIKEL.has(a))continue;if((a==='und'||a==='oder')&&(!k||r[k-1]!=='und'&&r[k-1]!=='oder'&&k<r.length-1&&(S.length>1||F.length>1||T.length>1)))continue;
+    if(a==='als'&&['aufnahme','finish','rest'].includes(r[k+1]))continue;if(a==='pro'&&i==='schnitt'&&r[k+1]==='aufnahme')continue;return a}
+  // Mehrere Zahlen nur als Aufzählung mit „und“ oder „oder“. „26 am 5.“ ist keine
+  for(let k=0,letzt=-1;k<r.length;k++)if(r[k]==='#'){if(letzt>=0){const m=r.slice(letzt+1,k).filter(x=>x!=='#_');if(!m.some(x=>x==='und'||x==='oder')||m.some(x=>/^(am|vom|mit|in|im|bei|auf)$/.test(x)))return'#'}letzt=k}
+  const TF=T.filter(b=>b.feld).length,TS=T.length-TF,n=S.length;
+  if(ue)return n||F.length||T.length?'#':null;
+  if(i==='summe'||i==='finish'?!q.alle&&n+TS!==q.s.length||q.alle&&n+TS||F.length:i==='rest'?n!==q.s.length||TS||F.length:i==='feld'?TS||F.length&&n||F.length+(F.length?0:n)!==q.f.length:i==='keinfeld'?n||TS||F.length>1:i==='richtung'?TS||n+F.length>1:i==='f9'?n!==1||S[0][0]!==9||S[0][1]!==9||r.filter(x=>x==='erste'||x==='pfeil').length>2||r.indexOf('erste')!==r.lastIndexOf('erste')||T.length||F.length:i==='quote'||i==='findoppel'?n||TS||F.length>1:i==='muster'?n||TS!==1||F.length:i==='was'?n||T.length!==1||F.length>1:n||F.length||T.length)return n?'#':F.length>1||F.length&&(TS||i!=='feld')?'#f':'#';
+  if(z&&!q.p||z?.st&&!ST.includes(i)||z?.lg&&!LG.includes(i))return'#z';return null}
+function deuten(r0,vorher,roh,src){const X={},q=deuten0(r0,vorher,roh,X);if(FREI.includes(q.i)||!X.r)return q;
+  // Das beste Leg und der Neundarter gelten ohnehin für 501
+  if(q.p?.st===501&&!q.p.von&&(q.i==='bestleg'||q.b?.muster==='neun')){delete q.p;X.z=null}
+ const u=uebrig(q,X,roh);if(!u)return q;
+  const n=X.S.map(s=>s[0]===s[1]?s[0]:s[2]||s[0]),{p,...ohne}=q,m=p&&!p.st&&!p.lg?q:ohne;return{i:'fremd',wort:u==='#z'?X.z.t:u==='#'?String(n.at(-1)??''):u==='#f'||u==='?'?'':src?.get(u)||(u==='nein'?'nicht':u),...(u==='nein'?{nein:1}:{}),rest:1,meinst:m}}
+function deuten0(r0,vorher,roh,X){const r=[...r0],W=k=>r.includes(k),z=(()=>{if(/\bwie hoch (ist|war|sind|waren)\b/.test(roh))r.splice(r.indexOf('hoch'),1);for(let i=0;i<r.length;i++)if(r[i]===3&&r[i+1]==='pfeil'&&r[i-1]==='mit')r.splice(i-1,3);return wahl(r)})(),ein=(...k)=>k.some(W),T=r.filter(x=>x?.b).map(x=>x.b),p=z===undefined?null:z;const mit=q=>({...q,...(p?{p}:{})});X.r=r;X.z=p;X.T=T;
   // Felder: „doppel 20“, „triple 19 oder 20“, „bull“
-  const F=[],N=[];for(let i=0;i<r.length;i++){const a=r[i],m=MULT[a];if(m){let j=i+1;while(['bei','die','der','das','auf','feld'].includes(r[j]))j++;if(typeof r[j]==='number'){if(m===1&&!FELDER(r[j]))continue;F.push({n:r[j],m});let k=j+1;r[i]=r[j]='#f';while(['oder','und'].includes(r[k])&&typeof r[k+1]==='number'){F.push({n:r[k+1],m});r[k]=r[k+1]='#f';k+=2}}else if(m===3&&r[j]?.b?.feld?.n===25){F.push({n:25,m:3});r[i]=r[j]='#f'}}else if(a?.b?.feld)F.push({...a.b.feld,b:a.b})}
+  const F=X.F=[];for(let i=0;i<r.length;i++){const a=r[i],m=MULT[a];if(m){let j=i+1;while(['bei','die','der','das','auf','feld'].includes(r[j]))j++;if(typeof r[j]==='number'){if(m===1&&!FELDER(r[j]))continue;F.push({n:r[j],m});let k=j+1;r[i]=r[j]='#f';while(['oder','und'].includes(r[k])&&typeof r[k+1]==='number'){F.push({n:r[k+1],m});r[k]=r[k+1]='#f';k+=2}}else if(m===3&&r[j]?.b?.feld?.n===25){F.push({n:25,m:3});r[i]=r[j]='#f'}}else if(a?.b?.feld)F.push({...a.b.feld,b:a.b})}
   const richtung=ein('drueber','drunter','links','rechts','daneben','streu','zuhoch','zutief')||/\b(ueber|unter) (oder|und) (ueber|unter)\b/.test(roh)||W('hoch')&&W('tief')||(W('ueber')||W('unter'))&&F.length>0&&!W('wie')||F.length>0&&ein('hoch','tief')&&W('wurf');
   // Bereiche und Zahlen
-  const S=[],zahl=x=>typeof x==='number';for(let i=0;i<r.length;i++){const a=r[i],b=r[i+1],nimm=(k,x)=>{S.push(x);for(let j=i;j<i+k;j++)r[j]='#';i+=k-1};
+  const S=X.S=[],zahl=x=>typeof x==='number',mm=r.findIndex((x,i)=>zahl(x)&&r[i+1]==='mal');if(mm>=0)return{i:'fremd',wort:r[mm]+' mal',rest:1};for(let i=0;i<r.length;i++){const a=r[i],b=r[i+1],nimm=(k,x)=>{S.push(x);for(let j=i;j<i+k;j++)r[j]=j===i?'#':'#_';i+=k-1};
     let k=i+1;while(['als','der','die','den','einer','von'].includes(r[k]))k++;const c=r[k];
     if(a==='zwischen'&&zahl(c)&&['und','bis'].includes(r[k+1])&&zahl(r[k+2]))nimm(k+3-i,[Math.min(c,r[k+2]),Math.max(c,r[k+2])]);
     else if(zahl(a)&&b==='bis'&&zahl(r[i+2]))nimm(3,[Math.min(a,r[i+2]),Math.max(a,r[i+2])]);
@@ -163,20 +209,20 @@ function deuten(r0,vorher,roh){const r=[...r0],z=zeitraum(r),W=k=>r.includes(k),
     else if((a==='mindestens'||a==='ab')&&zahl(c))nimm(k+1-i,[c,180]);
     else if((a==='unter'||a==='weniger'&&r[i+1]==='als')&&zahl(c)&&!richtung)nimm(k+1-i,[0,c-1,`unter ${c}`]);
     else if(zahl(a)&&b==='plus'&&zahl(r[i+2]))return{i:'fremd'};else if(zahl(a)&&b==='plus')nimm(2,[a,180]);else if(zahl(a)&&['oder','und'].includes(b)&&['mehr','hoeher','ueber'].includes(r[i+2]))nimm(3,[a,180]);else if(zahl(a)&&b==='oder'&&r[i+2]==='weniger')nimm(3,[0,a]);
-    else if(zahl(a)){S.push([a,a]);r[i]='#'}}
+    else if(zahl(a)){S.push([a,a]);r[i]='#'}}if(S.length>4)return{i:'fremd',wort:''};
   const wieoft=/\bwie ?(oft|viel|viele|haeufig)\b|\banzahl\b/.test(roh)||W('haeufig')&&W('wie'),istWas=/\bwas (ist|sind|war|heisst|bedeutet|meint|bedeuten)\b/.test(roh)||W('bedeutet'),mein=/\bmein/.test(roh);
-  if(/\b(hast|wirfst|bist|triffst|spielst|gewinnst) du\b/.test(roh)&&!ein('ueben','schwaeche'))return{i:'du'};
+  if(/\b(hast|wirfst|bist|triffst|spielst|gewinnst) du\b/.test(roh)&&!ein('ueben','schwaeche'))return{i:'du'};if(/\b(dein|deine|deiner|deinem|deinen|hattest|warst|schaffst)\b/.test(roh)&&!ein('ueben','schwaeche'))return{i:'du'};
   if(W('trenn')&&!richtung)return{i:'trenn'};
   if(W('hilfe')||/\bwas (kannst|weisst) du\b|\bwas kann ich (dich )?fragen\b/.test(roh))return{i:'hilfe'};
   if(istWas&&T.length&&!mein&&!richtung)return{i:'was',b:T[0]};
   const muster=T.find(b=>b.muster),keine=T.find(b=>b.keine);
-  if(richtung){let f=F[0]||T.find(b=>b.feld)?.feld,n=S.find(s=>s[0]===s[1]&&FELDER(s[0]));if(!f&&n)f=n[0]===25?{n:25,m:2}:{n:n[0],m:3};const v=ein('drueber','drunter','zuhoch','zutief','hoch','tief','ueber','unter'),h=ein('links','rechts');return mit({i:'richtung',...(f&&FELDER(f.n)?{f:{n:f.n,m:f.n===25?2:f.m||3}}:{}),a:v&&!h?'h':h&&!v?'q':'b'})}
+  if(richtung){if(wieoft&&W('daneben')&&!ein('drueber','drunter','links','rechts','zuhoch','zutief','hoch','tief'))return{i:'fremd',wort:'daneben',rest:1};let f=F[0]||T.find(b=>b.feld)?.feld,n=S.find(s=>s[0]===s[1]&&FELDER(s[0]));if(!f&&n)f=n[0]===25?{n:25,m:2}:{n:n[0],m:3};const v=ein('drueber','drunter','zuhoch','zutief','hoch','tief','ueber','unter'),h=ein('links','rechts');return mit({i:'richtung',...(f&&FELDER(f.n)?{f:{n:f.n,m:f.n===25?2:f.m||3}}:{}),a:v&&!h?'h':h&&!v?'q':'b'})}
   if(keine)return{i:'keine',b:keine};
   const anstoss=ein('ueben')||/\b(besser werden|verbessern)\b/.test(roh);
   if(anstoss&&!wieoft&&!ein('schnitt','quote','doppelquote'))return F[0]&&FELDER(F[0].n)?{i:'willueben',f:{n:F[0].n,m:F[0].m}}:{i:'ueben'};
   if(ein('schwaeche')&&!wieoft)return{i:'ueben'};if(ein('staerke')&&!wieoft)return{i:'staerke'};
   if(W('verlieren')&&!wieoft&&/\b(warum|wieso|weshalb|woran)\b/.test(roh))return mit({i:'warum'});
-  if(ein('verlieren','gewonnen')&&!F.length&&!S.length&&!T.length)return mit({i:W('leg')?'legs':'siege',v:W('verlieren')?1:0});
+  if(ein('verlieren','gewonnen')&&!F.length&&!S.length&&!T.length)return mit({i:W('leg')?'legs':'siege',v:W('verlieren')?W('gewonnen')?2:1:0});
   const dop=ein('doppel')||F.some(f=>f.m===2);
   if(W('lieblingsdoppel')||W('doppel')&&W('best')&&!ein('finish'))return mit({i:'doppel',v:'best'});if(W('doppel')&&ein('schlecht'))return mit({i:'doppel',v:'schlecht'});
   if(ein('quote','doppelquote','checkquote')||/\bwie gut (treffe|bin)\b/.test(roh)&&dop){if(F[0]&&F[0].m===2&&FELDER(F[0].n))return mit({i:'quote',n:F[0].n});if(F[0])return{i:'fremd',art:'quote'};if(W('gewonnen'))return mit({i:'siege',v:0});return mit({i:W('checkquote')||W('finish')?'checkquote':'quote'})}
@@ -184,7 +230,7 @@ function deuten(r0,vorher,roh){const r=[...r0],z=zeitraum(r),W=k=>r.includes(k),
   if(W('leg')&&ein('best','kurz','weniger'))return mit({i:'bestleg'});
   if(ein('finish')&&ein('best')&&!S.length)return mit({i:'bestfinish'});
   if(ein('entwicklung')||W('besser')&&!wieoft)return{i:'trend'};
-  if(W('schnitt')||/\bpunkte (pro|je) aufnahme\b/.test(roh))return mit({i:W('erste')?'f9':'schnitt',...(ein('best')?{b:1}:{})});
+  if(W('schnitt')||/\bpunkte (pro|je) aufnahme\b/.test(roh))return mit(W('erste')?{i:'f9'}:{i:'schnitt',...(ein('best')?{b:1}:ein('schlecht')?{b:-1}:{})});
   if(W('erste')&&(S.some(s=>s[0]===9)))return mit({i:'f9'});
   const fin=ein('finish')||T.some(b=>b.finish),rest=W('rest');
   if(!S.length&&!F.length&&!T.length&&ein('best')&&ein('aufnahme','punkte','wurf'))return mit({i:'hoechste'});
@@ -193,12 +239,12 @@ function deuten(r0,vorher,roh){const r=[...r0],z=zeitraum(r),W=k=>r.includes(k),
   if(S.length){const s=S.slice(0,4),nackt=!ein('aufnahme','punkte','wurf','finish','rest','treffer','feld')&&s.length===1&&s[0][0]===s[0][1];
     if(rest)return mit({i:'rest',s});if(fin)return mit({i:'finish',s});
     if(ein('feld','treffer')&&!ein('aufnahme','punkte')){if(s.every(x=>x[0]===x[1]&&FELDER(x[0])))return mit({i:'feld',f:s.map(x=>({n:x[0],m:0}))})}
-    if(!wieoft&&!nackt&&!r.every(x=>x==='#'||['oder','und','als','mehr'].includes(x))&&!vorher&&!ein('aufnahme','punkte','wurf'))return{i:'fremd'};
+    if(!wieoft&&!nackt&&!r.every(x=>x==='#'||x==='#_'||['oder','und','als','mehr'].includes(x))&&!vorher&&!ein('aufnahme','punkte','wurf'))return{i:'fremd'};
     return mit({i:'summe',s,...(nackt?{nackt:1}:{}),...(!nackt&&!ein('aufnahme','punkte')&&s.length===1&&s[0][0]===s[0][1]&&FELDER(s[0][0])?{feld:1}:{})})}
-  if(wieoft&&W('pfeil')&&!/\bbrauch/.test(roh))return mit({i:'pfeile'});if(wieoft&&W('leg'))return mit({i:'legs',v:0});if(wieoft&&W('spiel'))return mit({i:'siege',v:2});
+  if(wieoft&&W('pfeil')&&!/\bbrauch/.test(roh))return mit({i:'pfeile'});if(wieoft&&W('leg'))return mit({i:'legs',v:2});if(wieoft&&W('spiel'))return mit({i:'siege',v:2});
   if(wieoft&&fin)return mit({i:'finish',s:[[2,170]],alle:1});if(W('haeufig')&&ein('treffer','feld','wurf'))return{i:'haeufig'};
   // „und diese Woche?“ meint die letzte Frage
-  if(z!==undefined&&vorher&&!ein('spiel')&&!['was','ueben','hilfe','fremd'].includes(vorher.i)){const{p:_,...v}=vorher;return{...v,...(p?{p}:{})}}
+  if(z!==undefined&&vorher&&!ein('spiel')&&!['was','ueben','hilfe','fremd'].includes(vorher.i)){const{p:_,...v}=vorher;X.ue=1;return{...v,...(p?{p}:{})}}
   if(/\b(danke|super|toll|cool)\b/.test(roh))return{i:'danke'};if(/^(hallo|hi|hey|moin|servus|na|guten tag|guten abend|guten morgen)\b/.test(roh))return{i:'hallo'};
   return{i:'fremd'}}
 
@@ -208,11 +254,14 @@ const feldN=(f,k)=>f.n===25?(f.m===2?'das Bull':'die 25'):(k?'':'die ')+(f.m===2
 const ueb=(mode,o={})=>({mode,o}),FRAG={sum:n=>`Wie oft hatte ich eine ${n}?`};
 const bereich=s=>s[2]||(s[0]===s[1]?String(s[0]):s[1]>=180&&s[0]>0?`${s[0]} und mehr`:s[0]===0?`bis ${s[1]}`:`${s[0]} bis ${s[1]}`),drin=(s,x)=>x>=s[0]&&x<=s[1],undL=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' und '+l.at(-1);
 /* Spiele im Zeitraum. kinds: nur X01 oder alle */
-function auswahl(p,z,x01=true){const d=daten(p);let g=x01?d.g.filter(g=>g.m==='x01'):d.g;if(z?.sp)g=g.slice(-z.sp);else if(z)g=g.filter(q=>q.e>=z.von&&q.e<z.bis);return{g,alt:z?null:d.alt,ab:d.ab}}
+function auswahl(p,z,x01=true){const d=daten(p);let g=x01||z?.st||z?.lg?d.g.filter(g=>g.m==='x01'):d.g;if(z?.st)g=g.filter(q=>q.s===z.st);
+  // Die letzten Legs: nur, wenn feststeht, wo sie anfingen
+  if(z?.lg){const l=[];let n=z.lg,unk=0;for(let i=g.length-1;i>=0&&n>0;i--){const q=g[i];if(q.o){unk=1;break}const nr=[...new Set(q.l.map(v=>v.l))].slice(-n);n-=nr.length;l.unshift({...q,l:q.l.filter(v=>nr.includes(v.l))})}return{g:unk?[]:l,alt:null,ab:d.ab,unk}}
+  if(z?.sp)g=g.slice(-z.sp);else if(z)g=g.filter(q=>q.e>=z.von&&q.e<z.bis);return{g,alt:z?null:d.alt,ab:d.ab}}
 const wann=z=>z?(z.sp?z.t:`${z.t}${z.bis<Infinity&&z.bis-z.von>TAG*1.5?` (${tag(z.von)} bis ${tag(z.bis-1)})`:''}`):'';
 const satzAnf=t=>t.charAt(0).toUpperCase()+t.slice(1);
 /* Liegt der Zeitraum teilweise vor dem ersten einzeln gemerkten Spiel, muss das dastehen */
-function luecke(p,z,ab,n){const st=p.st,e=von(p),alle=st.vb.reduce((a,b)=>a+b,0),S=stand(p);if(z?.sp||S)return S;if(e.ganz){if(!z)return alle>n?` ${alle-n===1?'1 ältere Aufnahme fehlt':Zn(alle-n)+' ältere Aufnahmen fehlen'} hier, von denen kenne ich nur die Gesamtzahlen.`:'';const x=e.x.filter(t=>t>=z.von&&t<z.bis).length;return x?` ${x===1?'1 älteres Spiel fehlt':x+' ältere Spiele fehlen'} hier, der Ablauf ist nicht eindeutig gespeichert.`:''}
+function luecke(p,z,ab,n){const st=p.st,e=von(p),alle=st.vb.reduce((a,b)=>a+b,0),S=stand(p);if(S)return S;if(z?.sp||z?.lg){const v=z.sp||z.lg?Math.min(...auswahl(p,z).g.map(g=>g.t)):0,x=e.x.filter(t=>t>v).length;return x?` ${x===1?'1 neueres Spiel fehlt':x+' neuere Spiele fehlen'} hier, am Server ist der Ablauf nicht eindeutig.`:''}if(e.ganz){if(!z)return alle>n?` ${alle-n===1?'1 ältere Aufnahme fehlt':Zn(alle-n)+' ältere Aufnahmen fehlen'} hier, von denen kenne ich nur die Gesamtzahlen.`:'';const x=e.x.filter(t=>t>=z.von&&t<z.bis).length;return x?` ${x===1?'1 älteres Spiel fehlt':x+' ältere Spiele fehlen'} hier: Am Server steht nicht, welche Aufnahme überworfen war, und eindeutig nachrechnen ließ es sich nicht.`:''}
   const vor=st.avgs.length?st.avgs[0][0]<ab:alle>n;if(z&&z.von>=mitternacht(new Date(ab)))return'';if(alle<=n||!vor&&z)return'';return` Einzeln merke ich mir Aufnahmen erst seit dem ${tag(ab)}. Was davor war, fehlt hier.`}
 const EIMER=[0,40,60,80,100,140,180,181];
 /* Aufnahmen mit einer Summe im Bereich s. Gruppen, die im Profil stehen, kommen von dort */
@@ -239,6 +288,7 @@ const unklar=(g,t='sie fehlen hier')=>{const n=g.filter(x=>x.o).length;return n?
 function antworte(p,q){const a=rechne(p,q),S=ZAEHLT.includes(q.i)?stand(p):'';if(!S||a.q?.includes(S.trim()))return a;if(/Einzelne Aufnahmen/.test(a.t)||(a.q?/^Gezählt/.test(a.q)||q.p:q.p||/ab jetzt|einzeln/.test(a.t)))a.q=((a.q||'')+S).trim();return a}
 function rechne(p,q){const st=p.st,z=q.p||null,ZT=z?satzAnf(z.t)+': ':'',vb=st.vb.reduce((a,b)=>a+b,0),PR='Dieselbe Zahl wie in deiner Statistik';
   const nichts=(t,f)=>({t,f:f||drei(p)});
+  if(z?.lg&&auswahl(p,z).unk)return nichts('Bei einem deiner letzten Spiele ist im Konto nicht klar, wo die Legs anfingen. Deshalb nenne ich dir hier keine Zahl.',['Wie ist mein Schnitt im letzten Spiel?','Wie oft hatte ich eine 26?','Was soll ich üben?']);
   switch(q.i){
   case'leer':return nichts('Schreib mir einfach eine Frage zu deinen Würfen.');
   case'hallo':return nichts(`Moin ${p.name}. Frag mich etwas zu deinen Würfen.`);
@@ -246,7 +296,7 @@ function rechne(p,q){const st=p.st,z=q.p||null,ZT=z?satzAnf(z.t)+': ':'',vb=st.v
   case'du':return nichts('Ich zähle nur deine Würfe, nicht meine. Frag zum Beispiel so:');
   case'hilfe':return nichts('Ich zähle deine Aufnahmen, Felder, Doppel und Finishes. Ich sage dir auch, wohin deine Pfeile gehen und was du üben kannst.',['Wie oft hatte ich eine 26?','Mein bestes Doppel?','Wie ist mein Schnitt diese Woche?']);
   case'trenn':return nichts('Nach Gegner, Uhrzeit oder Wochentag kann ich nicht trennen. Zeiträume wie heute, diese Woche oder letzten Monat gehen.',['Wie ist mein Schnitt diese Woche?','Wie oft hatte ich eine 180?','Wie viele Spiele habe ich gewonnen?']);
-  case'fremd':{const m=q.meinst&&frageZu(q.meinst);return nichts(q.wort?`Das Wort „${q.wort}“ verstehe ich hier nicht.${m?' Meinst du eine davon?':' Frag zum Beispiel so:'}`:q.art==='quote'?'Eine Quote kenne ich nur für Doppel. Dort weiß ich, worauf du gezielt hast. Frag zum Beispiel so:':'Das habe ich nicht verstanden. Ich kann nur Fragen zu deinen Würfen beantworten, zum Beispiel:',m?[m,...drei(p).filter(x=>x!==m)].slice(0,3):null)}
+  case'fremd':{const m=q.meinst&&frageZu(q.meinst);return nichts(q.nein?`Mit „${q.wort}“ dreht sich die Frage um, das kann ich nicht zählen. Ich nenne dir lieber keine falsche Zahl.${m?' Meinst du eine davon?':' Frag zum Beispiel so:'}`:q.wort?`${q.rest?`Mit „${q.wort}“ kann ich in dieser Frage nichts anfangen.`:`Das Wort „${q.wort}“ verstehe ich hier nicht.`}${m?' Meinst du eine davon?':' Frag zum Beispiel so:'}`:q.art==='quote'?'Eine Quote kenne ich nur für Doppel. Dort weiß ich, worauf du gezielt hast. Frag zum Beispiel so:':'Das habe ich nicht verstanden. Ich kann nur Fragen zu deinen Würfen beantworten, zum Beispiel:',m?[m,...drei(p).filter(x=>x!==m)].slice(0,3):null)}
   case'keine':return nichts(`${q.b.was} ${q.b.keine}`,['Wie oft habe ich überworfen?','Wie oft hatte ich eine 26?','Was ist ein Big Fish?']);
   case'was':{const f=q.b.muster?{i:'muster',b:q.b}:q.b.summe?{i:'summe',s:[q.b.summe],b:q.b}:q.b.finish?{i:'finish',s:[q.b.finish],b:q.b}:q.b.feld?{i:'feld',f:[{...q.b.feld,b:q.b}]}:null;if(!f)return antworte(p,{i:'keine',b:q.b});const a=antworte(p,f);return{...a,z:'',t:`${q.b.was} ${a.kurz||a.t}`}}
   case'keinfeld':return nichts(q.f.n===25?'Ein Triple gibt es beim Bull nicht. Nur 25 und das Bull mit 50.':`Ein Feld ${q.f.n} gibt es auf der Scheibe nicht. Die Zahlen gehen von 1 bis 20, dazu das Bull.`,['Wie oft habe ich Doppel 20 getroffen?','Wie oft habe ich Triple 20 getroffen?','Wie oft habe ich das Bull getroffen?']);
@@ -304,12 +354,12 @@ function rechne(p,q){const st=p.st,z=q.p||null,ZT=z?satzAnf(z.t)+': ':'',vb=st.v
   case'quote':{const m=doppelListe(p,z),[a,h]=q.n?m[q.n]||[0,0]:z?Object.values(m).reduce((x,e)=>[x[0]+e[0],x[1]+e[1]],[0,0]):Stil.zahl(st),wo=q.n===25?' auf das Bull':q.n?` auf Doppel ${q.n}`:' auf ein Doppel';
     if(!a)return nichts(`${ZT}Beim Checken habe ich noch keinen Pfeil${wo} gezählt.`,['Mein bestes Doppel?','Was soll ich üben?','Wie ist mein Schnitt?']);
     return{z:proz(h,a),t:`${ZT}${Zn(h)} von ${PF(a).replace('Pfeile','Pfeilen')}${wo} ${h===1?'hat':'haben'} getroffen.${a<40?` ${VS(a)} ${a===1?'ist':'sind'} noch wenig, die Zahl kann sich schnell ändern.`:''}`,q:`${z?'Gezählt '+wann(z):'Dieselben Zahlen wie in deiner Statistik'}: Pfeile im Spiel, wenn ein Doppel zum Checken übrig war.${z?unklar(auswahl(p,z).g):''}`,f:q.n?[`Werfe ich eher über oder unter ${q.n===25?'das Bull':'die Doppel '+q.n}?`,'Mein bestes Doppel?','Wie ist meine Doppelquote?']:['Mein bestes Doppel?','Mein schwächstes Doppel?','Wie ist meine Checkout-Quote?'],u:q.n===25?ueb('bull'):ueb('dfocus',{n:q.n||coachDoppel(p)})}}
-  case'checkquote':{if(z){const a=antworte(p,{i:'quote',p:z});return a}if(!st.coA)return nichts('Du hattest noch keine Chance auf ein Finish.');return{z:dec(st.coH/st.coA*100)+' %',t:`${Zn(st.coH)} von ${Zn(st.coA)} ${st.coA===1?'Chance':'Chancen'} hast du genutzt.${st.coA<40?' Das ist noch wenig, die Zahl kann sich schnell ändern.':''}`,q:PR+' unter Checkout.',f:['Mein bestes Doppel?','Was ist mein höchstes Finish?','Was soll ich üben?'],u:ueb('cotrain')}}
+  case'checkquote':{if(z)return nichts('Die Checkout-Quote kenne ich nur insgesamt. Für einen Zeitraum kann ich dir die Doppelquote sagen.',[`Wie ist meine Doppelquote ${z.t}?`,'Wie ist meine Checkout-Quote?','Mein bestes Doppel?']);if(!st.coA)return nichts('Du hattest noch keine Chance auf ein Finish.');return{z:dec(st.coH/st.coA*100)+' %',t:`${Zn(st.coH)} von ${Zn(st.coA)} ${st.coA===1?'Chance':'Chancen'} hast du genutzt.${st.coA<40?' Das ist noch wenig, die Zahl kann sich schnell ändern.':''}`,q:PR+' unter Checkout.',f:['Mein bestes Doppel?','Was ist mein höchstes Finish?','Was soll ich üben?'],u:ueb('cotrain')}}
   case'schnitt':case'f9':{const n9=q.i==='f9',ff=[n9?'Wie ist mein Schnitt?':'Wie sind meine ersten 9?','Werde ich besser?','Wie oft hatte ich 100 oder mehr?'],nm=n9?'Deine ersten 9 Pfeile':'Dein Schnitt';if(!st.xd)return nichts('Du hast noch kein X01 zu Ende gespielt. Danach kenne ich deinen Schnitt.');
-    if(q.b&&!n9){const L=st.avgs.filter(a=>!z||z.sp||a[0]>=z.von&&a[0]<z.bis);if(!L.length)return nichts(`${ZT}Kein X01 gezählt.`);const b=L.reduce((a,x)=>x[1]>a[1]?x:a);return{z:dec(b[1]),t:`Dein bester Schnitt in einem Spiel, am ${tag(b[0])}.`,q:`Aus ${L.length===1?'dem letzten X01':`den letzten ${L.length} X01`}${z?', '+wann(z):''}. Mehr als 60 merkt sich die App nicht.`,f:['Wie ist mein Schnitt?',ff[1],ff[2]]}}
+    if(q.b&&!n9){const L=(z?.sp?st.avgs.slice(-z.sp):st.avgs).filter(a=>!z||z.sp||a[0]>=z.von&&a[0]<z.bis);if(!L.length)return nichts(`${ZT}Kein X01 gezählt.`);if(z?.st||z?.lg)return nichts('Den besten und den schwächsten Schnitt merke ich mir nur über alle X01.',['Mein bester Schnitt?','Wie ist mein Schnitt?',ff[2]]);const b=L.reduce((a,x)=>(x[1]-a[1])*q.b>0?x:a);return{z:dec(b[1]),t:`Dein ${q.b>0?'bester':'schwächster'} Schnitt in einem Spiel, am ${tag(b[0])}.`,q:`Aus ${L.length===1?'dem letzten X01':`den letzten ${L.length} X01`}${z?', '+wann(z):''}. Mehr als 60 merkt sich die App nicht.`,f:['Wie ist mein Schnitt?',ff[1],ff[2]]}}
     if(!z)return{z:dec(n9?st.f9p/st.f9d*3:st.pts/st.xd*3),t:`${nm} über alle X01: ${dec(n9?st.f9p/st.f9d*3:st.pts/st.xd*3)} Punkte je Aufnahme.${n9?` Im ganzen Leg sind es ${dec(st.pts/st.xd*3)}.`:''}`,q:`${PR}, aus ${PF(n9?st.f9d:st.xd).replace('Pfeile','Pfeilen')}.`,f:ff};
-    const A=auswahl(p,z),V=A.g.flatMap(g=>g.l),[pk,pf]=n9?A.g.reduce((a,g)=>[a[0]+(g.f?.[0]||0),a[1]+(g.f?.[1]||0)],[0,0]):V.reduce((a,v)=>[a[0]+v.s,a[1]+v.k],[0,0]),L=z.sp?st.avgs.slice(-z.sp):st.avgs.filter(a=>a[0]>=z.von&&a[0]<z.bis);
-    if(pf&&A.g.length>=Math.min(L.length,60))return{z:dec(pk/pf*3),t:`${nm} ${z.t}. ${satzAnf(n9?'über das ganze Leg':'über alle Spiele')} sind es ${dec(n9?V.reduce((a,v)=>a+v.s,0)/V.reduce((a,v)=>a+v.k,0)*3:st.pts/st.xd*3)}.`,q:`Aus ${PF(pf).replace('Pfeile','Pfeilen')} in ${A.g.length===1?'1 Spiel':A.g.length+' Spielen'} X01, ${wann(z)}.`,f:ff};
+    const A=auswahl(p,z),V=A.g.flatMap(g=>g.l),[pk,pf]=n9?A.g.reduce((a,g)=>[a[0]+(g.f?.[0]||0),a[1]+(g.f?.[1]||0)],[0,0]):V.reduce((a,v)=>[a[0]+v.s,a[1]+v.k],[0,0]),L=z.st||z.lg?[]:z.sp?st.avgs.slice(-z.sp):st.avgs.filter(a=>a[0]>=z.von&&a[0]<z.bis);
+    if(pf&&A.g.length>=Math.min(L.length,60))return{z:dec(pk/pf*3),t:`${nm} ${z.t}. ${satzAnf(n9?'über das ganze Leg':'über alle Spiele')} sind es ${dec(n9?V.reduce((a,v)=>a+v.s,0)/V.reduce((a,v)=>a+v.k,0)*3:st.pts/st.xd*3)}.`,q:`Aus ${PF(pf).replace('Pfeile','Pfeilen')} in ${A.g.length===1?'1 Spiel':A.g.length+' Spielen'} X01, ${wann(z)}.${luecke(p,z,A.ab,0)}`,f:ff};
     if(!L.length||n9)return nichts(n9&&L.length?`Die ersten 9 je Zeitraum merke ich mir erst seit dem ${tag(A.ab)}. Insgesamt sind es ${dec(st.f9p/st.f9d*3)}.`:`${ZT}Kein X01 zu Ende gespielt.`,ff);
     return{z:dec(L.reduce((a,x)=>a+x[1],0)/L.length),t:`So viel im Mittel ${z.t}, jedes Spiel zählt gleich.`,q:`Aus ${L.length===1?'1 X01':L.length+' X01'}, ${wann(z)}. Die App merkt sich den Schnitt der letzten 60 Spiele.`,f:ff}}
   case'trend':{const v=st.avgs.map(a=>a[1]),k=Math.min(10,v.length>>1),ff=['Wie ist mein Schnitt diese Woche?','Wie ist mein Schnitt?','Was soll ich üben?'];if(k<5)return nichts(`Dafür brauche ich 10 Spiele X01. Bisher ${v.length===1?'ist es 1':`sind es ${v.length}`}.`,ff);
@@ -318,7 +368,7 @@ function rechne(p,q){const st=p.st,z=q.p||null,ZT=z?satzAnf(z.t)+': ':'',vb=st.v
   case'hoechste':{if(!z&&st.hiV||z)if(z){const l=auswahl(p,z).g.flatMap(g=>g.l);if(!l.length)return nichts(`${ZT}Keine Aufnahmen gezählt.`);const m=Math.max(...l.map(v=>v.s));return{z:String(m),t:`Deine höchste Aufnahme ${z.t}.`,q:`Aus ${Zn(l.length)} Aufnahmen X01, ${wann(z)}.${luecke(p,z,daten(p).ab,0)}`,f:[...(m!==26?[]:[]),'Wie oft hatte ich 100 oder mehr?','Wie oft hatte ich eine 180?','Wie oft hatte ich eine 26?']}}else return{z:String(st.hiV),t:'Deine höchste Aufnahme bisher.',q:`${PR}, aus ${Zn(vb)} Aufnahmen X01.`,f:[FRAG.sum(st.hiV),'Wie oft hatte ich 100 oder mehr?','Was ist mein höchstes Finish?']};return nichts('Du hast noch kein X01 zu Ende gespielt.')}
   case'bestfinish':{const F=z&&finishes(p,z).l,m=z?Math.max(0,...F.map(l=>l.x)):st.hiCo;if(!m)return nichts(z?`${ZT}Kein Finish gezählt.`:'Du hast noch kein Leg beendet.');return{z:String(m),t:`Dein höchstes Finish ${z?z.t:'bisher'}.${!z&&m<170?` Bis zum Big Fish, also 170, fehlen ${170-m}.`:''}`,q:z?`Aus ${F.length===1?'1 beendeten Leg':F.length+' beendeten Legs'}, ${wann(z)}.`:PR+'.',f:['Wie oft hatte ich ein High Finish?','Wie ist meine Checkout-Quote?','Mein bestes Doppel?'],u:ueb('cotrain')}}
   case'bestleg':{const L=z&&auswahl(p,z).g.filter(g=>g.s===501).flatMap(legsVon),m=z?(L.length?Math.min(...L):0):st.best;if(!m)return nichts(`${ZT}Noch kein gewonnenes Leg über 501 gezählt.`);return{z:m+' Pfeile',t:`Dein bestes Leg über 501 ${z?z.t:'bisher'}.${m===9?' Ein Neundarter, besser geht es nicht.':''}`,q:z?`Aus ${L.length===1?'1 gewonnenen Leg':L.length+' gewonnenen Legs'}, ${wann(z)}.`:PR+'.',f:['Wie ist mein Schnitt?','Was ist mein höchstes Finish?','Wie viele Legs habe ich gewonnen?']}}
-  case'legs':{if(z){const g=auswahl(p,z).g,n=legZahl(g);return{z:Zn(n),t:`So viele Legs hast du ${z.t} gewonnen.`,q:`Aus ${g.length===1?'1 Spiel':g.length+' Spielen'} X01, ${wann(z)}.`,f:drei(p)}}const v=q.v?st.legs-st.legsW:st.legsW;return{z:Zn(v),t:`${Zn(st.legsW)} von ${Zn(st.legs)} Legs hast du gewonnen.`,q:'Aus allen X01, auch allein gespielten.',f:['Mein bestes Leg?','Wie viele Spiele habe ich gewonnen?','Wie ist mein Schnitt?']}}
+  case'legs':{if(z){const A=auswahl(p,z),g=A.g,n=legZahl(g),y=g.reduce((a,x)=>a+(x.y||0),0);if(!g.length)return nichts(`${ZT}Kein X01 gezählt.`);return{z:Zn(q.v===1?y:q.v===2?n+y:n),t:`${satzAnf(z.t)}: ${n===1?'1 Leg':Zn(n)+' Legs'} gewonnen, ${Zn(y)} verloren.`,q:`Aus ${g.length===1?'1 Spiel':g.length+' Spielen'} X01, ${wann(z)}.${luecke(p,z,A.ab,0)}`,f:drei(p)}}const v=q.v===2?st.legs:q.v?st.legs-st.legsW:st.legsW;return{z:Zn(v),t:`${Zn(st.legsW)} von ${Zn(st.legs)} Legs hast du gewonnen.`,q:'Aus allen X01, auch allein gespielten.',f:['Mein bestes Leg?','Wie viele Spiele habe ich gewonnen?','Wie ist mein Schnitt?']}}
   case'siege':{if(z){const l=p.hist.filter(h=>['Sieg','Niederlage'].includes(h.res)&&(z.sp||h.t>=z.von&&h.t<z.bis)).slice(0,z.sp||undefined),s=l.filter(h=>h.res==='Sieg').length;if(!l.length)return nichts(`${ZT}Kein Spiel gegen andere gezählt.`);return{z:`${q.v===1?l.length-s:q.v===2?l.length:s} von ${l.length}`.replace(/^(\d+) von \1$/,'$1'),t:`${satzAnf(z.t)}: ${s===1?'1 Sieg':s+' Siege'}, ${l.length-s===1?'1 Niederlage':l.length-s+' Niederlagen'}.`,q:'Aus deinem Verlauf, das sind höchstens die letzten 80 Spiele.',f:drei(p)}}
     if(!st.m)return nichts('Du hast noch kein Spiel gegen andere beendet.');const n=q.v===1?st.m-st.w:q.v===2?st.m:st.w;return{z:Zn(n),t:`${Zn(st.w)} von ${st.m===1?'1 Spiel':Zn(st.m)+' Spielen'} hast du gewonnen, das sind ${proz(st.w,st.m)}.`,q:`${PR}, alle Spiele gegen andere und gegen Bots.`,f:['Warum verliere ich?','Wie ist mein Schnitt?','Wie viele Legs habe ich gewonnen?']}}
   case'pfeile':{if(z){const l=auswahl(p,z,false).g.flatMap(g=>g.l).flatMap(v=>v.d).filter(k=>k!==-2);return{z:Zn(l.length),t:`So viele Pfeile hast du ${z.t} geworfen.`,q:`Gezählt in allen beendeten Spielen und Übungen, ${wann(z)}.${luecke(p,z,daten(p).ab,0)}`,f:drei(p)}}return{z:Zn(st.darts),t:'So viele Pfeile hast du bisher geworfen.',q:`${PR}, aus allen beendeten Spielen und Übungen.`,f:drei(p)}}
