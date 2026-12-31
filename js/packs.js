@@ -16,7 +16,7 @@ const ecken=(n,r,off=0)=>Array.from({length:n},(_,i)=>{const a=(i/n+off)*2*PI;re
 const FORM=['<circle cx="12" cy="12" r="10"/>',`<polygon points="${ecken(4,11.6)}"/>`,`<polygon points="${ecken(6,11.4)}"/>`,`<polygon points="${zacken}"/>`];
 const zeichen=(r,s=18)=>`<svg class="pk-z z${r}" viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true">${FORM[r]||FORM[0]}</svg>`,selten=r=>`<span class="pk-sel">${zeichen(r)}${NAME[r]||NAME[0]}</span>`;
 const tbild=id=>`<img class="pk-t" src="avatar/packs/${look(id)[0]}.webp?2" alt="" width="420" height="420" decoding="async">`;
-const F=n=>(+n||0).toLocaleString('de-DE'),pz=(x,genau)=>(+x).toLocaleString('de-DE',{maximumFractionDigits:genau||x<1?2:1})+'\u00a0%',MO=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const F=n=>(+n||0).toLocaleString('de-DE'),pz=x=>(x>0&&x<.05?'unter 0,1':(+x).toLocaleString('de-DE',{maximumFractionDigits:1}))+'\u00a0%',MO=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const tagWort=md=>{const[m,d]=String(md).split('-').map(Number);return`${d}. ${MO[m-1]}`},ruhig=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const preis=n=>`<span class="pk-p">${COIN}<b>${F(n)}</b></span>`;
 // Bild eines Stücks: Kopfsachen am Kopf, alles andere wie im Shop
@@ -82,8 +82,8 @@ function beispiele(p){const ro=p.chancen.filter(c=>c.gesamt>0).map(c=>c.rarity),
 function blattHtml(k){const l=gruppen().find(g=>g[0]===k)?.[1];if(!l)return'';const m=me(),p=wahl(k,l),[,f]=look(p.id),z=offen(),fehl=p.preis-m.coins,einz=p.je_stueck||[],gleich=einz.every(s=>JSON.stringify(s)===JSON.stringify(einz[0])),bsp=beispiele(p);
   return`<div class="pk-blatt" style="--kf:${f}"><div class="pk-kbild">${tbild(p.id)}</div>${p.bis?`<p class="pk-bis">Bis ${tagWort(p.bis)}, kommt jedes Jahr wieder. Was du ziehst, bleibt für immer deins.</p>`:''}<h2>${esc(p.name)}</h2><p class="pk-sub">${esc(p.descr)}.</p>
   ${l.length>1?`<div class="pk-wahl" role="group" aria-label="Auswahl">${l.map(q=>`<button data-act="pkWahl" data-k="${esc(k)}" data-id="${esc(q.id)}" aria-pressed="${q===p}">${tbild(q.id)}<b>${esc(kurz(q,l))}</b><small>${q.voll?'Du hast schon alles':q.fokus&&q.fokus.stuecke===q.stuecke?`Dir fehlen noch ${q.fokus.fehlt}`:mz(q.stuecke,'Stück','Stücke')}</small>${preis(q.preis)}</button>`).join('')}</div>`:''}
-  <h3>Chancen je Stück</h3><ul class="pk-lang">${p.chancen.map(c=>`<li>${zeichen(c.rarity)}<span><b>${NAME[c.rarity]}</b><small>${c.habe>=c.gesamt?`Alle ${c.gesamt} sind deine, sonst ${F(c.zurueck)} Münzen zurück`:`Du hast ${c.habe} von ${c.gesamt}`}</small></span><strong>${pz(c.prozent,1)}</strong></li>`).join('')}</ul>
-  ${gleich?'':`<details class="pk-je"><summary>Jedes Stück einzeln</summary>${einz.map((s,i)=>`<p><b>${i+1}. Stück</b>${s.filter(c=>c.prozent>0).map(c=>`<span>${zeichen(c.rarity,15)}${pz(c.prozent,1)}</span>`).join('')}</p>`).join('')}</details>`}
+  <h3>Chancen je Stück</h3><ul class="pk-lang">${p.chancen.map(c=>`<li>${zeichen(c.rarity)}<span><b>${NAME[c.rarity]}</b><small>${c.habe>=c.gesamt?`Alle ${c.gesamt} sind deine, sonst ${F(c.zurueck)} Münzen zurück`:`Du hast ${c.habe} von ${c.gesamt}`}</small></span><strong>${pz(c.prozent)}</strong></li>`).join('')}</ul>
+  ${gleich?'':`<details class="pk-je"><summary>Jedes Stück einzeln</summary>${einz.map((s,i)=>`<p><b>${i+1}. Stück</b>${s.filter(c=>c.prozent>0).map(c=>`<span>${zeichen(c.rarity,15)}${pz(c.prozent)}</span>`).join('')}</p>`).join('')}</details>`}
   <p class="pk-klein">${p.fokus&&p.fokus.stuecke<p.stuecke?`Aus der Saison ${p.fokus.fehlt===1?'fehlt dir noch 1 Stück':p.fokus.fehlt?`fehlen dir noch ${p.fokus.fehlt} Stücke`:'hast du schon alles'}. `:''}${p.spaetestens?`Spätestens in jedem ${p.spaetestens}. Pack steckt ein legendäres Stück. `:''}Doppelte gibt es nicht. Hast du in einer Seltenheit schon alles, bekommst du dafür Münzen zurück.</p>
   ${bsp.length?`<h3>Zum Beispiel</h3><div class="pk-kanns">${bsp.map(i=>`<span class="pk-kann">${stueck(i.id)}${zeichen(i.r,20)}</span>`).join('')}</div>`:''}
   <div class="pk-kauf"><span>Du hast ${F(m.coins)}</span>${z?`<button class="btn-acc" data-act="pkWeiter">Erst ${esc(z.name)} öffnen</button>`:p.voll?'<button class="btn-acc" disabled>Du hast schon alles</button>':fehl>0?`<button class="btn-acc" disabled>Dir ${fehl===1?'fehlt':'fehlen'} ${mz(F(fehl),'Münze','Münzen')}</button>`:`<button class="btn-acc" data-act="pkKauf" data-id="${esc(p.id)}">Für ${F(p.preis)} kaufen</button>`}</div></div>`}
@@ -170,14 +170,16 @@ const balWeg=()=>{clearInterval(balU);balU=0;bal?.remove();bal=null};
 const VOR='#cheer,#nah,#legBild,#abflug,.flash,#tonStreif,#camAlarm,#fixSheet,#lvKarte,#siegFrage,#nachtrag';
 const stoert=()=>view!=='game'||!$('modal').hidden||sel!==null||!!Leer.el||!!window.Nah?.laeuft?.()||!!document.querySelector(VOR);
 // Nur wo wirklich Platz ist: nie über Punkten, Pfeilen, Scheibe oder Knöpfen
-function platz(e){const R=e.getBoundingClientRect(),tr=x=>{const r=x.getBoundingClientRect();return r.width&&r.height&&r.left<R.right&&r.right>R.left&&r.top<R.bottom&&r.bottom>R.top};
-  return R.left>=0&&R.right<=innerWidth+1&&![...document.querySelectorAll('#play .pbar,#play .scores,#play .turn,#board,#pad,#play .ctl,#neu,#camPill,#play button,#play canvas')].some(tr)}
+function platz(e){const l=e.offsetLeft,o=e.offsetTop,R={left:l,top:o,right:l+e.offsetWidth,bottom:o+e.offsetHeight},tr=x=>{const r=x.getBoundingClientRect();return r.width&&r.height&&r.left<R.right&&r.right>R.left&&r.top<R.bottom&&r.bottom>R.top};
+  return R.left>=0&&R.top>=0&&R.bottom<=innerHeight&&R.right<=innerWidth+1&&![...document.querySelectorAll('#play .pbar,#scores,#extra,#turn,#letzte,#hint,#board,#pad,#play .ctl,#neu,#camPill,#play button,#play canvas,#play video')].some(tr)}
+// Erst der feste Platz, sonst hochkant neben die Scheibe (iPad hochkant). Passt beides nicht, bleibt der Balken weg
+function setz(e){if(platz(e))return true;const b=$('board')?.getBoundingClientRect(),w=b?Math.min(210,b.left-28):0;if(w<150)return false;e.classList.add('seite');e.style.cssText=`left:16px;right:auto;width:${w}px;top:${b.top}px`;return platz(e)}
 function balken(b,g){const n=g.visits.length;if(balU)balWeg();const t0=Date.now();let zeig=0;
   balU=setInterval(()=>{const jetzt=Date.now();if(G!==g||g.visits.length!==n||g.turn.length||view!=='game'||g.over!==null||jetzt-t0>12e3&&!bal)return balWeg();
     if(bal){if(stoert()||jetzt-zeig>5200||!platz(bal))balWeg();return}
     if(stoert()||jetzt-t0<350)return;
-    const e=document.createElement('div');e.className='er-balken';e.setAttribute('role','status');e.innerHTML=`${stBild(b.s)}<span><b>${esc(b.da?b.s.stueck:b.r.name)}</b><small>${b.da?`${b.r.hoehepunkt||b.s.zahl===1?`Dein Lohn für: ${esc(b.r.name)}`:`${esc(b.r.name)}, ${F(b.s.zahl)} geschafft`}. Kommt nach dem Spiel`:esc(gross(bis(b.fehlt,b.s.stueck)))}</small></span>`;
-    document.body.append(e);if(!platz(e)){e.remove();return balWeg()}bal=e;zeig=jetzt},120)}
+    const e=document.createElement('div');e.className='er-balken';e.setAttribute('role','status');e.innerHTML=`${stBild(b.s)}<span><b>${esc(b.da?b.s.stueck:b.r.name)}</b><small>${b.da?`<i>${b.r.hoehepunkt||b.s.zahl===1?`Dein Lohn für: ${esc(b.r.name)}`:`${esc(b.r.name)}, ${F(b.s.zahl)} geschafft`}. </i>Kommt nach dem Spiel`:esc(gross(bis(b.fehlt,b.s.stueck)))}</small></span>`;
+    document.body.append(e);if(!setz(e)){e.remove();return balWeg()}bal=e;zeig=jetzt},120)}
 const _n=next,_t=throwDart,_u=undo;
 next=function(){const g=G,n=g?.visits.length;balWeg();const r=_n.apply(this,arguments);try{if(AN&&g&&G===g&&g.over===null&&g.visits.length>n){const b=gewinn(g);if(b)balken(b,g)}}catch(e){console.warn('Balken',e)}return r};
 throwDart=function(){balWeg();return _t.apply(this,arguments)};
@@ -191,7 +193,7 @@ function fortHtml(cid){const res=window.CL?.res?.[cid]?.players,z=D.fort[cid]||[
   const neu=res.flatMap(q=>{const p=P.find(x=>x.cloud===q.player);return p?(q.verdient||[]).filter(v=>item(v.item)).map(v=>{const i=item(v.item),k=m===p;return`<li class="da">${stueck(i.id)}<span><b>${esc(i.n)}</b><small>${k?'Neu und schon deins':`Neu für ${esc(p.name)}`}</small></span>${k?knopf(i,p):''}</li>`}):[]}),
     ge=m&&(res.find(q=>q.player===m.cloud)?.packs||[]).length;
   if(!neu.length&&!z.length&&!ge)return'';
-  return`<h3>Deine Stufen</h3><ul class="er-einmal">${neu.join('')}${ge?`<li class="da"><img class="pk-st" src="avatar/packs/gruss.webp?2" alt=""><span><b>${ge>1?`${ge} Packs geschenkt`:'Ein Pack geschenkt'}</b><small>Wartet im Shop auf dich</small></span><button data-act="pkHin">Zum Pack</button></li>`:''}${z.map(x=>`<li>${stBild(x.s)}<span><b>${esc(x.n)}</b><small>${esc(gross(bis(x.fehlt,x.s.stueck)))}</small></span><strong>${F(x.stand)}</strong></li>`).join('')}</ul>`}
+  return`<h3>Deine Stufen</h3><ul class="er-einmal">${neu.join('')}${ge?`<li class="da"><img class="pk-st" src="avatar/packs/gruss.webp?2" alt=""><span><b>${ge>1?`${ge} Packs geschenkt`:'Ein Pack geschenkt'}</b><small>Wartet im Shop</small></span><button data-act="pkHin">Zum Pack</button></li>`:''}${z.map(x=>`<li>${stBild(x.s)}<span><b>${esc(x.n)}</b><small>${esc(gross(bis(x.fehlt,x.s.stueck)))}</small></span><strong>${F(x.stand)}</strong></li>`).join('')}</ul>`}
 async function nachSumme(){const cid=G?.cid,res=window.CL?.res?.[cid]?.players,m=ich();if(view!=='summary'||!m||!Array.isArray(res)||!res.some(q=>q.player===m.cloud)||D.fort[cid]||D.kennt===false)return;
   D.fort[cid]=[];D.belAlt=true;belPause=0;if(!await holBel()){delete D.fort[cid];return}const vor=D.vor[cid];
   if(vor)D.fort[cid]=D.bel.stufen.flatMap(r=>{const a=vor.find(x=>x.reihe===r.reihe),n=r.naechste;return a&&!r.hoehepunkt&&n&&r.stand>a.stand?[{n:r.name,stand:r.stand,fehlt:n.fehlt,s:r.stufen.find(s=>s.stufe===n.stufe)}]:[]}).slice(0,4);
