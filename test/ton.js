@@ -19,7 +19,7 @@ await p.mouse.click(5,5);ok(await p.evaluate(()=>AC===__alt),'ohne Wechsel bleib
 await weg(true);await p.evaluate(()=>{const t=AC.currentTime;AC.suspend();Object.defineProperty(AC,'state',{get:()=>'running'});Object.defineProperty(AC,'currentTime',{get:()=>t});AC.resume=()=>Promise.resolve()});await weg(false);
 ok(await p.evaluate(()=>__s.type)==='playback','zurück in der App: wieder als Wiedergabe angemeldet');
 await p.evaluate(()=>say('Hundert-achtzig!',.95,1.15));
-ok(!await p.evaluate(()=>$('tonKarte')),'außerhalb eines Spiels keine Karte (im Spiel: test/ton-zurueck.js)');
+ok(!await p.evaluate(()=>$('tonStreif')),'außerhalb eines Spiels kein Streifen (im Spiel: test/ton-zurueck.js)');
 await p.evaluate(()=>document.body.dispatchEvent(new Event('touchend',{bubbles:true})));ok(await p.evaluate(()=>AC===__alt),'bloßes Wischen baut nichts neu');
 await p.mouse.click(5,5);ok(await p.evaluate(()=>TonWeg.an&&AC===null),'nach einem Tipp läuft der Ton über den Ersatzweg');
 await p.evaluate(()=>{SET.tonWeg='kanal'});await weg(true);await weg(false);await p.mouse.click(5,5);ok(await p.evaluate(()=>!TonWeg.an&&AC&&AC!==__alt&&AC.state!=='closed'),'hat zuletzt der AudioContext geholfen, gibt es gleich einen neuen');

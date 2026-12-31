@@ -8,9 +8,9 @@ tonArt();
 /* ---------- Zurück aus einer anderen App ----------
    Auf dem iPhone und iPad kann der AudioContext danach „läuft" melden, seine Uhr geht sogar weiter, und trotzdem kommt nichts aus dem Lautsprecher
    (WebKit 291892, 276687, 243727). Von hier aus ist das nicht zu messen, nur zu hören. Deshalb:
-   1. Nach jeder Rückkehr ins laufende Spiel bittet eine Karte um einen Tipp. Sie bleibt stehen, bis getippt wurde, das Spiel läuft weiter.
+   1. Nach jeder Rückkehr ins laufende Spiel bittet ein Streifen um einen Tipp. Er bleibt stehen, bis getippt wurde, das Spiel läuft weiter.
    2. Der Tipp meldet den Ton neu an und spielt eine Probe über Audio-Elemente (Ersatzweg). Die hängen nicht am AudioContext.
-   3. Wer nichts hört, tippt „Nein" und bekommt den anderen Weg: einen ganz neuen AudioContext. Danach bleibt nur Neuladen. Was geholfen hat, wird gemerkt. */
+   3. Wer nichts hört, sagt es und bekommt den anderen Weg: einen ganz neuen AudioContext. Danach bleibt nur Neuladen. Was geholfen hat, wird gemerkt. */
 const iOS=/iP(hone|ad|od)/.test(navigator.userAgent)||/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
 const apple=()=>iOS||!!S(),an=()=>SET.voice||SET.sfx,spielt=()=>view==='game'&&!!G&&G.over===null;
 const buch=[],notiz=t=>{buch.push(new Date().toLocaleTimeString('de-DE')+' '+t);if(buch.length>9)buch.shift()};
@@ -49,29 +49,37 @@ const lauscht=()=>{if(AC&&AC!==horcht){horcht=AC;const a=AC;a.addEventListener?.
   if(a.state==='interrupted'){alt=true;clearTimeout(offenT);offenT=setTimeout(()=>{if(a===AC&&a.state!=='running'&&!document.hidden)karte()},2500)}})}};
 addEventListener('pointerdown',()=>{tonArt();weck();lauscht()},{capture:true,passive:true});
 
-/* Die Karte liegt auf der gezeichneten Scheibe (oder dem Zahlenfeld), nie auf dem Punktestand. Sie sperrt nichts: Die Kamera zählt weiter */
-let el=null;
-const zu=()=>{clearTimeout(wegT);el?.remove();el=null};
-function zeig(titel,satz,knoepfe){clearTimeout(wegT);if(!el?.isConnected){el=document.createElement('div');el.id='tonKarte';el.setAttribute('role','alert');document.body.append(el)}
-  el.innerHTML=`<b>${titel}</b>${satz?`<span>${satz}</span>`:''}<div class="lf">${knoepfe.map(([t,a,acc])=>`<button${acc?' class="btn-acc"':''} data-act="${a}">${t}</button>`).join('')}</div>`;platz()}
-function platz(){if(!el)return;const r=[$('board'),$('pad'),$('pRight')].map(e=>e?.getBoundingClientRect()).find(r=>r?.width>60&&r.height>60)||{left:0,top:0,width:innerWidth,height:innerHeight};
-  const b=Math.min(420,Math.max(r.width,260),innerWidth-16);el.style.width=b+'px';const h=el.offsetHeight;el.style.left=Math.max(8,Math.min(innerWidth-b-8,r.left+(r.width-b)/2))+'px';el.style.top=Math.max(8,Math.min(innerHeight-h-8,r.top+(r.height-h)/2))+'px'}
-addEventListener('resize',()=>platz());
-function karte(){if(window.CamLink?.dev||!an()||!spielt()||document.hidden)return;
-  zeig('Ton wieder einschalten','Einmal tippen, dann ruft der Caller weiter.',[['Ton einschalten','tonAn',1]])}
-function frage(){zeig('Hörst du den Caller?','',[['Ja','tonJa',1],['Nein','tonNein']]);wegT=setTimeout(zu,20000)}
-const pruefe=()=>setTimeout(()=>{if(alt)return karte();window.Caller?.probe?.();frage()},120);
+/* Der Streifen liegt auf der Zeile mit „Menü“ und Spielart, sonst auf nichts: Punktestand, Pfeile, Nachfragen, Korrektur, Zahlenfeld und Scheibe bleiben frei.
+   Er sperrt das Spiel nicht: Jeder Tipp irgendwo schaltet den Ton ein und tut trotzdem, was er sonst täte. Die Kamera zählt weiter */
+let el=null,seit=0,letzt=null;
+const jetzt=()=>performance.now(),zu=()=>{clearTimeout(wegT);el?.remove();el=null};
+function zeig(text,knoepfe,ms){clearTimeout(wegT);if(!el?.isConnected){el=document.createElement('div');el.id='tonStreif';el.setAttribute('role','alert');document.body.append(el)}
+  el.innerHTML=(text?`<span>${text}</span>`:'')+knoepfe.map(([t,a,k])=>`<button class="${k||''}" data-act="${a}">${t}</button>`).join('');seit=jetzt();platz();if(ms)wegT=setTimeout(zu,ms)}
+function platz(){if(!el)return;const r=document.querySelector('#play .pbar')?.getBoundingClientRect(),s=$('scores')?.getBoundingClientRect();if(!r?.width)return;
+  const c=$('camPill')?.getBoundingClientRect(),o=Math.max(2,r.top-2,c?.height&&c.bottom<r.top+r.height/2?c.bottom+1:0),u=Math.max(o+40,Math.min(s?.height?s.top-2:1e4,r.bottom+4));el.style.left=r.left+'px';el.style.width=(c?.height&&c.top<u&&c.bottom>o&&c.left>r.left+200?Math.min(r.right,c.left-6):r.right)-r.left+'px';el.style.top=o+'px';el.style.height=u-o+'px';
+  // So groß, wie es in den Streifen passt, eine oder zwei Zeilen
+  for(let g=38;g>=15;g--){el.style.fontSize=g+'px';if([el,...el.children].every(e=>e.scrollWidth<=e.clientWidth+1&&(e.tagName==='SPAN'?e.offsetHeight<=el.clientHeight:e.scrollHeight<=e.clientHeight+1)))break}}
+addEventListener('resize',()=>platz());addEventListener('scroll',()=>platz(),{passive:true});
+function karte(){if(window.CamLink?.dev||!an()||!spielt()||document.hidden)return;zeig('',[['Einmal tippen, dann ist der Ton wieder da','tonAn','ganz']])}
+// Gefragt wird, bis einmal „Ja“ kam. Ohne Antwort gilt nichts als gehört
+const frage=()=>SET.tonWeg?zeig('',[['Nichts gehört? Hier tippen','tonNein','ganz leise']],6000):zeig('Hörst du den Ton?',[['Ja','tonJa','ja'],['Nein','tonNein']],10000);
+// Spricht der Caller nach dem Tipp ohnehin (Punktzahl nach „Weiter“), ist das schon die Probe
+const pruefe=()=>{setTimeout(()=>{if(alt)return karte();if(el)frage()},120);setTimeout(()=>{if(!alt&&!document.hidden&&!window.Caller?.thorsten.busy())window.Caller?.probe?.()},450)};
+// Ein Doppeltipp beantwortet nichts und fällt auch nicht auf „Menü“ durch, wenn der Streifen gerade verschwunden ist
+const reif=()=>jetzt()-seit>800;
+addEventListener('click',e=>{const t=e.target.closest?.('#tonStreif'),r=letzt;if(t){const q=t.getBoundingClientRect();letzt={t:jetzt(),q}}
+  else if(r&&e.isTrusted&&jetzt()-r.t<600&&e.clientX>=r.q.left&&e.clientX<=r.q.right&&e.clientY>=r.q.top&&e.clientY<=r.q.bottom){e.stopImmediatePropagation();e.preventDefault()}},true);
 const neu=()=>{lauscht();if(!alt)return;const hier=!!el&&spielt();probiert=new Set();aufbau(apple()?SET.tonWeg==='kanal'?'kanal':'element':'kanal');if(hier)pruefe()};
 // Losgelassen, nicht aufgesetzt: Erst dann erlaubt Safari neuen Ton. Bloßes Wischen zählt nicht. „click“ ist der zweite Versuch, falls der erste abgelehnt wurde
 for(const e of['pointerup','keydown'])addEventListener(e,neu,{capture:true,passive:true});
 addEventListener('click',()=>{neu();if(TonWeg.an&&Date.now()-bauT<1000)for(const e of pool)if(e.paused&&!e.ended&&!e.currentTime)e.play().then(()=>{fehler='';alt=false},()=>{})},{capture:true,passive:true});
 Object.assign(ACT,{tonAn:()=>{},
-  tonJa:()=>{if(apple()){SET.tonWeg=TonWeg.an?'element':'kanal';saveS()}notiz('gehört auf Weg '+wegName());zu()},
-  tonNein:()=>{notiz('nicht gehört auf Weg '+wegName());probiert.add(TonWeg.an);
+  tonJa:()=>{if(!reif())return;SET.tonWeg=TonWeg.an?'element':'kanal';saveS();notiz('gehört auf Weg '+wegName());zu()},
+  tonNein:()=>{if(!reif())return;notiz('nicht gehört auf Weg '+wegName());delete SET.tonWeg;saveS();probiert.add(TonWeg.an);
     if(probiert.size<2){aufbau(TonWeg.an?'kanal':'element');return pruefe()}
-    if(geladen)zeig('Ton bleibt stumm','Schließ die App ganz und öffne sie neu. Dein Spiel bleibt gespeichert.',[['Verstanden','tonZu',1]]);
-    else zeig('Dann neu laden','Dein Spiel geht danach genau hier weiter.',[['Neu laden','tonLaden',1],['Ohne Ton weiter','tonZu']])},
-  tonZu:zu,tonLaden:()=>{try{sessionStorage.setItem('180.tonNeu',Date.now())}catch{}saveG();location.reload()}});
+    if(geladen)zeig('App ganz schließen und neu öffnen. Das Spiel bleibt.',[['Gut','tonZu','ja']]);
+    else zeig('Neu laden? Das Spiel geht hier weiter.',[['Ja','tonLaden','ja'],['Nein','tonZu']])},
+  tonZu:()=>{if(reif())zu()},tonLaden:()=>{if(!reif())return;try{sessionStorage.setItem('180.tonNeu',Date.now())}catch{}saveG();location.reload()}});
 
 function zurueck(warum){notiz('zurück ('+warum+')');lauscht();if(!an())return;
   // Neu anmelden, auch wenn die Art gleich geblieben ist: Eine andere App hatte den Ton inzwischen
