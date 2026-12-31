@@ -86,7 +86,7 @@ function kette(Pl,rem,left){if(left<1||rem<2||rem>170)return null;const z=Pl.Z[l
 let akt={};   // ein Plan je Spiel und Spieler, damit der Tipp nicht springt
 const an=()=>SET.wege!==false;
 function fuer(p){if(!p?.st)return null;const M=modell(p.st);return{M,P:M.genug?plan(M):null}}
-function jetzt(){try{if(!an()||!G||G.mode!=='x01'||G.o.out!==2)return null;const pt=G.ps[G.cur];if(pt?.kind!=='p')return null;
+function jetzt(i){try{if(!an()||!G||G.mode!=='x01'||G.o.out!==2)return null;const pt=G.ps[i??G.cur];if(pt?.kind!=='p')return null;
     const k=(G.online?.gid||G.t0)+'|'+pt.pid;if(!(k in akt)){if(Object.keys(akt).length>12)akt={};akt[k]=fuer(prof(pt.pid))}return akt[k]?.P?akt[k]:null}catch(e){console.warn(e);return null}}
 const dn=d=>d.n===25?'Bull':'Doppel '+d.n;
 function grund(M,r,u){const a=r[r.length-1],b=u[u.length-1];
@@ -94,7 +94,7 @@ function grund(M,r,u){const a=r[r.length-1],b=u[u.length-1];
   return lab(r[0])!==lab(u[0])?'Fehlwürfe lassen dir mehr übrig':'passt besser zu deinen Würfen'}
 const gleich=(a,b)=>a.map(lab).join()===b.map(lab).join();
 window.Stil={C,zahl,sigma:sigmaFuer,modell,plan,kette,streu,merke,an,fuer,
-  weg(rem,left){const a=jetzt();if(!a)return null;const k=kette(a.P,rem,left);return k?.eigen?k.r:null},
+  weg(rem,left,i){const a=jetzt(i);if(!a)return null;const k=kette(a.P,rem,left);return k?.eigen?k.r:null},
   stell(rem,left){const a=jetzt(),z=a&&rem<=170&&!Ueblich.weg(rem,left)&&a.P.Z[left]?.[rem];return z?feld(z.t):null},
   grund(rem,left){const a=jetzt();if(!a)return null;const u=Ueblich.weg(rem,left);if(u){const k=kette(a.P,rem,left);return k?.eigen&&!gleich(k.r,u)?{t:grund(a.M,k.r,u),u}:null}return null},
   // Wird gestellt und der eigene Pfeil ist ein anderer: der übliche
