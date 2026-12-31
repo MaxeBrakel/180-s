@@ -50,6 +50,7 @@ const BAU={
     // Kleine Scheibe als Emblem
     for(const[q,c,z]of[[.22,'#121b40',0],[.17,'#f5f7ff',.012],[.12,'#dc343c',.024],[.05,'#ffc44d',.036]]){const e=M(new T.CylinderGeometry(q,q,.05,28),mat(c,.5),[0,.24,.45+z]);e.rotation.x=PI/2-.22;g.add(e)}return g},
   mikro(){const g=new T.Group(),s=mat('#1b2146',.4);g.add(M(dreh([[0,-.52],[.075,-.52],[.085,-.46],[.12,.10],[0,.10]]),s),kreis(.125,.10,mat('#ffc44d',.3),.028),M(sph(1,24,18),new T.MeshStandardMaterial({color:'#c7ced8',roughness:.45,metalness:.5}),[0,.25,0],[.19,.20,.19]),kreis(.19,.25,mat('#8b95a5',.4),.014));return g}};
+A3D_H.BAU=BAU;   // js/stuecke.js baut mit dem großen Pfeil weiter
 const ding=(r,n,wo=r.root)=>{r.dinge??={};let g=r.dinge[n];if(!g){g=r.dinge[n]=BAU[n](r);wo.add(g);if(g.tropfen)for(const t of g.tropfen)wo.add(t.m)}g.visible=true;if(g.tropfen)for(const t of g.tropfen)t.m.visible=false;return g};
 const handOrt=(r,s)=>r.root.worldToLocal(r['hand'+s].localToWorld(V(0,-.17,.02)));
 const mund=(r,d=.92,y=-.36)=>{frisch(r);return r.root.worldToLocal(r.teile.kopf.localToWorld(V(0,y,d)))};
