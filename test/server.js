@@ -1,5 +1,5 @@
 // App gegen Server: Bonus erst nach der Übertragung, Warteschlange ohne Verlust, Einchecken nur nach Rückfrage. Server nachgebildet, mit den Regeln
-// aus supabase/bonus.sql. Aufruf: node test/server.js http://localhost:8099/ [Bildordner]
+// aus supabase/migrations/20270101080000_coach_bonus.sql. Aufruf: node test/server.js http://localhost:8099/ [Bildordner]
 const{chromium}=require('playwright');const U=process.argv[2]||'http://localhost:8099/',O=process.argv[3];let f=0;const ok=(c,t,x)=>{console.log((c?'  ok   ':'  FEHLER ')+t+(c||x===undefined?'':' '+JSON.stringify(x)));if(!c)f++};
 const A='aaaaaaaa-0000-4000-8000-000000000001',B='bbbbbbbb-0000-4000-8000-000000000002',F='cccccccc-0000-4000-8000-000000000003';
 let S;const neu=()=>S={netz:true,wer:A,matches:{},ledger:{[A]:[],[B]:[]},log:[],fehler:[],info:true,verschluckt:0,eingecheckt:[]};
