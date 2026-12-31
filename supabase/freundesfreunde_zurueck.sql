@@ -1,4 +1,4 @@
--- Rückweg zu migrations/20261230200000_freundesfreunde.sql. Löscht, wer seine Freunde zeigt. Freundschaften bleiben.
+-- Rückweg zu migrations/20261230172650_freundesfreunde.sql. Löscht, wer seine Freunde zeigt. Freundschaften bleiben.
 create or replace function public.freunde_liste() returns jsonb language plpgsql stable security definer set search_path to '' as $$
 declare uid uuid := public._freund_ich(); ids uuid[];
 begin

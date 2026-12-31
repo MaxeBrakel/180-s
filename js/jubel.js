@@ -172,6 +172,7 @@ const bodenBild=new Map();function boden(c){if(bodenBild.has(c))return bodenBild
   const g=x.createRadialGradient(m,m,m*.1,m,m,m*.95);g.addColorStop(0,'rgba(255,255,255,.34)');g.addColorStop(.5,'rgba(255,255,255,.06)');g.addColorStop(1,'rgba(0,0,0,.25)');x.globalCompositeOperation='source-atop';x.fillStyle=g;x.fillRect(0,0,S,S);const t=new T.CanvasTexture(e);t.encoding=T.sRGBEncoding;t.anisotropy=4;bodenBild.set(c,t);if(bodenBild.size>6){const k=bodenBild.keys().next().value;bodenBild.get(k).dispose();bodenBild.delete(k)}return t}
 A3D_H.buehne=(sc,farbe='#ffc44d')=>{const g=new T.Group(),geo=new T.CircleGeometry(3.25,64),m=new T.MeshBasicMaterial({map:boden(farbe),transparent:true,toneMapped:false}),d=new T.Mesh(geo,m);d.rotation.x=-PI/2;d.position.y=-.005;d.renderOrder=-2;
   const a=new T.DirectionalLight(farbe,1.1),b=new T.DirectionalLight('#7cc0ff',.9),v=new T.DirectionalLight('#ffffff',.18);v.position.set(0,2,8);g.add(d,a,b,v);sc.add(g);
-  return{takt(t){a.position.set(-5+Math.sin(t*1.9)*2.2,5,-3);b.position.set(5+Math.sin(t*1.6+1)*2.2,4,-3.5);const u=Math.min(1,t/.25);d.scale.setScalar(.2+.8*(1-(1-u)**3));d.rotation.z=t*.12},ende(){sc.remove(g);geo.dispose();m.dispose()}}};
+  // licht: Zeit, farbiger Strahler, blauer Strahler, weißes Licht von vorn (nur Jubel, die es mitbringen)
+  return{takt(t,id){const J=JUBEL[id],l=J?.licht?kurve(t%J.T,J.licht):[1,1,1];a.intensity=1.1*l[0];b.intensity=.9*l[1];v.intensity=.18*l[2];a.position.set(-5+Math.sin(t*1.9)*2.2,5,-3);b.position.set(5+Math.sin(t*1.6+1)*2.2,4,-3.5);const u=Math.min(1,t/.25);d.scale.setScalar(.2+.8*(1-(1-u)**3));d.rotation.z=t*.12},ende(){sc.remove(g);geo.dispose();m.dispose()}}};
 A3D_H.neueJubel=NEU;
 })();

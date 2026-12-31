@@ -1,5 +1,6 @@
 -- Sammelbox: freiwillig gespendete Kamera-Aufnahmen (js/sammel.js). Niemand kann die Tabellen direkt lesen oder schreiben, alles läuft über die Funktionen.
--- Obergrenzen, damit die App-Datenbank nie vollläuft: 1,5 MB je Aufnahme, 150 MB je Tag und 300 MB je Spieler, 380 MB insgesamt.
+-- Obergrenzen, damit die App-Datenbank nie vollläuft: 1,5 MB je Aufnahme, 400 MB je Tag und 1 GB je Spieler, 2 GB insgesamt.
+-- Diese Zahlen setzt migrations/20261231153245_sammelbox_mehr_platz.sql. Unten stehen noch die ersten.
 create table public.sammel_teil(token uuid primary key default gen_random_uuid(), player uuid not null unique references auth.users(id) on delete cascade, an boolean not null default true, seit timestamptz not null default now());
 create table public.sammel(id bigint generated always as identity primary key, token uuid not null references public.sammel_teil(token) on delete cascade, key text not null, t timestamptz not null default now(), groesse int not null, d jsonb not null, unique(token,key));
 alter table public.sammel alter column d set storage external;

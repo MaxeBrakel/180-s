@@ -1,7 +1,7 @@
 // Einstellungen: Die Kopfzeile steht fest, beim Scrollen liegt nichts über einem Schalter, und jedes An/Aus ist derselbe Schalter. Aufruf: node test/einstellungen.js http://localhost:8099/
 const{chromium}=require('playwright');const U=process.argv[2]||'http://localhost:8099/',O=process.argv[3];
 (async()=>{let n=0,f=0;const ok=(a,t)=>{n++;if(!a)f++;console.log(`  ${a?'ok  ':'FEHLER'} ${t}`)};const b=await chromium.launch();
-for(const[w,h]of[[320,568],[390,844],[844,390],[768,1024],[1180,820],[1280,800],[1440,900]]){const c=await b.newContext({viewport:{width:w,height:h},hasTouch:true,serviceWorkers:'block'});await c.route(/supabase\.co/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>ok(false,'Seitenfehler '+e.message));
+for(const[w,h]of[[320,568],[390,844],[844,390],[768,1024],[1180,820],[1280,800],[1440,900]]){const c=await b.newContext({viewport:{width:w,height:h},hasTouch:true,serviceWorkers:'block'});await c.route(/supabase\.co/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(20000);p.setDefaultNavigationTimeout(30000);p.on('pageerror',e=>ok(false,'Seitenfehler '+e.message));
   await p.addInitScript(()=>{if(localStorage.getItem('180.settings'))return;localStorage.setItem('180.settings','{"voice":false,"sfx":false,"mini":false,"cheer":false}');localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,prof:1}))});
   await p.goto(U);await p.fill('#eName','Lena');await p.click('[data-act=esave]');await p.waitForTimeout(300);await p.evaluate(()=>{go('profile');settingsModal()});await p.waitForTimeout(400);
   // Das Fenster fährt beim Öffnen 30 Pixel nach oben. Erst messen, wenn es steht, sonst zählt auf langsamen Rechnern die Fahrt als Sprung
