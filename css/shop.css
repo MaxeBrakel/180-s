@@ -5,7 +5,7 @@
 .ick{width:1em;height:1em;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---------- Seite ---------- */
-.shopv{gap:var(--s4);padding-bottom:var(--s3)}
+.shopv{gap:var(--s4)}
 .shop-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s3)}
 .shop-head h1{font:800 var(--t-h1)/.9 var(--f-disp);color:var(--b-sisal);text-transform:none;margin:0;padding-bottom:var(--s2);border-bottom:var(--oche)}
 .purse{display:inline-flex;align-items:baseline;gap:6px;color:var(--b-sisal);padding-bottom:var(--s2)}
