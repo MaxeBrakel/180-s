@@ -1168,6 +1168,10 @@ const ITEMS=[
   {id:'sh_clown',t:'shirt',n:'Clownspunkte',c:'karneval',p:1000,r:0,c1:'#ffd23c',c2:'#d3262f',c3:'#1f7fe0',pat:'punkte'},
   {id:'sh_konfetti',t:'shirt',n:'Konfetti-Hemd',c:'karneval',p:1700,r:1,c1:'#fbf7ee',c2:'#d3262f',c3:'#1f7fe0',pat:'konfetti'},
   {id:'sh_garde',t:'shirt',n:'Gardejacke',c:'karneval',p:9000,r:2,c1:'#c41a2e',c2:'#a01225',c3:'#f2b632',pat:'garde'},
+  {id:'sh_u_fuchs',t:'shirt',n:'Umhang Haus Fuchs',c:'zauber',p:4500,r:1,c1:'#17223f',c2:'#1d2a52',c3:'#d9813f',c4:'#c96a2c',pat:'umhang',w:'fuchs'},
+  {id:'sh_u_eule',t:'shirt',n:'Umhang Haus Eule',c:'zauber',p:4500,r:1,c1:'#efe4cc',c2:'#5b3a94',c3:'#f1e3c2',c4:'#e9dab4',c5:'#dba545',pat:'umhang',w:'eule'},
+  {id:'sh_u_hirsch',t:'shirt',n:'Umhang Haus Hirsch',c:'zauber',p:4500,r:1,c1:'#3b2c20',c2:'#17503a',c3:'#c08a45',c4:'#9a6a32',pat:'umhang',w:'hirsch'},
+  {id:'sh_u_baer',t:'shirt',n:'Umhang Haus Bär',c:'zauber',p:4500,r:1,c1:'#1fa39c',c2:'#343a42',c3:'#35c4bb',c4:'#1f8f89',pat:'umhang',w:'baer'},
   {id:'sh_masters',t:'shirt',n:'Schwarzgold',c:'masters',p:6500,r:2,c1:'#0d0d0f',c2:'#d4a72c',c3:'#f7e2a0',pat:'side'},
   {id:'sh_champ',t:'shirt',n:'Champions-Weiß',c:'masters',p:5200,r:2,c1:'#f4f1ea',c2:'#d4a72c',c3:'#111111',pat:'sash'},
   {id:'sh_premier',t:'shirt',n:'Donnerstag-Neon',c:'premier',p:6000,r:2,c1:'#1a0f2e',c2:'#a970ff',c3:'#22d8ff',pat:'bolt'},
@@ -1181,6 +1185,7 @@ const ITEMS=[
   {id:'fl_red',t:'flight',n:'Feuerrot',c:'basis',p:300,r:0,c1:'#ff3d5e',c2:'#ffffff'},
   {id:'fl_snow',t:'flight',n:'Schneeflocke',c:'gala',p:800,r:0,c1:'#ffffff',c2:'#b3122e'},
   {id:'fl_konfetti',t:'flight',n:'Konfettiflug',c:'karneval',p:700,r:0,c1:'#ff3b4a',c2:'#ffd23c'},
+  {id:'fl_zauber',t:'flight',n:'Sternenstaub',c:'zauber',p:900,r:0,c1:'#4b2f86',c2:'#ffc65a'},
   {id:'fl_gold',t:'flight',n:'Goldrand',c:'masters',p:2200,r:1,c1:'#111111',c2:'#e7b83c'},
   {id:'fl_neon',t:'flight',n:'Neonblitz',c:'premier',p:1800,r:1,c1:'#a970ff',c2:'#22d8ff'},
   {id:'fl_sun',t:'flight',n:'Sonnenuntergang',c:'matchplay',p:600,r:0,c1:'#ff8a2a',c2:'#ffd23c'},
@@ -1188,6 +1193,7 @@ const ITEMS=[
   {id:'fl_aurora',t:'flight',n:'Nordschein',c:'nordic',p:2400,r:1,c1:'#2cffb0',c2:'#7a5cff'},
   {id:'bd_classic',t:'board',n:'Klassisch',c:'basis',p:0,r:0,th:null},
   {id:'bd_karneval',t:'board',n:'Bunte Kneipe',c:'karneval',p:5500,r:2,th:{dark:'#1b3f9c',light:'#ffd64a',red:'#d3262f',green:'#17914c',wire:'#fff3c4',rim:'#101c4f',num:'#ffffff'}},
+  {id:'bd_zauber',t:'board',n:'Mitternachtsturm',c:'zauber',p:6000,r:2,th:{dark:'#1c1740',light:'#e6d9b8',red:'#7a3fb0',green:'#1d8a86',wire:'#c99a55',rim:'#0f0c26',num:'#ffd98a'}},
   {id:'bd_gold',t:'board',n:'Goldene Bühne',c:'masters',p:15000,r:3,th:{dark:'#141210',light:'#d9c08a',red:'#9c1c1c',green:'#1c5e3a',wire:'#e7c35a',rim:'#0a0908',num:'#e7c35a'}},
   {id:'bd_neon',t:'board',n:'Neon-Arena',c:'premier',p:7000,r:2,th:{dark:'#0c0c12',light:'#1d1f2a',red:'#ff2e88',green:'#22d8ff',wire:'#3a3f55',rim:'#05050a',num:'#c6ff2e'}},
   {id:'bd_ice',t:'board',n:'Eis-Board',c:'nordic',p:6000,r:2,th:{dark:'#0e1b2c',light:'#dfeaf5',red:'#2b78e4',green:'#7fd3ff',wire:'#9fb3c8',rim:'#08111c',num:'#dfeaf5'}},
@@ -2451,7 +2457,7 @@ window.Start?.einbau();go(P.length?'home':'onboard');
 <script src="js/camtakt.js?v=261231015606"></script>
 <script src="js/match.js?v=261231015606"></script>
 <script src="js/zahlen.js?v=261231015606"></script><script src="js/fisch.js?v=261231015606"></script>
-<script src="js/jubel.js?v=261231015606"></script><script src="js/abflug-szenen.js?v=261231015606"></script>
+<script src="js/jubel.js?v=261231015606"></script><script src="js/zauber.js?v=0"></script><script src="js/abflug-szenen.js?v=261231015606"></script>
 <script src="js/cheer.js?v=261231015606"></script>
 <script src="js/cloud.js?v=261231015606"></script>
 <script src="js/caller.js?v=261231015606"></script>
