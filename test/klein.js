@@ -81,7 +81,9 @@ const LAYOUT=()=>{const r=[],W=innerWidth,m=document.getElementById('modal'),roo
         await pg.mouse.move(a.x,a.y);await pg.mouse.down();await pg.mouse.move(a.x+6,a.y-5,{steps:3});await pg.mouse.up();
         const b1=await E(()=>Cam.pts);ok(b1.every((p,k)=>(Math.hypot(p[0]-b0[k][0],p[1]-b0[k][1])>2)===(k===i)),`${K} Kamera: Punkt ${i+1} lässt sich ziehen`,[b0,b1])}
       ok(await E(()=>{const b=document.querySelector('[data-act=camOk]').getBoundingClientRect();return b.top>=0&&b.bottom<=innerHeight}),K+' Kamera: Übernehmen ohne Scrollen erreichbar');
-      ok(await E(()=>getComputedStyle($('camView')).touchAction==='none'&&getComputedStyle($('camView')).userSelect==='none'),K+' Kamera: Ziehen scrollt und markiert nicht');
+      // Am Kreis zieht der Finger den Punkt und scrollt nicht. Daneben scrollt er die Seite, das Netz bleibt liegen
+      ok(await E(()=>{const c=$('camView'),r=c.getBoundingClientRect(),k=r.width/work.width,tipp=(x,y)=>{const e=new TouchEvent('touchstart',{cancelable:true,bubbles:true,touches:[new Touch({identifier:1,target:c,clientX:x,clientY:y})]});c.dispatchEvent(e);return e.defaultPrevented};
+        return Cam.pts.every(([x,y])=>tipp(r.left+x*k,r.top+y*k))&&!tipp(r.left+4,r.top+4)&&getComputedStyle(c).touchAction==='pan-y'&&getComputedStyle(c).userSelect==='none'}),K+' Kamera: Ziehen am Kreis scrollt und markiert nicht, daneben schon');
       await E(()=>Cam.stop());
 
       // Aussparung im Querformat (falls der Browser sie nachstellen kann)
