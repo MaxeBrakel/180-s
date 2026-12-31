@@ -2321,12 +2321,12 @@ function vCam(){return`<div class="wrap col" style="max-width:900px">
   <button id="cOn" class="btn-acc" data-act="camOn">Kamera starten</button>
   <div id="camBox" hidden><canvas id="camView"></canvas></div>
   <div class="row" id="cTools" hidden><div id="camLicht" role="status" hidden></div><button data-act="camReset">Punkte zurücksetzen</button><button class="btn-acc grow" data-act="camOk">Leere Scheibe übernehmen</button></div>
-  <section class="card" id="camHilfe"><h3 style="margin-bottom:8px">So geht es</h3><ol class="steps">
-    <li>Handy fest hinstellen, etwa 1 m vor der Scheibe und schräg daneben, damit kein Pfeil es trifft.</li>
-    <li>Kamera starten. Die ganze Scheibe muss im Bild sein und hell genug.</li>
+  <section class="card" id="camHilfe"><h3 style="margin-bottom:8px">So geht es</h3>${window.Licht?.bild||''}<ol class="steps">
+    <li>Handy fest hinstellen, gut 1 m weg, nicht zu schräg. Kein Pfeil darf es treffen.</li>
+    <li>Lampe nah ans Handy, etwas darüber. Dann Kamera starten.</li>
     <li>Pfeile ziehen und „Leere Scheibe übernehmen“ tippen. Ab dann das Handy nicht mehr bewegen.</li></ol>
     <details class="mehr"><summary>Tipps für beste Erkennung</summary><ul class="steps">
-    <li>Helle Lampe schräg von vorn oder ein Ringlicht. Licht nur von oben macht Schatten. <button class="li-hilfe" data-act="lichtHilfe">So steht die Lampe gut</button></li>
+    <li>Am besten zwei Lampen von beiden Seiten oder ein Lichtring. Licht nur von oben macht Schatten. <button class="li-hilfe" data-act="lichtHilfe">So steht die Lampe gut</button></li>
     <li>30 bis 45 Grad seitlich und leicht von oben ist ideal. Die Scheibe soll das Bild fast ausfüllen.</li>
     <li>Nach jeder Aufnahme die Pfeile ziehen, dann geht es von selbst weiter.</li>
     <li>Falsch erkannt? Im Spiel den Pfeil oben antippen und das richtige Feld wählen.</li></ul></details></section>
