@@ -62,6 +62,14 @@ const feldOk=(n,m)=>Number.isInteger(n)&&Number.isInteger(m)&&(m===0||m>=1&&m<=3
 function uhr(jz){if(!Number.isFinite(jz))return;(M.uhr=M.uhr||[]).push(Date.now()-jz);if(M.uhr.length>20)M.uhr.shift()}
 const hier=t=>Number.isFinite(t)&&M.uhr?.length?t+Math.min(...M.uhr):null;
 const zeit=z=>{if(!z||typeof z!=='object')return null;const p=hier(z.p),on=hier(z.on);return p==null?null:{p,on,of:(Array.isArray(z.of)?z.of:[]).slice(0,9),r:hier(z.r),dick:!!z.dick,weg:Array.isArray(z.weg)&&hier(z.weg[1])!=null?[hier(z.weg[0]),hier(z.weg[1])]:null,vor:!!z.vor,wie:typeof z.wie==='string'?z.wie:null}};
+// Leere Scheibe von hier aus übernehmen: Das Kamera-Handy sagt, was daraus wurde
+const UEB={ok:'Leere Scheibe übernommen.',wartet:'Das Kamera-Handy wartet kurz, bis das Bild ruhig ist.',pfeile:'Es stecken noch Pfeile. Zieh sie, dann übernimmt das Kamera-Handy von selbst.',unruhig:'Nicht übernommen, das Bild wird nicht ruhig. Stell das Kamera-Handy fest hin.',
+  schief:'Nicht übernommen. Das Netz liegt am Kamera-Handy noch falsch.',sucht:'Das Kamera-Handy sucht die Scheibe noch. Versuch es gleich noch einmal.',start:'Starte zuerst am Kamera-Handy die Kamera.',aus:'Die Kamera ist ausgefallen. Tippe auf „Kamera neu starten“.',ab:'Nicht übernommen. Schau kurz am Kamera-Handy nach.'};
+// Hat das Kamera-Handy „wartet“ gesagt und dann nichts mehr, ist die Verbindung weg oder dort klemmt etwas: nach 12 Sekunden sagen, wo man nachsieht.
+// Eine ältere Fassung am Kamera-Handy antwortet gar nicht. Dann entscheidet, ob es danach eingerichtet ist
+function uebHor(u,ms){clearTimeout(u.t);u.t=setTimeout(()=>{if(M.ueb!==u||u.s&&u.s!=='wartet')return;if(!u.s&&M.peer&&M.st?.armed)return;toast(u.s?'Das Kamera-Handy antwortet nicht mehr. Schau dort nach, ob es übernommen hat.':'Keine Antwort vom Kamera-Handy. Tippe dort auf „Leere Scheibe übernehmen“.',6000)},ms)}
+// Die Kamera sieht noch Pfeile, vielleicht irrt sie sich. „Wirklich leer“ sagt nur dieser eigene Knopf, nie ein zweiter Tipp auf „Leere Scheibe übernehmen“
+const leerKnopf=()=>!!M.peer&&(M.ueb?.s==='pfeile'||M.st?.w==='voll');
 function mainMsg(p){
   if(!p||typeof p!=='object')return;
   if(p.k==='gg')return window.Gegner?.vomKam?.(p);   // Scheibe live zeigen (js/gegner.js)
@@ -73,8 +81,9 @@ function mainMsg(p){
     while(M.buf[M.last+1]){const{e,u}=M.buf[M.last+1];delete M.buf[M.last+1];M.last++;const schon=u&&M.ids.includes(u);if(u&&!schon)M.ids=[...M.ids,u].slice(-80);saveM();if(!schon)apply(e,M.last);hb(false)}
     for(const k in M.buf)if(+k<=M.last)delete M.buf[k];
     M.link.send({k:'ack',cid:M.cid,seq:M.last});mainUi();return}
-  if(p.k==='st'){if(p.akku!=null)p.akku=Math.max(0,Math.min(100,Math.round(+p.akku)||0));if(p.w==='voll'&&M.st?.w!=='voll'&&!M.voll){M.voll=true;toast('Es stecken noch Pfeile. Zieh sie, dann geht es los.',5000)}if(p.w==='ready')M.voll=false;M.st=p;neuGut(p);Frei.pruef(p.w,null,!!p.frage);if(p.cid&&p.cid!==M.cid&&p.seq===(p.ab|0)){M.cid=p.cid;M.last=p.seq;M.buf={};M.fix=M.fixJa=null;saveM()}
+  if(p.k==='st'){if(p.akku!=null)p.akku=Math.max(0,Math.min(100,Math.round(+p.akku)||0));if(p.w==='voll'&&M.st?.w!=='voll'&&!M.voll){M.voll=true;toast('Es stecken noch Pfeile. Zieh sie, dann geht es los.',5000)}if(p.w==='ready')M.voll=false;if(M.ueb?.s==='pfeile'&&(p.w==='ready'||p.armed&&M.st&&!M.st.armed))M.ueb=null;M.st=p;neuGut(p);Frei.pruef(p.w,null,!!p.frage);if(p.cid&&p.cid!==M.cid&&p.seq===(p.ab|0)){M.cid=p.cid;M.last=p.seq;M.buf={};M.fix=M.fixJa=null;saveM()}
     if(M.cid===p.cid&&p.seq>M.last&&!M.buf[M.last+1])M.link.send({k:'ack',cid:M.cid,seq:M.last});mainUi();return}
+  if(p.k==='ueb'){if(p.r===M.ueb?.r&&Object.hasOwn(UEB,p.s)){if(p.s==='wartet')uebHor(M.ueb,12000);if(M.ueb.s!==p.s){M.ueb.s=p.s;toast(UEB[p.s],p.s==='ok'?3000:6000);mainUi()}}return}
   if(p.k==='brett'){window.Nah?.neu(p);return}
   if(p.k==='img'){if(!bildOk(p.d))return;M.img=p.d;const im=$('clImg');if(im){im.src=p.d;im.hidden=false}return}
   if(p.k==='fixok'){if(p.cid===M.cid&&M.fix)for(const[k,l]of Object.entries(p.l||{}))if(M.fix[k]===l){delete M.fix[k];delete M.fixJa?.[k]};return}
@@ -121,7 +130,7 @@ function mainUi(){
   if(r4!==was4){was4=r4;if(r4&&!go4)toast('Kamera bereit. Du kannst spielen.')}
   const c=$('clCard');if(c)c.outerHTML=cardHtml();
   if(M.room&&$('clModal')){const q=braucht();if(q!==!$('clQr').hidden)zeichneQR();const al=$('clAlt');al.hidden=!(M.alteApp&&!M.peer)}
-  const b=$('clRemote');if(b)b.hidden=!M.peer;const so=$('clSolo');if(so)so.hidden=M.peer;
+  const b=$('clRemote');if(b)b.hidden=!M.peer;const le=$('clLeer');if(le)le.hidden=!leerKnopf();const so=$('clSolo');if(so)so.hidden=M.peer;
   const im=$('clImg');if(im&&M.img&&im.getAttribute('src')!==M.img){im.src=M.img;im.hidden=false}
   if(view==='game')updPlay()}
 function cardHtml(){return`<section class="card cl-card" id="clCard"><div class="row" style="gap:12px;align-items:center"><span class="cl-ic">${ico('phone',24)}</span><div class="grow"><h3>Zweites Handy als Kamera</h3>
@@ -145,7 +154,8 @@ function pairModal(){
     <p id="clAlt" class="cl-alt" role="alert" hidden><b>Bitte beide Geräte neu laden</b>Das Kamera-Handy hat noch eine alte Fassung der App. Scanne danach den Code noch einmal.</p>
     <div class="cl-live"><img id="clImg" alt="Standbild der Kamera" ${M.img?`src="${M.img}"`:'hidden'}><div class="grow"><span class="label">Status</span><b id="clStat" class="cl-st" data-s="${stCls()}" role="status">${esc(stText())}</b></div></div>
     <div class="col" id="clRemote" style="gap:8px" ${M.peer?'':'hidden'}><span class="label">Kamera-Handy fernsteuern</span>
-      <div class="row" style="gap:8px"><button class="grow btn-sm" data-act="clCmd" data-c="rearm">Leere Scheibe neu übernehmen</button><button class="grow btn-sm" data-act="clCmd" data-c="restart">Kamera neu starten</button></div>
+      <div class="row" style="gap:8px"><button class="grow btn-sm" data-act="clCmd" data-c="rearm">Leere Scheibe übernehmen</button><button class="grow btn-sm" data-act="clCmd" data-c="restart">Kamera neu starten</button></div>
+      <button class="btn-sm" id="clLeer" data-act="clCmd" data-c="leer" data-ja="1" ${leerKnopf()?'':'hidden'}>Scheibe ist wirklich leer</button>
       <button class="btn-sm" data-act="clNeu">Neuen Code zeigen</button></div>
     <button id="clSolo" data-act="clSolo" ${M.peer?'hidden':''}>Nur dieses Gerät nutzen</button>
     <div class="row mo-fuss" style="gap:8px"><button class="btn-ghost grow" data-act="clEnd">Trennen</button><button class="grow${ready4()?' btn-acc':''}" id="clGo" data-act="clGo">${ready4()?'Los geht es':'Fertig'}</button></div></div>`);
@@ -186,7 +196,7 @@ function devMsg(p){
     if(Array.isArray(p.hand)){for(const q of p.hand){if(D.handR?.[q.id]===q.r)continue;(D.handR=D.handR||{})[q.id]=q.r;try{window.Fehlt?.antwort(q);window.CamLog?.hand(q.id,q)}catch(e){console.warn(e)}}D.link.send({k:'handok',l:p.hand.map(q=>[q.id,q.r])})}
     if(Array.isArray(p.gp)){for(const q of p.gp){if((D.gpR=D.gpR||[]).includes(q.id))continue;D.gpR=[...D.gpR,q.id].slice(-40);if(q.cid===D.cid)try{window.CamLog?.geprueft(q)}catch(e){console.warn(e)}}D.link.send({k:'gpok',l:p.gp.map(q=>q.id)})}
     if(p.ack&&p.ack.cid===D.cid&&!rueck(p.ack.seq)&&p.ack.seq>D.acked){D.acked=p.ack.seq;D.out=D.out.filter(e=>e.seq>D.acked);devSave()}return}
-  if(p.k==='cmd'){if(p.c==='rearm')rearm(true);else if(p.c==='restart')restart(true);else if(p.c==='leer')leer()}}
+  if(p.k==='cmd'){if(p.c==='rearm')fern(p.r);else if(p.c==='restart')restart(true);else if(p.c==='leer')p.r?fern(p.r,true):leer()}}
 // Leer und dieselbe Aufnahme: zurückgenommen. Leer und schon die nächste: die alte bleibt stehen, bis die Pfeile gezogen sind
 // Sieht die Kamera selbst eine leere Scheibe, kommt kein Ziehen mehr: Dann bleibt auch nichts stehen (zurück, geändert, weiter)
 const frei=()=>{const w=D.w;return!w||!w.darts&&!w.voll&&!w.alt&&!w.ad.length};
@@ -216,13 +226,28 @@ function watch(){D.w=new Watcher(Cam.cal,{state:s=>{if(s==='ready')D.voll=false;
   steckt:()=>{document.dispatchEvent(new Event('pfeil-steckt'));D.link?.send({k:'steckt'})},verworfen:()=>{document.dispatchEvent(new Event('pfeil-verworfen'));D.link?.send({k:'verworfen'})},viel:()=>!!D.ew,blind:()=>push({t:'blind'}),hand:()=>push({t:'hand'}),prall:()=>push({t:'prall'}),
   farblos:()=>{if(!D.flW){D.flW=1;toast('Die Farben der Scheibe sind schlecht zu sehen. Die Kamera zählt trotzdem, schaut bei den ersten Pfeilen kurz hin.',6000)}},
   takeout:i=>{D.darts=[];D.weg=D.tu?.g;D.wegT=Date.now();D.tu=null;push({t:'pull',i});devUi();status(true)}});D.w.sure=!!Cam.sure;D.wst='init';D.wstT=Date.now();devUi()}
-// Stecken noch Pfeile, wartet der Wächter, bis sie gezogen sind. Zweites Mal übernehmen heißt: die Scheibe ist leer
-async function rearm(remote){let gewartet=false;if(!Cam.stream||!Cam.pts||CamAuto.wartet())return;
+// Stecken noch Pfeile, wartet der Wächter, bis sie gezogen sind. Zweites Mal übernehmen heißt hier am Kamera-Handy: die Scheibe ist leer. Vom Spielgerät (remote) heißt das nur der eigene Knopf (ja)
+// Kam der Hinweis eben erst durch einen Tipp vom Spielgerät, hat ihn hier noch niemand gelesen. Dann ist es ein Tipp zur selben Zeit und kein zweiter
+let hinT=0;const eben=()=>Date.now()-hinT<1000;
+// Liefert, was daraus wurde: ok, pfeile (stecken noch, geht danach von selbst), unruhig, sonst nichts
+async function rearm(remote,ja){let gewartet=false;if(!Cam.stream||!Cam.pts||CamAuto.wartet()||!remote&&D.voll&&eben())return;
   // Beim Antippen wackelt das Handy: erst ein ruhiges Bild abwarten, bis dahin zählt der alte Stand weiter
-  if(!CamAuto.sitzt()){toastDev('Lass das Handy ruhig stehen, ich übernehme die leere Scheibe gleich.');gewartet=true;const r=await CamAuto.ruhig();if(r==null)return;if(!r)return toastDev('Die Scheibe ist nicht ruhig zu sehen. Stell das Handy fest hin oder tippe auf „Einrichtung“.')}
+  if(!CamAuto.sitzt()){toastDev('Lass das Handy ruhig stehen, ich übernehme die leere Scheibe gleich.');gewartet=true;const r=await CamAuto.ruhig();if(r==null)return;if(!r){toastDev('Die Scheibe ist nicht ruhig zu sehen. Stell das Handy fest hin oder tippe auf „Einrichtung“.');return'unruhig'}}
   // Nach dem Warten gilt „Scheibe ist leer“ nur, wenn seit dem Hinweis kein Pfeil dazugekommen ist
-  Cam.sure=!!(D.voll||D.w?.voll)&&(!gewartet||!Cam.voll()||CamAuto.gleich());Cam.arm();D.voll=!Cam.sure&&Cam.voll();if(D.voll)CamAuto.merk();
-  toastDev(D.voll?'Es stecken noch Pfeile. Zieh sie, dann übernehme ich die leere Scheibe von selbst.':remote?'Leere Scheibe wird neu übernommen. Scheibe frei lassen.':'Leere Scheibe übernommen. Scheibe frei lassen.')}
+  Cam.sure=(!remote||!!ja)&&!!(D.voll||D.w?.voll)&&(!gewartet||!Cam.voll()||CamAuto.gleich());Cam.arm();D.voll=!Cam.sure&&Cam.voll();if(D.voll)CamAuto.merk();
+  toastDev(D.voll?'Es stecken noch Pfeile. Zieh sie, dann übernehme ich die leere Scheibe von selbst.':remote?'Leere Scheibe wird neu übernommen. Scheibe frei lassen.':'Leere Scheibe übernommen. Scheibe frei lassen.');return D.voll?'pfeile':'ok'}
+// Vom Spielgerät ausgelöst (r: Nummer des Tipps, ältere Fassungen schicken keine). Auch mitten in der Einrichtung, dann mit denselben Prüfungen wie der Knopf hier
+// Wer ungeduldig noch einmal tippt, bekommt die Antwort auf den letzten Tipp
+// Auf „wartet“ folgt immer, was daraus wurde, auch wenn am Kamera-Handy zur selben Zeit getippt oder die Einrichtung verlassen wurde (ortN zählt die Seitenwechsel)
+let fernL=false,fernR=null,ortN=0;async function fern(r,ja){fernR=r;const sag=s=>{if(s==='pfeile')hinT=Date.now();if(fernR!=null)D.link.send({k:'ueb',r:fernR,s})};if(fernL)return sag('wartet');
+  if(!Cam.stream||!Cam.pts||!work.width)return sag(Cam.lost?'aus':'start');const hier=CamAuto.wartet();if(!hier&&view==='camera'&&!CamAuto.da())return sag('sucht');
+  const w=D.w,n=ortN,st=Cam.stream,neu=()=>Cam.on&&D.w&&D.w!==w,grund=()=>Cam.waitT?'pfeile':ortN!==n||Cam.stream!==st?'ab':Cam.netz==='schief'?'schief':'unruhig';fernL=true;
+  try{if(hier||!CamAuto.sitzt())sag('wartet');
+    if(hier){Cam.netz='';while(CamAuto.wartet())await new Promise(r=>setTimeout(r,100));await new Promise(r=>setTimeout(r,100));return sag(neu()?D.voll?'pfeile':'ok':grund())}
+    if(view!=='camera')return sag(await rearm(true,ja)||'ab');
+    if(!ja)Cam.waitEnd();else if(!Cam.waitT)Cam.waitT=setTimeout(()=>{},0);
+    Cam.netz='';sag(await ACT.camOk()?'ok':grund())}catch(e){console.warn(e);sag('ab')}finally{fernL=false}}
+if(DEV){const _ok=ACT.camOk;ACT.camOk=async function(){if(Cam.waitT&&!fernL&&eben())return false;return _ok.apply(this,arguments)}}
 // Nach einem Ausfall mit dem alten Wächter weiterzählen (Cam.fort). Läuft die Kamera noch und jemand startet sie neu, fängt sie frisch an
 // Vorher beim Spielgerät nachfragen, welche Aufnahme gerade läuft: Der letzte Stand kann vom vorigen Spieler sein. Ohne Antwort geht es nach einer Sekunde weiter
 const frisch=()=>new Promise(r=>{const t=setTimeout(r,1000);D.hbDa=()=>{clearTimeout(t);D.hbDa=null;r()};if(!D.link?.send({k:'hello'}))D.hbDa()});
@@ -232,7 +257,7 @@ const fort=()=>{if(D.w)D.w=Cam.fort(D.w,D.alt,D.auf,D.tu&&D.tu.g===D.auf?D.tu.l.
 // bis die Scheibe leer ist. So zählt keiner doppelt
 let holt=false;async function wieder(){if(holt||!Cam.lost||Cam.stream)return;holt=true;try{const da=await new Promise(r=>{const fertig=v=>{clearTimeout(t);D.hbDa=null;r(v)},t=setTimeout(()=>fertig(false),8000);D.hbDa=()=>fertig(true)});if(D.lage==='tab'||!await Cam.revive())return;
     const n=D.tu&&D.tu.g===D.auf?D.tu.l.length:0,a=D.alt,gleich=da&&!!a&&a.k===D.auf&&a.w.darts===n&&D.dort===(D.letzte||null);if(D.w)D.w=Cam.fort(D.w,a&&{...a,k:gleich?a.k:NaN},D.auf,gleich?n:0)}finally{holt=false;devUi()}}
-async function restart(remote){const pts=Cam.pts,aus=Cam.lost||steht();try{Cam.stop();const f=aus&&frisch();await Cam.start();await f;if(pts&&pts.length)Cam.pts=pts;Cam.arm();if(aus)fort();if(remote)toastDev('Kamera neu gestartet.')}catch{toastDev('Kamera ließ sich nicht starten.')}devUi()}
+async function restart(remote){const pts=Cam.pts,aus=Cam.lost||steht();if(remote)Cam.sure=false;try{Cam.stop();const f=aus&&frisch();await Cam.start();await f;if(pts&&pts.length)Cam.pts=pts;Cam.arm();if(aus)fort();if(remote)toastDev('Kamera neu gestartet.')}catch{toastDev('Kamera ließ sich nicht starten.')}devUi()}
 // „Ja, sie ist leer“, hier oder am Spielgerät getippt
 function leer(){if(!D.w?.voll)return;D.w.leer();if(!D.w.einmal)Cam.sure=true;if(Frei.offen())closeModal()}
 const toastDev=t=>toast(t,3000);
@@ -298,11 +323,11 @@ addEventListener('pointerdown',()=>{if(DEV&&!D.locked)D.lockT=Date.now()},true);
 
 /* ---------- Einhängen in die App ---------- */
 const _go=go;
-go=function(v,arg){
+go=function(v,arg){ortN++;
   if(DEV&&v!=='camera'){view='camlink';clearTimeout(botTimer);closeModal();document.body.classList.add('playing');$('nav').innerHTML='';$('app').innerHTML=vLink();scrollTo(0,0);drawPill();bindLock();devUi();return}
   return _go.apply(this,arguments)};
 const _arm=Cam.arm.bind(Cam);
-Cam.arm=function(){const r=_arm.apply(this,arguments);if(DEV){watch();D.darts=[];D.locked=true;status(true)}return r};
+Cam.arm=function(){const r=_arm.apply(this,arguments);if(DEV){watch();D.darts=[];D.voll=false;D.locked=true;queueMicrotask(()=>status(true))}return r};   // erst melden, wenn auch auf Pfeile geschaut ist, sonst blitzt am Spielgerät „Kamera bereit“ auf
 const _stop=Cam.stop.bind(Cam);
 Cam.stop=function(){const r=_stop.apply(this,arguments);if(DEV){if(D.w)D.alt={w:D.w,t:Date.now(),k:D.auf};D.w=null;status(true);if(view==='camlink')devUi()}return r};
 const _loop=Cam.loop;
@@ -332,7 +357,8 @@ Object.assign(ACT,{
   clEnd:()=>{mainClose();closeModal();toast('Kamera-Handy getrennt.')},
   // Gemerkte Kopplung, aber das zweite Handy ist nicht da: ohne Umweg zur eigenen Kamera
   clSolo:()=>{mainClose();closeModal();ACT.camera()},
-  clCmd:el=>{if(!M.link||!M.peer)return toast('Das Kamera-Handy ist nicht verbunden.');M.link.send({k:'cmd',c:el.dataset.c});if(el.dataset.c==='leer')return closeModal();toast(el.dataset.c==='rearm'?'Kamera übernimmt die leere Scheibe neu. Scheibe frei lassen.':'Kamera wird neu gestartet.')},
+  clCmd:el=>{if(!M.link||!M.peer)return toast('Das Kamera-Handy ist nicht verbunden.');const ja=!!el.dataset.ja,r=el.dataset.c==='rearm'||ja?Date.now():undefined;M.link.send({k:'cmd',c:el.dataset.c,...(r?{r}:{})});
+    if(r)uebHor(M.ueb={r},4000);if(el.dataset.c==='leer'&&!ja)return closeModal();toast(r?'Das Kamera-Handy übernimmt die leere Scheibe. Scheibe frei lassen.':'Kamera wird neu gestartet.')},
   clDStart:async()=>{full();wake();camFrom='camlink';try{await Cam.start();go('camera')}catch(e){Cam.stream=null;const el=$('clDErr');if(el)el.textContent=!isSecureContext||!navigator.mediaDevices?'Die Kamera läuft nur über eine https-Adresse.':e?.name==='NotAllowedError'?'Kein Zugriff auf die Kamera. Erlaube sie in den Browser-Einstellungen und versuch es erneut.':'Es wurde keine nutzbare Kamera gefunden.'}},
   clDSetup:async()=>{camFrom='camlink';if(!Cam.stream){try{await Cam.start()}catch{return toastDev('Kamera ließ sich nicht starten.')}}go('camera')},clDRearm:()=>rearm(false),clDRestart:()=>restart(false),clDLock:()=>lock(),clDLaden:()=>location.reload(),clNeu:()=>{M.neuQR=true;zeichneQR();$('clQr')?.scrollIntoView({block:'start'})},
   clDEnd:()=>openModal('<h2>Kopplung beenden?</h2><p class="soft" style="margin:6px 0 14px">Dieses Handy ist dann keine Kamera mehr, bis du wieder einen Code scannst.</p><div class="row" style="gap:8px"><button class="btn-ghost grow" data-act="closeM">Abbrechen</button><button class="btn-acc grow" data-act="clDEndJa">Beenden</button></div>'),
