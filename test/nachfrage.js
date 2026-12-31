@@ -38,6 +38,11 @@ const kanal=require('./kanal-nachbildung.js')();const URL0=process.argv[2]||'htt
   g=await lern([...Array(29).fill([.4,true]),[3.8,false]]);ok(g.at(-1)<=K.S,'ein einzelner Ausreißer bei 3,8 mm hebt die Grenze nicht',g.at(-1));
   g=await lern([...Array(27).fill([.4,true]),[.6,false],[3.8,false]]);ok(g.at(-1)<=K.S,'auch nicht zusammen mit einer Änderung ganz nah',g.at(-1));
   g=await lern([...Array(27).fill([.4,true]),[2.4,false],[3.8,false]]);ok(g.at(-1)===2.5,'zwei Änderungen: bis zum zweitgrößten Abstand, nicht bis zum größten',g.at(-1));
+  // Die KI war unsicher und hat gefragt, nicht CamFrage: „stimmt“ zählt mit, sonst lernte die App dort nur aus Änderungen und fragte immer öfter
+  const lernKi=l=>E(l=>{leer();const g=[];l.forEach(([n,ja,c])=>{G.turn=[];wurf(0,103,n,c);if(ja!=null){sel=0;ja?ACT.okDart():recMark(REC[REC.length-1].id,{n:1,m:1})}g.push(+CamFrage.grenze().toFixed(2))});return g},l);
+  g=await lernKi([[3,true,.5]]);z=await E(()=>CamFrage.d);ok(z.z.gefragt===1&&z.z.bestaetigt===1&&z.l[0].ok===true,'von der KI gefragt und bestätigt: die Antwort kommt an',z);
+  g=await lernKi([...Array(8).fill([4.5,false,.5]),...Array(30).fill([4.5,true,.5])]);ok(g[7]>K.S&&g.at(-1)===K.S,'erst geändert, dann lange bestätigt: die Grenze kommt zurück',[g[7],g.at(-1)]);
+  g=await lernKi(Array(40).fill([K.S+1,true,.5]));ok(g.every(x=>x===K.S),'nur solche Bestätigungen: die Grenze bleibt bei START, sinkt nicht',g.at(-1));
   g=await lern(Array(30).fill([K.S+1,true]));ok(await E(()=>CamFrage.d.z.bestaetigt)===0,'Bestätigung ohne Nachfrage zählt nicht');
   ok(await E(()=>{store.set('camFrage',{l:'kaputt'});G.turn=[];wurf(0,103,.4);return unsure(G.turn[0])}),'kaputter Speicher stört nicht');
 
