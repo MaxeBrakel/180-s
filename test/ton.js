@@ -20,6 +20,7 @@ await weg(true);await p.evaluate(()=>{const t=AC.currentTime;AC.suspend();Object
 ok(await p.evaluate(()=>__s.type)==='playback','zurück in der App: wieder als Wiedergabe angemeldet');
 await p.evaluate(()=>say('Hundert-achtzig!',.95,1.15));
 ok(await p.waitForFunction(()=>/Tipp einmal/.test($('toast').textContent),null,{timeout:4000}).then(()=>true,()=>false),'Hinweis: einmal tippen');
+await p.evaluate(()=>document.body.dispatchEvent(new Event('touchend',{bubbles:true})));ok(await p.evaluate(()=>AC===__alt),'bloßes Wischen baut nichts neu');
 await p.mouse.click(5,5);ok(await p.evaluate(()=>AC!==__alt&&AC.state!=='closed'),'nach einem Tipp gibt es einen neuen Kanal');
 await p.evaluate(()=>say('Hundert-achtzig!',.95,1.15));const pn=await pegel(2500);ok(pn>.05,'und die Ansage ist wieder zu hören: Pegel '+pn.toFixed(2));
 await p.evaluate(()=>{window.__neu=AC});await p.mouse.click(5,5);ok(await p.evaluate(()=>AC===__neu),'danach bleibt er');
