@@ -1,6 +1,6 @@
 ausloeser | 3 | adb176b03d926a030828023d3ae185d7
 bedingung | 80 | 3ae38fc9c8d8d3160cffb80d7d2acacc
-funktion | 76 | 8014fe1f1b6fafbc7bc57a4179363bff
+funktion | 76 | af236e52649deacfd046573f0cf9ece8
 index | 49 | b147feed6cfe37ed97933a80e68a6fd2
 katalog artikel | 124 | bc166ab5fb528f7a030275299e9f3e43
 katalog aufgaben | 22 | 5a2637fd4acb49a573a68ed809844767

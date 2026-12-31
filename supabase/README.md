@@ -8,7 +8,7 @@ Die Datenbank läuft bei Supabase. Hier liegt ihr kompletter Bauplan, ohne Spiel
 | `nachbau.sh` | Baut alles in einem leeren, lokalen Postgres neu auf und vergleicht das Ergebnis mit `abdruck.txt` |
 | `fingerabdruck.sql` | Die Abfrage für den Vergleich. Sie liest nur |
 | `abdruck.txt` | Abdruck des Live-Servers vom 31.12.2026. Mit `zauberschule` |
-| `bonus.sql` | Fertig, aber **noch nicht eingespielt** |
+| `migrations/20270101080000_coach_bonus.sql` | Noch nicht eingespielt: Der Coach-Bonus richtet sich nach den übertragenen Spielen. Test `coach_bonus_test.sql`, Rückweg `coach_bonus_zurueck.sql` |
 | `haertung.sql` | Eingespielt, bis auf Block 5. Block 13 ist durch `spiele_sperre.sql` ersetzt. Die Datei erklärt jeden Block und wie man ihn zurücknimmt |
 | `spiele_sperre_test.sql` | Prüft im Nachbau, dass ein fremdes Konto keine Spiele liest: `supabase/nachbau.sh spiele_sperre_test.sql` |
 | `freunde_test.sql` | Prüft im Nachbau den ganzen Ablauf der Freunde, dazu Fremde, Blockierte, Beendete und gelöschte Konten: `supabase/nachbau.sh freunde_test.sql` |
