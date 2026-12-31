@@ -150,7 +150,7 @@ const _go=go;go=function(v){
   if(raus(v)){if(S.phase==='wurf')fertig(false);S={phase:'start'}}
   if(v==='kitraining'&&S.will&&camOn())return los(S.will);
   const r=_go.apply(this,arguments);Cam.w?.geuebt?.(da());if(da()){gez='';mass()}return r};
-const _ok=ACT.camOk;ACT.camOk=function(){const w=S.phase==='wurf';_ok.apply(this,arguments);if(w&&Cam.on&&da()){fertig(false);runde();draw()}};   // mitten in der Serie neu eingerichtet: Die Scheibe ist leer
+const _ok=ACT.camOk;ACT.camOk=async function(){const w=S.phase==='wurf',neu=await _ok.apply(this,arguments);if(neu&&w&&S.phase==='wurf'&&da()){fertig(false);runde();draw()}return neu};   // mitten in der Serie neu eingerichtet: Die Scheibe ist leer
 const _cg=ACT.clGo;if(_cg)ACT.clGo=function(){if(S.will&&camOn()){closeModal();return los(S.will)}return _cg.apply(this,arguments)};
 const _t=vTrain;vTrain=function(){return _t.apply(this,arguments).replace('<div class="grid2">',()=>`<button class="kt-ein" data-act="kiTraining"><b>KI trainieren</b><small>Hilf der Kamera, deine Pfeile besser zu lesen. Zählt für nichts.</small></button><div class="grid2">`)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on()&&Cam.lost&&!Cam.stream)Cam.revive()});

@@ -2324,9 +2324,9 @@ function drawCam(msg){
   const s=!!Cam.stream;$('cOn').hidden=s;$('camBox').hidden=$('cTools').hidden=$('cOff').hidden=!s;
   $('camMsg').textContent=typeof msg==='string'?msg:s?(Cam.on?'Eingerichtet. Passt das Netz noch?':'Zieh die vier roten Kreise auf den Rand der Scheibe. Unten siehst du, wohin.'):'Das Handy schaut auf die Scheibe und zählt automatisch mit.';
   if(s)overlay();bindCam()}
-let drag=-1,off=[0,0];
+let drag=-1,off=[0,0];const GRIFF=36;   // So nah am Kreis muss der Finger liegen. Weiter weg wischt er die Seite, das Netz bleibt liegen
 function overlay(){
-  const cv=$('camView');if(!cv)return;const cx=cv.getContext('2d'),w=work.width,h=work.height;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  const cv=$('camView');if(!cv||!Cam.pts)return;const cx=cv.getContext('2d'),w=work.width,h=work.height;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
   cx.drawImage(work,0,0);const H=Vision.homog(Vision.ref,Cam.pts),u=w/cv.clientWidth||1;
   cx.strokeStyle='#ffe03a';cx.lineWidth=1.2*u;cx.beginPath();
   for(const r of[R.outer,R.t1,R.t2,R.d1,R.d2])for(let i=0;i<=72;i++){const a=i*Math.PI/36,p=Vision.map(H,r*Math.sin(a),r*Math.cos(a));i?cx.lineTo(...p):cx.moveTo(...p)}
@@ -2340,7 +2340,7 @@ function overlay(){
 }
 function bindCam(){const cv=$('camView');if(!cv||cv.dataset.b)return;cv.dataset.b=1;
   const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*cv.width,(e.clientY-r.top)/r.height*cv.height]};
-  cv.onpointerdown=e=>{const p=pos(e);let b=1e9;Cam.pts.forEach((q,i)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<b){b=d;drag=i}});if(b>60*cv.width/cv.clientWidth){drag=-1;return}off=[Cam.pts[drag][0]-p[0],Cam.pts[drag][1]-p[1]];cv.setPointerCapture(e.pointerId)};
+  cv.onpointerdown=e=>{const p=pos(e);let b=1e9;Cam.pts.forEach((q,i)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<b){b=d;drag=i}});if(b>GRIFF*cv.width/cv.clientWidth){drag=-1;return}off=[Cam.pts[drag][0]-p[0],Cam.pts[drag][1]-p[1]];cv.setPointerCapture(e.pointerId)};
   cv.onpointermove=e=>{if(drag<0)return;const p=pos(e);Cam.pts[drag]=[Math.min(cv.width,Math.max(0,p[0]+off[0])),Math.min(cv.height,Math.max(0,p[1]+off[1]))];Cam.on=false;overlay()};
   cv.onpointerup=cv.onpointercancel=()=>{drag=-1}}
 async function camOn(){try{await Cam.start();drawCam()}catch(e){Cam.stream=null;const local=window.claude||!isSecureContext||!navigator.mediaDevices;

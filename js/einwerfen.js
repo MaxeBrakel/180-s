@@ -162,7 +162,8 @@ startGame=function(mode,o,parts,tag){
 const asking=f=>function(){ask=true;try{return f.apply(this,arguments)}finally{ask=false}};
 startSetup=asking(startSetup);again=asking(again);tplay=asking(tplay);
 const _go=go;go=function(v){if(S&&v!=='einwerfen'&&v!=='camera')leave();return _go.apply(this,arguments)};
-const _ok=ACT.camOk;ACT.camOk=function(){_ok.apply(this,arguments);if(!Cam.on)return;newSetup();if(S&&view==='einwerfen'){S.stuck=0;player(S.i);draw()}};
+// Bei einem unruhigen Bild wartet das Übernehmen. Vermerkt wird erst, wenn wirklich neu übernommen ist (js/camauto.js)
+const _ok=ACT.camOk;ACT.camOk=async function(){if(!await _ok.apply(this,arguments))return false;newSetup();if(S&&view==='einwerfen'){S.stuck=0;player(S.i);draw()}return true};
 
 /* ---------- Ansicht ---------- */
 function status(){
