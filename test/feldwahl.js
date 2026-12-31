@@ -44,6 +44,15 @@ await p.waitForTimeout(500);await tipp(p,'#fehltK');ok(await p.locator('#fehltZ'
 // Nachtragen beim Vorigen
 await p.evaluate(()=>{SET.feld='zahl';Nachtrag.weiter()});await p.waitForTimeout(300);await tipp(p,'[data-act=ntRein]');ok(await p.locator('#fehltZ').isVisible(),'Nachtragen beim Vorigen: Tasten');await tipp(p,'#fehltF [data-act=fehltArt]');await tipp(p,'#fehltT [data-act=fehltArt]');await tipp(p,'#fehltZ [data-fw="7"]');ok(await p.evaluate(()=>G.cur===1&&G.ps[0].rem===501-60-9-7),'die 7 steht beim Vorigen, auch nach Hin und Her',await p.evaluate(()=>[G.cur,G.ps[0].rem]));
 await p.evaluate(()=>{Cam.on=false});await p.context().close();
+// Letzte Aufnahme berichtigt, da wirft schon der Nächste: Sein erster Pfeil zählt für ihn, auch wenn noch eine Auswahl offen ist
+{const p=await auf(),vor=async()=>{await los(p);await p.evaluate(()=>{Cam.on=true;Cam.st='bereit';if(window.CamLicht)CamLicht.lage=()=>({f:'gruen'});SET.feld='zahl';__cam(20,3);__cam(17,1);__cam(20,1);next()});await p.waitForTimeout(100)},kam=()=>p.evaluate(()=>{const[x,y]=aimPoint({n:19,m:3});camDart({n:19,m:3,x,y,conf:.9},true,null)}),st=()=>p.evaluate(()=>[G.cur,G.ps[0].rem,G.turn.map(lab).join()]);
+ for(const ms of[300,1200,1800]){await vor();await p.evaluate(()=>{ACT.zulPf({dataset:{i:1}});throwDart({n:5,m:1,...(([x,y])=>({x,y}))(aimPoint({n:5,m:1}))},'tap')});await p.waitForTimeout(ms);await kam();const r=await st();ok(r.join()==='1,416,T19',`der Nächste wirft ${ms} ms nach dem Berichtigen: sein Pfeil zählt`,r)}
+ await vor();await p.evaluate(()=>{ACT.zulPf({dataset:{i:1}});throwDart({n:5,m:1},'tap');sel=0;updPlay()});await p.waitForTimeout(500);await kam();ok((await st()).join()==='1,416,T19','auch wenn schon der zweite Pfeil gewählt ist',await st());
+ // Pfeil fehlt: Solange das Fenster offen ist, schaltet nichts weiter. Danach geht es von selbst weiter
+ for(const art of['zahl','scheibe']){await vor();await p.evaluate(a=>{SET.feld=a;ACT.zulPf({dataset:{i:2}});sel=null;G.turn.length=2;updPlay();Fehlt.zeig()},art);await p.waitForTimeout(2800);ok((await st())[0]===0,`Pfeil fehlt, ${art}: wartet beim Vorigen, solange offen ist`,await st());
+  if(art==='zahl')await tipp(p,'#fehltZ [data-fw="7"]');else await p.evaluate(()=>{const[x,y]=aimPoint({n:7,m:1});throwDart({n:7,m:1,x,y},'tap')});ok(await zug(p)==='T20,17,7',`${art}: die 7 steht beim Vorigen`,[await zug(p),await st()]);
+  await p.waitForTimeout(2900);ok((await st()).join()==='1,417,',`${art}: danach geht es von selbst weiter`,await st())}
+ await p.context().close()}
 // Größen, X01 und Cricket
 for(const[w,h]of[[320,568],[375,667],[390,844],[667,375],[844,390],[820,1180],[1180,820]])for(const mode of['x01','cricket']){const q=await auf(w,h);await los(q,mode);await q.evaluate(()=>{__cam(20,3);__cam(17,1);__cam(20,1)});await q.waitForTimeout(150);await pf(q,1);await q.waitForTimeout(350);
  const r=await q.evaluate(()=>{const R=e=>e.getBoundingClientRect(),B=[...document.querySelectorAll('#feldwahl button')],t=R($('turn')),x=R($('feldwahl')),s=R($('fixSheet')),frei=e=>{const r=R(e);return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===e};

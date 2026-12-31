@@ -11,7 +11,8 @@ function karten(p,sc){
   p.classList.toggle('fein',G.mode==='x01'||G.mode==='cricket'&&n>1);p.classList.toggle('fein3',viele);p.classList.toggle('fein-viele',n>2);p.classList.toggle('feintab',G.mode==='cricket'&&n>1&&!(n>2&&quer.matches));
   const start=Reihe.start(),vorn=(G.cur-start+n)%n;sc.classList.toggle('w0',n===2&&vorn===0);sc.classList.toggle('w1',n===2&&vorn===1);
   const F=[...sc.querySelectorAll('.ps')],jetzt=performance.now();
-  F.forEach((e,i)=>e.style.order=(i-start+n)%n);   // Wurfreihenfolge des Legs, siehe js/reihe.js
+  // --platz: Reihe des Legs (js/reihe.js). --folge: Warteschlange ab dem Werfer, auf den kleinsten Handys und über dem Zahlenfeld (css/klein.css)
+  F.forEach((e,i)=>{e.style.setProperty('--platz',(i-start+n)%n);e.style.setProperty('--folge',(i-G.cur+n)%n)});
   if(n>1){const w=F[start]?.querySelector('.who');w?.classList.add('beginnt');w?.setAttribute('role','group');w?.setAttribute('aria-label',G.ps[start].name+' beginnt');if(G.mode==='cricket')document.querySelectorAll('#extra .crk .who')[start]?.classList.add('beginnt')}
   // Neues Leg, jemand anderes beginnt: Alle Kacheln gleiten einmal an ihren neuen Platz, sonst nichts
   if(W?.k===k&&W.viele===viele&&W.start!==start)W={...W,start,cur:G.cur,t:-1e9,um:jetzt,von:W.lage||[]};
@@ -21,7 +22,7 @@ function karten(p,sc){
   // Der Wechsel ab drei Spielern: neuer Werfer und getauschte Zeile blenden um, verschobene Zeilen gleiten nach
   gleiten(F,vor);
   if(viele)W.neu=F.map(e=>e.offsetTop);if(n>1)W.lage=F.map(e=>[e.offsetLeft,e.offsetTop,e.offsetWidth]);
-  const seit=jetzt-W.um;if(seit<UM&&!ruhig.matches)F.forEach((e,i)=>{const v=W.von[i],z=W.lage[i];if(!v?.[2]||!z[2])return;const x=v[0]-z[0],y=v[1]-z[1];if(x||y)e.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],{duration:UM,easing:'cubic-bezier(.4,0,.2,1)'}).currentTime=seit});
+  const seit=jetzt-W.um;if(seit<UM&&!ruhig.matches&&F.every((e,i)=>+getComputedStyle(e).order===(i-start+n)%n))F.forEach((e,i)=>{const v=W.von[i],z=W.lage[i];if(!v?.[2]||!z[2])return;const x=v[0]-z[0],y=v[1]-z[1];if(x||y)e.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],{duration:UM,easing:'cubic-bezier(.4,0,.2,1)'}).currentTime=seit});
   if(viele&&vor<DAUER&&!ruhig.matches)F.forEach((e,i)=>{const d=(W.alt[i]??0)-W.neu[i],tausch=i===W.cur||i===W.war;if(!tausch&&!d)return;
     // Die Flächen bleiben stehen, nur Name und Zahl blenden um. So flackert das Rot nicht
     const o={duration:DAUER,easing:'ease-out'};if(tausch)e.querySelectorAll('.pl,.sc,.strip,.lg').forEach(x=>{x.animate([{opacity:0},{opacity:1}],o).currentTime=vor});
@@ -50,8 +51,16 @@ let NACH=null,ZUL={},FRISCH=null;   // ZUL: gezeigte Aufnahmen, FRISCH: der Pfei
 const aufn=()=>G?[G.t0,G.leg,G.log.length].join('|'):'';
 ACT.zulPf=el=>{const i=+el.dataset.i;if(!G||G.online)return;undo();if(!G||G.over!==null||!G.turn[i])return;NACH=aufn();sel=i;updPlay()};
 // Kurz Zeit für den nächsten falschen Pfeil: Wer ihn antippt, hält das Weiterschalten an, danach läuft die Zeit neu
-let nachT=0;function nachher(){if(!NACH)return;if(sel!==null){clearTimeout(nachT);nachT=0;return}if(nachT)return;if(NACH!==aufn()||judge().win){NACH=null;return}
-  const k=NACH;nachT=setTimeout(()=>{nachT=0;NACH=null;if(G&&aufn()===k&&sel===null&&G.over===null&&G.turn.length&&!judge().win&&!window.Fehlt?.wahl)next()},2000)}
+// Ist ein Fenster offen oder wird gerade ein fehlender Pfeil gesucht, wartet es, sonst landete der Pfeil beim Nächsten
+let nachT=0,nachZ='';const besetzt=()=>!!window.Fehlt?.wahl||!$('modal').hidden,halt=()=>{clearTimeout(nachT);nachT=0};
+function nachher(){if(!NACH)return;if(sel!==null)return halt();if(!G||view!=='game'||G.over!==null||NACH!==aufn()||!G.turn.length||judge().win){halt();NACH=null;return}
+  const z=NACH+G.turn.map(lab);if(nachT&&z===nachZ)return;halt();nachZ=z;nachT=setTimeout(ab,2000)}
+function ab(){nachT=0;if(besetzt()){nachT=setTimeout(function auf(){if(besetzt())nachT=setTimeout(auf,300);else{nachT=0;nachher()}},300);return}
+  nachher();if(!NACH||sel!==null)return;halt();NACH=null;next()}
+// Die Scheibe ist schon leer: Meldet die Kamera jetzt einen ersten Pfeil, gehört er dem Nächsten. Also gleich weiterschalten, sonst ginge er in der vollen Aufnahme verloren
+const _cam=camDart;camDart=function(d,erst){
+  if(erst&&NACH&&G&&human()&&NACH===aufn()&&G.turn.length&&!judge().win){halt();NACH=null;if(sel!==null){sel=null;window.tippZu?.()}if(besetzt()){Fehlt.ende();if($('fehltF'))closeModal()}next();if(!human())return}
+  return _cam.apply(this,arguments)};
 const _upd=updPlay;
 updPlay=function(){const r=_upd.apply(this,arguments),p=$('play'),sc=$('scores');if(!G||view!=='game'||!p||!sc)return r;
   kamera(p);karten(p,sc);pfeile();
