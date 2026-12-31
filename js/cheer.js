@@ -144,7 +144,8 @@ const STYLE={
   cel_funken:{path:'pCenter',move:'mSway',beat:'.7s',fx:'',col:'#ffc65a'},cel_besen:{path:'pCross',move:'mSway',beat:'.6s',fx:'fahrt',col:'#ff9a5a'},cel_puff:{path:'pCenter',move:'mSpin',beat:'.8s',fx:'',col:'#b49cff'},
   cel_crown:{path:'pFloat',move:'mNone',beat:'1s',fx:'crown',col:'#ffc44d'},
   cel_tanz:{path:'pCross',move:'mSway',beat:'.7s',fx:'disko',col:'#4fd6a0'},cel_prost:{path:'pWalk',move:'mPump',beat:'.8s',fx:'blasen',col:'#ffc44d'},cel_trikot:{path:'pCenter',move:'mSpin',beat:'1.6s',fx:'fotos',col:'#7cc0ff'},
-  cel_mikro:{path:'pWalk',move:'mSway',beat:'.8s',fx:'noten',col:'#c0a4ff'},cel_ritt:{path:'pCross',move:'mSway',beat:'.5s',fx:'fahrt',col:'#ff6b5e'},cel_pokal:{path:'pFloat',move:'mHover',beat:'1s',fx:'gold',col:'#ffd45e'}};
+  cel_mikro:{path:'pWalk',move:'mSway',beat:'.8s',fx:'noten',col:'#c0a4ff'},cel_ritt:{path:'pCross',move:'mSway',beat:'.5s',fx:'fahrt',col:'#ff6b5e'},cel_pokal:{path:'pFloat',move:'mHover',beat:'1s',fx:'gold',col:'#ffd45e'},
+  cel_drei:{path:'pCenter',move:'mSway',beat:'.7s',fx:'',col:'#ffd45e'},cel_leinen:{path:'pCenter',move:'mSway',beat:'.7s',fx:'',col:'#7cc0ff'},cel_platten:{path:'pCenter',move:'mSway',beat:'.7s',fx:'noten',col:'#c0a4ff'},cel_kissen:{path:'pCenter',move:'mSway',beat:'.7s',fx:'',col:'#ffb0a0'},cel_hammer:{path:'pCenter',move:'mSway',beat:'.7s',fx:'',col:'#ffc44d'},cel_kufen:{path:'pCenter',move:'mSway',beat:'.7s',fx:'ice',col:'#a9defa'},cel_bienen:{path:'pCenter',move:'mSway',beat:'.7s',fx:'',col:'#ffd23c'},cel_limbo:{path:'pCenter',move:'mSway',beat:'.7s',fx:'disko',col:'#4fd6a0'}};
 if(RUND)for(const k in STYLE)STYLE[k].path=k==='cel_slide'?'pRutsch':'pBleib';
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const zeiten=RUND?[.60,1.0,1.42,1.48,1.62,1.95,2.2]:[.1,.4,.8,1.1,1.5,1.8,2.1];
