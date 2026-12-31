@@ -44,6 +44,8 @@ window.partVorab=p=>{const h=partAv(p);return h.includes('data-a3p')?h.replace(/
 // Fehlt eine Miene noch, steht das neutrale Bild da, nie das falsche Gesicht
 const kopf=(p,i,j,over)=>koepfe[i]?.[miene(p,i,j,over)]||partVorab(p);
 
+window.kopfMiene=(i,m)=>koepfe[i]?.[m]||koepfe[i]?.grinsen||partVorab(G.ps[i]);   // nur fertige Bilder, gezeichnet wird dafür nichts (js/blatt.js)
+
 function scoresHtml(m,j,over){vorbereiten();
   const sieg=j.win&&!window.SiegFrage?.offen();   // Wird der Siegpfeil gerade berichtigt, zählt das Leg nicht
   return G.ps.map((p,i)=>{const t=m.tile(G,p,i,j),now=!over&&i===G.cur,win=over&&i===G.over;

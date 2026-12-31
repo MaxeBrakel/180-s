@@ -64,7 +64,7 @@ function stellUeblich(rem,left){
 function stellTipp(rem,left){const u=stellUeblich(rem,left);if(!u)return null;const e=window.Stil?.stell(rem,left),d=e||u.d,l=rem-val(d);
   return{d,l,r:{r:left>1&&finish(l,left-1,2)||finish(l,3,2)}}}
 // bull: Rest, bei dem auch der Anfang aufs Bull oder die 25 üblich ist
-window.Ueblich={weg:ueblich,alt:zweite,stell:stellUeblich,bull:(rem,left)=>{const t=left<3&&ALT2[rem]||ALT3[rem];return t&&t[0].n===25?t[0]:null}};
+window.Ueblich={weg:ueblich,alle:routes,alt:zweite,stell:stellUeblich,bull:(rem,left)=>{const t=left<3&&ALT2[rem]||ALT3[rem];return t&&t[0].n===25?t[0]:null}};
 window.stellTipp=stellTipp;
 function setupTip(rem,left){const best=stellTipp(rem,left);if(!best)return null;
   return`Kein Finish. ${lab(best.d)} spielen, dann bleibt <b>${best.l}</b>${best.r?` (${best.r.r.map(lab).join(' · ')})`:''}`}

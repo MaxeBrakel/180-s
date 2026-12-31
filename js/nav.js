@@ -68,6 +68,7 @@ addEventListener('popstate',e=>{
   const back=s.i<N.I,here=N.S[N.I]||view;
   // 1. Offener Dialog: nur den Dialog schließen, Ansicht bleibt
   if(back&&dialogOpen()){closeDialogs();history.pushState(st(N.I,here),'');return}
+  if(back&&window.Blatt?.offen()){Blatt.zu();history.pushState(st(N.I,here),'');return}
   // 2. Laufendes Spiel: nie still verlassen, sondern Pausenmenü
   if(back&&view==='game'&&running()){history.pushState(st(N.I,here),'');pauseMenu();return}
   // 3. Spiel gerade beendet: zum Ergebnis, nicht ins beendete Spiel und nicht daran vorbei

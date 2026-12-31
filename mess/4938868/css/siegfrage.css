@@ -1,0 +1,12 @@
+/* 180's – „Stimmt nicht?“ (js/siegfrage.js): im Jubel oben rechts, danach unten anstelle von „Daneben“ */
+#sgJ{position:fixed;z-index:61;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));min-height:48px;padding:0 18px;border:2px solid #fff;border-radius:var(--b-r-btn);background:#121b40;color:#fff;font:400 22px/1 var(--f-disp);white-space:nowrap;touch-action:manipulation}
+#play .ctl #bMiss[hidden]{display:none}
+#play .ctl #sgN{border:2px solid #fff;background:#121b40;color:#fff;padding:0 var(--s1);line-height:1.05;white-space:normal}
+#sgJ:focus-visible,#play .ctl #sgN:focus-visible{outline:4px solid var(--k-gelb);outline-offset:3px}
+@media (min-width:700px) and (min-height:560px){#sgJ{top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));min-height:64px;padding:0 28px;font-size:30px}}
+@media (max-width:374px){#sgJ{top:max(4px,env(safe-area-inset-top));right:6px;min-height:44px;padding:0 14px;font-size:19px}}
+@media (orientation:landscape) and (max-height:500px){#play .ctl #sgN{font-size:17px;line-height:1}}
+/* Hochkant liegt die große Zahl direkt darunter: Nur wenn der Knopf da ist, rückt sie so weit nach unten, dass beide frei stehen */
+@media (orientation:portrait) and (max-width:699px){body:has(#sgJ) #cheer .cap{top:max(7%,calc(env(safe-area-inset-top) + 52px))}}
+/* Beim Berichtigen steht „Daneben“ schon in der Auswahl. Der Platz bleibt frei: Ein Doppeltipp auf „Stimmt nicht?“ trifft dort nichts */
+#play.fx-wahl .ctl #bMiss{visibility:hidden}
