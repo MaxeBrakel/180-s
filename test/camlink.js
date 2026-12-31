@@ -222,6 +222,27 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
    await fern();ok(await sagt('^Keine Antwort vom Kamera-Handy',6000),'ältere Fassung antwortet nicht: Spielgerät sagt, was zu tun ist');await c.evaluate(()=>{__s();ACT.camOk=__f});
    await c.evaluate(()=>{ACT.camOk()});ok(await until(c,()=>view==='camlink'&&Cam.on&&CamLink.devState.w,9000),'am Kamera-Handy übernommen');
    await leer();await m.evaluate(()=>CamLink.main.link.send({k:'cmd',c:'rearm'}));await c.evaluate(()=>{window.__w0=CamLink.devState.w});ok(await until(m,()=>CamLink.main.st?.armed,8000)&&!(await m.evaluate(()=>__t.some(x=>/übernommen/.test(x)))),'älteres Spielgerät: Kamera übernimmt wie bisher, schickt nichts Neues');
+
+   // Steckt noch ein Pfeil, heißt ein zweiter Tipp vom Spielgerät nie „wirklich leer“. Das sagt nur der eigene Knopf
+   const ja=()=>m.evaluate(()=>!$('clLeer').hidden),lage=()=>c.evaluate(()=>({view,on:Cam.on,sure:!!Cam.sure,wsure:!!CamLink.devState.w?.sure,wart:!!Cam.waitT,voll:!!CamLink.devState.voll}));
+   await c.evaluate(()=>{const l=CamLink.devState.link,s=l.send;window.__st=[];l.send=function(x){if(x?.k==='st')__st.push(!!x.armed);return s.apply(this,arguments)}});
+   await ein();ok(!await ja(),'ohne Hinweis kein Knopf „Scheibe ist wirklich leer“');await add(20,1,0);await sleep(900);await leer();await c.evaluate(()=>{__st.length=0});
+   await fern();ok(await sagt('^Es stecken noch Pfeile'),'Einrichtung, Pfeil steckt: Hinweis am Spielgerät');ok(!await c.evaluate(()=>__st.includes(true)),'vorher nicht „bereit“ gemeldet');ok(await until(m,()=>!$('clLeer').hidden,3000),'eigener Knopf ist da');
+   await leer();await fern();ok(await sagt('^Es stecken noch Pfeile'),'zweiter Tipp: derselbe Hinweis');await sleep(1200);let l=await lage();ok(l.view==='camera'&&!l.on&&l.wart&&!l.sure&&!await m.evaluate(()=>__t.some(x=>/^Leere Scheibe übernommen/.test(x))),'zweiter Tipp übernimmt den Pfeil nicht '+JSON.stringify(l));
+   await leer();await m.click('#clLeer');ok(await sagt('^Leere Scheibe übernommen'),'„Scheibe ist wirklich leer“: übernommen');l=await lage();ok(l.on&&l.sure&&l.view==='camlink','gilt als leer '+JSON.stringify(l));ok(await until(m,()=>$('clLeer').hidden,4000),'Knopf ist wieder weg');
+   await show([]);await sleep(900);await leer();await fern();ok(await sagt('^Leere Scheibe übernommen'),'leere Scheibe ohne Einrichtung übernommen');ok(!(await lage()).sure,'das „wirklich leer“ von vorhin gilt nicht weiter');
+   await add(20,1,0);await sleep(900);for(const n of['erster','zweiter']){await leer();await fern();ok(await sagt('^Es stecken noch Pfeile'),`ohne Einrichtung, ${n} Tipp: Hinweis`);l=await lage();ok(l.voll&&!l.sure&&!l.wsure,`${n} Tipp übernimmt den Pfeil nicht `+JSON.stringify(l))}
+   // An beiden Geräten zugleich: Der Tipp am Kamera-Handy kommt, bevor dort jemand den Hinweis lesen konnte
+   await c.evaluate(()=>{window.__z=setInterval(()=>{if(CamLink.devState.w!==__w1){clearInterval(__z);ACT.clDRearm();__z=0}},5);window.__w1=CamLink.devState.w});await fern();ok(await until(c,()=>__z===0,5000),'zugleich am Kamera-Handy getippt');await sleep(300);l=await lage();ok(l.voll&&!l.sure,'zugleich getippt übernimmt den Pfeil nicht '+JSON.stringify(l));
+   await sleep(900);await c.evaluate(()=>ACT.clDRearm());l=await lage();ok(l.sure&&!l.voll,'später noch einmal am Kamera-Handy: gilt wie bisher als leer');await show([]);await sleep(900);
+
+   // Nach „wartet“ kommt immer, was daraus wurde
+   const schief=()=>c.evaluate(()=>{Cam.pts=Cam.pts.map(([x,y])=>[x+work.width*.12,y]);window.__V=Watcher.relocate;Watcher.relocate=()=>null;window.__R=Vision.refine;Vision.refine=()=>null}),gerade=()=>c.evaluate(()=>{Watcher.relocate=__V;Vision.refine=__R});
+   await ein();await schief();await leer();await c.evaluate(()=>{ACT.camOk()});ok(await c.evaluate(()=>CamAuto.wartet()),'am Kamera-Handy getippt, es wartet');await fern();ok(await sagt('^Das Kamera-Handy wartet'),'zugleich am Spielgerät: wartet');await gerade();ok(await sagt('^Leere Scheibe übernommen'),'und danach das Ergebnis');
+   await ein();await schief();await leer();await c.evaluate(()=>{ACT.camOk()});await fern();ok(await sagt('^Nicht übernommen, das Bild wird nicht ruhig',14000),'zugleich, Bild bleibt unruhig: Spielgerät sagt es');await gerade();
+   await ein();await schief();await leer();await fern();ok(await sagt('^Das Kamera-Handy wartet'),'wartet');await c.evaluate(()=>go('camlink'));ok(await sagt('^Nicht übernommen. Schau kurz',3000)&&!await m.evaluate(()=>__t.some(x=>/ruhig wird|nicht ruhig|falsch/.test(x))),'Einrichtung beim Warten verlassen: nicht übernommen, kein falscher Grund '+JSON.stringify(await m.evaluate(()=>__t)));await gerade();
+   await ein();await schief();await leer();await fern();ok(await sagt('^Das Kamera-Handy wartet'),'wartet');await c.evaluate(()=>{const l=CamLink.devState.link,s=l.send;window.__s=()=>{l.send=s};l.send=function(x){return x?.k==='ueb'?false:s.apply(this,arguments)}});const t0=Date.now();ok(await sagt('^Das Kamera-Handy antwortet nicht mehr',15000),`Antwort kommt nicht an: Spielgerät sagt nach ${((Date.now()-t0)/1000).toFixed(0)} s, wo man nachsieht`);await c.evaluate(()=>__s());await gerade();
+   await ein();await leer();await fern();ok(await sagt('^Leere Scheibe übernommen'),'danach wieder normal übernommen');ok(await until(m,()=>CamLink.main.st?.armed,8000),'Spielgerät: Kamera eingerichtet');
    await sleep(1500)}
 
   console.log('7b) Leere Scheibe übernehmen, obwohl noch ein Pfeil steckt');
@@ -231,6 +252,9 @@ let s=await st();ok(s.cur===1&&s.rem[0]===121,`Maxi Rest 121, Tom am Zug (${s.re
   console.log('8) Zweites Leg nach Neuladen des Spielgeräts: keine alten Pfeile');
   await m.evaluate(()=>{closeModal();startGame('x01',{start:301,out:1,legs:1},[{kind:'p',pid:me().id,name:me().name}])});
   ok(await until(c,()=>CamLink.devState.wst==='voll',8000)&&await until(m,()=>$('camPill').textContent.includes('ziehen'),5000),'Pfeil steckt: nicht übernommen, Spielgerät zeigt „ziehen“');
+  // Mitten im Spiel zweimal vom Spielgerät: Der Pfeil bleibt ein Pfeil
+  for(let i=0;i<2;i++){await c.evaluate(()=>{window.__w0=CamLink.devState.w});await m.evaluate(()=>ACT.clCmd({dataset:{c:'rearm'}}));ok(await until(c,()=>CamLink.devState.w!==__w0&&CamLink.devState.wst==='voll',9000)&&await c.evaluate(()=>!Cam.sure&&!CamLink.devState.w.sure&&!CamLink.devState.w.empty),`im Spiel, Tipp ${i+1} vom Spielgerät: Pfeil landet nicht im Leerbild`)}
+  await sleep(1100);
   // „Scheibe ist leer“ am Kamera-Handy, das Bild ist noch unruhig, und bis es ruhig ist, steckt ein Pfeil mehr
   await c.evaluate(()=>{const f=CamAuto.sitzt;CamAuto.sitzt=()=>false;ACT.clDRearm();CamAuto.sitzt=f});ok(await c.evaluate(()=>CamAuto.wartet()),'Kamera-Handy wartet auf ein ruhiges Bild');
   await add(3,1,0);ok(await until(c,()=>!CamAuto.wartet(),9000)&&await c.evaluate(()=>CamLink.devState.voll===true&&!Cam.sure),'inzwischen geworfener Pfeil gilt nicht als leere Scheibe');
