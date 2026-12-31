@@ -27,7 +27,7 @@ function lage(){
   return null}
 // Licht von der eigenen Kamera oder vom Kamera-Handy: [Stufe, Pegel], null: noch nicht sicher. Ein Kamera-Handy mit älterer Fassung schickt nur dunkel
 function li(){const m=M();if(!(m?.room&&!Cam.stream))return Cam.licht();const s=m.st;return s?.licht||(s?.dunkel==null?null:[s.dunkel?2:0,s.dunkel?.2:1])}
-const DUNKEL=l=>({...(l[0]>1?z('gelb','zu dunkel','Zu dunkel für die Kamera','Mach mehr Licht an, am besten eine Lampe schräg von vorn.',0,['lichtHilfe','So geht’s'])
+const DUNKEL=l=>({...(l[0]>1?z('gelb','zu dunkel','Zu dunkel für die Kamera','Mach mehr Licht an, am besten eine Lampe nah am Handy.',0,['lichtHilfe','So geht’s'])
   :z('gelb','etwas dunkel','Etwas dunkel','Eine Lampe auf die Scheibe hilft, vor allem bei dunklen Pfeilen.',0,['lichtHilfe','So geht’s'])),pegel:l[1]});
 // Wenig Licht rauscht, das Bild sieht dann schnell unruhig aus. Erst nur der Hinweis zum Licht. Hält es an, zählt die Kamera nichts, und das muss dastehen
 let mvS=0;const UNRUHIG=9000;
