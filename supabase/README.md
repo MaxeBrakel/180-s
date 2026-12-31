@@ -8,7 +8,7 @@ Die Datenbank läuft bei Supabase. Hier liegt ihr kompletter Bauplan, ohne Spiel
 | `nachbau.sh` | Baut alles in einem leeren, lokalen Postgres neu auf und vergleicht das Ergebnis mit `abdruck.txt` |
 | `fingerabdruck.sql` | Die Abfrage für den Vergleich. Sie liest nur |
 | `migrations/20270101080000_coach_bonus.sql` | Noch nicht eingespielt: Der Coach-Bonus richtet sich nach den übertragenen Spielen. Test `coach_bonus_test.sql`, Rückweg `coach_bonus_zurueck.sql` |
-| `abdruck.txt` | Abdruck des Live-Servers vom 31.12.2026. Mit `zauberschule`, dazu schon `coach_bonus` und `packs` |
+| `abdruck.txt` | Abdruck des Live-Servers vom 31.12.2026. Mit `zauberschule`, dazu schon `coach_bonus`, `packs`, `start_trikot` und `stuecke` |
 | `haertung.sql` | Eingespielt, bis auf Block 5. Block 13 ist durch `spiele_sperre.sql` ersetzt. Die Datei erklärt jeden Block und wie man ihn zurücknimmt |
 | `spiele_sperre_test.sql` | Prüft im Nachbau, dass ein fremdes Konto keine Spiele liest: `supabase/nachbau.sh spiele_sperre_test.sql` |
 | `freunde_test.sql` | Prüft im Nachbau den ganzen Ablauf der Freunde, dazu Fremde, Blockierte, Beendete und gelöschte Konten: `supabase/nachbau.sh freunde_test.sql` |
@@ -28,7 +28,9 @@ Die Datenbank läuft bei Supabase. Hier liegt ihr kompletter Bauplan, ohne Spiel
 | `migrations/20261231163248_neue_tabellen.sql` | Neue Tabellen starten ohne Rechte für die App. Rückweg `neue_tabellen_zurueck.sql` |
 | `serverpflege_test.sql` | Prüft diese drei und ihre Rückwege: `supabase/nachbau.sh serverpflege_test.sql` |
 | `migrations/20261231165125_zauberschule.sql` | Eingespielt am 31.12.2026: zwölf Artikel der Zauberschule. Rückweg mit Münzen zurück `zauberschule_zurueck.sql` |
-| `migrations/20270101090000_packs.sql` | Noch nicht eingespielt: Packs, verdiente Stücke mit Stufen, tägliche Belohnung. Packs, Chancen, Stufen und Belohnungen sind Zeilen in Tabellen. Tests `packs_test.sql` (rund zwei Minuten) und `packs_gleichzeitig_test.sql`, Rückweg `packs_zurueck.sql` |
+| `migrations/20270101090000_packs.sql` | Noch nicht eingespielt: Packs, verdiente Stücke mit Stufen, tägliche Belohnung. Packs, Chancen, Stufen und Belohnungen sind Zeilen in Tabellen. Tests `packs_test.sql` (rund fünf Minuten), `packs_gleichzeitig_test.sql` und `packs_rueckweg_test.sh`, Rückweg `packs_zurueck.sql`: Was Spieler schon bekommen haben, bleibt gespeichert |
+| `migrations/20270101093000_start_trikot.sql` | Noch nicht eingespielt: Neue Konten starten in einem kostenlosen Trikot. Test `start_trikot_test.sql`, Rückweg `start_trikot_zurueck.sql` |
+| `migrations/20270101094000_stuecke.sql` | Noch nicht eingespielt: verdiente Stücke, erzeugt aus `js/stuecke.js` mit `tools/stuecke-sql.js`. Nicht von Hand ändern, `node tools/stuecke-sql.js --pruefen` vergleicht beide. Solange sie nicht eingespielt ist, neu erzeugen, danach eine neue Datei anlegen. Nach `packs.sql` |
 | `zauberschule_test.sql` | Prüft Kauf, Anlegen und Rückweg im Nachbau: `supabase/nachbau.sh zauberschule_test.sql` |
 | `vor_haertung.sql` | Alte Fassungen der Funktionen, zum Zurücknehmen |
 | `seed.sql`, `wardrobe.sql`, `jubel_neu.sql`, `sammelbox.sql`, `checkin_auskunft.sql`, `karneval.sql`, `spiele_sperre.sql`, `spendernummer.sql` | Einzelne Teile, alle auch in `migrations/` enthalten |

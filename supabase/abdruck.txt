@@ -1,13 +1,13 @@
 ausloeser | 4 | 3c557ccbf9b3dfd0c8bdbdc5b25495b8
-bedingung | 130 | a6c1f83d5d394acdf56c2959deb251a1
-funktion | 93 | c8fa30ad41e3cc121a4a1943f425283d
-index | 65 | d6a7c23ddb036b3009c5cbe36ade2c16
-katalog artikel | 124 | 148c61c6ceef35b1fb8c2294f7adfae2
+bedingung | 126 | d7f615dfbd9c242a3b7324aa8b5c2d44
+funktion | 95 | b467776b92575f0ff1ca9f9f38b38413
+index | 64 | d9f5fa98f99e8e6ee906ad68c420b363
+katalog artikel | 136 | 8998fe43640d2be1bbdf19118102909b
 katalog aufgaben | 22 | 5a2637fd4acb49a573a68ed809844767
 katalog erfolge | 49 | 36883e55539171d5298771e2fc45ebe0
-recht funktion | 186 | 767bc9d39c37f3c12fb83cb33a88b466
+recht funktion | 190 | 96f3bfdc8913fa081f651de8f5ddec96
 recht neu | 6 | 9530addce56844b704f51badd62ba269
 recht tabelle | 240 | 2904da9911c7c75606cf40b565d1d382
 regel | 20 | f0e187cf7aca3e333a65401e080da15e
 schutz | 40 | 58aac4621c01e353999f77bffcf66d1b
-spalte | 226 | e7d64776037b0f2ce890d3009c03dbb8
+spalte | 227 | e15ca7b0fa91b0b6ce2193cc5c5991d6

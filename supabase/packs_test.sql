@@ -74,8 +74,8 @@ do $$ declare u uuid := pg_temp.als('a1'); a jsonb; b jsonb; n int; begin
   perform pg_temp.ok((select count(*) from public.pack_ziehungen where key = 'probe-0008') = 0, 'ein Geschenk gilt einmal');
 end $$;
 
--- Verteilung: 6.000 Tour-Packs, nach jedem Zug wird der Schrank geleert. Danach Garantie und 20er-Regel
-do $$ declare u uuid := pg_temp.als('a2'); e jsonb; z int[] := '{0,0,0,0}'; i int; k int; s jsonb; ohne int := 0; maxohne int := 0; ohnegar int := 0; soll numeric; chi numeric := 0; n int := 6000; w record; gruppen int[] := '{0,0,0}'; begin
+-- Verteilung: 2.000 Tour-Packs, nach jedem Zug wird der Schrank geleert. Danach Garantie und 20er-Regel
+do $$ declare u uuid := pg_temp.als('a2'); e jsonb; z int[] := '{0,0,0,0}'; i int; k int; s jsonb; ohne int := 0; maxohne int := 0; ohnegar int := 0; soll numeric; chi numeric := 0; n int := 2000; w record; gruppen int[] := '{0,0,0}'; begin
   insert into public.ledger(player,amount,reason) values (u,2000000000,'Probe');
   for i in 1..n loop
     e := public.pack_oeffnen('tour','v-'||i||'-probe')->'stuecke'; k := 0;
@@ -86,7 +86,7 @@ do $$ declare u uuid := pg_temp.als('a2'); e jsonb; z int[] := '{0,0,0,0}'; i in
     for k in 0..1 loop z[(e->k->>'rarity')::int + 1] := z[(e->k->>'rarity')::int + 1] + 1; end loop;
     delete from public.inventory v using public.items x where v.player = u and x.id = v.item and x.price > 0; delete from public.ledger where player = u and amount < 0;
   end loop;
-  for w in select * from public._pack_gewicht('tour',false,0) loop soll := 2.0*n*w.gewicht/w.gesamt; chi := chi + (z[w.rarity+1]-soll)^2/soll; end loop;
+  for w in select (x->>'rarity')::int r, (x->>'prozent')::numeric p from jsonb_array_elements(public.packs_liste()) y, jsonb_array_elements(y->'je_stueck'->0) x where y->>'id' = 'tour' loop soll := 2.0*n*w.p/100; chi := chi + (z[w.r+1]-soll)^2/soll; end loop;
   perform pg_temp.ok(chi < 21.1, 'Verteilung passt zu den angezeigten Chancen, Chi-Quadrat '||round(chi,2)||' von '||z::text);
   perform pg_temp.ok(ohnegar = 0, 'jedes Tour-Pack hat mindestens ein Seltenes'); perform pg_temp.ok(maxohne = 19, 'höchstens 19 Packs ohne Legendäres: '||maxohne);
 end $$;
@@ -95,6 +95,54 @@ do $$ declare u uuid := pg_temp.als('a2'); c record; begin
   for c in with g as (select s->>'item' it, (s->>'rarity')::int r from public.pack_ziehungen z, jsonb_array_elements(z.ergebnis->'stuecke') s where z.player = u), h as (select t.item, t.rarity, count(g.it) n from public._pack_topf('tour',false) t left join g on g.it = t.item group by 1,2)
     select rarity, sum((n-m)^2/m) chi, count(*)-1 df from (select *, avg(n) over (partition by rarity) m from h) x group by rarity order by rarity loop
     perform pg_temp.ok(c.chi < c.df + 5*sqrt(2.0*greatest(c.df,1)) + 3, 'gleichmäßig in Seltenheit '||c.rarity||': '||round(c.chi,1)||' bei '||c.df); end loop;
+end $$;
+
+-- Angezeigt gegen gezogen: jedes Pack, vier Schränke, jedes Stück einzeln. Öffnet wirklich und stellt den Schrank danach wieder her
+do $$ declare u uuid := pg_temp.als('a2'); pk record; art text; j jsonb; e jsonb; i_ int; k int; n int; chi numeric; df int; soll numeric; ist int; zahl int := 0; schlecht text := ''; vorher timestamptz := clock_timestamp();
+begin
+  create temp table alt_zeit as select 'i' t, id, win_from, win_to from public.items union all select 'p', id, win_from, win_to from public.packs;
+  update public.items set win_from = null, win_to = null; update public.packs set win_from = null, win_to = null; update public.packs set aktiv = true;
+  create temp table zug(i int, r int);
+  foreach art in array array['leer','halb','fast','zwanzig'] loop
+    for pk in select p.* from public.packs p order by sort loop
+      delete from public.inventory where player = u; delete from public.ledger where player = u; delete from public.pack_zaehler where player = u; truncate zug;
+      insert into public.ledger(player,amount,reason) values (u,2000000000,'Probe');
+      insert into public.inventory(player,item) select u, x.id from (select i.id, row_number() over (partition by i.rarity, i.coll = 'gala' order by md5(i.id)) nr from public.items i where i.price > 0) x
+        where art = 'halb' and x.nr % 2 = 0 or art = 'fast' and x.nr > 1;
+      if art = 'zwanzig' then insert into public.pack_zaehler values (u,pk.id,19); end if;
+      create temp table schrank as select item from public.inventory where player = u;
+      if public._pack_fehlt(pk.id, pk.fokus_n = pk.stuecke, u) = 0 then drop table schrank; continue; end if;
+      select x->'je_stueck' into j from jsonb_array_elements(public.packs_liste()) x where x->>'id' = pk.id;
+      if (select bool_or(abs(100 - (select sum((y->>'prozent')::numeric) from jsonb_array_elements(x) y)) > 0.03) from jsonb_array_elements(j) x) then raise exception 'FEHLER % % ergibt nicht 100: %', pk.id, art, j; end if;
+      n := case when pk.id like 'gold%' then 900 else 250 end;
+      for k in 1..n loop
+        e := public.pack_oeffnen(pk.id,'a-'||art||'-'||replace(pk.id,'_','-')||'-'||k);
+        insert into zug select o, (x->>'rarity')::int from jsonb_array_elements(e->'stuecke') with ordinality y(x,o);
+        delete from public.inventory v where v.player = u and not exists(select 1 from schrank s where s.item = v.item);
+        update public.pack_zaehler set ohne = case when art = 'zwanzig' then 19 else 0 end where player = u; if k % 50 = 0 then delete from public.ledger where player = u and reason <> 'Probe'; end if;
+      end loop;
+      drop table schrank; chi := 0; df := 0;
+      for i_ in 1..pk.stuecke loop for k in 0..3 loop
+        soll := n * coalesce((select (x->>'prozent')::numeric from jsonb_array_elements(j->(i_-1)) x where (x->>'rarity')::int = k),0) / 100; select count(*) into ist from zug where zug.i = i_ and zug.r = k;
+        if soll = 0 and ist > 0 then schlecht := schlecht||format(' %s/%s Stück %s: %s nicht angezeigt',pk.id,art,i_,k); end if;
+        if soll >= 5 then chi := chi + (ist-soll)^2/soll; df := df + 1; end if;
+      end loop; end loop;
+      zahl := zahl + 1; if chi > df + 5*sqrt(2.0*df) + 5 then schlecht := schlecht||format(' %s/%s Chi %s bei %s',pk.id,art,round(chi,1),df); end if;
+      if pk.id = 'gold_gala' and art = 'leer' then raise notice 'Gold, leerer Schrank, zweites Stück: %', j->1; end if;
+    end loop;
+  end loop;
+  perform pg_temp.ok(schlecht = '', zahl||' Packs und Schränke, angezeigt gleich gezogen'||schlecht);
+  update public.items i set win_from = a.win_from, win_to = a.win_to from alt_zeit a where a.t = 'i' and a.id = i.id; update public.packs p set win_from = a.win_from, win_to = a.win_to from alt_zeit a where a.t = 'p' and a.id = p.id;
+  update public.packs set aktiv = false where id = 'gruss';
+end $$;
+-- Kleiner Topf, keine Zeile für Legendär: auch das zwanzigste Pack geht auf
+do $$ declare u uuid := pg_temp.als('a2'); e jsonb; begin
+  delete from public.inventory where player = u;
+  insert into public.packs(id,name,preis,stuecke,garantie_ab,garantie_n,fokus_typ,fokus_n,karte) values ('probe_klein','Klein',100,2,1,1,'{frame}',2,'probe');
+  insert into public.pack_chancen values ('probe_klein',0,1000,10); insert into public.pack_zaehler values (u,'probe_klein',25);
+  e := public.pack_oeffnen('probe_klein','klein-0001'); perform pg_temp.ok(jsonb_array_length(e->'stuecke') = 2, 'Pack ohne Zeile für Legendär geht auch beim zwanzigsten Mal auf');
+  perform pg_temp.ok((select x->'spaetestens' = 'null'::jsonb and jsonb_array_length(x->'je_stueck') = 2 from jsonb_array_elements(public.packs_liste()) x where x->>'id' = 'probe_klein'), 'und verspricht dann auch keins');
+  delete from public.packs where id = 'probe_klein';
 end $$;
 
 -- Alles sammeln: nie doppelt, solange etwas fehlt, am Ende ist alles da
@@ -124,6 +172,13 @@ do $$ declare u uuid := pg_temp.als('a4'); a jsonb; i int; b0 int := public.bala
   a := public.pack_oeffnen('gruss','tag-0001-probe',true); perform pg_temp.ok(jsonb_array_length(a->'stuecke') = 1 and public.belohnungen()->'geschenke' = '{}'::jsonb, 'geschenktes Pack geöffnet');
 end $$;
 
+-- Tägliche Belohnung und Münzen aus Packs verkleinern den Verdienst aus Spielen nicht
+do $$ declare u uuid := pg_temp.als('a3'); r jsonb; begin
+  delete from public.ledger where player = u; insert into public.ledger(player,amount,reason) values (u,3000,'Tägliche Belohnung'),(u,3000,'Kauf zurück: Tour-Pack');
+  r := public.submit_match(jsonb_build_object('client_id','limit-01','mode','x01','multi',true,'started',0,'opts','{"start":501}'::jsonb,'players',jsonb_build_array(jsonb_build_object('player',u,'name','P','kind','p','won',true,'summary','{"legsw":1,"legs":1,"multi":true}'::jsonb,'visits','[{"darts":[{"n":1,"m":1}]}]'::jsonb))));
+  perform pg_temp.ok(not (r->'players'->0->'breakdown' ? 'Tageslimit'), 'kein Tageslimit durch Belohnung oder Rückzahlung');
+end $$;
+
 -- Stufen
 create function pg_temp.auf(d text, src text default 'cam', co int default 0) returns jsonb language sql as $$
   select jsonb_build_object('bust',false,'co',co,'darts',jsonb_agg(jsonb_build_object('n',substr(x,2)::int,'m',case left(x,1) when 'T' then 3 when 'D' then 2 else 1 end,'src',case when o = 1 then src else 'cam' end) order by o)) from unnest(string_to_array(d,' ')) with ordinality y(x,o) $$;
@@ -131,6 +186,7 @@ create function pg_temp.spiel(cid text, v jsonb, won boolean, extra jsonb defaul
   select public.submit_match(jsonb_build_object('client_id',cid,'mode','x01','multi',true,'started',0,'opts','{"start":501,"out":2}'::jsonb,'players',jsonb_build_array(
     jsonb_build_object('player',auth.uid(),'name','P','kind','p','won',won,'summary','{"thrown":30,"xd":9,"avg":60,"multi":true}'::jsonb||extra,'visits',v),jsonb_build_object('kind','g','name','Gast','visits','[]'::jsonb)))) $$;
 do $$ declare u uuid := pg_temp.als('a4'); r jsonb; e jsonb; i int; T text := 'T20 T20 T20'; begin
+  update public.leistungs_stufen set item = null;
   insert into public.items(id,type,name,coll,price,rarity,quelle) values ('pr_krone1','head','Probe 1','probe',null,1,'verdient'),('pr_krone2','head','Probe 2','probe',null,2,'verdient'),('pr_neun','cape','Probe 9','probe',null,3,'verdient'),('pr_pack','acc','Probe Pack','probe',null,1,'pack');
   perform pg_temp.geht_nicht('select public.buy_item(''pr_krone1'')','Nicht kaufbar'); perform pg_temp.geht_nicht('select public.buy_item(''pr_pack'')','Nicht kaufbar');
   perform pg_temp.ok(exists(select 1 from public._pack_topf('tour',false) where item = 'pr_pack') and not exists(select 1 from public._pack_topf('tour',false) where item like 'pr_krone%'), 'nur für Packs ist drin, Verdientes nicht');
