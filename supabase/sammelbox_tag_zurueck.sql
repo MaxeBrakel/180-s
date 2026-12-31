@@ -1,4 +1,4 @@
--- Rückweg zu migrations/20261231230000_sammelbox_tag.sql. Die Bilder bleiben, wie sie sind.
+-- Rückweg zu migrations/20261231163201_sammelbox_tag.sql. Die Bilder bleiben, wie sie sind.
 -- REIHENFOLGE: Muss vor sammelbox_mehr_platz_zurueck.sql und sammelbox_platz_zurueck.sql laufen. Mit den anderen beiden Rückwegen hat es nichts zu tun.
 begin;
 create or replace function public.sammel_ein(p_token uuid,p_key text,p_d jsonb) returns text language plpgsql security definer set search_path to '' as $$
