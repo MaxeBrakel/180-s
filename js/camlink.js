@@ -270,10 +270,11 @@ const vOhne=()=>`<div class="cl-dev-start wrap col"><span class="label">Kamera-H
     ${Leitung.kann()?'':'<p class="soft">Die Kamera läuft nur über eine https-Adresse.</p>'}<button class="btn-acc" data-act="clDLaden">Neu laden</button></div>`;
 function vLink(){const armed=Cam.on&&D.w;if(['ohne','getrennt'].includes(D.lage))return vOhne();
   if(!Cam.stream&&!Cam.lost)return`<div class="cl-dev-start wrap col"><span class="label">Kamera-Handy</span><h1>Dieses Handy filmt die Scheibe</h1>
-    <p class="soft">Gespielt, gezählt und korrigiert wird am Spielgerät.</p>
+    <p class="soft cl-satz">Gespielt, gezählt und korrigiert wird am Spielgerät.</p>
     <div class="cl-conn" id="clDConn"></div>
-    <ol class="steps"><li>Handy fest hinstellen, etwa 1 bis 1,5 m vor der Scheibe und seitlich außerhalb der Flugbahn.</li><li>Kamera starten und die Scheibe finden lassen.</li><li>Leere Scheibe übernehmen. Danach sperrt sich der Bildschirm gegen versehentliches Antippen.</li></ol>
-    <button class="btn-acc" data-act="clDStart">${ico('cam',20)} Kamera starten</button><p class="soft" id="clDErr" role="status"></p><p class="cl-alt" id="clDStumm" role="status" hidden></p><button class="btn-ghost" data-act="clDEnd">Kopplung beenden</button></div>`;
+    <button class="btn-acc" data-act="clDStart">${ico('cam',20)} Kamera starten</button><p class="soft" id="clDErr" role="status"></p><p class="cl-alt" id="clDStumm" role="status" hidden></p>
+    <ol class="steps"><li>Handy fest hinstellen, gut 1 m weg, nicht zu schräg und außerhalb der Flugbahn.</li><li>Lampe nah ans Handy, etwas darüber. Dann Kamera starten und die Scheibe finden lassen.</li><li>Leere Scheibe übernehmen. Danach sperrt sich der Bildschirm gegen versehentliches Antippen.</li></ol>
+    ${window.Licht?.bild||''}<button class="btn-ghost" data-act="clDEnd">Kopplung beenden</button></div>`;
   return`<div class="cl-run${D.locked&&armed?' locked':''}" id="clRun">
     <div class="cl-top"><span class="cl-dot" id="clDDot"></span><span id="clDConn"></span><span class="grow"></span><span id="clDTeil"></span></div>
     <div class="cl-big" role="status"><i id="clDZ"></i><b id="clDBig"></b><small id="clDSub"></small></div>
