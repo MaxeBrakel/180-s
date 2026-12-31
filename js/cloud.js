@@ -75,7 +75,17 @@ function eigen(p){const alt=active;wechsel(p);active=p.id;store.set('kontoAktiv'
 async function refresh(){await abgleich();await pendingCheckin()}
 /* Fortschritt aus der Zeit ohne Konto: Er bleibt auf dem Gerät gemerkt, bis der Server ihn hat. Fällt das Netz dabei aus, holt der nächste Abgleich es nach.
    Der Server nimmt ihn je Konto nur einmal an, doppelt senden schadet also nicht */
-async function nachholen(){
+async function nachholen(){await nachholenDaten();await trikotHolen()}
+/* Ein neues Konto beginnt mit einem Trikot, das jeder hat. Wer als Gast ein gekauftes trug, bekommt es wieder angezogen, sobald es im neuen Schrank liegt.
+   Nur solange noch das Trikot vom Anfang getragen wird: Wer inzwischen etwas anderes gewählt hat, behält es */
+async function trikotHolen(){
+  const alle=store.get('impTrikot',{})||{},id=CL.user?.id,t=id&&alle[id];if(!t||(store.get('impOffen',{})||{})[id])return;
+  const weg=()=>{const a=store.get('impTrikot',{})||{};delete a[id];store.set('impTrikot',a)};
+  try{const m=CL.me?.id===id&&CL.me.inventory?.includes(t)?CL.me:await frist(rpc('get_me'));if(m?.id!==id)return;
+    if(m.inventory?.includes(t)&&item(m.loadout?.shirt)?.p===0){const lo=await frist(rpc('set_loadout',{p:{shirt:t}}));CL.me={...m,loadout:{...m.loadout,...lo,shirt:t}}}weg()}
+  catch(e){if(fehlerArt(e)==='nein')weg();else console.warn(e)}
+}
+async function nachholenDaten(){
   const alle=store.get('impOffen',{})||{},id=CL.user?.id,d=id&&alle[id];if(!d)return;
   const weg=()=>{const a=store.get('impOffen',{})||{};delete a[id];store.set('impOffen',a)};
   try{const m=await frist(rpc('import_local',{p:d}));if(m)CL.me=m;weg()}catch(e){if(/Schon übernommen|Daten zu groß/.test(e.message))weg();else console.warn(e)}
@@ -92,6 +102,7 @@ const gewaehlt=id=>{const h=$(id);return h?.checked&&P.find(q=>q.id===h.dataset.
 async function uebernehmen(p){
   store.set('impPlan',null);
   const st=p.st,id=CL.user.id;store.set('impOffen',{...(store.get('impOffen',{})||{}),[id]:{coins:p.coins,xp:p.xp,own:p.own,summary:{thrown:st.darts,xd:st.xd||0,pts:st.pts,f9p:st.f9p,f9d:st.f9d,v100:st.v100,v140:st.v140,v180:st.v180,hiv:st.hiV,coa:st.coA,coh:st.coH,hico:st.hiCo,legs:st.legs,legsw:st.legsW,best:st.best,vb:st.vb}}});
+  if(item(p.eq?.shirt)?.p>0&&p.own.includes(p.eq.shirt))store.set('impTrikot',{...(store.get('impTrikot',{})||{}),[id]:p.eq.shirt});
   await nachholen();
   p.cloud=id;p.self=true;const dup=P.filter(q=>q!==p&&q.cloud===id);if(dup.length){P=P.filter(q=>!dup.includes(q));if(dup.some(q=>q.id===active))active=p.id}
 }
@@ -147,6 +158,9 @@ async function trefferbild(id){
     p.tbStand='d'+mp.length;saveP();if(view==='profile'&&!document.activeElement?.matches('#app input'))go('profile');
   }catch(e){console.warn(e)}finally{CL.tbLaeuft=false}
 }
+// Für js/packs.js: derselbe Weg zum Server, dieselben Meldungen, derselbe Abgleich
+Object.assign(CL,{rpc,msg,fehlerArt:e=>fehlerArt(e),sync:ids=>syncPlayers(ids)});
+
 /* ---------- Ergebnisse übertragen ---------- */
 function payload(G){
   const multi=!!MODES[G.mode].multi;
@@ -467,11 +481,11 @@ Object.assign(ACT,{
   cTab:el=>stationModal(el.dataset.v),
   cOutP:async el=>{const p=prof(el.dataset.id);if(!p)return;try{await rpc('checkout_player',{p_station:CL.station.id,p_player:p.cloud})}catch{}
     p.checked=0;P=P.filter(q=>q.id!==p.id);if(active===p.id)active=P[0]?.id??null;saveP();stationModal('pin');go(view==='game'?'game':view)},
-  backup:()=>{const o={app:"180's",v:1,t:Date.now(),data:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('180.')&&!['180.abend','180.auth','180.tmp','180.cq','180.cqWeg','180.boni','180.pendingCheckin','180.frLink','180.freunde','180.frAlt','180.dienst','180.sammel','180.sammelQ','180.camlink','180.kamPaar','180.kamGeraet','180.livebild','180.coachchat'].includes(k))o.data[k]=localStorage.getItem(k)}
+  backup:()=>{const o={app:"180's",v:1,t:Date.now(),data:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('180.')&&!['180.abend','180.auth','180.tmp','180.cq','180.cqWeg','180.boni','180.packs','180.packOffen','180.impTrikot','180.pendingCheckin','180.frLink','180.freunde','180.frAlt','180.dienst','180.sammel','180.sammelQ','180.camlink','180.kamPaar','180.kamGeraet','180.livebild','180.coachchat'].includes(k))o.data[k]=localStorage.getItem(k)}
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='180s-backup-'+dayKey()+'.json';a.click();toast('Sicherung gespeichert.')},
   restore:()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const f=i.files[0];if(!f||f.size>25e6)throw 0;const o=JSON.parse(await f.text());if(o?.app!=="180's"||!o.data||typeof o.data!=='object'||Array.isArray(o.data))throw 0;
     /* nur eigene App-Schlüssel, nur Text, nie die Anmeldung oder die Online-Warteschlange */
-    const ent=Object.entries(o.data).filter(([k,v])=>/^180\.[\w.-]{1,40}$/.test(k)&&!['180.abend','180.auth','180.tmp','180.cq','180.cqWeg','180.boni','180.station','180.pendingCheckin','180.frLink','180.freunde','180.frAlt','180.dienst','180.sammel','180.sammelQ','180.camlink','180.kamPaar','180.kamGeraet','180.livebild','180.coachchat'].includes(k)&&typeof v==='string');if(!ent.length)throw 0;
+    const ent=Object.entries(o.data).filter(([k,v])=>/^180\.[\w.-]{1,40}$/.test(k)&&!['180.abend','180.auth','180.tmp','180.cq','180.cqWeg','180.boni','180.packs','180.packOffen','180.impTrikot','180.station','180.pendingCheckin','180.frLink','180.freunde','180.frAlt','180.dienst','180.sammel','180.sammelQ','180.camlink','180.kamPaar','180.kamGeraet','180.livebild','180.coachchat'].includes(k)&&typeof v==='string');if(!ent.length)throw 0;
     if(!confirm('Sicherung einspielen? Die Daten auf diesem Gerät werden ersetzt.'))return;for(const[k,v]of ent)localStorage.setItem(k,v);location.reload()}catch{toast('Das ist keine gültige Sicherung.')}};i.click()}
 });
 /* Kaufen: Online-Profile kaufen über den Server – und nur auf dem eigenen Gerät */
