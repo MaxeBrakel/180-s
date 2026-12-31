@@ -201,6 +201,13 @@ button.li:active,.li[data-state=pressed]{background:var(--b-raise)}
   font:600 15px/1.35 var(--f-body);box-shadow:var(--b-shadow)}
 #toast div b{font-weight:800}
 /* Frage bleibt stehen, bis sie beantwortet ist */
+#tonStreif{position:fixed;z-index:45;box-sizing:border-box;display:flex;gap:8px;align-items:stretch;border-radius:14px;overflow:hidden;background:var(--k-gelb);color:var(--k-tinte);font:400 24px/1.05 var(--f-disp);text-align:center}
+#tonStreif>span{flex:1;min-width:0;align-self:center;padding:0 0 0 10px;text-align:left}
+#tonStreif button{flex:none;min-width:64px;min-height:0;height:auto;margin:0;padding:0 12px;border:0;border-left:2px solid var(--k-tinte);border-radius:0;background:#fff;color:var(--k-tinte);font:inherit;letter-spacing:0;text-transform:none;box-shadow:none}
+#tonStreif .ja{background:var(--b-red);color:#fff}
+#tonStreif .ganz{flex:1;min-width:0;border:0;padding:0 8px;background:none;color:inherit}
+#tonStreif:has(.leise){background:var(--b-surface);color:#fff}
+#tonD{display:block}#tonD small{white-space:pre-line;font-variant-numeric:tabular-nums;user-select:text;-webkit-user-select:text}#tonD button{margin-top:var(--s2)}
 #leerFrage{pointer-events:auto;display:grid;gap:4px}
 #leerFrage>b{font-size:21px;line-height:1.2}
 #leerFrage .lf{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);background:none;box-shadow:none;padding:var(--s2) 0 0;animation:none}

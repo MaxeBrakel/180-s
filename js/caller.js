@@ -24,8 +24,16 @@ const ready=loadAll();
 // Ein gemeinsamer AudioContext mit Geräuschen und Wurfuhr (iPhone erlaubt nur wenige; Entsperren beim ersten Tippen macht index.html)
 // Ein neuer AudioContext (js/ton.js nach einem App-Wechsel) zählt seine Zeit wieder ab null: Gemerkte Zeiten des alten gelten dann nicht mehr
 let uhr=null;
-const actx=()=>{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(uhr!==AC){if(uhr){curEnd=sprEnd=sfxEnd=0;cur=[];played.length=0}uhr=AC}return AC};
-const buf=c=>{const a=actx(),b=a.createBuffer(1,c.data.length,c.sr);b.copyToChannel?b.copyToChannel(c.data,0):b.getChannelData(0).set(c.data);return b};
+const neueUhr=u=>{if(uhr!==u){if(uhr){curEnd=sprEnd=sfxEnd=0;cur=[];played.length=0}uhr=u}};
+const actx=()=>{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(!ersatz())neueUhr(AC);return AC};
+// Ersatzweg auf dem iPhone und iPad (js/ton.js): Dieselben Klänge laufen über Audio-Elemente, die Zeit kommt dann von der Seite statt vom AudioContext
+const ersatz=()=>window.TonWeg?.an?TonWeg:null;
+const jetzt=()=>{if(ersatz()){neueUhr('ersatz');return performance.now()/1000}return actx().currentTime};
+const wecken=()=>{if(ersatz())return;const a=actx();if(a.state==='suspended')a.resume().catch?.(()=>{})};
+// Einen fertigen Klang zur Zeit t abspielen, auf dem Weg, der gerade gilt. Gibt zurück, womit er sich stoppen lässt
+function spiele(b,t){const vol=SET.vol??1,e=ersatz();if(e)return e.spiel(b,vol,t-jetzt());
+  const a=actx(),g=a.createGain(),s=a.createBufferSource();g.gain.value=vol;g.connect(a.destination);s.buffer=b;s.connect(g);s.start(t);return s}
+const buf=c=>{const b=ersatz()?new AudioBuffer({length:c.data.length,numberOfChannels:1,sampleRate:c.sr}):actx().createBuffer(1,c.data.length,c.sr);b.copyToChannel?b.copyToChannel(c.data,0):b.getChannelData(0).set(c.data);return b};
 // Stille vorn und hinten abschneiden, Lautstärke angleichen
 // Lautheit: auf gleichen Effektivwert (RMS) bringen, damit zusammengesetzte Zahlen gleich laut klingen; Spitze nie über 0,95
 function trim(x,sr){let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));if(!(pk>=.01))return null;const th=pk*.06,pad=Math.round(sr*.03);
@@ -35,15 +43,13 @@ function trim(x,sr){let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));if(!(p
   const f=Math.min(o.length>>2,Math.round(sr*.008));for(let i=0;i<f;i++){o[i]*=i/f;o[o.length-1-i]*=i/f}return o}
 let cur=[],curEnd=0;
 function stop(){for(const s of cur)try{s.stop()}catch{}cur=[];curEnd=0}
-const left=()=>AC&&cur.length?Math.max(0,curEnd-AC.currentTime):0;
+const left=()=>(AC||ersatz())&&cur.length?Math.max(0,curEnd-jetzt()):0;
 function playSeq(ids,queue){
   const parts=ids.map(i=>clips[i]).filter(Boolean);if(!parts.length)return false;
-  let a;try{a=actx();if(a.state==='suspended')a.resume().catch?.(()=>{})}catch{return false}
-  const now=a.currentTime;
+  let now;try{wecken();now=jetzt()}catch{return false}
   // Anschluss-Ansage (z. B. „du brauchst“ nach der Punktzahl) hinten anstellen – alles andere bricht die laufende ab
   let t=now+.02;if(queue&&cur.length&&curEnd>now&&curEnd-now<4)t=curEnd+.12;else stop();
-  const g=a.createGain();g.gain.value=SET.vol??1;g.connect(a.destination);
-  const srcs=[];for(const c of parts){const s=a.createBufferSource();s.buffer=buf(c);s.connect(g);s.start(t);srcs.push(s);t+=s.buffer.duration+.015}
+  const srcs=[];for(const c of parts){const b=buf(c);srcs.push(spiele(b,t));t+=b.duration+.015}
   cur=cur.concat(srcs);curEnd=t;return true}
 // Zahl in Bausteine zerlegen
 // parts: Bausteine ohne Rücksicht auf vorhandene Clips (0–180); numIds: nur wenn alle Clips da sind, sonst null (→ Computerstimme)
@@ -101,7 +107,7 @@ function thName(key){const v=TH.man&&TH.man.clips[key];if(!v)return key+'.mp3';i
 function thFile(name){const ab=TH.ab;return ab[name]||(ab[name]=fetch(TH.base+name+TH_V).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(b=>{if(!b||!b.byteLength){delete ab[name];return null}return b}))}
 function thBuf(name){
   if(TH.dec.has(name)){const b=TH.dec.get(name);TH.dec.delete(name);TH.dec.set(name,b);return b}
-  const b=thFile(name).then(ab=>ab&&new Promise(res=>{try{const p=actx().decodeAudioData(ab.slice(0),res,()=>res(null));p&&p.catch&&p.catch(()=>res(null))}catch(e){res(null)}}))
+  const b=thFile(name).then(ab=>ab&&new Promise(res=>{try{const p=(ersatz()?new OfflineAudioContext(1,1,44100):actx()).decodeAudioData(ab.slice(0),res,()=>res(null));p&&p.catch&&p.catch(()=>res(null))}catch(e){res(null)}}))
     .then(x=>{if(!x)TH.dec.delete(name);return x});
   TH.dec.set(name,b);if(TH.dec.size>40)TH.dec.delete(TH.dec.keys().next().value);return b}
 // Vorladen: wichtigste Ansagen zuerst, dann Punktzahlen, dann Restwerte. Vier Downloads gleichzeitig.
@@ -116,16 +122,15 @@ async function thPreload(){
 const played=[];   // für Tests und Fehlersuche
 let thTok=0,thChain=Promise.resolve();
 const _stop=stop;
-stop=function(){const n=AC?AC.currentTime:0;for(const r of played)if(r.ctx&&r.end>n){r.end=Math.max(r.start,n);r.sp=Math.min(r.sp,r.end)}_stop()};
+stop=function(){const n=AC||ersatz()?jetzt():0;for(const r of played)if(r.ctx&&r.end>n){r.end=Math.max(r.start,n);r.sp=Math.min(r.sp,r.end)}_stop()};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // Der Hall läuft nach dem letzten Wort noch aus. Der nächste Satz beginnt kurz nach der Sprache (enden im Manifest) und darf in den Hall hinein,
 // Sprache liegt nie über Sprache. Dateien ohne Eintrag, etwa die 180 mit Publikum, laufen ganz aus.
 const LUFT=.12;let sprEnd=0,sfxEnd=0;   // Ende der Sprache und des letzten Geräuschs
-function thSchedule(b,it){const a=actx();if(a.state==='suspended')a.resume().catch?.(()=>{});
-  const now=a.currentTime;let t=Math.max(now+.02,sfxEnd>now?sfxEnd+.02:0);if(cur.length&&curEnd>now)t=Math.max(t,sprEnd+LUFT);
+function thSchedule(b,it){wecken();
+  const now=jetzt();let t=Math.max(now+.02,sfxEnd>now?sfxEnd+.02:0);if(cur.length&&curEnd>now)t=Math.max(t,sprEnd+LUFT);
   const sp=Math.min(b.duration,TH.man?.enden?.[it.file]??b.duration);
-  const g=a.createGain();g.gain.value=SET.vol??1;g.connect(a.destination);
-  const s=a.createBufferSource();s.buffer=b;s.connect(g);s.start(t);cur.push(s);curEnd=Math.max(cur.length>1?curEnd:0,t+b.duration);sprEnd=t+sp;
+  cur.push(spiele(b,t));curEnd=Math.max(cur.length>1?curEnd:0,t+b.duration);sprEnd=t+sp;
   played.push({ctx:true,key:it.key,file:it.file,start:t,sp:t+sp,end:t+b.duration});if(played.length>300)played.shift()}
 async function thSpeak(it,gen){   // Rückfall: Computerstimme, wenn die Datei fehlt
   const w=left();if(w>0)await wait(w*1000+80);if(gen!==sayGen)return;
@@ -264,16 +269,26 @@ const SFX={
   camweg:(a,t)=>[[0,660],[.2,440],[.55,660],[.75,440]].forEach(([d,f])=>ton(a,t+d,f,.17)),
   frage:(a,t)=>[[0,587],[.16,880]].forEach(([d,f])=>ton(a,t+d,f,.14)),
   camda:(a,t)=>[[0,523],[.13,784]].forEach(([d,f])=>ton(a,t+d,f,.14))};
-const unter=()=>cur.length&&sprEnd>actx().currentTime?.5:1;   // spricht gerade jemand, nur halb so laut
+const unter=()=>cur.length&&sprEnd>jetzt()?.5:1;   // spricht gerade jemand, nur halb so laut
 function wind(a,t,{von,bis,len,gain}){const n=Math.round(a.sampleRate*len),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.sin(i/n*Math.PI)**1.5;
   const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type='bandpass';f.Q.value=1.1;f.frequency.setValueAtTime(von,t);f.frequency.exponentialRampToValueAtTime(bis,t+len);g.gain.value=gain;s.connect(f).connect(g).connect(a.destination);s.start(t)}
 function ton(a,t,f,len,v=.4){const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0008,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g).connect(a.destination);o.start(t);o.stop(t+len+.02)}
 // Geräusch und Ansage treten sich nicht auf die Füße: Die Ansage wartet das Klopfen ab. Die Töne (Kamera, Frage) warten bis 1,5 s auf das Ende der Sprache.
-// Ohne Eintrag hier (Zauberschule) wartet die Ansage nicht.
+// Die Geräusche der Zauberschule stehen getrennt: Auf sie wartet die Ansage nicht.
+const ZLANG={zwind:.42,zfunken:.52,zpuff:.42};
 const DAUER={tap:.02,hit:.1,miss:.1,leg:.27,camweg:.92,frage:.3,camda:.27};
-sfx=function(k){if(!SET.sfx)return;const f=SFX[k];if(!f)return;try{const a=actx();if(a.state==='suspended')a.resume();const n=a.currentTime;let t=n+.005;
+sfx=function(k){if(!SET.sfx)return;const f=SFX[k];if(!f)return;try{wecken();const n=jetzt();let t=n+.005;
   if(/^(cam|frage)/.test(k)&&cur.length&&sprEnd>n&&sprEnd-n<1.5)t=sprEnd+.05;
-  f(a,t);if(DAUER[k])sfxEnd=t+DAUER[k]}catch(e){}};
+  const len=DAUER[k]||ZLANG[k];
+  if(ersatz())TonWeg.klang(ZLANG[k]&&unter()<1?k+' leise':k,len,f,t-n);else f(AC,t);if(DAUER[k])sfxEnd=t+DAUER[k]}catch(e){}};
 
-window.Caller={numIds,parts,clips,NEED,LABEL,playSeq,stop:()=>stop(),trim,ready,thorsten:{preload:thPreload,play:thPlay,played,state:TH,on:thOn,busy:()=>left()>0}};
+// Neuer Weg oder neuer Kanal: Was der alte noch entschlüsseln wollte, kommt vielleicht nie an
+const frisch=()=>{TH.dec=new Map()};
+// Kurze Probe nach einem App-Wechsel: „Sound on“ vom Caller, sonst ein Geräusch
+function probe(){
+  if(SET.voice&&own()){const i=['gameon','s180','noscore'].find(k=>clips[k]);if(i&&playSeq([i],true))return}
+  if(thOn())return thPlay([{key:!TH.man||TH.man.clips.ton?'ton':'start'}],true);
+  sfx('camda');if(!SET.sfx&&SET.voice)_say('180')}
+
+window.Caller={frisch,probe,numIds,parts,clips,NEED,LABEL,playSeq,stop:()=>stop(),trim,ready,thorsten:{preload:thPreload,play:thPlay,played,state:TH,on:thOn,busy:()=>left()>0}};
 })();
