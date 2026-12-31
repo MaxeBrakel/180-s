@@ -22,7 +22,9 @@ const ready=loadAll();
 
 /* ---------- Audio ---------- */
 // Ein gemeinsamer AudioContext mit Geräuschen und Wurfuhr (iPhone erlaubt nur wenige; Entsperren beim ersten Tippen macht index.html)
-const actx=()=>AC||(AC=new(window.AudioContext||window.webkitAudioContext)());
+// Ein neuer AudioContext (js/ton.js nach einem App-Wechsel) zählt seine Zeit wieder ab null: Gemerkte Zeiten des alten gelten dann nicht mehr
+let uhr=null;
+const actx=()=>{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(uhr!==AC){if(uhr){curEnd=sprEnd=sfxEnd=0;cur=[];played.length=0}uhr=AC}return AC};
 const buf=c=>{const a=actx(),b=a.createBuffer(1,c.data.length,c.sr);b.copyToChannel?b.copyToChannel(c.data,0):b.getChannelData(0).set(c.data);return b};
 // Stille vorn und hinten abschneiden, Lautstärke angleichen
 // Lautheit: auf gleichen Effektivwert (RMS) bringen, damit zusammengesetzte Zahlen gleich laut klingen; Spitze nie über 0,95
