@@ -226,7 +226,10 @@ body.playing #toast{bottom:20px}
 .opts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .kv{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:15px}.kv span:nth-child(odd){color:var(--soft)}.kv span:nth-child(even){font-weight:700;text-align:right}
 #camBox{position:relative;background:#000;border-radius:var(--r);overflow:hidden}
-#camView{display:block;width:100%;touch-action:none}
+#camView{display:block;width:100%}
+/* Kameraseite: zwei Finger neben dem Bild vergrößern nicht die Seite, sonst läge der Knopf unter dem Rand. Hoch und runter wischen geht überall */
+body:has(#camBox:not([hidden])),#camView{touch-action:pan-y}
+body:has(#cTools:not([hidden])) #toast{bottom:calc(96px + var(--safe-b))!important}
 ol.steps{margin:0;padding-left:20px;color:var(--soft)}ol.steps li{margin-bottom:6px}
 table.t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}table.t th,table.t td{padding:9px 4px;text-align:right;border-bottom:1px solid var(--line)}table.t th{font-size:11px;color:var(--soft);text-transform:uppercase;letter-spacing:.12em}table.t td:nth-child(2),table.t th:nth-child(2){text-align:left;width:40%;overflow-wrap:anywhere}
 .tscroll{overflow-x:auto}.tscroll table.t{font-size:14px;min-width:340px}.tscroll table.t:not(:has(th:nth-child(5))){min-width:0}

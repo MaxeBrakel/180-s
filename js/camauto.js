@@ -19,38 +19,95 @@ async function find(manual){
   if(edits&&Cam.pts){const g=Cam.guess();if(Cam.pts.every((p,i)=>Math.hypot(p[0]-g[i][0],p[1]-g[i][1])<1))edits=0}
   // Von Hand gesetzte Punkte nicht ungefragt überschreiben
   if(!manual&&edits){drawCam('Deine Punkte bleiben. Liegt das Netz noch auf den Drähten? Sonst „Einrasten“ oder „Automatisch finden“ tippen.');return}
-  busy=true;const e0=edits;drawCam('Suche die Scheibe …');if(manual||!located)window.Scan?.such(true,manual);
+  // Stilles Nachsuchen lässt den Hinweis stehen, sonst wechselte er alle paar Sekunden hin und her
+  busy=true;haendisch=false;const e0=edits;clearTimeout(reT);if(manual||!located&&!vergeblich)drawCam('Suche die Scheibe …');if(manual||!located)window.Scan?.such(true,manual);
   await new Promise(r=>setTimeout(r,40));
   let r;try{r=Vision.auto(wx.getImageData(0,0,work.width,work.height).data,work.width,work.height)}catch(e){r={ok:false,why:'Ellipse'}}
   busy=false;if(view!=='camera')return;
   if(!manual&&edits!==e0){window.Scan?.such(false);drawCam();return}// Während der Suche wurde von Hand geschoben
-  if(r.ok){prev=manual&&Cam.pts?Cam.pts.map(p=>p.slice()):null;Cam.pts=r.pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]);if(Cam.on){Cam.on=false;drawPill()}sel=-1;located=true;edits=0;
+  if(r.ok){prev=manual&&Cam.pts?Cam.pts.map(p=>p.slice()):null;Cam.pts=r.pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]);if(Cam.on){Cam.on=false;drawPill()}sel=-1;located=true;edits=0;vergeblich=false;fehl=0;hatte=true;
     window.CamZoom?.found();const f=await(window.CamZoom?.fit(Cam.pts,manual)||{s:'ok'});if(view!=='camera')return;
     if(f.s==='zoom'){located=false;drawCam('Scheibe gefunden. Ich stelle den Zoom ein …');return r}
-    drawCam(f.s==='raus'&&hint(f)||(Math.abs(r.roll)>12?'Scheibe erkannt, aber das Handy steht schief. Steht die 20 im Netz auf der echten 20? Sonst unten die Zahlen drehen.':'')||(f.s==='mitte'?`Scheibe erkannt, aber sie sitzt zu weit ${Math.abs(f.dx)>Math.abs(f.dy)?f.dx<0?'links':'rechts':f.dy<0?'oben':'unten'} im Bild. Dreh das Handy ein Stück dorthin, dann kann ich näher heranzoomen und lese die Pfeile genauer.`
-      :f.s==='max'?'Scheibe erkannt, aber sie ist klein im Bild. Stell das Handy näher heran, bis die Scheibe das Bild fast ausfüllt. Dann liest die Kamera die Pfeilspitzen deutlich genauer.':r.fine?'Scheibe erkannt. Liegt das gelbe Netz auf den Drähten und steht die 20 oben? Dann „Leere Scheibe übernehmen“ tippen.':'Scheibe grob erkannt. Bitte die vier Punkte prüfen und genau auf den äußeren Doppeldraht setzen.'));
+    drawCam(f.s==='raus'&&hint(f)||(Math.abs(r.roll)>12?'Scheibe erkannt, aber das Handy steht schief. Steht die 20 im Netz auf der echten 20? Sonst unten die Zahlen drehen.':'')||(f.s==='mitte'?`Scheibe erkannt, sie sitzt aber zu weit ${seite(f)} im Bild. Dreh das Handy ein Stück nach ${seite(f)}, dann liest die Kamera genauer.`
+      :f.s==='max'?'Scheibe erkannt, sie ist aber klein im Bild. Stell das Handy näher heran, dann liest die Kamera genauer.':r.fine?'Scheibe erkannt. Liegt das gelbe Netz auf den Drähten und steht die 20 oben? Dann „Leere Scheibe übernehmen“ tippen.':'Scheibe grob erkannt. Bitte die vier Punkte prüfen und genau auf den äußeren Doppeldraht setzen.'));
     window.Scan?.da(!r.fine||Math.abs(r.roll)>12||f.s==='raus'||f.s==='mitte'?'fast':'voll');
-    if(f.s==='raus'||f.s==='mitte'||f.s==='max')recheck()}
-  else if(await(window.CamZoom?.scan(manual,r.side)||false)){drawCam('Suche die Scheibe mit anderem Zoom …')}
+    wache()}
+  // Eben war sie noch zu sehen: Ein verwackeltes Bild verstellt den Zoom nicht, erst noch zweimal hinsehen
+  else if(!manual&&hatte&&++fehl<3)soon(700);
+  else if(hatte=false,await(window.CamZoom?.scan(manual,r.side)||false)){drawCam('Suche die Scheibe mit anderem Zoom …')}
   else{window.Scan?.nichts();if(r.side)drawCam(`Die Scheibe ragt ${r.side} aus dem Bild. ${turn(r.side)}`);else if(manual)drawCam(TIP[r.why]||TIP['Ellipse']);
-  else drawCam('Ich finde die Scheibe noch nicht. Richte das Handy so aus, dass sie ganz im Bild ist, ich suche weiter. Du kannst die vier Punkte auch von Hand ziehen.');
-    recheck()}
+  else sag(dunkel()?'Ich finde die Scheibe noch nicht, es ist zu dunkel. Mach mehr Licht an, ich suche weiter.':'Ich finde die Scheibe noch nicht und suche weiter. Sie muss ganz im Bild sein. Die vier Punkte kannst du auch ziehen.');
+    vergeblich=true;wache()}
   return r}
 // Nach Zoom/Linsenwechsel kurz warten, bis das Bild ruhig ist, dann neu suchen
 const soon=(ms=900)=>{clearTimeout(soonT);soonT=setTimeout(()=>find(false),ms)};
 window.CamAuto={find,soon,where};
-// Steht die Scheibe noch ungünstig im Bild, alle paar Sekunden nachsehen, bis das Handy richtig steht
-let reT=0;function recheck(){clearTimeout(reT);reT=setTimeout(()=>{if(view==='camera'&&Cam.stream&&!Cam.on&&!Cam.waitT&&!edits&&!busy&&sel<0&&drag<0&&!document.hidden)find(false)},3500)}
+// Nach dem Finden still weiter hinsehen: Solange das Netz auf der Scheibe liegt, ändert sich nichts, auch nicht bei Wackeln oder einer Hand davor. Neu gesucht wird erst, wenn die Scheibe wirklich woanders steht
+let reT=0,vergeblich=false,haendisch=false,hatte=false,fehl=0,daneben=0,wegT=0,wort='',folgt=null;
+const FARBE=.6;   // so viele Farbfelder müssen unter dem Netz stimmen, wie beim Übernehmen (Cam.check)
+const seite=f=>Math.abs(f.dx)>Math.abs(f.dy)?f.dx<0?'links':'rechts':f.dy<0?'oben':'unten';
+const sag=t=>{if(view==='camera'&&$('camMsg')?.textContent!==t)drawCam(t)};
+const bild=()=>wx.getImageData(0,0,work.width,work.height).data;
+const abstand=(a,b)=>Math.max(...a.map((p,i)=>Math.hypot(p[0]-b[i][0],p[1]-b[i][1])));
+const passt=(P,d)=>Vision.verify(Vision.calibrate(P,work.width,work.height),d);
+const rund=P=>P.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]);
+const mitte=L=>L[0].map((_,i)=>[0,1].map(k=>L.reduce((a,q)=>a+q[i][k],0)/L.length));let schwung=[];
+const eng=()=>Math.max(3,work.width/400);   // so viele Bildpunkte darf das Netz neben den Drähten liegen
+function dunkel(){try{const d=bild();let s=0,n=0;for(let i=0;i<d.length;i+=4*997){s+=d[i]*.3+d[i+1]*.6+d[i+2]*.1;n++}return s/n<45}catch{return false}}
+function genau(P,d){try{const r=Vision.refine(P,d,work.width,work.height);return r&&r.ok?r.pts:null}catch{return null}}
+function wache(ms=located?1200:3500){clearTimeout(reT);reT=setTimeout(schau,ms)}
+function schau(){if(view!=='camera'||!Cam.stream||Cam.on)return;if(Cam.waitT||warteT||edits||busy||sel>=0||drag>=0||document.hidden)return wache();
+  if(!located)return find(false);
+  let v=null,d,P,r;try{d=bild();v=passt(Cam.pts,d)}catch{}
+  if(v==null&&!daneben&&!dunkel()&&!hatFarbe)return wache();   // Scheibe ohne erkennbare Farben: nicht zu prüfen
+  if(v>=FARBE){hatFarbe=true;daneben=0;schwung=[];wegT=0;if(wort){const w=wort;wort='';sag(w)}
+    // Etwas verrutscht und jetzt ruhig: Netz still nachziehen
+    P=genau(Cam.pts,d);if(P&&abstand(P,Cam.pts)>2*eng()){if(folgt&&abstand(P,folgt)<eng()){Cam.pts=rund(P);folgt=null}else folgt=P}else folgt=null;return wache(folgt?400:1200)}
+  if(++daneben<2)return wache(500);
+  try{r=Vision.auto(d,work.width,work.height)}catch{}
+  // Nur ein Stück daneben, wie bei einem Handy, das schwingt: das Netz still in die Mitte legen, Hinweis und Zoom bleiben
+  if(r&&r.ok&&(passt(r.pts,d)??0)>=FARBE&&abstand(r.pts,Cam.pts)<work.width*.05){schwung=[...schwung,r.pts].slice(-5);folgt=null;wegT=0;if(schwung.length>2){Cam.pts=rund(mitte(schwung));daneben=0;return wache()}return wache(350)}
+  // Zweimal an derselben Stelle gesehen: Dort steht sie jetzt. Der alte Hinweis gilt nicht mehr
+  if(r&&r.ok&&(passt(r.pts,d)??0)>=FARBE){if(folgt&&abstand(r.pts,folgt)<2*eng()||daneben>12){folgt=null;daneben=0;wegT=0;wort='';located=false;return find(false)}folgt=r.pts;return wache(400)}
+  folgt=null;wegT=wegT||Date.now();const t=Date.now()-wegT;
+  if(t>10000||r?.side&&t>1500){daneben=0;wegT=0;wort='';located=false;return find(false)}
+  if(t>1500){wort=wort||$('camMsg')?.textContent;sag(dunkel()?'Jetzt ist es zu dunkel. Mach mehr Licht an, dann geht es weiter.':'Die Scheibe ist gerade nicht frei zu sehen. Geh kurz aus dem Bild, dann geht es weiter.')}
+  wache(700)}
+
+/* Antippen bringt das Handy zum Wackeln. Sitzt das Netz im Bild vom Tipp genau, geht es sofort weiter. Sonst wartet die Kamera, bis es ruhig ist:
+   Die gefundene Lage bleibt, übernommen wird erst ein ruhiges Bild. Steht das Handy danach wirklich anders, wird die Scheibe dort neu gesucht.
+   Schwingt es dauernd, zählt nach 2,5 Sekunden ein Bild aus der Mitte der Schwingung, das Mitschwingen gleicht danach der Wächter aus.
+   Ohne erkennbare Farben (sehr dunkel) zählt nur, ob die Drähte passen. Ist gar nichts zu prüfen, geht es wie bisher weiter.
+   true: kann übernommen werden, false: wird nicht ruhig, null: abgebrochen */
+let warteT=0,hatFarbe=false;
+function sitzt(){try{const d=bild(),v=passt(Cam.pts,d);if(v!=null&&v<FARBE)return false;const P=genau(Cam.pts,d);return P?abstand(P,Cam.pts)<=eng():v==null}catch{return true}}
+function ruhig(){return new Promise(fertig=>{const t0=Date.now(),ort=view,alt=Cam.pts.map(p=>p.slice());let L=[],base=alt,suchT=t0;
+  const ende=x=>{clearInterval(warteT);warteT=0;fertig(x)};
+  warteT=setInterval(()=>{if(view!==ort||!Cam.stream||!work.width||drag>=0)return ende(null);const n=Date.now(),t=n-t0;let d,P;
+    try{d=bild();P=genau(base,d)||L.length&&genau(L[L.length-1],d);if(P&&(passt(P,d)??1)<FARBE)P=null}catch{}
+    if(P)L=[...L,P].slice(-12);
+    // Zu weit weg für den Feinabgleich: ganz suchen. Steht das Handy jetzt woanders, gilt nur noch die neue Lage
+    else if(n-suchT>300){suchT=n;const q=Watcher.relocate(d,Vision.calibrate(base,work.width,work.height));if(q&&(passt(q,d)??0)>=FARBE){if(abstand(q,base)>work.width*.05){base=q;L=[]}P=q;L=[...L,q].slice(-12)}}
+    if(P&&t>=500){const l=L.slice(-4);let gut=l.length>3&&l.every(q=>abstand(q,P)<=eng());
+      if(!gut&&t>2500&&L.length>5)gut=abstand(P,mitte(L))<=(t>5000?3:t>4000?2:1)*eng();
+      if(gut){Cam.pts=rund(P);return ende(true)}}
+    if(t>9000){Cam.pts=alt;ende(false)}},150)})}
+Object.assign(window.CamAuto,{sitzt,ruhig,wartet:()=>!!warteT});
+const _ok=ACT.camOk;ACT.camOk=async function(){if(warteT)return;if(!Cam.stream||!Cam.pts||!work.width||sitzt())return _ok.apply(this,arguments);
+  const sicher=!!Cam.waitT;Cam.waitEnd();clearTimeout(soonT);window.Scan?.such(false);sag('Lass das Handy ruhig stehen, ich übernehme die leere Scheibe gleich.');
+  const r=await ruhig();if(r==null)return;
+  if(r||edits){if(sicher)Cam.waitT=setTimeout(()=>{},0);return _ok.apply(this,arguments)}   // von Hand gesetzte Punkte: wie bisher prüfen und sagen, was nicht passt
+  drawCam('Das Bild wird nicht ruhig. Stell das Handy fest hin und tippe dann noch einmal.');wache()};
 
 // Beim Start automatisch suchen, wenn keine passende Einrichtung gespeichert ist
 const _start=Cam.start.bind(Cam);
-Cam.start=async function(){edits=0;sel=-1;prev=null;const r=await _start();const c=store.get('cal',null);located=!!(c&&c.w===work.width&&c.h===work.height);drawPill();window.Scan?.neu();if(!located){soon(1000);window.Scan?.such(true)}
+Cam.start=async function(){edits=0;sel=-1;prev=null;vergeblich=hatte=haendisch=hatFarbe=false;fehl=daneben=wegT=0;wort='';folgt=null;const r=await _start();const c=store.get('cal',null);located=!!(c&&c.w===work.width&&c.h===work.height);drawPill();window.Scan?.neu();if(!located){soon(1000);window.Scan?.such(true)}
   // Gespeicherte Einrichtung: passt sie noch zum Bild? Sonst neu suchen (Stativ steht heute woanders)
   else setTimeout(()=>{if(!Cam.stream||Cam.on||edits||view!=='camera'||!Cam.pts)return;const k=Cam.check();if(k==='neu'||k==='schief'||window.CamZoom?.small(Cam.pts)||window.CamZoom?.big?.(Cam.pts))soon(1200);if(k==='neu'||k==='schief'){if(k==='schief')located=false;drawCam(k==='neu'?'Die Kamera steht anders als beim letzten Mal. Scheibe neu gefunden. Steht die 20 oben?':'Die Scheibe ist nicht gut zu erkennen. Ganze Scheibe ins Bild bringen und „Automatisch finden“ tippen.')}
     else if(k==='ok'){const w=where(Vision.cut(Cam.pts,work.width,work.height));drawCam(w?`Die Scheibe ist ${w} abgeschnitten. Dreh das Handy dorthin oder stell es weiter weg.`:'Die Einrichtung von vorhin passt noch. Liegt das gelbe Netz auf den Drähten? Dann „Leere Scheibe übernehmen“ tippen.')}},1000);
   return r};
 const _stop=Cam.stop.bind(Cam);Cam.stop=function(){clearTimeout(soonT);clearTimeout(reT);clearInterval(rep);sel=-1;located=false;prev=null;window.Scan?.weg();_stop()};
-const _reset=ACT.camReset;ACT.camReset=function(){window.Scan?.weg();window.Scan?.neu();edits=0;sel=-1;prev=null;located=false;_reset.apply(this,arguments)};
+const _reset=ACT.camReset;ACT.camReset=function(){window.Scan?.weg();window.Scan?.neu();clearTimeout(soonT);clearTimeout(reT);haendisch=true;edits=0;sel=-1;prev=null;located=false;_reset.apply(this,arguments)};
 // Jede Handänderung merken: automatische Suche lässt sie dann in Ruhe
 function edit(){edits++;located=true;if(prev){prev=null;panel()}if(Cam.on){Cam.on=false;drawPill()}steps()}
 
@@ -108,17 +165,23 @@ overlay=function(){_ov();if(sel<0||drag>=0||!Cam.pts)return;const cv=$('camView'
 function bindSel(){const cv=$('camView');if(!cv||cv.dataset.sel)return;cv.dataset.sel=1;
   cv.addEventListener('pointermove',()=>{if(drag>=0)edit()});
   cv.addEventListener('pointerdown',e=>{if(!Cam.pts)return;const r=cv.getBoundingClientRect(),p=[(e.clientX-r.left)/r.width*cv.width,(e.clientY-r.top)/r.height*cv.height];
-    let b=1e9,bi=-1;Cam.pts.forEach((q,i)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<b){b=d;bi=i}});if(b<=60*cv.width/cv.clientWidth&&bi!==sel){sel=bi;panel()}})}
+    let b=1e9,bi=-1;Cam.pts.forEach((q,i)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<b){b=d;bi=i}});if(b<=GRIFF*cv.width/cv.clientWidth&&bi!==sel){sel=bi;panel()}});
+  // Am Kreis zieht der Finger den Punkt, überall sonst scrollt er die Seite
+  cv.addEventListener('touchstart',e=>{const t=e.touches[0];if(e.touches.length>1||!t||!Cam.pts)return;const r=cv.getBoundingClientRect(),k=r.width/cv.width;if(Cam.pts.some(q=>Math.hypot(r.left+q[0]*k-t.clientX,r.top+q[1]*k-t.clientY)<=GRIFF))e.preventDefault()},{passive:false})}
 
 // Kleine Handys: das Bild so hoch, dass es samt der Leiste „Leere Scheibe übernehmen“ auf den Schirm passt.
 // Sonst liegt die Leiste über einem der vier Ziehpunkte. Während des Ziehens bleibt die Größe stehen.
 const klein=matchMedia('(max-width:500px),(max-height:500px)'),quer=matchMedia('(orientation:landscape) and (max-height:500px) and (min-width:560px)');
+let hoch=[0,0];
 function fit(){const b=$('camBox'),cv=$('camView'),t=$('cTools');if(!b||b.hidden||!cv||!t||drag>=0)return;
   if(!klein.matches){cv.style.maxHeight='';return}
+  // Fährt die Leiste von Safari ein, wird das Fenster höher. Das Bild bleibt dann so groß wie vorher, sonst springt beim Scrollen alles
+  if(hoch[0]!==innerWidth)hoch=[innerWidth,innerHeight];else if(innerHeight<hoch[1])hoch[1]=innerHeight;
   const top=b.getBoundingClientRect().top+scrollY;
-  cv.style.maxHeight=Math.max(160,Math.floor(innerHeight-top-(quer.matches?8:t.offsetHeight+(parseFloat(getComputedStyle(t).bottom)||8)+4)))+'px'}
+  cv.style.maxHeight=Math.max(160,Math.floor(hoch[1]-top-(quer.matches?8:t.offsetHeight+(parseFloat(getComputedStyle(t).bottom)||8)+4)))+'px'}
 window.CamFit=fit;   // js/licht.js: Die Leiste ist höher, wenn die Licht-Zeile da ist
 addEventListener('resize',()=>{if(view==='camera'){fit();if(Cam.stream&&Cam.pts)overlay()}});
 
-const _draw=drawCam;drawCam=function(m){_draw(m);panel();bindSel();steps();fit()};
+// Ohne eigenen Hinweis: Solange die App selbst sucht, soll niemand Punkte ziehen
+const _draw=drawCam;drawCam=function(m){if(typeof m!=='string'&&Cam.stream&&!Cam.on&&!edits&&!haendisch)m='Suche die Scheibe …';_draw(m);panel();bindSel();steps();fit();requestAnimationFrame(()=>{if(view==='camera')fit()})};   // noch einmal messen: Der Titel (js/farben.js) kommt erst danach dazu
 })();
