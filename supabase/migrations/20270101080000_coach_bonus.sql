@@ -1,17 +1,8 @@
--- claim_bonus: Coach-Bonus nur für wirklich übertragene Spiele. Ersetzt den abgeschalteten Block 5 in haertung.sql (dort NICHT einschalten,
--- er lehnt Pläne ab, die ohne Netz gespielt und erst Tage später übertragen wurden).
---
--- REIHENFOLGE
---  1. App live stellen (js/coach.js und js/cloud.js holen den Bonus erst nach submit_match ab und versuchen es wieder).
---  2. Mindestens einen Tag warten. Wer die alte App noch offen hat, holt den Bonus vor dem Spiel ab und versucht es nicht noch einmal.
---  3. Diese Datei einspielen.
--- Mit der alten Server-Fassung arbeitet die neue App auch zusammen, nur zahlt die alte Pläne höchstens bis gestern. Ältere warten in der App.
---
--- WAS     Tagesplan bis 14 Tage zurück, wenn es ein Spiel gibt, das spätestens an dem Tag begann und frühestens an dem Tag ankam. Dazu braucht jeder Plan
---         ein eigenes übertragenes Spiel. Serien-Erfolge nur mit genügend Plänen, Verbesserungs-Erfolge erst ab drei Spielen an zwei Tagen.
---         Zeile gesperrt: gleichzeitige Aufrufe zahlen nur einmal.
--- GRENZE  quiz10 bleibt ohne Nachweis (250 Münzen, einmalig), das Quiz kennt der Server nicht.
--- ZURÜCK  claim_bonus aus vor_haertung.sql
+-- claim_bonus: der Coach-Bonus richtet sich nach den übertragenen Spielen.
+-- WAS     Tagesplan bis 14 Tage zurück (bisher bis gestern), wenn ein Spiel dazu übertragen ist, je Plan ein eigenes. Erfolge für Pläne nach der Zahl
+--         der Pläne, Verbesserungen ab drei Spielen an zwei Tagen. Zwei Aufrufe zugleich zahlen einmal. Das Quiz kennt der Server nicht, es zahlt wie bisher.
+-- APP     holt den Bonus erst nach der Übertragung und versucht es wieder, wenn noch ein Spiel fehlt (js/cloud.js). Es geht nichts verloren.
+-- PRÜFEN  supabase/nachbau.sh coach_bonus_test.sql      ZURÜCK  coach_bonus_zurueck.sql
 create or replace function public.claim_bonus(p_key text) returns jsonb language plpgsql security definer set search_path to '' as $$
 declare uid uuid := auth.uid(); amt int; v_reason text; d date; k text; need int; g int; t int; pl int;
 begin
