@@ -27,7 +27,8 @@ console.log('2) Was über den Server geht');
 // Mithören: alles, was über den Kanal läuft
 const hoer=(p,s)=>p.evaluate(s=>{window.H=[];const alt=__kanalRuf;window.__kanalRuf=(art,...x)=>{if(art==='send'||art==='open'||art==='track')H.push([art,...x]);return alt(art,...x)}},s);
 await hoer(k);await k.evaluate(g=>{L.send({k:'geheim',wort:'Hallo Scheibe'});L.send({k:'brett',d:g})},gr);await nap(500);const H=await k.evaluate(()=>H),roh=JSON.stringify(H);
-ok(!/Hallo|geheim|brett|jpeg/.test(roh)&&!roh.includes(P.a),'kein Klartext und kein Geheimnis');ok(!roh.includes(link.match(/cam=(\d+)/)[1]),'die Zahl aus dem Link kommt nicht vor');const gn=JSON.stringify(H.find(h=>JSON.stringify(h).length>9e4)||'').length;ok(gn>0&&gn<gr.length*1.02,`ein Bild wird nicht größer: ${Math.round(gr.length/1024)} KB, verschickt ${Math.round(gn/1024)} KB`);
+// „jpeg“ allein steht rein zufällig in etwa jedem hundertsten verschlüsselten Bild
+ok(!/Hallo|geheim|brett|data:image|image\/jpeg/.test(roh)&&!roh.includes(P.a),'kein Klartext und kein Geheimnis');ok(!roh.includes(link.match(/cam=(\d+)/)[1]),'die Zahl aus dem Link kommt nicht vor');const gn=JSON.stringify(H.find(h=>JSON.stringify(h).length>9e4)||'').length;ok(gn>0&&gn<gr.length*1.02,`ein Bild wird nicht größer: ${Math.round(gr.length/1024)} KB, verschickt ${Math.round(gn/1024)} KB`);
 // Wiederholen, verändern, falsch verschlüsseln
 const fr=H.find(h=>h[0]==='send'&&h[3]?.d&&JSON.stringify(h).length<2000)[3],n0=await a.evaluate(()=>R.msg.length),rein=(p,m)=>p.evaluate(m=>L.test.akt.test.lies(m),m);
 await rein(a,fr);ok(await a.evaluate(()=>R.msg.length)===n0,'wiederholt: verworfen');
