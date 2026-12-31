@@ -19,13 +19,14 @@ await p.mouse.click(5,5);ok(await p.evaluate(()=>AC===__alt),'ohne Wechsel bleib
 await weg(true);await p.evaluate(()=>{const t=AC.currentTime;AC.suspend();Object.defineProperty(AC,'state',{get:()=>'running'});Object.defineProperty(AC,'currentTime',{get:()=>t});AC.resume=()=>Promise.resolve()});await weg(false);
 ok(await p.evaluate(()=>__s.type)==='playback','zurück in der App: wieder als Wiedergabe angemeldet');
 await p.evaluate(()=>say('Hundert-achtzig!',.95,1.15));
-ok(await p.waitForFunction(()=>/Tipp einmal/.test($('toast').textContent),null,{timeout:4000}).then(()=>true,()=>false),'Hinweis: einmal tippen');
+ok(!await p.evaluate(()=>$('tonKarte')),'außerhalb eines Spiels keine Karte (im Spiel: test/ton-zurueck.js)');
 await p.evaluate(()=>document.body.dispatchEvent(new Event('touchend',{bubbles:true})));ok(await p.evaluate(()=>AC===__alt),'bloßes Wischen baut nichts neu');
-await p.mouse.click(5,5);ok(await p.evaluate(()=>AC!==__alt&&AC.state!=='closed'),'nach einem Tipp gibt es einen neuen Kanal');
+await p.mouse.click(5,5);ok(await p.evaluate(()=>TonWeg.an&&AC===null),'nach einem Tipp läuft der Ton über den Ersatzweg');
+await p.evaluate(()=>{SET.tonWeg='kanal'});await weg(true);await weg(false);await p.mouse.click(5,5);ok(await p.evaluate(()=>!TonWeg.an&&AC&&AC!==__alt&&AC.state!=='closed'),'hat zuletzt der AudioContext geholfen, gibt es gleich einen neuen');
 await p.evaluate(()=>say('Hundert-achtzig!',.95,1.15));const pn=await pegel(2500);ok(pn>.05,'und die Ansage ist wieder zu hören: Pegel '+pn.toFixed(2));
 await p.evaluate(()=>{window.__neu=AC});await p.mouse.click(5,5);ok(await p.evaluate(()=>AC===__neu),'danach bleibt er');
 // Alles in Ordnung nach dem Wechsel: kein Hinweis, Ton auch ohne Tipp
-await p.evaluate(()=>{$('toast').textContent=''});await weg(true);await weg(false);await p.waitForTimeout(1900);ok(!await p.evaluate(()=>/Tipp einmal/.test($('toast').textContent)),'läuft der Ton, kommt kein Hinweis');
+await weg(true);await weg(false);
 await p.evaluate(()=>say('Hundert-achtzig!',.95,1.15));ok(await pegel(2000)>.05,'Ansage auch ohne Tipp');
 // Ohne Ansagen und Geräusche stört nichts
 ok(!errs.length,'keine Seitenfehler '+errs.slice(0,2));await b.close();process.exit(fails?1:0)})();
