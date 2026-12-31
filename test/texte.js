@@ -83,8 +83,10 @@ const PRUEFE=(AUS)=>{
   if(!m.hidden){const d=m.firstElementChild;if(d&&d.scrollWidth>d.clientWidth+1)r.push({art:'seitlich',e:'Fenster',t:d.querySelector('h2')?.textContent||'',wie:d.scrollWidth+' statt '+d.clientWidth+' px'})}
   // Tippflächen
   for(const w of wurzeln)for(const e of w.querySelectorAll('button,a[href],input,select,textarea,[role=button]')){if(e.type==='hidden'||!e.checkVisibility({opacityProperty:true,visibilityProperty:true}))continue;
-    const z=/checkbox|radio|color/.test(e.type)?e.closest('label')||e:e,b=z.getBoundingClientRect();if(!b.width)continue;const a=AUS.find(a=>a.tippB&&e.matches(a.sel)),mb=a?a.tippB:39.5;
-    if(b.height<39.5||b.width<mb)melde('Tippfläche',e,e.textContent||e.getAttribute('aria-label')||e.id,`${Math.round(b.width)}x${Math.round(b.height)}`);
+    const z=/checkbox|radio|color/.test(e.type)?e.closest('label')||e:e,b=z.getBoundingClientRect();if(!b.width)continue;const a=AUS.find(a=>a.tippB&&e.matches(a.sel)),mb=a?a.tippB:39.5,
+      // Ausnahme nur für die Zeilen, die das Blatt mit den Werten öffnen (js/blatt.js): Die Anzeige im Spiel geht vor, höher werden sie nicht. Ein Tipp auf den Nachbarn ändert nichts am Spiel, und im Blatt blättern große Pfeile zu jedem. Untergrenze 28 px
+      mh=e.matches('#play #scores .ps[data-act=spBlatt],#play #extra .crk .who[data-act=spBlatt]')?27.5:39.5;
+    if(b.height<mh||b.width<mb)melde('Tippfläche',e,e.textContent||e.getAttribute('aria-label')||e.id,`${Math.round(b.width)}x${Math.round(b.height)}`);
     if(/INPUT/.test(e.tagName)&&e.placeholder&&!e.value){const s=getComputedStyle(e);cv.font=`${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;let tw=cv.measureText(e.placeholder).width;tw+=e.placeholder.length*(parseFloat(s.letterSpacing)||0);const pl=e.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);if(tw>pl+1)melde('abgeschnitten',e,e.placeholder,`Platzhalter ${Math.round(tw)} statt ${Math.round(pl)} px`)}}
   return r};
 const RAHMEN=`window.PRUEFE_={tk:new Map()};window.__pruefe=${PRUEFE.toString()}`;
