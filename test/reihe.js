@@ -1,0 +1,47 @@
+// Übersicht in Wurfreihenfolge des Legs: Wer beginnt, steht oben oder links (js/reihe.js). Gedreht wird nur die Anzeige.
+// Aufruf: node test/reihe.js http://localhost:8099/ [Bildordner]
+const{chromium}=require('playwright');let g=0,f=0;const ok=(c,t,x)=>{c?g++:f++;console.log((c?'  ok   ':'  FEHLER ')+t+(c||x===undefined?'':' '+JSON.stringify(x)))},U=process.argv[2]||'http://localhost:8099/',O=process.argv[3];
+const eq=(a,b,t)=>ok(JSON.stringify(a)===JSON.stringify(b),t,{ist:a,soll:b}),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await chromium.launch(),err=[];const netz=process.env.ECHT==='1'?null:require('./online-nachbildung.js')();
+const vor=(p)=>p.addInitScript(()=>{localStorage.setItem('180.tips',JSON.stringify({home:1,game:1,play:1,pfeil:1,zahlen:1}));localStorage.setItem('180.settings',JSON.stringify({voice:false,sfx:false,mini:false,intro:false,cheer:false,nah:false}));
+  // Was man sieht: Namen nach Lage sortiert, dazu wer das Zeichen hat. Ab drei Spielern steht der Werfer groß für sich, dann zählen die übrigen
+  window.__bild=()=>{const F=[...document.querySelectorAll('#scores .ps')].map((e,i)=>({i,n:G.ps[i].name,x:e.offsetLeft,y:e.offsetTop,now:e.classList.contains('now'),z:!!e.querySelector('.who.beginnt'),name:e.querySelector('.who b').getAttribute('aria-label')||e.querySelector('.who b').textContent})),gr=F.length>2&&F.some(e=>e.now);
+    const lage=(gr?F.filter(e=>!e.now):[...F]).sort((a,b)=>Math.abs(a.y-b.y)>4?a.y-b.y:a.x-b.x).map(e=>e.n);return{lage,cur:G.ps[G.cur].name,zeichen:F.filter(e=>e.z).map(e=>e.n),dom:F.map(e=>e.name).join()===G.ps.map(p=>p.name).join()}};
+  window.__leg=()=>{G.turn=[];G.ps[G.cur].rem=40;updPlay();throwDart({n:20,m:2},'tap');next()};window.__auf=()=>{for(let i=0;i<3;i++)throwDart({n:20,m:1},'tap');next()}});
+const N=['Lena','Tom','Mia','Nele'],reihum=(n,s)=>N.slice(0,n).map((_,k)=>N[(s+k)%n]);
+for(const[w,h]of[[390,844],[1180,820],[320,568],[844,390]]){const c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:O?2:1,hasTouch:true,serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>err.push(e.message));await vor(p);
+ await p.goto(U);await p.waitForSelector('#eName');await p.evaluate(()=>{$('eName').value='Lena';ACT.esave();closeModal()});await p.waitForFunction(()=>me()&&window.LegBild);
+ const los=async(n,o)=>{await p.evaluate(([l,o])=>{endGame?.call?.(0);},[0,0]).catch(()=>0);await p.evaluate(([l,o])=>{LegBild.weg(true);startGame('x01',o,l.map((n,i)=>i?{kind:'g',name:n}:{kind:'p',pid:me().id,name:n}))},[N.slice(0,n),o]);await p.locator('.pc-skip').click({timeout:1200}).catch(()=>0);await sleep(200)};
+ // Erwartung: s beginnt das Leg, dran ist c. Ab drei Spielern fehlt der Werfer in der Reihe, er steht groß davor oder zuerst
+ const pruef=async(n,s,t)=>{const r=await p.evaluate(()=>__bild()),soll=(w===320&&n===4?reihum(n,N.indexOf(r.cur)):reihum(n,s)).filter(x=>n<3||x!==r.cur);   // auf den kleinsten Handys ab vier Spielern steht dort die Warteschlange ab dem Werfer
+ eq(r.lage,soll,t);eq(r.zeichen,[N[s]],t+', Zeichen');ok(r.dom,t+', Kacheln im Dokument unverändert');return r};
+ for(const n of[2,3,4]){const k=`${w}x${h} ${n} Spieler`;await los(n,{start:501,out:2,legs:3});await pruef(n,0,k+' Leg 1');
+  if(O&&w!==320)await p.screenshot({path:`${O}/reihe-${w}-${n}-leg1.png`});
+  for(let i=0;i<n;i++){await p.evaluate(()=>__auf());if(i===0||i===n-1)await pruef(n,0,`${k} Leg 1, nach Aufnahme ${i+1} noch dieselbe Reihe`)}
+  await p.evaluate(()=>__leg());const anim=await p.evaluate(()=>[...document.querySelectorAll('#scores .ps')].filter(e=>e.getAnimations().length).length);if(!(w===320&&n===4))ok(anim>0,k+' Wechsel: Kacheln gleiten',anim);await sleep(700);await p.evaluate(()=>LegBild.weg(true));await pruef(n,1,k+' Leg 2');
+  ok(await p.evaluate(()=>G.ps[0].name==='Lena'&&G.cur===1),k+' Spieler und Nummern unverändert');if(O&&w!==320)await p.screenshot({path:`${O}/reihe-${w}-${n}-leg2.png`});
+  await p.evaluate(()=>__auf());await pruef(n,1,k+' Leg 2, nach einer Aufnahme');await p.evaluate(()=>{undo();undo()});await sleep(100);await p.evaluate(()=>undo());await sleep(100);
+  let r=await p.evaluate(()=>G.leg);while(r>0){await p.evaluate(()=>undo());r=await p.evaluate(()=>G.leg)}await pruef(n,0,k+' Rückgängig über die Leg-Grenze: alte Reihe');
+  await p.evaluate(()=>{while(G.turn.length)undo();__leg()});await sleep(100);await p.evaluate(()=>{__auf();saveG()});await p.reload();await p.waitForFunction(()=>window.LegBild&&me());await p.evaluate(()=>{if(view!=='game')ACT.resume?ACT.resume():go('game')});await sleep(300);await pruef(n,1,k+' neu geladen mitten in Leg 2')}
+ // Sätze: Satz 1 geht über zwei Legs, dann beginnt der zweite Satz bei Tom
+ {const k=`${w}x${h} Sätze`;await los(2,{start:501,out:2,legs:2,sets:2});await pruef(2,0,k+' Satz 1, Leg 1');await p.evaluate(()=>__leg());await pruef(2,1,k+' Leg 2');await p.evaluate(()=>{__auf();__leg()});
+  const x=await p.evaluate(()=>[G.set,G.cur,G.leg,G.ps[0].sets]);eq(x,[1,1,2,1],k+' Satz für Lena');await pruef(2,1,k+' Satz 2 beginnt Tom');await p.evaluate(()=>__leg());await pruef(2,0,k+' Satz 2, Leg 2');await p.evaluate(()=>{__leg()});await sleep(60);
+  if(await p.evaluate(()=>G.over!==null))await pruef(2,0,k+' am Ende bleibt die letzte Reihe')}
+ // Der Balken zum Leg zeigt den Stand in derselben Reihe wie die Kacheln darunter
+ if(w!==320){await los(2,{start:501,out:2,legs:3});await p.evaluate(()=>{__leg();__auf();G.ps[0].rem=40;G.turn=[];updPlay();throwDart({n:20,m:2},'tap')});await p.waitForSelector('#legBild');eq(await p.evaluate(()=>[...document.querySelectorAll('#legBild .lb-n')].map(e=>e.textContent)),['Tom','Lena'],`${w}x${h} Balken: gleiche Reihe`)}
+ {const k=`${w}x${h} Cricket`;await p.evaluate(()=>{LegBild.weg(true);startGame('cricket',{},[{kind:'p',pid:me().id,name:'Lena'},{kind:'g',name:'Tom'}])});await p.locator('.pc-skip').click({timeout:1200}).catch(()=>0);await sleep(200);
+  eq(await p.evaluate(()=>[...document.querySelectorAll('#extra .crk .who')].map(e=>[e.textContent,e.classList.contains('beginnt')])),[['Lena',true],['Tom',false]],k+': Zeichen in der Tabelle');await p.evaluate(()=>next());eq(await p.evaluate(()=>[...document.querySelectorAll('#scores .ps')].map(e=>getComputedStyle(e).order)),['0','1'],k+': Reihe bleibt')}
+ await c.close()}
+// Weniger Bewegung: gleich richtig, ohne Gleiten
+{const c=await b.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block'}),p=await c.newPage();await vor(p);await p.goto(U);await p.waitForSelector('#eName');await p.evaluate(()=>{$('eName').value='Lena';ACT.esave();closeModal();startGame('x01',{start:501,out:2,legs:3},[{kind:'p',pid:me().id,name:'Lena'},{kind:'g',name:'Tom'}])});await p.locator('.pc-skip').click({timeout:1200}).catch(()=>0);await sleep(200);
+ await p.evaluate(()=>__leg());const r=await p.evaluate(()=>[__bild().lage,[...document.querySelectorAll('#scores .ps')].filter(e=>e.getAnimations().length).length]);eq(r,[['Tom','Lena'],0],'Weniger Bewegung: sofort richtig, ohne Gleiten');await c.close()}
+// Online: beide Geräte zeigen dieselbe Reihe
+{const auf=async n=>{const c=await b.newContext({viewport:{width:375,height:812},...(netz?{serviceWorkers:'block'}:{})});if(netz)await netz.anschliessen(c);const p=await c.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>err.push(n+': '+e.message));p.on('dialog',d=>d.accept());await vor(p);await p.goto(U);await p.waitForSelector('#eName');await p.evaluate(n=>{$('eName').value=n;ACT.esave()},n);await p.waitForFunction(()=>me()&&window.Online);await p.evaluate(()=>go('online'));return p};
+ const A=await auf('Lena'),B=await auf('Tom');await A.click('[data-act=onCreate]');await A.waitForFunction(()=>Online.state().conn==='on');const code=await A.evaluate(()=>Online.state().code);await B.fill('#onCode',code);await B.click('.on-join button');await A.waitForFunction(()=>Online.state().room?.order.length===2);
+ await A.click('[data-act=onOpt][data-k=start][data-v="301"]');await A.click('[data-act=onOpt][data-k=first][data-v=list]');for(const v of['2','3'])if(await A.locator(`[data-act=onOpt][data-k=legs][data-v="${v}"]`).count()){await A.click(`[data-act=onOpt][data-k=legs][data-v="${v}"]`);break}await sleep(400);await A.click('[data-act=onStart]');
+ for(const p of[A,B]){await p.waitForFunction(()=>G?.online&&view==='game');await p.locator('.pc-skip').click({timeout:1500}).catch(()=>0)}
+ const zwei=async()=>[await A.evaluate(()=>__bild()),await B.evaluate(()=>__bild())].map(r=>[r.lage,r.zeichen]);eq(await zwei(),[[['Lena','Tom'],['Lena']],[['Lena','Tom'],['Lena']]],'Online Leg 1: auf beiden Geräten Lena vorn');
+ const wurf=async(p,l)=>{await p.waitForFunction(()=>Online.state().mine);await p.evaluate(l=>{for(const[n,m]of l)throwDart({n,m},'tap')},l);await sleep(150);await p.evaluate(()=>next())};
+ await wurf(A,[[20,3],[20,3],[20,3]]);await wurf(B,[[1,1],[1,1],[1,1]]);await wurf(A,[[20,3],[7,1],[17,2]].map((x,i)=>i===1?[19,1]:i===2?[1,2]:x));await wurf(B,[[1,1],[1,1],[1,1]]);const rest=await A.evaluate(()=>G.ps[0].rem);
+ await wurf(A,rest%2?[[1,1],[(rest-1)/2,2]]:[[rest/2,2]]);await B.waitForFunction(()=>G.leg===1);await A.waitForFunction(()=>G.leg===1);await sleep(700);eq(await zwei(),[[['Tom','Lena'],['Tom']],[['Tom','Lena'],['Tom']]],'Online Leg 2: auf beiden Geräten Tom vorn')}
+ok(!err.length,'keine Fehler auf der Seite',err);await b.close();console.log(`${g} gut, ${f} schlecht`);process.exit(f?1:0)})().catch(e=>{console.error(e);process.exit(2)});

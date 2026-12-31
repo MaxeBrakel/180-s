@@ -11,8 +11,8 @@ const figur=p=>{const l=look(p);return l&&window.avatarFull?avatarFull(l.av,l.eq
 function zeig(d){
   const w=G.ps[d.i],zwei=G.ps.length===2,wort=d.satz?'Satz':'Leg',e=document.createElement('div');e.id='legBild';e.setAttribute('role','status');if(d.finish>=100)e.className='gross';
   const zahl=i=>i===d.i?`<span class="lb-z neu"><i>${d.stand[i]-1}</i><b>${d.stand[i]}</b></span>`:`<span class="lb-z"><b>${d.stand[i]}</b></span>`;
-  const stand=zwei?`<span class="lb-n${d.i===0?' s':''}">${esc(G.ps[0].name)}</span>${zahl(0)}<span class="lb-d">:</span>${zahl(1)}<span class="lb-n r${d.i===1?' s':''}">${esc(G.ps[1].name)}</span>`
-    :G.ps.map((p,i)=>`<span class="lb-p${i===d.i?' s':''}"><span class="lb-n">${esc(p.name)}</span>${zahl(i)}</span>`).join('');
+  const L=Reihe.liste(),[l,r]=L,stand=zwei?`<span class="lb-n${d.i===l?' s':''}">${esc(G.ps[l].name)}</span>${zahl(l)}<span class="lb-d">:</span>${zahl(r)}<span class="lb-n r${d.i===r?' s':''}">${esc(G.ps[r].name)}</span>`
+    :L.map(i=>`<span class="lb-p${i===d.i?' s':''}"><span class="lb-n">${esc(G.ps[i].name)}</span>${zahl(i)}</span>`).join('');   // dieselbe Reihe wie in der Übersicht
   e.innerHTML=`<div class="lb-band"><div class="lb-in"><div class="lb-f">${figur(w)}</div><div class="lb-t"><span class="lb-w">${wort} für</span><strong>${esc(w.name)}</strong><span class="lb-i">mit ${d.pfeile} Pfeilen</span></div>${d.finish?`<div class="lb-c"><b>${d.finish}</b><span>Finish</span></div>`:''}</div></div>
     <div class="lb-u${zwei?'':' viele'}"><div class="lb-s">${stand}</div><div class="lb-a"><b>${esc(G.ps[d.an].name)}</b> wirft an</div></div>`;
   document.getElementById('legBild')?.remove();document.body.append(e);el=e;
