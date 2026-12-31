@@ -2326,7 +2326,7 @@ function drawCam(msg){
   if(s)overlay();bindCam()}
 let drag=-1,off=[0,0];const GRIFF=36;   // So nah am Kreis muss der Finger liegen. Weiter weg wischt er die Seite, das Netz bleibt liegen
 function overlay(){
-  const cv=$('camView');if(!cv)return;const cx=cv.getContext('2d'),w=work.width,h=work.height;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  const cv=$('camView');if(!cv||!Cam.pts)return;const cx=cv.getContext('2d'),w=work.width,h=work.height;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
   cx.drawImage(work,0,0);const H=Vision.homog(Vision.ref,Cam.pts),u=w/cv.clientWidth||1;
   cx.strokeStyle='#ffe03a';cx.lineWidth=1.2*u;cx.beginPath();
   for(const r of[R.outer,R.t1,R.t2,R.d1,R.d2])for(let i=0;i<=72;i++){const a=i*Math.PI/36,p=Vision.map(H,r*Math.sin(a),r*Math.cos(a));i?cx.lineTo(...p):cx.moveTo(...p)}

@@ -217,10 +217,11 @@ function watch(){D.w=new Watcher(Cam.cal,{state:s=>{if(s==='ready')D.voll=false;
   farblos:()=>{if(!D.flW){D.flW=1;toast('Die Farben der Scheibe sind schlecht zu sehen. Die Kamera zählt trotzdem, schaut bei den ersten Pfeilen kurz hin.',6000)}},
   takeout:i=>{D.darts=[];D.weg=D.tu?.g;D.wegT=Date.now();D.tu=null;push({t:'pull',i});devUi();status(true)}});D.w.sure=!!Cam.sure;D.wst='init';D.wstT=Date.now();devUi()}
 // Stecken noch Pfeile, wartet der Wächter, bis sie gezogen sind. Zweites Mal übernehmen heißt: die Scheibe ist leer
-async function rearm(remote){if(!Cam.stream||!Cam.pts||CamAuto.wartet())return;
+async function rearm(remote){let gewartet=false;if(!Cam.stream||!Cam.pts||CamAuto.wartet())return;
   // Beim Antippen wackelt das Handy: erst ein ruhiges Bild abwarten, bis dahin zählt der alte Stand weiter
-  if(!CamAuto.sitzt()){toastDev('Lass das Handy ruhig stehen, ich übernehme die leere Scheibe gleich.');const r=await CamAuto.ruhig();if(r==null)return;if(!r)return toastDev('Die Scheibe ist nicht ruhig zu sehen. Stell das Handy fest hin oder tippe auf „Einrichtung“.')}
-  Cam.sure=!!(D.voll||D.w?.voll);Cam.arm();D.voll=!Cam.sure&&Cam.voll();
+  if(!CamAuto.sitzt()){toastDev('Lass das Handy ruhig stehen, ich übernehme die leere Scheibe gleich.');gewartet=true;const r=await CamAuto.ruhig();if(r==null)return;if(!r)return toastDev('Die Scheibe ist nicht ruhig zu sehen. Stell das Handy fest hin oder tippe auf „Einrichtung“.')}
+  // Nach dem Warten gilt „Scheibe ist leer“ nur, wenn seit dem Hinweis kein Pfeil dazugekommen ist
+  Cam.sure=!!(D.voll||D.w?.voll)&&(!gewartet||!Cam.voll()||CamAuto.gleich());Cam.arm();D.voll=!Cam.sure&&Cam.voll();if(D.voll)CamAuto.merk();
   toastDev(D.voll?'Es stecken noch Pfeile. Zieh sie, dann übernehme ich die leere Scheibe von selbst.':remote?'Leere Scheibe wird neu übernommen. Scheibe frei lassen.':'Leere Scheibe übernommen. Scheibe frei lassen.')}
 // Nach einem Ausfall mit dem alten Wächter weiterzählen (Cam.fort). Läuft die Kamera noch und jemand startet sie neu, fängt sie frisch an
 // Vorher beim Spielgerät nachfragen, welche Aufnahme gerade läuft: Der letzte Stand kann vom vorigen Spieler sein. Ohne Antwort geht es nach einer Sekunde weiter

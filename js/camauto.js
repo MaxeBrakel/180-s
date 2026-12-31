@@ -34,8 +34,8 @@ async function find(manual){
     wache()}
   // Eben war sie noch zu sehen: Ein verwackeltes Bild verstellt den Zoom nicht, erst noch zweimal hinsehen
   else if(!manual&&hatte&&++fehl<3)soon(700);
-  else if(hatte=false,await(window.CamZoom?.scan(manual,r.side)||false)){drawCam('Suche die Scheibe mit anderem Zoom …')}
-  else{window.Scan?.nichts();if(r.side)drawCam(`Die Scheibe ragt ${r.side} aus dem Bild. ${turn(r.side)}`);else if(manual)drawCam(TIP[r.why]||TIP['Ellipse']);
+  else if(hatte=false,await(window.CamZoom?.scan(manual,r.side)||false)){if(view==='camera')drawCam('Suche die Scheibe mit anderem Zoom …')}
+  else if(view==='camera'){window.Scan?.nichts();if(r.side)drawCam(`Die Scheibe ragt ${r.side} aus dem Bild. ${turn(r.side)}`);else if(manual)drawCam(TIP[r.why]||TIP['Ellipse']);
   else sag(dunkel()?'Ich finde die Scheibe noch nicht, es ist zu dunkel. Mach mehr Licht an, ich suche weiter.':'Ich finde die Scheibe noch nicht und suche weiter. Sie muss ganz im Bild sein. Die vier Punkte kannst du auch ziehen.');
     vergeblich=true;wache()}
   return r}
@@ -92,12 +92,22 @@ function ruhig(){return new Promise(fertig=>{const t0=Date.now(),ort=view,alt=Ca
       if(!gut&&t>2500&&L.length>5)gut=abstand(P,mitte(L))<=(t>5000?3:t>4000?2:1)*eng();
       if(gut){Cam.pts=rund(P);return ende(true)}}
     if(t>9000){Cam.pts=alt;ende(false)}},150)})}
-Object.assign(window.CamAuto,{sitzt,ruhig,wartet:()=>!!warteT});
-const _ok=ACT.camOk;ACT.camOk=async function(){if(warteT)return;if(!Cam.stream||!Cam.pts||!work.width||sitzt())return _ok.apply(this,arguments);
+// Was die Kamera beim Hinweis „Es stecken noch Pfeile“ sah. Heißt es danach „Scheibe ist leer“ und dauert das Warten, kann inzwischen ein Pfeil dazugekommen sein:
+// Das „leer“ gilt nur, solange die Scheibe noch so aussieht wie beim Hinweis. Sonst kommt der Hinweis noch einmal
+let fund=null;
+function muster(){try{const d=bild(),c=Vision.calibrate(Cam.pts,work.width,work.height),L=[];for(let Y=-168;Y<=168;Y+=3)for(let X=-168;X<=168;X+=3){let v=-1;if(Math.hypot(X,Y)<168){const p=Vision.map(c.H,X,Y),x=Math.round(p[0]),y=Math.round(p[1]);if(x>0&&y>0&&x<c.w-1&&y<c.h-1){v=0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const i=((y+b)*c.w+x+a)*4;v+=d[i]+d[i+1]+d[i+2]}v/=27}}L.push(v)}return L}catch{return null}}
+function anders(A,B){const N=113,med=L=>{const s=L.filter(v=>v>=0).sort((a,b)=>a-b);return s[s.length*.7|0]||1},k=med(A)/med(B);let n=0;const neu=B.map((v,i)=>{if(v<0||A[i]<0)return 0;let lo=999,hi=0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const q=A[i+b*N+a];if(q>=0){lo=Math.min(lo,q);hi=Math.max(hi,q)}}return v*k<lo-30||v*k>hi+30?1:0});
+  // Zusammenhängende Stelle, so groß wie ein Pfeil
+  for(let i=0;i<neu.length;i++){if(neu[i]!==1)continue;const q=[i];neu[i]=2;for(const p of q)for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const e=p+b*N+a;if(neu[e]===1){neu[e]=2;q.push(e)}}n=Math.max(n,q.length)}return n>4}
+const merk=()=>{fund=muster()},gleich=()=>{const m=fund&&muster();return!!m&&!anders(fund,m)};
+Object.assign(window.CamAuto,{sitzt,ruhig,merk,gleich,wartet:()=>!!warteT});
+// Übernehmen. Sagt, ob wirklich neu übernommen wurde: Cam.on allein kann noch vom alten Stand sein
+const nimm=(t,a)=>{const w=Cam.w;_ok.apply(t,a);if(Cam.waitT)merk();return!!(Cam.on&&Cam.w&&Cam.w!==w)};
+const _ok=ACT.camOk;ACT.camOk=async function(){if(warteT)return false;if(!Cam.stream||!Cam.pts||!work.width||sitzt())return nimm(this,arguments);
   const sicher=!!Cam.waitT;Cam.waitEnd();clearTimeout(soonT);window.Scan?.such(false);sag('Lass das Handy ruhig stehen, ich übernehme die leere Scheibe gleich.');
-  const r=await ruhig();if(r==null)return;
-  if(r||edits){if(sicher)Cam.waitT=setTimeout(()=>{},0);return _ok.apply(this,arguments)}   // von Hand gesetzte Punkte: wie bisher prüfen und sagen, was nicht passt
-  drawCam('Das Bild wird nicht ruhig. Stell das Handy fest hin und tippe dann noch einmal.');wache()};
+  const r=await ruhig();if(r==null)return false;
+  if(r||edits){if(sicher&&(!Cam.voll()||gleich()))Cam.waitT=setTimeout(()=>{},0);return nimm(this,arguments)}   // von Hand gesetzte Punkte: wie bisher prüfen und sagen, was nicht passt
+  drawCam('Das Bild wird nicht ruhig. Stell das Handy fest hin und tippe dann noch einmal.');wache();return false};
 
 // Beim Start automatisch suchen, wenn keine passende Einrichtung gespeichert ist
 const _start=Cam.start.bind(Cam);
