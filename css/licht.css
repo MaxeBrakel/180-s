@@ -19,6 +19,6 @@
 .steps.li-schritte{margin:0 0 18px}
 @media (prefers-reduced-motion:reduce){#camLicht{animation:none!important}.li-b>i{transition:none}}
 /* Kleine Handys und quer: Übernehmen muss auf dem Schirm bleiben, der Rest steht hinter „So geht’s“ */
-@media (orientation:portrait) and (max-height:600px),(max-height:500px){#camLicht b span{display:none}#camLicht:not([hidden]){padding-block:4px}.li-bild{max-width:250px}}
+@media (orientation:portrait) and (max-height:600px),(max-height:500px){#camLicht b span{display:none}#camLicht:not([hidden]){padding-block:4px}.li-bild{max-width:250px}.li-bild text{font-size:16px}}
 /* Kamera-Check: Der Knopf bleibt stehen, der Text darüber wird laufend neu geschrieben */
 #camCheck .cc-lampe{width:100%;min-height:44px;margin-top:10px}
