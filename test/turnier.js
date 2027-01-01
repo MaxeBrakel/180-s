@@ -55,7 +55,8 @@ let pass=0,fail=0;const ok=(c,m,x)=>{if(c)pass++;else{fail++;console.log('  FAIL
     ok(z.L.every(g=>g.w&&[g.a,g.b].includes(g.w)&&(g.bye||z.n.includes(g.a)&&z.n.includes(g.b))),was+': alle Spiele entschieden');
     if(z.r)ok(z.r.every((r,i)=>r.every(g=>{const f=z.plan[Math.min(z.r.length-1-i,z.plan.length-1)],soll=f.sets||f.legs;return g.bye||Math.max(g.sa,g.sb)===soll&&Math.min(g.sa,g.sb)<soll})),was+': Ergebnisse passen zur Länge der Runde');
     else{const n=z.n.length;ok(z.L.length===n*(n-1)/2+1&&z.L[z.L.length-1].fin,was+': jeder gegen jeden plus Endspiel',z.L.length);
-      ok(await pg.evaluate(()=>rrTable(T).every(r=>r.g===T.players.length-1)&&[T.games.at(-1).a,T.games.at(-1).b].join()===rrTable(T).slice(0,2).map(r=>r.n).join()),was+': die ersten zwei im Endspiel')}
+      ok(await pg.evaluate(()=>rrTable(T).every(r=>r.g===T.players.length-1)&&[T.games.at(-1).a,T.games.at(-1).b].join()===rrTable(T).slice(0,2).map(r=>r.n).join()),was+': die ersten zwei im Endspiel');
+      ok(await pg.evaluate(()=>{const t=rrTable(T),L=T.games.filter(g=>g.w&&!g.fin),z=[...document.querySelectorAll('.tu-tab tr')].slice(1).map(r=>r.cells[4].textContent);return t.reduce((x,r)=>x+r.f,0)===L.reduce((x,g)=>x+g.sa+g.sb,0)&&t.every(r=>r.f-r.a===r.d)&&(!z.length||z.join()===t.map(r=>r.f+':'+r.a).join())}),was+': Legs in der Tabelle stimmen')}
     return{gen:k,...z}}
 
   console.log('1) Vorlagen bis zum Sieger');
