@@ -14,11 +14,11 @@ const CELS=[
   {id:'cel_fire',n:'Feuerwerk',c:'masters',p:7000,r:2,d:'Tanzt im Zickzack, hinter ihm geht ein Feuerwerk hoch.'},
   {id:'cel_ice',n:'Eiskalt',c:'nordic',p:5500,r:2,d:'Gleitet eiskalt durchs Bild, Frost überzieht den Rand.'},
   {id:'cel_snow',n:'Schneegestöber',c:'gala',p:1800,r:1,d:'Tanzt Walzer im Schneegestöber. Nur zur Winter-Gala.'},
-  {id:'cel_konfetti',n:'Konfettikanone',c:'karneval',p:3500,r:2,d:'Ohren zu, Rumms, Kamelle für alle. Eine fängt die Figur mit dem Mund.'},
-  {id:'cel_funken',n:'Funkenwirbel',c:'zauber',p:4000,r:1,d:'Malt mit dem Stab ein Funkenband um sich und lässt es oben platzen.'},
+  {id:'cel_konfetti',n:'Konfettikanone',c:'karneval',p:4200,r:2,d:'Ohren zu, Rumms, Kamelle für alle. Eine fängt die Figur mit dem Mund.'},
+  {id:'cel_funken',n:'Funkenwirbel',c:'zauber',p:3800,r:1,d:'Malt mit dem Stab ein Funkenband um sich und lässt es oben platzen.'},
   {id:'cel_besen',n:'Besenflug',c:'zauber',p:8000,r:2,d:'Springt auf den Besen, dreht eine Runde und bremst scharf vor der Kamera.'},
-  {id:'cel_puff',n:'Verschwunden',c:'zauber',p:11000,r:2,d:'Einwickeln, drehen, weg. Kurz ist die Bühne leer, dann ist die Figur mit einem Knall zurück.'},
-  {id:'cel_crown',n:'Krönung',c:'masters',p:16000,r:3,lv:10,d:'Schwebt in die Mitte, eine goldene Krone senkt sich herab.'},
+  {id:'cel_puff',n:'Verschwunden',c:'zauber',p:10000,r:2,d:'Einwickeln, drehen, weg. Kurz ist die Bühne leer, dann ist die Figur mit einem Knall zurück.'},
+  {id:'cel_crown',n:'Krönung',c:'masters',p:15000,r:3,lv:10,d:'Schwebt in die Mitte, eine goldene Krone senkt sich herab.'},
   {id:'cel_tanz',n:'Siegertanz',c:'basis',p:0,r:0,d:'Schritt links, Schritt rechts, Finger zur Decke, Pose halten.'},
   {id:'cel_prost',n:'Prost',c:'basis',p:0,r:0,d:'Krug hoch, kräftiger Schluck, Schaumbart. Auf die nächste Runde.'},
   {id:'cel_trikot',n:'Rückennummer',c:'basis',p:0,r:1,d:'Dreht sich um und zeigt mit beiden Daumen auf den Rücken: Name und Nummer oder das Tier vom Umhang.'},
@@ -144,7 +144,8 @@ const STYLE={
   cel_funken:{path:'pCenter',move:'mSway',beat:'.7s',fx:'',col:'#ffc65a'},cel_besen:{path:'pCross',move:'mSway',beat:'.6s',fx:'fahrt',col:'#ff9a5a'},cel_puff:{path:'pCenter',move:'mSpin',beat:'.8s',fx:'',col:'#b49cff'},
   cel_crown:{path:'pFloat',move:'mNone',beat:'1s',fx:'crown',col:'#ffc44d'},
   cel_tanz:{path:'pCross',move:'mSway',beat:'.7s',fx:'disko',col:'#4fd6a0'},cel_prost:{path:'pWalk',move:'mPump',beat:'.8s',fx:'blasen',col:'#ffc44d'},cel_trikot:{path:'pCenter',move:'mSpin',beat:'1.6s',fx:'fotos',col:'#7cc0ff'},
-  cel_mikro:{path:'pWalk',move:'mSway',beat:'.8s',fx:'noten',col:'#c0a4ff'},cel_ritt:{path:'pCross',move:'mSway',beat:'.5s',fx:'fahrt',col:'#ff6b5e'},cel_pokal:{path:'pFloat',move:'mHover',beat:'1s',fx:'gold',col:'#ffd45e'}};
+  cel_mikro:{path:'pWalk',move:'mSway',beat:'.8s',fx:'noten',col:'#c0a4ff'},cel_ritt:{path:'pCross',move:'mSway',beat:'.5s',fx:'fahrt',col:'#ff6b5e'},cel_pokal:{path:'pFloat',move:'mHover',beat:'1s',fx:'gold',col:'#ffd45e'},
+  cel_drei:{path:'pCenter',move:'mSway',beat:'.7s',fx:'',col:'#ffd45e'},cel_leinen:{path:'pCenter',move:'mSway',beat:'.7s',fx:'',col:'#7cc0ff'},cel_platten:{path:'pCenter',move:'mSway',beat:'.7s',fx:'noten',col:'#c0a4ff'},cel_kissen:{path:'pCenter',move:'mSway',beat:'.7s',fx:'',col:'#ffb0a0'},cel_hammer:{path:'pCenter',move:'mSway',beat:'.7s',fx:'',col:'#ffc44d'},cel_kufen:{path:'pCenter',move:'mSway',beat:'.7s',fx:'ice',col:'#a9defa'},cel_bienen:{path:'pCenter',move:'mSway',beat:'.7s',fx:'',col:'#ffd23c'},cel_limbo:{path:'pCenter',move:'mSway',beat:'.7s',fx:'disko',col:'#4fd6a0'}};
 if(RUND)for(const k in STYLE)STYLE[k].path=k==='cel_slide'?'pRutsch':'pBleib';
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const zeiten=RUND?[.60,1.0,1.42,1.48,1.62,1.95,2.2]:[.1,.4,.8,1.1,1.5,1.8,2.1];

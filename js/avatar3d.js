@@ -15,9 +15,10 @@ function shade(c,a){const k=hex(c);const h={};k.getHSL(h);k.setHSL(h.h,h.s,Math.
 const texCache=new Map();
 function shirtTex(it){
   if(texCache.size>90)texCache.clear();const key=it.id||JSON.stringify(it);if(texCache.has(key))return texCache.get(key);
-  const W=512,H=256,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const E=window.A3D_H?.MUSTER?.[it.pat],Z=E?2:1,W=512,H=256,c=document.createElement('canvas');c.width=W*Z;c.height=H*Z;const x=c.getContext('2d');x.scale(Z,Z);
   const{c1,c2,c3,pat}=it;x.fillStyle=c1;x.fillRect(0,0,W,H);x.fillStyle=c2;x.strokeStyle=c2;
   const rep=(f)=>{for(let k=0;k<2;k++){x.save();x.translate(k*W/2,0);f();x.restore()}};
+  if(E)E(x,it,W,H);   // Muster aus js/stuecke.js: hinten bei x=128, vorn bei x=384
   if(pat==='side'){rep(()=>{x.fillRect(100,0,26,H);x.fillStyle=c3;x.fillRect(96,0,4,H);x.fillRect(126,0,4,H);x.fillStyle=c2})}
   if(pat==='stripes')for(let i=0;i<W;i+=40)x.fillRect(i,0,16,H);
   if(pat==='ringel')for(let r=0;r<H;r+=34)x.fillRect(0,r,W,17);
@@ -428,7 +429,7 @@ function mount(canvas,o){
   // o.buehne: Farbe der Bühne. Boden, Lichter und Kamerafahrt kommen aus js/jubel.js, o.eng nutzt die ganze Fläche (Vorschau)
   // o.andere: weitere Figuren in derselben Szene (js/abflug-szenen.js)
   const andere=rig.rund&&o.szene?(o.andere||[]).map(l=>build(l.av,l.eq)):[];for(const q of andere)s.add(q.root);
-  const sz=o.szene&&rig.rund&&window.ZAHLEN?ZAHLEN.start(rig,s,cam,andere.length?{...o.szene,andere}:o.szene):null,bu=o.buehne&&rig.rund&&A3D_H.buehne?A3D_H.buehne(s,o.buehne):null;const grob=sz||bu&&!o.eng;if(grob)r.setPixelRatio(lahm?1:Math.min(1.5,devicePixelRatio||1));
+  const sz=o.szene&&rig.rund&&window.ZAHLEN?ZAHLEN.start(rig,s,cam,andere.length?{...o.szene,andere}:o.szene):null,bu=o.buehne&&rig.rund&&A3D_H.buehne?A3D_H.buehne(s,o.buehne):null;const grob=sz||bu&&!o.eng;if(grob)r.setPixelRatio(lahm?1:Math.min(1.5,devicePixelRatio||1,andere.length?Math.max(1,Math.sqrt(1.5e6/(w*h))):9));   // mehrere Figuren auf großem Bildschirm: etwas gröber, dafür flüssig
   const st={rig,anim:o.anim||'idle',rot:o.rot||0,drag:null,t0:performance.now(),on:true,o,tempo:o.tempo||1,ab:o.ab||0,schwung:0};
   const zeit_=()=>st.ab+(st.los?(performance.now()-st.t0)/1000*st.tempo:0);
   const stelle=(W,H,t)=>{if(bu)A3D_H.kamera(cam,st.anim,t,W,H,{eng:o.eng,ruhig:o.ruhig,k:st.drag||st.gedreht?.4:1});else if(st.nah&&rig.rund)blick(cam,W/H);else frame(cam,o.mode||'full',W/H,st.rig)};

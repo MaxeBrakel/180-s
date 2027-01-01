@@ -322,12 +322,12 @@ for(const k in ART){const A=ART[k];JU['rw_'+k]={T:99,kam:A.kam,f(r,t){A.s(r,t)}}
 let grenze=3;const LANGSAM=18;
 const linear=(K,t)=>{let i=0;while(i<K.length-2&&t>=K[i+1][0])i++;const[a,x]=K[i],[b,y]=K[i+1];return mix(x,y,cl((t-a)/(b-a)))};
 function start(rig,sc,cam,o){
-  const A=ART[o.art.slice(3)],kurz=o.kurz&&A.kurz&&(f=>A.kurz.map(([z,t])=>[z*f,t]))((o.kurz===true?2.5:o.kurz)/A.kurz.at(-1)[0]),G=new T.Group(),andere=o.andere||[],uh=t=>kurz?linear(kurz,t):t,D=kurz?kurz.at(-1)[0]:A.T;sc.add(G);let ruf=false,n0=0,z0=0,z1=0,R=2.82*Math.max(1,innerWidth/Math.min(innerWidth,460,innerHeight*.8));
+  const A=ART[o.art.slice(3)],kurz=o.kurz&&A.kurz&&(f=>A.kurz.map(([z,t])=>[z*f,t]))((o.kurz===true?2.5:o.kurz)/A.kurz.at(-1)[0]),G=new T.Group(),andere=o.andere||[],uh=t=>kurz?linear(kurz,t):t,D=kurz?kurz.at(-1)[0]:A.T;sc.add(G);let bild=0,ruf=false,n0=0,z0=0,z1=0,R=2.82*Math.max(1,innerWidth/Math.min(innerWidth,460,innerHeight*.8));
   andere.forEach((r,i)=>{r.platz=i;r.rand=R});const L=kurz&&A.luecke,takt=A.bau?A.bau(G,andere.length,!!kurz):null;
   const wucht=t=>{let s=0;for(const[a,k]of A.wucht||[])if(t>a&&!(L&&a>L[0]&&a<L[1]))s+=k*Math.exp(-(t-a)*9)*Math.sin((t-a)*62+a*9);return s};
   return{TS:D,T:D,JV:0,JF:1,
     vor(z){if(!n0++)z0=performance.now();z1=performance.now();const t=o.ruhig?A.T-.35:uh(Math.min(z,D-.001));if(!ruf&&(o.ruhig||t>=(kurz?kurz[0][1]:A.TITEL))){ruf=true;o.jubel_?.()}
-      A3D_H.spiel(rig,o.art,t);for(const r of andere){r.rand=R;A3D_H.spiel(r,o.art+'_v',t);if(L&&t>L[0]&&t<L[1])r.weg=true;r.root.visible=!r.weg;r.shadow.visible=!r.frei&&r.root.position.y>-.4&&r.root.position.y<1.2&&Math.abs(r.root.rotation.z)<.6}},
+      A3D_H.spiel(rig,o.art,t);bild++;for(const r of andere){r.rand=R;r.spaet=!o.ruhig&&(bild+r.platz)%2===0;A3D_H.spiel(r,o.art+'_v',t);if(L&&t>L[0]&&t<L[1])r.weg=true;r.root.visible=!r.weg;r.shadow.visible=!r.frei&&r.root.position.y>-.4&&r.root.position.y<1.2&&Math.abs(r.root.rotation.z)<.6}},
     nach(z){takt?.(o.ruhig?A.T-.35:uh(Math.min(z,D-.001)),R)},
     bild(W,H,z){const t=o.ruhig?A.T-.35:uh(Math.min(z,D));R=2.82*W/Math.min(W,460,H*.80)/(o.ruhig?1:kurve(t,A.kam)[1]);A3D_H.kamera(cam,o.art,t,W,H,{ruhig:o.ruhig,wucht:o.ruhig?0:wucht(t)})},
     ende(){const d=(z1-z0)/1000;if(!o.ruhig&&!document.hidden&&d>1&&n0/d<LANGSAM)grenze=Math.min(grenze,andere.length-1);sc.remove(G);const w=new Set();G.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();for(const x of[].concat(m.material))w.add(x)});for(const x of w)x.dispose()}}}

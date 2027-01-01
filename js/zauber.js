@@ -18,18 +18,26 @@ const TIER={
   hirsch(x,a,b){x.strokeStyle=a;x.lineCap='round';x.lineJoin='round';x.lineWidth=.13;for(const s of[-1,1]){x.beginPath();x.moveTo(s*.16,-.10);x.quadraticCurveTo(s*.74,-.24,s*.66,-1.0);x.moveTo(s*.52,-.34);x.lineTo(s*.98,-.62);x.moveTo(s*.38,-.24);x.lineTo(s*.28,-.74);x.stroke()}
     x.fillStyle=a;x.beginPath();x.moveTo(-.30,-.12);x.lineTo(.30,-.12);x.lineTo(.24,.40);x.quadraticCurveTo(.20,.98,0,.98);x.quadraticCurveTo(-.20,.98,-.24,.40);x.fill();for(const s of[-1,1]){x.beginPath();x.ellipse(s*.50,.02,.26,.11,s*-.25,0,7);x.fill()}x.fillStyle=b;for(const s of[-1,1]){x.beginPath();x.arc(s*.13,.22,.055,0,7);x.fill()}x.beginPath();x.ellipse(0,.82,.11,.07,0,0,7);x.fill()},
   baer(x,a,b){x.fillStyle=a;for(const s of[-1,1]){x.beginPath();x.arc(s*.62,-.62,.32,0,7);x.fill()}x.beginPath();x.ellipse(0,.08,.90,.84,0,0,7);x.fill();x.fillStyle=b;for(const s of[-1,1]){x.beginPath();x.arc(s*.62,-.62,.15,0,7);x.fill();x.beginPath();x.arc(s*.34,-.10,.09,0,7);x.fill()}x.beginPath();x.ellipse(0,.42,.42,.32,0,0,7);x.fill();x.fillStyle=a;x.beginPath();x.ellipse(0,.30,.17,.11,0,0,7);x.fill();x.fillRect(-.035,.34,.07,.24)}};
-const TEX=new Map();
-function stoff(it){const k=[it.c2,it.c3,it.w].join();if(TEX.has(k))return TEX.get(k);const W=1024,H=1024,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+TIER.krone=(x,a,b)=>{x.fillStyle=a;x.beginPath();x.moveTo(-.80,.62);x.lineTo(-.98,-.50);x.lineTo(-.46,.02);x.lineTo(0,-.86);x.lineTo(.46,.02);x.lineTo(.98,-.50);x.lineTo(.80,.62);x.fill();x.fillRect(-.80,.72,1.60,.20);for(const[p,q]of[[-.98,-.60],[0,-.94],[.98,-.60]]){x.beginPath();x.arc(p,q,.13,0,7);x.fill()}x.fillStyle=b;for(const p of[-.44,0,.44]){x.beginPath();x.arc(p,.36,.10,0,7);x.fill()}};
+// Doppelfeld: Zeichen für das Finish
+TIER.doppel=(x,a)=>{x.strokeStyle=a;for(const[r,w]of[[.92,.14],[.62,.07],[.28,.10]]){x.lineWidth=w;x.beginPath();x.arc(0,0,r,0,7);x.stroke()}x.lineWidth=.05;for(let i=0;i<12;i++){const q=i/12*PI*2+.13;x.beginPath();x.moveTo(Math.sin(q)*.30,Math.cos(q)*.30);x.lineTo(Math.sin(q)*.86,Math.cos(q)*.86);x.stroke()}x.fillStyle=a;x.beginPath();x.arc(0,0,.10,0,7);x.fill()};
+const TEX=new Map(),SAUM={};
+function stoff(it){const k=[it.c2,it.c3,it.w,it.saum].join();if(TEX.has(k))return TEX.get(k);const W=1024,H=1024,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   x.fillStyle=it.c2;x.fillRect(0,0,W,H);const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(0,0,0,.18)');g.addColorStop(.5,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(255,255,255,.07)');x.fillStyle=g;x.fillRect(0,0,W,H);
   // Saum unten und an den Kanten, darüber eine Reihe kleiner Rauten
   x.fillStyle=it.c3;x.fillRect(0,H-64,W,64);x.fillRect(0,0,26,H);x.fillRect(W-26,0,26,H);x.fillRect(0,H-92,W,10);for(let i=0;i<24;i++){x.save();x.translate((i+.5)*W/24,H-122);x.rotate(PI/4);x.fillRect(-9,-9,18,18);x.restore()}
+  // Pelzsaum für den Königsumhang, gezackter Rand für den Umhang zum hohen Finish
+  SAUM[it.saum]?.(x,it,W,H);
+  if(it.saum==='pelz'){x.fillStyle='#fbf6ea';x.fillRect(0,H-190,W,190);x.fillRect(0,0,84,H);x.fillRect(W-84,0,84,H);const fleck=(a,b)=>{x.fillStyle='#1c1a20';x.beginPath();x.ellipse(a,b,8,20,0,0,7);x.fill();for(const s of[-1,1]){x.beginPath();x.ellipse(a+s*11,b-20,5,8,s*.5,0,7);x.fill()}};
+    for(let i=0;i<20;i++){fleck((i+.5)*W/20,H-140);fleck((i+1)*W/20,H-70)}for(let i=0;i<9;i++)for(const s of[34,W-34])fleck(s+(i%2?14:-14),60+i*92);x.fillStyle=it.c3;x.fillRect(84,H-204,W-168,14);x.fillRect(84,0,12,H-190);x.fillRect(W-96,0,12,H-190)}
+  if(it.saum==='zacken'){x.fillStyle=it.c2;x.fillRect(0,H-134,W,134);const L=(h,c)=>{x.fillStyle=c;x.beginPath();x.moveTo(0,H);for(let i=0;i<=16;i++)x.lineTo(i*W/16,H-(i%2?h:h+110));x.lineTo(W,H);x.fill()};L(120,it.c3);L(78,it.c4||it.c2);x.globalCompositeOperation='destination-out';L(20,'#000');x.globalCompositeOperation='source-over'}
   if(TIER[it.w]){x.save();x.translate(W/2,H*.47);x.scale(150,212);TIER[it.w](x,it.c3,it.c2);x.restore()}
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;TEX.set(k,t);return t}
 
 /* ---------- Umhang ----------
    Ein Tuch aus einem Gitter, hinten an beiden Schultern festgemacht. Es fällt nach unten, bleibt vom Körper weg und schleift nie durch den Boden.
    huelle 0 offen, 1 rundherum geschlossen (für „Verschwunden“). wehen: Fahrtwind von vorn */
-function umhang(rig,x,it){const NU=44,NV=24,g=new T.PlaneGeometry(1,1,NU,NV),p=g.attributes.position,um=(I=>{for(let i=0;i<I.length;i+=3){const q=I[i];I[i]=I[i+1];I[i+1]=q}})(g.index.array),{W,TS,BL,fem,spine}=x,o=M(g,mat('#ffffff',.82,{map:stoff(it)})),i_=M(g,mat(it.c4||it.c3,.85,{side:T.BackSide}));o.frustumCulled=i_.frustumCulled=false;spine.add(o,i_);
+function umhang(rig,x,it){const NU=44,NV=24,g=new T.PlaneGeometry(1,1,NU,NV),p=g.attributes.position,um=(I=>{for(let i=0;i<I.length;i+=3){const q=I[i];I[i]=I[i+1];I[i+1]=q}})(g.index.array),{W,TS,BL,fem,spine}=x,loch=it.saum==='zacken'?{alphaTest:.5}:{},o=M(g,mat('#ffffff',.82,{map:stoff(it),...loch})),i_=M(g,it.saum==='zacken'?mat('#ffffff',.85,{side:T.BackSide,map:stoff({...it,c2:it.c4,c3:it.c4,w:''}),...loch}):mat(it.c4||it.c3,.85,{side:T.BackSide}));o.frustumCulled=i_.frustumCulled=false;spine.add(o,i_);
   const spang=[-1,1].map(s=>{const e=new T.Group(),go=gold(it.c5||it.c3);e.position.set(s*.43*W,1.10*TS,.40*W);e.rotation.set(-.55,s*.35,0);const d=M(new T.CylinderGeometry(.13,.145,.06,8),go);d.rotation.x=PI/2;e.add(d,M(sph(1,18,14),mat(it.c4||it.c2,.2),[0,0,.035],[.075,.075,.045]));spine.add(e);return e});
   const Z=rig.tuch={o:V(),v:V(),alt:null,av:V(),dr:0,yaw:null,huelle:0,wehen:0,o_:o,i_,spang},n=V(),q=new T.Quaternion(),e=new T.Euler(),P=V(),A=V(),mi=new T.Matrix4();
   const nach=rig.nach;rig.nach=dt=>{nach(dt);spine.updateMatrixWorld(true);const w=spine.localToWorld(V(0,.7*TS,0));e.setFromQuaternion(spine.getWorldQuaternion(q),'YXZ');if(!Z.alt){Z.alt=w;Z.yaw=e.y}
@@ -37,7 +45,7 @@ function umhang(rig,x,it){const NU=44,NV=24,g=new T.PlaneGeometry(1,1,NU,NV),p=g
     for(let k=0;k<m;k++){Z.v.addScaledVector(Z.o.clone().addScaledVector(v,.17),-70*h).addScaledVector(Z.v,-9*h);Z.o.addScaledVector(Z.v,h)}Z.o.clampLength(0,.95);Z.dr=mix(Z.dr,cl(Math.abs(dy/dt)/14),1-Math.exp(-dt*9))};
   const ruhe=rig.ruhe;rig.ruhe=()=>{ruhe();Z.o.set(0,0,0);Z.v.set(0,0,0);Z.alt=null;Z.dr=0;Z.huelle=Z.wehen=0};
   const rumpfZ=y=>(fem?.56:.66)*W*Math.sqrt(Math.max(.12,1-Math.abs((y-.60*TS)/(.76*TS))**2.6));
-  return()=>{spine.updateMatrixWorld(true);const ms=spine.matrixWorld;mi.copy(ms).invert();spine.getWorldQuaternion(q).invert();n.set(0,-1,0).applyQuaternion(q);const zug=Z.o.clone().applyQuaternion(q),lang=.30+rig.base+.98*TS-.30,hu=Z.huelle,we=Z.wehen;
+  return()=>{spine.updateMatrixWorld(true);const ms=spine.matrixWorld;mi.copy(ms).invert();spine.getWorldQuaternion(q).invert();n.set(0,-1,0).applyQuaternion(q);const zug=Z.o.clone().applyQuaternion(q),lang=(rig.base+.98*TS)*(it.kurz||1),hu=Z.huelle,we=Z.wehen;
     // Schwerkraft im Oberkörper: nach hinten darf das Tuch frei fallen, nach vorn liegt es auf dem Rücken
     const gx=n.x*.55,gz=Math.min(0,n.z);let gy=Math.min(-.25,n.y);const boden=rig.root.getWorldPosition(A).y*0+.035;
     for(let j=0;j<=NV;j++){const v=j/NV,ab=sst(0,.22,v),A0=mix(mix(2.42,1.52,ab),1.62,sst(.4,1,v)),ha=mix(A0,mix(2.42,PI*1.0,sst(0,.12,v)),hu),fl=1+Z.dr*(.55-.42*hu)*v*v,fa=.030+.085*v;
@@ -144,5 +152,5 @@ JUBEL.cel_puff={T:3.4,bild:2.16,licht:[[0,1,1,1],[.5,.7,.7,.5],[1.04,2.4,1.6,3,'
 const PO=window.A3D?.POSE;if(PO)for(const k of['cel_funken','cel_besen','cel_puff'])PO[k]=(r,t)=>r.rund?A3D_H.spiel(r,k,t):PO.cel_crowd(r,t);
 // Im Shop zählt beim Umhang der Rücken: Dort sitzt das Tier. js/look.js zeigt ihn auf der Kachel und vor dem Kauf zuerst so
 const RUECK=A3D_H.RUECK=PI-.42;if(PO)PO.hinten=(r,t)=>{PO.idle(r,t);r.root.rotation.y+=RUECK};
-A3D_H.zauber={TIER};
+A3D_H.zauber={TIER,umhang,SAUM};
 })();
