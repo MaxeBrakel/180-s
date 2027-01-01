@@ -429,7 +429,7 @@ function mount(canvas,o){
   // o.buehne: Farbe der Bühne. Boden, Lichter und Kamerafahrt kommen aus js/jubel.js, o.eng nutzt die ganze Fläche (Vorschau)
   // o.andere: weitere Figuren in derselben Szene (js/abflug-szenen.js)
   const andere=rig.rund&&o.szene?(o.andere||[]).map(l=>build(l.av,l.eq)):[];for(const q of andere)s.add(q.root);
-  const sz=o.szene&&rig.rund&&window.ZAHLEN?ZAHLEN.start(rig,s,cam,andere.length?{...o.szene,andere}:o.szene):null,bu=o.buehne&&rig.rund&&A3D_H.buehne?A3D_H.buehne(s,o.buehne):null;const grob=sz||bu&&!o.eng;if(grob)r.setPixelRatio(lahm?1:Math.min(1.5,devicePixelRatio||1));
+  const sz=o.szene&&rig.rund&&window.ZAHLEN?ZAHLEN.start(rig,s,cam,andere.length?{...o.szene,andere}:o.szene):null,bu=o.buehne&&rig.rund&&A3D_H.buehne?A3D_H.buehne(s,o.buehne):null;const grob=sz||bu&&!o.eng;if(grob)r.setPixelRatio(lahm?1:Math.min(1.5,devicePixelRatio||1,andere.length?Math.max(1,Math.sqrt(1.5e6/(w*h))):9));   // mehrere Figuren auf großem Bildschirm: etwas gröber, dafür flüssig
   const st={rig,anim:o.anim||'idle',rot:o.rot||0,drag:null,t0:performance.now(),on:true,o,tempo:o.tempo||1,ab:o.ab||0,schwung:0};
   const zeit_=()=>st.ab+(st.los?(performance.now()-st.t0)/1000*st.tempo:0);
   const stelle=(W,H,t)=>{if(bu)A3D_H.kamera(cam,st.anim,t,W,H,{eng:o.eng,ruhig:o.ruhig,k:st.drag||st.gedreht?.4:1});else if(st.nah&&rig.rund)blick(cam,W/H);else frame(cam,o.mode||'full',W/H,st.rig)};
