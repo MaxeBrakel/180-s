@@ -93,10 +93,13 @@ throwDart=function(d,src){
     if(G===g&&G.turn[i]&&G.turn[i]!==alt){ort(alt,G.turn[i]);saveG();nach(v)}return}
   const n=G?G.turn.length:0,g=G,t=Date.now();
   if(src==='cam'&&Cam.stream&&G&&G.over===null){const b=bild(720,.72);if(b)neu(b)}
-  sammeln=true;try{_throw.apply(this,arguments)}finally{sammeln=false}
+  const alt=reihe.length,fahrtAlt=vorher;sammeln=true;try{_throw.apply(this,arguments)}finally{sammeln=false}
   if((src==='cam'||src==='net')&&G===g&&G&&G.over===null&&G.turn.length>n)spur().t[n]=t;
   if(src==='cam'&&letztes&&letztes.t>=t)merke();
-  if(!fahre(g,n,src,t)&&!vorher)leeren(true)};
+  const neue=fahre(g,n,src,t);
+  // Löst eine neue Wiederholung die laufende ab, ist der Jubel der alten Aufnahme vorbei. Sonst käme die 180 erst nach dem Sieg, statt des Siegjubels
+  if(neue&&fahrtAlt)reihe.splice(0,alt);
+  if(!neue&&!vorher)leeren(true)};
 /* ---------- Korrektur: wird aus 85 eine 100, gibt es Ansage, Zoom und Jubel nachträglich ---------- */
 const stand=()=>{if(!G||G.over!==null)return null;const j=judge();return{sum:j.bust?0:j.sum,win:!!j.win,bust:!!j.bust}};
 // Ring an die Stelle im richtigen Feld, die der Kamera am nächsten liegt, der Finger tippt ja nur ungefähr
@@ -124,7 +127,9 @@ function fahre(g,n,src,t){
   const j=judge();if(!j.done||j.bust||!(j.win||j.sum>=100))return false;
   return zoom(j,netz?t-400:Cam.stream?t-50:t,netz?()=>gast:undefined)}
 const _undo=undo;undo=function(){aus();vorher=null;reihe=[];sperr=Date.now()+900;return _undo.apply(this,arguments)};
-const _go=go;go=function(v){if(v!=='game'&&v!=='summary'){aus();vorher=null;reihe=[]}return _go.apply(this,arguments)};
+// Die große Zahl gehört zur Spielansicht und geht mit ihr. Der Siegjubel darf noch ins Ergebnis hinein
+const _go=go;go=function(v){if(v!=='game'){document.querySelectorAll('.flash').forEach(e=>e.remove());reihe=reihe.filter(x=>x[0]!=='zahl')}
+  if(v!=='game'&&v!=='summary'){aus();vorher=null;reihe=[]}return _go.apply(this,arguments)};
 /* ---------- Online: eigene Scheibe zeigen, fremde ansehen ---------- */
 let sendT=0;
 async function online(){
